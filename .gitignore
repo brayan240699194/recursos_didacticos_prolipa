@@ -5,3 +5,4 @@ release
 .DS_Store
 # Generados por scripts/setup-mediapipe.mjs (pesados, se regeneran solos)
 public/mediapipe/
+preview.log

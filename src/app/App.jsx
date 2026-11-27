@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CircleAlert } from 'lucide-react';
 import { CurriculumProvider, useCurriculum } from '../context/CurriculumContext.jsx';
 import { ProgressProvider, useProgress } from '../context/ProgressContext.jsx';
@@ -9,6 +9,7 @@ import ProfileSelect from '../features/profile/ProfileSelect.jsx';
 import Home from '../features/home/Home.jsx';
 
 // Carga diferida: en equipos de bajos recursos solo se descarga/parsea lo que se usa.
+const Admin = lazy(() => import('../features/admin/Admin.jsx'));
 const SubjectPage = lazy(() => import('../features/home/SubjectPage.jsx'));
 const Progress = lazy(() => import('../features/home/Progress.jsx'));
 const Profile = lazy(() => import('../features/profile/Profile.jsx'));
@@ -18,6 +19,14 @@ const PracticeActivity = lazy(() => import('../features/lesson/PracticeActivity.
 function Rutas() {
   const { cargando, error } = useCurriculum();
   const { perfil } = useProgress();
+  const { pathname } = useLocation();
+
+  if (pathname.startsWith('/admin'))
+    return (
+      <Suspense fallback={<Cargando />}>
+        <Admin />
+      </Suspense>
+    );
 
   if (error)
     return (

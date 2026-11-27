@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 // así el equipo editorial puede cambiar contenidos sin recompilar la aplicación.
 const CurriculumContext = createContext(null);
 
-const URL_CURRICULO = `${import.meta.env.BASE_URL}curriculo-data.json`;
+import { cargarCurriculo } from '../services/contenido.js';
 const clave = (gradoId, materiaId) => `${gradoId}|${materiaId}`;
 
 function indexar(data) {
@@ -31,11 +31,7 @@ export function CurriculumProvider({ children }) {
 
   useEffect(() => {
     let cancelado = false;
-    fetch(URL_CURRICULO)
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
+    cargarCurriculo()
       .then((d) => !cancelado && setData(d))
       .catch((e) => !cancelado && setError(e));
     return () => {

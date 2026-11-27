@@ -71,7 +71,7 @@ export default defineConfig({
     }),
   ],
   build: {
-    target: 'es2019', // compatible con navegadores de equipos escolares antiguos
+    target: 'es2020', // firebase usa BigInt (es2020)
     chunkSizeWarningLimit: 600,
   },
 });
