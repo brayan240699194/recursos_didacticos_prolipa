@@ -1,0 +1,183 @@
+{
+  "grado": "g1",
+  "materias": {
+    "comunicacion": {
+      "tema": "Vocales, sonidos y el cuento",
+      "preguntas": [
+        { "pregunta": "¿Con qué vocal empieza «oso»? 🐻", "opciones": ["a", "o", "u"], "correcta": 1 },
+        { "pregunta": "¿Con qué letra empieza «luna»? 🌙", "opciones": ["l", "m", "s"], "correcta": 0 },
+        { "pregunta": "¿En qué parte del cuento se resuelve el problema?", "opciones": ["Inicio", "Título", "Final"], "correcta": 2, "explicacion": "En el final (desenlace) se resuelve el problema." },
+        { "pregunta": "¿Cuál palabra empieza con «a»?", "opciones": ["gato", "árbol", "perro"], "correcta": 1 },
+        { "pregunta": "¿Quiénes viven la historia de un cuento?", "opciones": ["Los personajes", "Las páginas", "Los colores"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "La palabra «uva» empieza con la vocal u.", "verdadero": true },
+        { "texto": "Las vocales son a, e, i, o, u.", "verdadero": true },
+        { "texto": "«Pato» empieza con la letra m.", "verdadero": false, "explicacion": "«Pato» empieza con p." },
+        { "texto": "Un cuento empieza por el final.", "verdadero": false, "explicacion": "Un cuento empieza por el inicio." },
+        { "texto": "Los personajes son quienes viven el cuento.", "verdadero": true }
+      ],
+      "pares": [
+        ["a", "🐝 abeja"],
+        ["e", "🐘 elefante"],
+        ["i", "🏝️ isla"],
+        ["o", "👁️ ojo"],
+        ["u", "🍇 uva"]
+      ],
+      "palabras": ["ABEJA", "ELEFANTE", "ISLA", "OJO", "UVA", "CUENTO"],
+      "secuencia": {
+        "titulo": "El pollito perdido",
+        "instruccion": "Ordena el cuento: inicio, problema y final.",
+        "inicio": "Primero",
+        "fin": "Último",
+        "items": [
+          { "texto": "Había una vez un pollito." },
+          { "texto": "El pollito se perdió en el campo." },
+          { "texto": "Su mamá gallina lo buscó." },
+          { "texto": "¡Lo encontró y volvieron a casa!" }
+        ]
+      }
+    },
+    "ortografia": {
+      "tema": "Letras m, p, s, l y vocales",
+      "palabras": [
+        { "correcta": "oso", "incorrecta": "ozo", "pista": "🐻" },
+        { "correcta": "uva", "incorrecta": "uba", "pista": "🍇" },
+        { "correcta": "isla", "incorrecta": "izla", "pista": "🏝️" },
+        { "correcta": "sapo", "incorrecta": "zapo", "pista": "🐸" },
+        { "correcta": "lobo", "incorrecta": "lovo", "pista": "🐺" },
+        { "correcta": "mapa", "incorrecta": "maba", "pista": "🗺️" },
+        { "correcta": "pan", "incorrecta": "pam", "pista": "🍞" },
+        { "correcta": "silla", "incorrecta": "siya", "pista": "🪑" }
+      ]
+    },
+    "ingles": {
+      "tema": "Numbers 1-10",
+      "categoria": "Atrapa los números (numbers)",
+      "vocabulario": [
+        ["one", "uno"],
+        ["two", "dos"],
+        ["three", "tres"],
+        ["four", "cuatro"],
+        ["five", "cinco"],
+        ["six", "seis"],
+        ["seven", "siete"],
+        ["eight", "ocho"]
+      ],
+      "distractores": ["cat", "red", "ball", "sun", "dog"],
+      "preguntas": [
+        { "pregunta": "¿Cómo se dice 3 en inglés?", "opciones": ["two", "three", "ten"], "correcta": 1 },
+        { "pregunta": "¿Qué número es «five»?", "opciones": ["5", "4", "9"], "correcta": 0 },
+        { "pregunta": "✋✋ How many hands?", "opciones": ["one", "three", "two"], "correcta": 2 },
+        { "pregunta": "¿Qué número es «ten»?", "opciones": ["2", "10", "6"], "correcta": 1 },
+        { "pregunta": "🍎🍎🍎🍎 How many apples?", "opciones": ["four", "five", "nine"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "«One» es el número 1.", "verdadero": true },
+        { "texto": "«Six» es el número 7.", "verdadero": false, "explicacion": "«Six» es 6. El 7 es «seven»." },
+        { "texto": "«Nine» es el número 9.", "verdadero": true },
+        { "texto": "«Two» es el número 3.", "verdadero": false, "explicacion": "«Two» es 2. El 3 es «three»." }
+      ]
+    },
+    "ciencia": {
+      "tema": "Los sentidos y mi cuerpo",
+      "preguntas": [
+        { "pregunta": "¿Con qué ves?", "opciones": ["👂 Orejas", "👀 Ojos", "👃 Nariz"], "correcta": 1 },
+        { "pregunta": "¿Con qué hueles una flor?", "opciones": ["👃 Nariz", "✋ Manos", "🦶 Pies"], "correcta": 0 },
+        { "pregunta": "¿Cuántos sentidos tenemos?", "opciones": ["Tres", "Diez", "Cinco"], "correcta": 2, "explicacion": "Vista, oído, olfato, gusto y tacto." },
+        { "pregunta": "¿Con qué sentido sabes que un helado es dulce?", "opciones": ["Oído", "Gusto", "Vista"], "correcta": 1 },
+        { "pregunta": "¿Qué usas para caminar?", "opciones": ["Las piernas", "Las orejas", "El cabello"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Escuchamos con los oídos.", "verdadero": true },
+        { "texto": "Con la piel sentimos si algo está frío o caliente.", "verdadero": true },
+        { "texto": "Vemos con la nariz.", "verdadero": false, "explicacion": "Vemos con los ojos." },
+        { "texto": "Tenemos tres ojos.", "verdadero": false, "explicacion": "Tenemos dos ojos." },
+        { "texto": "Debo lavarme las manos antes de comer.", "verdadero": true }
+      ],
+      "pares": [
+        ["Vista", "Ojos"],
+        ["Oído", "Orejas"],
+        ["Olfato", "Nariz"],
+        ["Gusto", "Lengua"],
+        ["Tacto", "Piel"]
+      ],
+      "palabras": ["OJOS", "NARIZ", "LENGUA", "PIEL", "OREJAS", "MANOS"]
+    },
+    "emocional": {
+      "tema": "Compartir, turnos y amistad",
+      "preguntas": [
+        { "pregunta": "Solo hay un columpio. ¿Qué hacemos?", "opciones": ["Tomar turnos", "Empujar", "Llorar"], "correcta": 0 },
+        { "pregunta": "Tu amigo no tiene colores. Tú…", "opciones": ["Te ríes", "Le prestas los tuyos", "Te vas"], "correcta": 1 },
+        { "pregunta": "¿Qué dice un buen amigo?", "opciones": ["¡Vete!", "No juego contigo", "¿Jugamos juntos?"], "correcta": 2 },
+        { "pregunta": "Esperar tu turno es…", "opciones": ["Pelear", "Respetar a otros", "Gritar"], "correcta": 1 },
+        { "pregunta": "Alguien te presta su juguete. Dices…", "opciones": ["¡Gracias!", "¡Es mío!", "Nada"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Compartir hace felices a mis amigos.", "verdadero": true },
+        { "texto": "Un amigo me ayuda cuando lo necesito.", "verdadero": true },
+        { "texto": "Debo empujar para ir primero.", "verdadero": false, "explicacion": "Hacemos fila y esperamos el turno." },
+        { "texto": "Esperar mi turno está mal.", "verdadero": false, "explicacion": "Esperar el turno es respetar a los demás." },
+        { "texto": "Pido las cosas por favor.", "verdadero": true }
+      ],
+      "pares": [
+        ["Compartir", "Prestar mis cosas"],
+        ["Turno", "Esperar y luego yo"],
+        ["Amigo", "Juega conmigo"],
+        ["Gracias", "Cuando me ayudan"],
+        ["Por favor", "Cuando pido algo"]
+      ],
+      "palabras": ["AMIGO", "TURNO", "JUGAR", "COMPARTIR", "AYUDA", "ABRAZO"]
+    },
+    "finanzas": {
+      "tema": "Monedas, alcancía y mis cosas",
+      "preguntas": [
+        { "pregunta": "¿Dónde guardo mis monedas?", "opciones": ["En la alcancía", "En la basura", "En el piso"], "correcta": 0 },
+        { "pregunta": "¿Qué moneda vale más?", "opciones": ["1 centavo", "25 centavos", "5 centavos"], "correcta": 1 },
+        { "pregunta": "Para cuidar mis juguetes, yo…", "opciones": ["Los tiro", "Los dejo en la lluvia", "Los guardo"], "correcta": 2 },
+        { "pregunta": "Si guardo una moneda cada día, mi alcancía…", "opciones": ["Se vacía", "Se llena", "Se rompe"], "correcta": 1 },
+        { "pregunta": "¿Qué dinero usamos en Ecuador?", "opciones": ["El dólar", "El peso", "El euro"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "En Ecuador usamos el dólar.", "verdadero": true },
+        { "texto": "Una moneda de 10 centavos vale más que una de 5.", "verdadero": true },
+        { "texto": "Si cuido mis cosas, me duran más.", "verdadero": true },
+        { "texto": "Romper mis útiles es cuidarlos.", "verdadero": false },
+        { "texto": "La alcancía sirve para gastar todo rápido.", "verdadero": false, "explicacion": "La alcancía sirve para guardar y ahorrar." }
+      ],
+      "pares": [
+        ["Alcancía", "Guarda monedas"],
+        ["Dólar", "Dinero de Ecuador"],
+        ["Ahorrar", "Guardar para después"],
+        ["Cuidar", "No romper mis cosas"],
+        ["Moneda", "Dinero de metal"]
+      ],
+      "palabras": ["MONEDA", "DÓLAR", "ALCANCÍA", "AHORRO", "CENTAVO", "CUIDAR"]
+    },
+    "ciudadania": {
+      "tema": "Normas de la escuela y seguridad",
+      "preguntas": [
+        { "pregunta": "Para hablar en clase, yo…", "opciones": ["Grito fuerte", "Levanto la mano", "Me subo a la mesa"], "correcta": 1 },
+        { "pregunta": "¿Por dónde cruzo la calle?", "opciones": ["Por el paso cebra", "Entre los carros", "Por cualquier lado"], "correcta": 0 },
+        { "pregunta": "El muñequito del semáforo está en rojo. Yo…", "opciones": ["Cruzo rápido", "Corro", "Espero"], "correcta": 2 },
+        { "pregunta": "¿Dónde pongo la basura?", "opciones": ["En el piso", "En el tacho", "Bajo la mesa"], "correcta": 1 },
+        { "pregunta": "¿Qué no debo tocar?", "opciones": ["Un enchufe", "Mi cuaderno", "Mi lápiz"], "correcta": 0, "explicacion": "Los enchufes tienen electricidad y pueden lastimarte." }
+      ],
+      "afirmaciones": [
+        { "texto": "Saludar es una buena norma de la escuela.", "verdadero": true },
+        { "texto": "Es seguro correr en las gradas.", "verdadero": false, "explicacion": "En las gradas caminamos despacio." },
+        { "texto": "Cruzo la calle de la mano de un adulto.", "verdadero": true },
+        { "texto": "Puedo jugar con fósforos.", "verdadero": false, "explicacion": "Los fósforos pueden causar quemaduras." },
+        { "texto": "Hago fila para salir al recreo.", "verdadero": true }
+      ],
+      "pares": [
+        ["Paso cebra", "Para cruzar la calle"],
+        ["Semáforo", "Me dice cuándo cruzar"],
+        ["Mano arriba", "Pido la palabra"],
+        ["Fila", "Esperar en orden"],
+        ["Tacho", "Para la basura"]
+      ],
+      "palabras": ["NORMAS", "FILA", "CEBRA", "RESPETO", "SEMÁFORO", "CUIDADO"]
+    }
+  }
+}

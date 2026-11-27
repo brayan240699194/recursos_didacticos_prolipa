@@ -1,0 +1,84 @@
+import { lazy, Suspense } from 'react';
+import Cargando from '../../components/ui/Cargando.jsx';
+
+// Registro de tipos de actividad → componente. Para agregar un tipo nuevo:
+//  1) crea el componente con props { actividad, onComplete({ aciertos, total, detalle }) }
+//  2) regístralo aquí   3) agrégalo al validador scripts/validate-curriculo.mjs
+// Cada uno se carga bajo demanda (code-splitting) para no penalizar equipos lentos.
+const TIPOS = {
+  'lectura-karaoke': lazy(() => import('../reading/KaraokeReader.jsx')),
+  pronunciacion: lazy(() => import('../reading/SpeechPractice.jsx')),
+  escucha: lazy(() => import('../reading/ListeningQuiz.jsx')),
+  'opcion-multiple': lazy(() => import('./activities/MultipleChoice.jsx')),
+  clasificar: lazy(() => import('./activities/Classify.jsx')),
+  'ordenar-palabras': lazy(() => import('./activities/WordOrder.jsx')),
+  'entrenar-ia': lazy(() => import('../topics/TrainAI.jsx')),
+  robot: lazy(() => import('../robotics/LogicGame.jsx')),
+  simulador: lazy(() => import('../science/Simulator.jsx')),
+  senas: lazy(() => import('../signs/SignLanguage.jsx')),
+  patron: lazy(() => import('./activities/Pattern.jsx')),
+  memoria: lazy(() => import('./activities/Memory.jsx')),
+  respiracion: lazy(() => import('../topics/Breathing.jsx')),
+  dictado: lazy(() => import('../spelling/Dictation.jsx')),
+  'completar-letra': lazy(() => import('../spelling/FillLetter.jsx')),
+  tildes: lazy(() => import('../spelling/Accents.jsx')),
+  // Minijuegos dinámicos
+  globos: lazy(() => import('../games/BalloonPop.jsx')),
+  atrapar: lazy(() => import('../games/WordRain.jsx')),
+  'sopa-letras': lazy(() => import('../games/WordSearch.jsx')),
+  'construir-palabra': lazy(() => import('../games/BuildWord.jsx')),
+  unir: lazy(() => import('../games/ConnectPairs.jsx')),
+  // Juegos para Básica Superior y Bachillerato
+  carrera: lazy(() => import('../games/Race.jsx')),
+  desliza: lazy(() => import('../games/Swipe.jsx')),
+  ordenar: lazy(() => import('../games/Sequence.jsx')),
+  'calculo-rapido': lazy(() => import('../games/MentalMath.jsx')),
+};
+
+export const TIPOS_SOPORTADOS = Object.keys(TIPOS);
+
+export const NOMBRES_TIPO = {
+  'lectura-karaoke': 'Lectura en voz alta',
+  pronunciacion: 'Práctica oral',
+  escucha: 'Comprensión auditiva',
+  'opcion-multiple': 'Preguntas',
+  clasificar: 'Clasificar',
+  'ordenar-palabras': 'Ordenar palabras',
+  'entrenar-ia': 'Entrena una IA',
+  robot: 'Programa al robot',
+  simulador: 'Simulador',
+  senas: 'Señas con cámara',
+  patron: 'Patrones',
+  memoria: 'Memoria',
+  respiracion: 'Respiración guiada',
+  dictado: 'Dictado',
+  'completar-letra': 'Completa la letra',
+  tildes: 'Coloca la tilde',
+  globos: 'Explota el globo',
+  atrapar: 'Lluvia de palabras',
+  'sopa-letras': 'Sopa de letras',
+  'construir-palabra': 'Arma la palabra',
+  unir: 'Conecta parejas',
+  carrera: 'Carrera de preguntas',
+  desliza: '¿Verdadero o falso?',
+  ordenar: 'Ordena la secuencia',
+  'calculo-rapido': 'Cálculo relámpago',
+};
+
+export default function ActivityRenderer({ actividad, onComplete }) {
+  const Componente = TIPOS[actividad.tipo];
+  if (!Componente)
+    return (
+      <div className="tarjeta text-center">
+        <p className="font-bold">Tipo de actividad desconocido: «{actividad.tipo}»</p>
+        <button type="button" className="mt-3 font-extrabold text-marca-700 underline" onClick={() => onComplete({ aciertos: 1, total: 1 })}>
+          Saltar
+        </button>
+      </div>
+    );
+  return (
+    <Suspense fallback={<Cargando texto="Preparando actividad…" />}>
+      <Componente actividad={actividad} onComplete={onComplete} />
+    </Suspense>
+  );
+}

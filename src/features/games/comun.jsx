@@ -1,0 +1,182 @@
+import { useEffect, useRef, useState } from 'react';
+import { Heart, Play, RotateCcw, Timer, Zap } from 'lucide-react';
+import Boton from '../../components/ui/Boton.jsx';
+import { BotonEscuchar, Estrellas } from '../../components/ui/Comunes.jsx';
+import Confetti from '../../components/ui/Confetti.jsx';
+import { sonar } from '../../utils/sound.js';
+
+// Piezas compartidas por todos los minijuegos: marcador, temporizador, chispas, inicio y final.
+
+/** Marcador superior: puntos, combo, vidas y barra de tiempo. */
+export function Marcador({ puntos, vidas, maxVidas = 3, combo = 0, tiempo, progreso }) {
+  return (
+    <div className="mb-4 space-y-2">
+      <div className="flex items-center gap-2">
+        <span className="chip bg-marca-50 text-marca-700 tabular-nums" aria-label={`${puntos} puntos`}>
+          <Zap className="size-4" aria-hidden="true" /> {puntos}
+        </span>
+        {combo > 1 && (
+          <span key={combo} className="chip animate-[rebote_.3s_ease-out] bg-amber-100 text-amber-700">
+            ×{combo} combo
+          </span>
+        )}
+        <span className="flex-1" />
+        {progreso && <span className="text-sm font-extrabold text-suave tabular-nums">{progreso}</span>}
+        {vidas != null && (
+          <span className="flex gap-0.5" aria-label={`${vidas} vidas`}>
+            {Array.from({ length: maxVidas }, (_, i) => (
+              <Heart key={i} className={`size-6 transition ${i < vidas ? 'fill-rose-500 text-rose-500' : 'fill-slate-200 text-slate-200'}`} aria-hidden="true" />
+            ))}
+          </span>
+        )}
+      </div>
+      {tiempo != null && (
+        <div className="flex items-center gap-2">
+          <Timer className={`size-4 ${tiempo < 0.25 ? 'text-rose-500' : 'text-suave'}`} aria-hidden="true" />
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
+            <div
+              className={`h-full rounded-full transition-[width] duration-200 ease-linear ${tiempo < 0.25 ? 'bg-rose-500' : 'bg-emerald-500'}`}
+              style={{ width: `${Math.max(0, tiempo) * 100}%` }}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Cuenta regresiva en segundos. Devuelve la fracción restante (1 → 0). Llama onFin al llegar a 0. */
+export function useCuentaRegresiva(segundos, activo, onFin, reinicio) {
+  const [restante, setRestante] = useState(segundos);
+  const restanteRef = useRef(segundos);
+  const ultimoReinicio = useRef(reinicio);
+  const finRef = useRef(onFin);
+  finRef.current = onFin;
+
+  // Al cambiar "reinicio" (nueva pregunta/partida) el reloj vuelve a empezar; al pausar, se conserva.
+  if (ultimoReinicio.current !== reinicio) {
+    ultimoReinicio.current = reinicio;
+    restanteRef.current = segundos;
+  }
+
+  useEffect(() => {
+    if (!activo || !segundos) {
+      setRestante(restanteRef.current);
+      return undefined;
+    }
+    const inicio = performance.now();
+    const base = restanteRef.current;
+    setRestante(base);
+    const id = setInterval(() => {
+      const r = base - (performance.now() - inicio) / 1000;
+      restanteRef.current = Math.max(0, r);
+      setRestante(restanteRef.current);
+      if (r <= 0) {
+        clearInterval(id);
+        finRef.current?.();
+      }
+    }, 150);
+    return () => clearInterval(id);
+  }, [activo, segundos, reinicio]);
+  return segundos ? restante / segundos : null;
+}
+
+/** Explosión de chispas (CSS puro) en una posición absoluta. */
+export function Chispas({ x, y, color = '#f59e0b', texto }) {
+  return (
+    <span className="pointer-events-none absolute z-20" style={{ left: x, top: y }} aria-hidden="true">
+      {Array.from({ length: 10 }, (_, i) => {
+        const ang = (i / 10) * Math.PI * 2;
+        return (
+          <span
+            key={i}
+            className="absolute size-2.5 rounded-full"
+            style={{ background: i % 2 ? color : '#facc15', '--dx': `${Math.cos(ang) * 48}px`, '--dy': `${Math.sin(ang) * 48}px`, animation: 'chispa .55s ease-out forwards' }}
+          />
+        );
+      })}
+      {texto && (
+        <span className="absolute -translate-x-1/2 text-lg font-black whitespace-nowrap text-emerald-600" style={{ animation: 'subir-puntos .8s ease-out forwards' }}>
+          {texto}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Pantalla previa: explica el juego en una frase y un botón grande. */
+export function InicioJuego({ icono: Icono, titulo, instruccion, color = 'var(--color-marca-600)', onJugar, reglas = [] }) {
+  return (
+    <div className="tarjeta text-center">
+      <span className="mx-auto flex size-20 animate-[rebote_.5s_ease-out] items-center justify-center rounded-3xl text-white shadow-lg" style={{ background: color }}>
+        <Icono className="size-10" aria-hidden="true" />
+      </span>
+      <h2 className="mt-5 text-3xl font-black">{titulo}</h2>
+      <div className="mx-auto mt-3 flex max-w-md items-center justify-center gap-2">
+        <BotonEscuchar texto={instruccion} etiqueta="Escuchar instrucciones" />
+        <p className="text-lg font-bold text-suave">{instruccion}</p>
+      </div>
+      {reglas.length > 0 && (
+        <ul className="mx-auto mt-4 flex max-w-md flex-wrap justify-center gap-2">
+          {reglas.map((r) => (
+            <li key={r} className="chip bg-slate-100 text-suave">
+              {r}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Boton
+        tamano="lg"
+        className="mt-7 w-full max-w-xs"
+        onClick={() => {
+          sonar('correcto');
+          onJugar();
+        }}
+        autoFocus
+      >
+        <Play className="size-5 fill-current" aria-hidden="true" /> ¡Jugar!
+      </Boton>
+    </div>
+  );
+}
+
+/** Pantalla final del minijuego con estrellas y puntos. */
+export function FinJuego({ aciertos, total, puntos, mensaje, onContinuar, onRepetir }) {
+  const ratio = total ? aciertos / total : 0;
+  const estrellas = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : ratio > 0 ? 1 : 0;
+  useEffect(() => {
+    sonar(estrellas >= 2 ? 'victoria' : 'correcto');
+  }, [estrellas]);
+  return (
+    <div className="tarjeta animate-pop text-center">
+      {estrellas >= 2 && <Confetti activo />}
+      <p className="etiqueta">Fin del juego</p>
+      <h2 className="mt-1 text-3xl font-black">{mensaje || (estrellas === 3 ? '¡Increíble!' : estrellas === 2 ? '¡Muy bien!' : '¡Buen intento!')}</h2>
+      <div className="mt-4">
+        <Estrellas cantidad={estrellas} tamano="size-10" />
+      </div>
+      <div className="mx-auto mt-5 grid max-w-xs grid-cols-2 divide-x divide-borde rounded-2xl border border-borde">
+        <div className="p-3">
+          <p className="text-2xl font-black tabular-nums">
+            {aciertos}/{total}
+          </p>
+          <p className="text-xs font-bold text-suave">Aciertos</p>
+        </div>
+        <div className="p-3">
+          <p className="text-2xl font-black text-marca-600 tabular-nums">{puntos}</p>
+          <p className="text-xs font-bold text-suave">Puntos</p>
+        </div>
+      </div>
+      <div className="mt-6 flex flex-col items-center gap-2">
+        <Boton tamano="lg" className="w-full max-w-xs" onClick={onContinuar} autoFocus>
+          Continuar
+        </Boton>
+        {onRepetir && (
+          <Boton variante="fantasma" onClick={onRepetir}>
+            <RotateCcw className="size-4" aria-hidden="true" /> Jugar otra vez
+          </Boton>
+        )}
+      </div>
+    </div>
+  );
+}

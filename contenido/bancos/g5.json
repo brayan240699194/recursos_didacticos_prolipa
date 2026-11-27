@@ -1,0 +1,236 @@
+{
+  "grado": "g5",
+  "materias": {
+    "comunicacion": {
+      "tema": "Leyendas del Ecuador; sujeto y predicado",
+      "preguntas": [
+        { "pregunta": "¿Qué es una leyenda?", "opciones": ["Un relato tradicional", "Una noticia del día", "Una receta de cocina"], "correcta": 0, "explicacion": "Las leyendas se cuentan de generación en generación y mezclan hechos reales con fantasía." },
+        { "pregunta": "En la leyenda de Cantuña, ¿qué debía construir el protagonista en Quito?", "opciones": ["Un puente colgante", "El atrio de San Francisco", "Un barco de madera"], "correcta": 1 },
+        { "pregunta": "¿En qué ciudad se cuenta la leyenda de la Dama Tapada?", "opciones": ["Cuenca", "Loja", "Guayaquil"], "correcta": 2 },
+        { "pregunta": "En «Los niños juegan en el parque», ¿cuál es el sujeto?", "opciones": ["Los niños", "juegan", "en el parque"], "correcta": 0, "explicacion": "El sujeto es de quien se habla: los niños." },
+        { "pregunta": "¿Cuál es el núcleo del predicado en «Mi abuela cuenta leyendas»?", "opciones": ["Mi", "abuela", "cuenta", "leyendas"], "correcta": 2, "explicacion": "El núcleo del predicado es el verbo: cuenta." }
+      ],
+      "afirmaciones": [
+        { "texto": "Las leyendas mezclan hechos o lugares reales con elementos fantásticos.", "verdadero": true },
+        { "texto": "El sujeto es la parte de la oración que dice lo que hace alguien.", "verdadero": false, "explicacion": "Eso es el predicado. El sujeto es de quien se habla." },
+        { "texto": "El núcleo del predicado es un verbo.", "verdadero": true },
+        { "texto": "Una leyenda siempre tiene un autor conocido y una fecha exacta.", "verdadero": false, "explicacion": "Las leyendas nacen de la tradición oral y casi nunca se conoce su autor." },
+        { "texto": "En «Cantuña terminó el atrio», el sujeto es Cantuña.", "verdadero": true }
+      ],
+      "pares": [
+        ["Sujeto", "De quien se habla"],
+        ["Predicado", "Dice algo del sujeto"],
+        ["Núcleo del predicado", "El verbo"],
+        ["Cantuña", "Atrio de San Francisco"],
+        ["Dama Tapada", "Leyenda de Guayaquil"]
+      ],
+      "palabras": ["LEYENDA", "SUJETO", "PREDICADO", "VERBO", "CANTUÑA", "RELATO"],
+      "secuencia": {
+        "titulo": "La leyenda de Cantuña",
+        "instruccion": "Ordena los hechos de la leyenda de Cantuña.",
+        "inicio": "Primero",
+        "fin": "Último",
+        "items": [
+          { "texto": "Cantuña recibe el encargo de construir el atrio" },
+          { "texto": "Se da cuenta de que no terminará a tiempo" },
+          { "texto": "Hace un pacto con el diablo a cambio de su alma" },
+          { "texto": "Los diablillos trabajan toda la noche" },
+          { "texto": "Al amanecer falta una piedra y Cantuña se salva" }
+        ]
+      }
+    },
+    "ortografia": {
+      "tema": "Llanas y esdrújulas con tilde",
+      "palabras": [
+        { "correcta": "azúcar", "incorrecta": "azucar", "pista": "🍬" },
+        { "correcta": "césped", "incorrecta": "cesped", "pista": "🌱" },
+        { "correcta": "difícil", "incorrecta": "dificil", "pista": "🧗" },
+        { "correcta": "ángel", "incorrecta": "angel", "pista": "😇" },
+        { "correcta": "plátano", "incorrecta": "platano", "pista": "🍌" },
+        { "correcta": "cámara", "incorrecta": "camara", "pista": "📷" },
+        { "correcta": "águila", "incorrecta": "aguila", "pista": "🦅" },
+        { "correcta": "relámpago", "incorrecta": "relampago", "pista": "⚡" }
+      ]
+    },
+    "ingles": {
+      "tema": "Hobbies and free time",
+      "categoria": "Atrapa los pasatiempos (hobbies)",
+      "vocabulario": [
+        ["painting", "pintar"],
+        ["dancing", "bailar"],
+        ["swimming", "nadar"],
+        ["reading", "leer"],
+        ["singing", "cantar"],
+        ["cooking", "cocinar"],
+        ["drawing", "dibujar"],
+        ["skating", "patinar"]
+      ],
+      "distractores": ["apple", "table", "doctor", "blue", "window"],
+      "preguntas": [
+        { "pregunta": "I like ___ books.", "opciones": ["read", "reading", "reads"], "correcta": 1, "explicacion": "Después de «like» usamos el verbo con -ing: I like reading." },
+        { "pregunta": "¿Qué significa «free time»?", "opciones": ["Tiempo libre", "Hora de comer", "Tiempo de clase"], "correcta": 0 },
+        { "pregunta": "She ___ dancing.", "opciones": ["like", "likes", "liking"], "correcta": 1, "explicacion": "Con she/he/it el verbo lleva -s: she likes." },
+        { "pregunta": "¿Cómo se dice «nadar» en inglés?", "opciones": ["sing", "sleep", "swim"], "correcta": 2 },
+        { "pregunta": "Do you like painting? — Yes, I ___.", "opciones": ["do", "am", "does"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "«Cooking» significa «cocinar».", "verdadero": true },
+        { "texto": "«Skating» significa «esquiar».", "verdadero": false, "explicacion": "«Skating» es patinar; esquiar es «skiing»." },
+        { "texto": "Se dice «I like playing chess».", "verdadero": true },
+        { "texto": "«Hobby» significa «trabajo».", "verdadero": false, "explicacion": "Un hobby es un pasatiempo." }
+      ]
+    },
+    "ciencia": {
+      "tema": "Sistemas del cuerpo humano",
+      "preguntas": [
+        { "pregunta": "¿Qué órgano bombea la sangre a todo el cuerpo?", "opciones": ["Los pulmones", "El corazón", "El estómago"], "correcta": 1 },
+        { "pregunta": "¿En qué órgano se absorbe la mayor parte de los nutrientes?", "opciones": ["Intestino delgado", "Esófago", "Boca"], "correcta": 0 },
+        { "pregunta": "¿Qué gas necesita el cuerpo y obtiene al respirar?", "opciones": ["Dióxido de carbono", "Oxígeno", "Humo"], "correcta": 1 },
+        { "pregunta": "¿En qué parte de los pulmones se intercambian los gases?", "opciones": ["Tráquea", "Laringe", "Alvéolos"], "correcta": 2, "explicacion": "Los alvéolos son pequeñas bolsitas donde el oxígeno pasa a la sangre." },
+        { "pregunta": "¿Qué vasos sanguíneos llevan la sangre desde el corazón al cuerpo?", "opciones": ["Venas", "Arterias", "Nervios"], "correcta": 1 }
+      ],
+      "afirmaciones": [
+        { "texto": "La digestión empieza en la boca, con los dientes y la saliva.", "verdadero": true },
+        { "texto": "Las venas llevan la sangre de regreso al corazón.", "verdadero": true },
+        { "texto": "Al exhalar expulsamos dióxido de carbono.", "verdadero": true },
+        { "texto": "El esófago es el órgano donde se intercambian los gases.", "verdadero": false, "explicacion": "El esófago lleva el alimento al estómago; los gases se intercambian en los pulmones." },
+        { "texto": "El corazón humano tiene solo dos cavidades.", "verdadero": false, "explicacion": "Tiene cuatro: dos aurículas y dos ventrículos." }
+      ],
+      "pares": [
+        ["Corazón", "Bombea la sangre"],
+        ["Pulmones", "Intercambian gases"],
+        ["Estómago", "Mezcla y digiere comida"],
+        ["Tráquea", "Conduce el aire"],
+        ["Arterias", "Sacan sangre del corazón"]
+      ],
+      "palabras": ["CORAZÓN", "PULMÓN", "ESTÓMAGO", "SANGRE", "ARTERIA", "INTESTINO"],
+      "secuencia": {
+        "titulo": "El viaje de los alimentos",
+        "instruccion": "Ordena el recorrido de los alimentos por el sistema digestivo.",
+        "inicio": "Entrada",
+        "fin": "Salida",
+        "items": [
+          { "texto": "Boca" },
+          { "texto": "Esófago" },
+          { "texto": "Estómago" },
+          { "texto": "Intestino delgado" },
+          { "texto": "Intestino grueso" }
+        ]
+      }
+    },
+    "sociales": {
+      "tema": "Culturas aborígenes del Ecuador e incas",
+      "preguntas": [
+        { "pregunta": "¿Qué cultura es famosa por sus figurillas de cerámica llamadas «Venus»?", "opciones": ["Valdivia", "La Tolita", "Inca"], "correcta": 0 },
+        { "pregunta": "¿Qué cultura de Esmeraldas trabajó con maestría el oro y el platino?", "opciones": ["Machalilla", "Chorrera", "La Tolita"], "correcta": 2 },
+        { "pregunta": "La cultura Chorrera es conocida por sus…", "opciones": ["Botellas silbato", "Pirámides de piedra", "Barcos de vapor"], "correcta": 0 },
+        { "pregunta": "¿Cómo se llamaba el imperio de los incas?", "opciones": ["Capac Ñan", "Tahuantinsuyo", "Quipu"], "correcta": 1, "explicacion": "El Capac Ñan era su red de caminos y el quipu, su sistema de cuerdas para contar." },
+        { "pregunta": "¿Qué usaban los incas para registrar cantidades?", "opciones": ["Monedas", "Libros", "Quipus"], "correcta": 2 }
+      ],
+      "afirmaciones": [
+        { "texto": "Valdivia es una de las culturas alfareras más antiguas de América.", "verdadero": true },
+        { "texto": "La cultura Machalilla practicaba la deformación del cráneo.", "verdadero": true },
+        { "texto": "La cultura La Tolita se desarrolló en la Amazonía.", "verdadero": false, "explicacion": "Se desarrolló en la costa norte, en la actual provincia de Esmeraldas." },
+        { "texto": "Los incas construyeron el Capac Ñan, una gran red de caminos.", "verdadero": true },
+        { "texto": "Los incas llegaron al actual Ecuador antes que la cultura Valdivia.", "verdadero": false, "explicacion": "Valdivia es miles de años más antigua; los incas llegaron en el siglo XV." }
+      ],
+      "pares": [
+        ["Valdivia", "Venus de cerámica"],
+        ["Machalilla", "Deformación craneal"],
+        ["Chorrera", "Botellas silbato"],
+        ["La Tolita", "Orfebrería en oro"],
+        ["Incas", "Tahuantinsuyo"]
+      ],
+      "palabras": ["VALDIVIA", "CHORRERA", "TOLITA", "INCAS", "CERÁMICA", "QUIPU"],
+      "secuencia": {
+        "titulo": "Pueblos antiguos del Ecuador",
+        "instruccion": "Ordena desde la cultura más antigua hasta la llegada de los españoles.",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Cultura Valdivia", "dato": "Formativo temprano" },
+          { "texto": "Cultura Machalilla", "dato": "Formativo medio" },
+          { "texto": "Cultura Chorrera", "dato": "Formativo tardío" },
+          { "texto": "Cultura La Tolita", "dato": "Desarrollo Regional" },
+          { "texto": "Los incas llegan al actual Ecuador", "dato": "Siglo XV" },
+          { "texto": "Captura de Atahualpa en Cajamarca", "dato": "1532" }
+        ]
+      }
+    },
+    "emocional": {
+      "tema": "Emociones y redes sociales",
+      "preguntas": [
+        { "pregunta": "Tu foto tiene pocos «me gusta» y te sientes triste. ¿Qué es bueno recordar?", "opciones": ["Valgo más que los «me gusta»", "Debo borrar mi cuenta", "Debo publicar más fotos"], "correcta": 0 },
+        { "pregunta": "Ves en redes que tus amigos salieron sin ti. ¿Qué emoción podrías sentir?", "opciones": ["Sueño", "Tristeza", "Hambre"], "correcta": 1, "explicacion": "Es normal sentir tristeza; puedes hablarlo con calma con tus amigos." },
+        { "pregunta": "En un chat, los emojis sirven para…", "opciones": ["Ganar dinero", "Borrar mensajes", "Mostrar emociones"], "correcta": 2 },
+        { "pregunta": "Sientes ansiedad por revisar el celular a cada rato. ¿Qué te ayuda?", "opciones": ["Revisarlo aún más", "Horarios sin pantalla", "Dormir con el celular"], "correcta": 1 },
+        { "pregunta": "¿Por qué un mensaje escrito puede malinterpretarse?", "opciones": ["No vemos gestos ni tono", "Las letras son pequeñas", "El celular cambia el texto"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "En redes sociales la gente suele mostrar solo sus mejores momentos.", "verdadero": true },
+        { "texto": "Nadie siente envidia ni tristeza al usar redes sociales.", "verdadero": false, "explicacion": "Son emociones comunes; reconocerlas ayuda a manejarlas." },
+        { "texto": "Nombrar lo que sientes te ayuda a manejar la emoción.", "verdadero": true },
+        { "texto": "Si un comentario te hace sentir mal, puedes hablarlo con un adulto de confianza.", "verdadero": true },
+        { "texto": "Lo mejor es guardar las emociones y no contarlas a nadie.", "verdadero": false }
+      ],
+      "pares": [
+        ["Alegría", "Me siento feliz"],
+        ["Tristeza", "Tengo ganas de llorar"],
+        ["Enojo", "Algo me molesta mucho"],
+        ["Miedo", "Siento peligro"],
+        ["Empatía", "Ponerme en tu lugar"]
+      ],
+      "palabras": ["ALEGRÍA", "TRISTEZA", "ENOJO", "MIEDO", "EMPATÍA", "CALMA"]
+    },
+    "finanzas": {
+      "tema": "Consumo inteligente",
+      "preguntas": [
+        { "pregunta": "¿Qué es una necesidad?", "opciones": ["Algo que está de moda", "Algo básico para vivir", "Un juguete nuevo"], "correcta": 1 },
+        { "pregunta": "Tienes $5. Compras un sánduche de $2,50 y un jugo de $1,25. ¿Cuánto te queda?", "opciones": ["$1,25", "$2,50", "$1,75"], "correcta": 0, "explicacion": "$2,50 + $1,25 = $3,75; $5 − $3,75 = $1,25." },
+        { "pregunta": "Antes de comprar algo, conviene…", "opciones": ["Comprar lo primero que veo", "Pedir dinero prestado", "Comparar precios"], "correcta": 2 },
+        { "pregunta": "¿Qué debes revisar al comprar un alimento empacado?", "opciones": ["La fecha de caducidad", "El color de la funda", "Si sale en la tele"], "correcta": 0 },
+        { "pregunta": "Una lista de compras sirve para…", "opciones": ["Gastar en antojos", "Comprar solo lo necesario", "Ir más veces a la tienda"], "correcta": 1 }
+      ],
+      "afirmaciones": [
+        { "texto": "Un deseo es algo que nos gustaría tener, pero no es indispensable.", "verdadero": true },
+        { "texto": "Lo más caro siempre es de mejor calidad.", "verdadero": false, "explicacion": "No siempre: hay que comparar calidad y precio." },
+        { "texto": "La publicidad busca convencernos de comprar.", "verdadero": true },
+        { "texto": "Cuidar y reutilizar tus cosas también es consumir con inteligencia.", "verdadero": true },
+        { "texto": "Si algo está en oferta, hay que comprarlo aunque no lo necesites.", "verdadero": false }
+      ],
+      "pares": [
+        ["Necesidad", "Algo indispensable"],
+        ["Deseo", "Algo que me gustaría"],
+        ["Presupuesto", "Plan para usar dinero"],
+        ["Oferta", "Precio rebajado"],
+        ["Factura", "Comprobante de compra"]
+      ],
+      "palabras": ["PRECIO", "OFERTA", "AHORRO", "COMPRA", "DESEO", "LISTA"]
+    },
+    "ciudadania": {
+      "tema": "Huella digital y privacidad",
+      "preguntas": [
+        { "pregunta": "¿Qué es la huella digital en internet?", "opciones": ["Rastro que dejas en internet", "Marca del dedo en un vidrio", "Un juego en línea"], "correcta": 0, "explicacion": "Todo lo que publicas, comentas o buscas va dejando un rastro." },
+        { "pregunta": "¿Qué dato NO debes publicar en redes?", "opciones": ["Tu color favorito", "Tu dirección de casa", "Tu animal preferido"], "correcta": 1 },
+        { "pregunta": "Una aplicación de juegos pide tu ubicación. ¿Qué haces?", "opciones": ["Pregunto a un adulto", "Acepto sin leer", "Envío mi dirección"], "correcta": 0 },
+        { "pregunta": "Antes de subir una foto de un amigo, debes…", "opciones": ["Subirla rápido", "Editarla sin avisar", "Pedirle permiso"], "correcta": 2 },
+        { "pregunta": "Si borras una publicación, ¿desaparece para siempre?", "opciones": ["Sí, siempre", "No, pudieron copiarla", "Solo si es una foto"], "correcta": 1, "explicacion": "Otras personas pudieron guardarla o hacer una captura de pantalla." }
+      ],
+      "afirmaciones": [
+        { "texto": "Lo que publicas en internet puede quedar guardado por mucho tiempo.", "verdadero": true },
+        { "texto": "Un perfil privado permite elegir quién ve tus publicaciones.", "verdadero": true },
+        { "texto": "Es seguro aceptar solicitudes de amistad de desconocidos.", "verdadero": false },
+        { "texto": "Una foto con el uniforme de tu escuela no revela nada sobre ti.", "verdadero": false, "explicacion": "El uniforme puede mostrar a qué escuela vas y dónde encontrarte." },
+        { "texto": "Puedes revisar la configuración de privacidad junto con tu familia.", "verdadero": true }
+      ],
+      "pares": [
+        ["Huella digital", "Rastro en internet"],
+        ["Privacidad", "Cuidar mis datos"],
+        ["Ubicación", "Lugar donde estoy"],
+        ["Perfil privado", "Solo mis contactos"],
+        ["Permiso", "Preguntar antes"]
+      ],
+      "palabras": ["HUELLA", "PRIVACIDAD", "PERFIL", "DATOS", "PERMISO", "INTERNET"]
+    }
+  }
+}

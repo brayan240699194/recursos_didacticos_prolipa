@@ -1,0 +1,37 @@
+// Prepara los archivos del reconocimiento de manos (Lengua de señas) para funcionar SIN internet.
+//  1. Copia el runtime WebAssembly desde node_modules/@mediapipe/tasks-vision/wasm
+//  2. Descarga el modelo hand_landmarker.task (~7,5 MB) una sola vez
+// Se ejecuta solo antes de `npm run dev` y `npm run build`. Si falla (sin internet), la app
+// usará el CDN en tiempo de ejecución, así que NUNCA interrumpe la compilación.
+import { copyFileSync, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+
+const DESTINO_WASM = 'public/mediapipe/wasm';
+const DESTINO_MODELO = 'public/mediapipe/models/hand_landmarker.task';
+const URL_MODELO = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const ORIGEN = 'node_modules/@mediapipe/tasks-vision/wasm';
+
+mkdirSync(DESTINO_WASM, { recursive: true });
+mkdirSync('public/mediapipe/models', { recursive: true });
+
+for (const f of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']) {
+  const src = `${ORIGEN}/${f}`;
+  const dst = `${DESTINO_WASM}/${f}`;
+  if (!existsSync(src)) {
+    console.warn(`⚠ No se encontró ${src}. Ejecuta npm install.`);
+    continue;
+  }
+  if (!existsSync(dst) || statSync(dst).size !== statSync(src).size) copyFileSync(src, dst);
+}
+
+if (existsSync(DESTINO_MODELO) && statSync(DESTINO_MODELO).size > 1_000_000) {
+  console.log('✔ MediaPipe listo (offline).');
+} else {
+  try {
+    const r = await fetch(URL_MODELO, { signal: AbortSignal.timeout(60_000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    writeFileSync(DESTINO_MODELO, Buffer.from(await r.arrayBuffer()));
+    console.log('✔ Modelo de manos descargado. Lengua de señas funcionará offline.');
+  } catch (e) {
+    console.warn(`⚠ No se pudo descargar el modelo de manos (${e.message}). Se usará el CDN cuando haya internet.`);
+  }
+}

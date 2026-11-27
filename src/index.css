@@ -1,0 +1,211 @@
+@import 'tailwindcss';
+@import './tema-oscuro.css';
+
+/* Variante dark: de Tailwind ligada a la clase .oscuro en <html> */
+@custom-variant dark (&:where(.oscuro, .oscuro *));
+
+/* ============================================================
+   Sistema de diseño · Recursos Didácticos Prolipa
+   Alineado con la plataforma Prolipa Digital: azul institucional,
+   fondo gris claro, barra lateral gris y barras superiores azules.
+   El color de cada asignatura sigue viniendo del currículo.
+   ============================================================ */
+@theme {
+  /* Texto: Nunito (redondeada, muy legible para niños). Títulos: Montserrat (tipografía de la marca). */
+  --font-sans: 'Nunito', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-display: 'Montserrat', 'Nunito', ui-sans-serif, system-ui, sans-serif;
+
+  /* Azul Prolipa */
+  --color-marca-50: #eaf2fd;
+  --color-marca-100: #d4e4fb;
+  --color-marca-200: #aac9f6;
+  --color-marca-300: #74a7ef;
+  --color-marca-400: #3f86e6;
+  --color-marca-500: #1a6fe0;
+  --color-marca-600: #0b5ed7;
+  --color-marca-700: #094db2;
+  --color-marca-800: #0b3f8e;
+
+  --color-fondo: #f3f6fd;
+  --color-lateral: #ffffff;
+  --color-superficie: #ffffff;
+  --color-borde: #e3e8f2;
+  --color-tinta: #1d2330;
+  --color-suave: #5a6170;
+
+  --shadow-tarjeta: 0 1px 2px rgb(16 24 40 / 0.05), 0 2px 6px rgb(16 24 40 / 0.06);
+  --shadow-elevada: 0 10px 30px -12px rgb(16 24 40 / 0.22);
+  --shadow-azul: 0 6px 16px -6px rgb(11 94 215 / 0.55);
+
+  --animate-pop: pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-temblor: temblor 0.4s ease-in-out;
+  --animate-latido: latido 1.8s ease-in-out infinite;
+  --animate-entrar: entrar 0.3s ease-out;
+  --animate-girar: girar 0.9s linear infinite;
+}
+
+@keyframes pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes temblor {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+@keyframes latido {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(11 94 215 / 0.45); }
+  50% { box-shadow: 0 0 0 10px rgb(11 94 215 / 0); }
+}
+@keyframes entrar {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes girar {
+  to { transform: rotate(360deg); }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    font-size: 16px;
+  }
+  html.letra-grande {
+    font-size: 19px;
+  }
+  body {
+    @apply bg-fondo text-tinta font-sans antialiased;
+    min-height: 100dvh;
+    /* Fondo alegre y liviano: manchas de color suaves (solo CSS, sin imágenes) */
+    background-image:
+      radial-gradient(circle at 8% 12%, rgb(250 204 21 / 0.13) 0, transparent 22rem),
+      radial-gradient(circle at 92% 8%, rgb(236 72 153 / 0.1) 0, transparent 24rem),
+      radial-gradient(circle at 85% 85%, rgb(16 185 129 / 0.1) 0, transparent 26rem),
+      radial-gradient(circle at 15% 90%, rgb(11 94 215 / 0.1) 0, transparent 24rem);
+    background-attachment: fixed;
+    overscroll-behavior-y: contain;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-marca-400);
+    outline-offset: 2px;
+    border-radius: 10px;
+  }
+}
+
+@layer components {
+  .tarjeta {
+    @apply rounded-3xl border border-borde/70 bg-superficie p-5 shadow-tarjeta sm:p-6;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-bold;
+  }
+  .etiqueta {
+    @apply text-xs font-extrabold tracking-wider text-suave uppercase;
+  }
+  /* Barras azules como las de la plataforma Prolipa Digital */
+  .barra-prolipa {
+    @apply rounded-xl bg-linear-to-r from-marca-600 to-marca-500 text-white shadow-azul;
+  }
+  /* Tarjeta con encabezado tipo "Certificados" de la plataforma */
+  .tarjeta-titulo {
+    @apply border-b border-violet-200 bg-violet-100/70 px-4 py-2.5 text-center text-sm font-bold text-tinta;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  /* La caída es parte de la mecánica del juego: se conserva su duración. */
+  .juego-mov {
+    animation-duration: var(--dur) !important;
+  }
+}
+
+/* ---------- Animaciones de los minijuegos ---------- */
+@keyframes globo {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-14px) rotate(2deg); }
+}
+@keyframes reventar {
+  0% { transform: scale(1); opacity: 1; }
+  60% { transform: scale(1.35); opacity: 0.7; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+@keyframes caer {
+  from { transform: translateY(-90px); }
+  to { transform: translateY(var(--alto-caida, 460px)); }
+}
+@keyframes rebote {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+@keyframes chispa {
+  from { transform: translate(0, 0) scale(1); opacity: 1; }
+  to { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; }
+}
+@keyframes subir-puntos {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(-40px); opacity: 0; }
+}
+
+/* ============================================================
+   MODO NOCTURNO (clase .oscuro en <html>)
+   La paleta de Tailwind se invierte en tema-oscuro.css; aquí se ajustan
+   los tokens propios de la app y las superficies blancas.
+   ============================================================ */
+:root.oscuro {
+  color-scheme: dark;
+  --color-fondo: #0b1220;
+  --color-lateral: #101a2c;
+  --color-superficie: #152036;
+  --color-borde: #263453;
+  --color-tinta: #e8eefb;
+  --color-suave: #9fb0cc;
+
+  --color-marca-50: #10203d;
+  --color-marca-100: #15294d;
+  --color-marca-200: #1d3a69;
+  --color-marca-300: #2d5c9f;
+
+  --shadow-tarjeta: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 14px rgb(0 0 0 / 0.25);
+  --shadow-elevada: 0 14px 34px -12px rgb(0 0 0 / 0.6);
+}
+:root.oscuro body {
+  background-image:
+    radial-gradient(circle at 8% 12%, rgb(250 204 21 / 0.06) 0, transparent 22rem),
+    radial-gradient(circle at 92% 8%, rgb(236 72 153 / 0.07) 0, transparent 24rem),
+    radial-gradient(circle at 85% 85%, rgb(16 185 129 / 0.06) 0, transparent 26rem),
+    radial-gradient(circle at 15% 90%, rgb(59 130 246 / 0.1) 0, transparent 24rem);
+}
+/* Superficies blancas → superficie oscura (las translúcidas sobre color se conservan) */
+:root.oscuro .bg-white { background-color: var(--color-superficie); }
+:root.oscuro .bg-white/95 { background-color: rgb(21 32 54 / 0.95); }
+:root.oscuro .bg-white/90 { background-color: rgb(21 32 54 / 0.9); }
+:root.oscuro .bg-white/85 { background-color: rgb(21 32 54 / 0.85); }
+:root.oscuro .bg-white/80 { background-color: rgb(21 32 54 / 0.8); }
+:root.oscuro .bg-white/70 { background-color: rgb(21 32 54 / 0.7); }
+:root.oscuro .bg-white/60 { background-color: rgb(21 32 54 / 0.6); }
+:root.oscuro .bg-fondo/90 { background-color: rgb(11 18 32 / 0.9); }
+:root.oscuro .bg-fondo/95 { background-color: rgb(11 18 32 / 0.95); }
+:root.oscuro .border-white { border-color: var(--color-borde); }
+/* El azul de la marca como texto necesita más luz sobre fondo oscuro */
+:root.oscuro .text-marca-600,
+:root.oscuro .text-marca-700,
+:root.oscuro .text-marca-800 { color: #8bb8f6; }
+/* Elementos que deben seguir blancos (logo institucional) */
+:root.oscuro .siempre-blanco { background-color: #fff !important; }

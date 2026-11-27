@@ -1,0 +1,196 @@
+{
+  "grado": "g2",
+  "materias": {
+    "comunicacion": {
+      "tema": "Sustantivos, oración y cuento",
+      "preguntas": [
+        { "pregunta": "¿Cuál es un sustantivo?", "opciones": ["correr", "mesa", "bonito"], "correcta": 1 },
+        { "pregunta": "Un sustantivo nombra…", "opciones": ["Personas, animales o cosas", "Solo acciones", "Solo colores"], "correcta": 0 },
+        { "pregunta": "¿Cuál es una oración bien escrita?", "opciones": ["gato el come", "come gato el", "El gato come."], "correcta": 2 },
+        { "pregunta": "Una oración empieza con… y termina con…", "opciones": ["Minúscula y coma", "Mayúscula y punto", "Número y punto"], "correcta": 1 },
+        { "pregunta": "¿Quiénes hacen las acciones en un cuento?", "opciones": ["Los personajes", "Los títulos", "Las páginas"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "«Niña» es un sustantivo.", "verdadero": true },
+        { "texto": "«Saltar» es un sustantivo.", "verdadero": false, "explicacion": "«Saltar» es una acción (verbo)." },
+        { "texto": "Un cuento tiene inicio, nudo y desenlace.", "verdadero": true },
+        { "texto": "Una oración no necesita punto al final.", "verdadero": false, "explicacion": "Toda oración termina con punto." },
+        { "texto": "«Quito» es un sustantivo propio y se escribe con mayúscula.", "verdadero": true }
+      ],
+      "pares": [
+        ["Sustantivo", "Nombra seres y cosas"],
+        ["Oración", "Idea con sentido"],
+        ["Inicio", "Cómo empieza el cuento"],
+        ["Nudo", "El problema del cuento"],
+        ["Desenlace", "Cómo termina el cuento"]
+      ],
+      "palabras": ["NOMBRE", "ORACIÓN", "CUENTO", "INICIO", "NUDO", "FINAL"]
+    },
+    "ortografia": {
+      "tema": "b y v; m antes de p y b",
+      "palabras": [
+        { "correcta": "lámpara", "incorrecta": "lánpara", "pista": "💡" },
+        { "correcta": "tambor", "incorrecta": "tanbor", "pista": "🥁" },
+        { "correcta": "sombrero", "incorrecta": "sonbrero", "pista": "👒" },
+        { "correcta": "bombero", "incorrecta": "bonbero", "pista": "🧑‍🚒" },
+        { "correcta": "volcán", "incorrecta": "bolcán", "pista": "🌋" },
+        { "correcta": "árbol", "incorrecta": "árvol", "pista": "🌳" },
+        { "correcta": "abeja", "incorrecta": "aveja", "pista": "🐝" },
+        { "correcta": "bicicleta", "incorrecta": "vicicleta", "pista": "🚲" }
+      ]
+    },
+    "ingles": {
+      "tema": "Family members",
+      "categoria": "Atrapa los miembros de la familia (family)",
+      "vocabulario": [
+        ["mother", "mamá"],
+        ["father", "papá"],
+        ["sister", "hermana"],
+        ["brother", "hermano"],
+        ["grandma", "abuela"],
+        ["grandpa", "abuelo"],
+        ["uncle", "tío"],
+        ["aunt", "tía"]
+      ],
+      "distractores": ["cat", "apple", "blue", "chair", "ball"],
+      "preguntas": [
+        { "pregunta": "¿Cómo se dice «hermana» en inglés?", "opciones": ["brother", "sister", "mother"], "correcta": 1 },
+        { "pregunta": "«Father» significa…", "opciones": ["papá", "tío", "abuelo"], "correcta": 0 },
+        { "pregunta": "La mamá de tu mamá es tu…", "opciones": ["aunt", "sister", "grandma"], "correcta": 2 },
+        { "pregunta": "Completa: This is my ___. 👦 (hermano)", "opciones": ["uncle", "brother", "grandpa"], "correcta": 1 },
+        { "pregunta": "«Aunt» significa…", "opciones": ["tía", "prima", "abuela"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "«Mother» significa mamá.", "verdadero": true },
+        { "texto": "«Uncle» significa abuelo.", "verdadero": false, "explicacion": "«Uncle» es tío. Abuelo es «grandpa»." },
+        { "texto": "«Grandpa» significa abuelo.", "verdadero": true },
+        { "texto": "«Brother» significa hermana.", "verdadero": false, "explicacion": "«Brother» es hermano. Hermana es «sister»." }
+      ]
+    },
+    "ciencia": {
+      "tema": "Animales y plantas",
+      "preguntas": [
+        { "pregunta": "Los animales vertebrados tienen…", "opciones": ["Columna vertebral", "Alas siempre", "Concha"], "correcta": 0 },
+        { "pregunta": "¿Cuál es un invertebrado?", "opciones": ["Perro", "Mariposa", "Gallina"], "correcta": 1, "explicacion": "Los insectos, como la mariposa, no tienen columna vertebral." },
+        { "pregunta": "¿Qué parte de la planta absorbe agua del suelo?", "opciones": ["La flor", "La hoja", "La raíz"], "correcta": 2 },
+        { "pregunta": "¿Cuál es un vertebrado?", "opciones": ["Lombriz", "Pez", "Caracol"], "correcta": 1 },
+        { "pregunta": "¿Qué necesita una planta para vivir?", "opciones": ["Agua, luz y aire", "Solo oscuridad", "Dulces"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "La araña es un invertebrado.", "verdadero": true },
+        { "texto": "El caballo es un vertebrado.", "verdadero": true },
+        { "texto": "La lombriz tiene columna vertebral.", "verdadero": false, "explicacion": "La lombriz es un invertebrado." },
+        { "texto": "Las hojas de la planta fabrican su alimento con la luz del sol.", "verdadero": true },
+        { "texto": "Las plantas no necesitan agua.", "verdadero": false, "explicacion": "Sin agua las plantas se secan." }
+      ],
+      "pares": [
+        ["Raíz", "Toma agua del suelo"],
+        ["Tallo", "Sostiene la planta"],
+        ["Hoja", "Fabrica alimento"],
+        ["Vertebrado", "Tiene columna vertebral"],
+        ["Invertebrado", "Sin columna vertebral"]
+      ],
+      "palabras": ["RAÍZ", "TALLO", "HOJA", "FLOR", "ARAÑA", "PEZ"]
+    },
+    "sociales": {
+      "tema": "Familia, escuela, barrio y patria",
+      "preguntas": [
+        { "pregunta": "¿Cuáles son los colores de la bandera del Ecuador?", "opciones": ["Amarillo, azul y rojo", "Verde y blanco", "Rojo y blanco"], "correcta": 0 },
+        { "pregunta": "¿Qué ave está en el escudo del Ecuador?", "opciones": ["El colibrí", "El cóndor", "El loro"], "correcta": 1 },
+        { "pregunta": "¿Cuál es un símbolo patrio?", "opciones": ["La pelota", "El cuaderno", "El himno nacional"], "correcta": 2, "explicacion": "Los símbolos patrios son la bandera, el escudo y el himno nacional." },
+        { "pregunta": "En el barrio, ¿quién apaga incendios?", "opciones": ["El panadero", "El bombero", "El cartero"], "correcta": 1 },
+        { "pregunta": "¿Quién nos enseña en el aula?", "opciones": ["El docente", "El chofer", "El doctor"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "El color amarillo ocupa la mitad de nuestra bandera.", "verdadero": true },
+        { "texto": "Quito es la capital del Ecuador.", "verdadero": true },
+        { "texto": "Escuchamos el himno nacional de pie y con respeto.", "verdadero": true },
+        { "texto": "Mi familia y mi escuela no tienen normas.", "verdadero": false, "explicacion": "Las normas nos ayudan a convivir." },
+        { "texto": "El escudo del Ecuador tiene un pingüino.", "verdadero": false, "explicacion": "El escudo tiene un cóndor." }
+      ],
+      "pares": [
+        ["Bandera", "Amarillo, azul y rojo"],
+        ["Escudo", "Tiene un cóndor"],
+        ["Himno", "Canción de la patria"],
+        ["Escuela", "Lugar para aprender"],
+        ["Barrio", "Donde viven mis vecinos"]
+      ],
+      "palabras": ["BANDERA", "ESCUDO", "HIMNO", "FAMILIA", "BARRIO", "ESCUELA"]
+    },
+    "emocional": {
+      "tema": "La amistad",
+      "preguntas": [
+        { "pregunta": "¿Qué hace un buen amigo?", "opciones": ["Se burla de mí", "Me escucha y me ayuda", "Me deja solo"], "correcta": 1 },
+        { "pregunta": "Tu amigo ganó un premio. Tú…", "opciones": ["Lo felicitas", "Te enojas", "Rompes su premio"], "correcta": 0 },
+        { "pregunta": "Peleaste con tu amiga. ¿Qué puedes hacer?", "opciones": ["No hablarle nunca", "Gritarle", "Pedir disculpas y hablar"], "correcta": 2 },
+        { "pregunta": "Un niño nuevo llega a tu clase. Tú…", "opciones": ["Lo ignoras", "Lo saludas", "Te escondes"], "correcta": 1 },
+        { "pregunta": "Para ser buen amigo debo…", "opciones": ["Decir la verdad", "Decir mentiras", "Quitarle sus cosas"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Los amigos se respetan.", "verdadero": true },
+        { "texto": "Un buen amigo me obliga a hacer cosas que no quiero.", "verdadero": false, "explicacion": "Un buen amigo respeta lo que siento y decido." },
+        { "texto": "Puedo tener amigos diferentes a mí.", "verdadero": true },
+        { "texto": "Pedir perdón ayuda a cuidar una amistad.", "verdadero": true },
+        { "texto": "Burlarse de un amigo es divertido para los dos.", "verdadero": false, "explicacion": "Las burlas lastiman." }
+      ],
+      "pares": [
+        ["Amistad", "Cariño entre amigos"],
+        ["Respeto", "Tratar bien al otro"],
+        ["Perdón", "Arreglar un error"],
+        ["Confianza", "Creer en el otro"],
+        ["Ayudar", "Dar una mano"]
+      ],
+      "palabras": ["AMISTAD", "RESPETO", "CONFIANZA", "AYUDA", "CARIÑO", "PERDÓN"]
+    },
+    "finanzas": {
+      "tema": "Ahorro y monedas",
+      "preguntas": [
+        { "pregunta": "¿Cuántos centavos tiene un dólar?", "opciones": ["50", "100", "10"], "correcta": 1 },
+        { "pregunta": "Tienes 2 monedas de 5¢. ¿Cuánto tienes?", "opciones": ["10¢", "7¢", "25¢"], "correcta": 0 },
+        { "pregunta": "¿Cuántas monedas de 25¢ forman un dólar?", "opciones": ["2", "10", "4"], "correcta": 2, "explicacion": "25¢ + 25¢ + 25¢ + 25¢ = 100¢ = $1" },
+        { "pregunta": "Quieres algo de 50¢. Ahorras 10¢ al día. ¿Cuántos días necesitas?", "opciones": ["3 días", "5 días", "10 días"], "correcta": 1, "explicacion": "10¢ × 5 = 50¢" },
+        { "pregunta": "¿Cuál es una buena razón para ahorrar?", "opciones": ["Comprar algo importante", "Perder el dinero", "Botar monedas"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Dos monedas de 50¢ forman un dólar.", "verdadero": true },
+        { "texto": "Una moneda de 10¢ vale lo mismo que dos de 5¢.", "verdadero": true },
+        { "texto": "Ahorrar es gastar todo el dinero.", "verdadero": false, "explicacion": "Ahorrar es guardar dinero para después." },
+        { "texto": "Una moneda de 1¢ vale más que una de 25¢.", "verdadero": false },
+        { "texto": "En Ecuador también hay monedas de un dólar.", "verdadero": true }
+      ],
+      "pares": [
+        ["Dos de 5¢", "10¢"],
+        ["Cuatro de 25¢", "$1"],
+        ["Dos de 25¢", "50¢"],
+        ["Cinco de 1¢", "5¢"],
+        ["Tres de 10¢", "30¢"]
+      ],
+      "palabras": ["AHORRO", "MONEDA", "CENTAVO", "BILLETE", "META", "GUARDAR"]
+    },
+    "ecologia": {
+      "tema": "Cuidado del agua",
+      "preguntas": [
+        { "pregunta": "Al cepillarte los dientes, debes…", "opciones": ["Dejar la llave abierta", "Cerrar la llave", "Jugar con el agua"], "correcta": 1 },
+        { "pregunta": "¿Qué hacemos si una llave gotea?", "opciones": ["Avisar a un adulto", "Nada", "Abrirla más"], "correcta": 0 },
+        { "pregunta": "¿Para qué necesitamos agua?", "opciones": ["Para nada", "Solo para jugar", "Para beber y vivir"], "correcta": 2 },
+        { "pregunta": "¿Qué contamina los ríos?", "opciones": ["Los peces", "La basura", "Las piedras"], "correcta": 1 },
+        { "pregunta": "¿Qué ahorra más agua?", "opciones": ["Una ducha corta", "Una ducha muy larga", "Dejar la manguera abierta"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Cerrar la llave ayuda a ahorrar agua.", "verdadero": true },
+        { "texto": "Botar basura al río está bien.", "verdadero": false, "explicacion": "La basura contamina el agua y daña a los animales." },
+        { "texto": "Podemos regar las plantas con agua de lluvia.", "verdadero": true },
+        { "texto": "El agua limpia nunca se acaba, podemos gastarla sin cuidado.", "verdadero": false, "explicacion": "El agua limpia es limitada: hay que cuidarla." },
+        { "texto": "Los animales y las plantas también necesitan agua.", "verdadero": true }
+      ],
+      "pares": [
+        ["Llave", "Ciérrala bien"],
+        ["Río", "Sin basura"],
+        ["Lluvia", "Agua del cielo"],
+        ["Ducha", "Corta y rápida"],
+        ["Gotera", "Avisa a un adulto"]
+      ],
+      "palabras": ["AGUA", "LLAVE", "RÍO", "LLUVIA", "DUCHA", "CUIDAR"]
+    }
+  }
+}

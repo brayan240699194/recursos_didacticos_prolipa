@@ -1,0 +1,63 @@
+import { lazy, Suspense } from 'react';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { CircleAlert } from 'lucide-react';
+import { CurriculumProvider, useCurriculum } from '../context/CurriculumContext.jsx';
+import { ProgressProvider, useProgress } from '../context/ProgressContext.jsx';
+import AppShell from '../components/layout/AppShell.jsx';
+import Cargando from '../components/ui/Cargando.jsx';
+import ProfileSelect from '../features/profile/ProfileSelect.jsx';
+import Home from '../features/home/Home.jsx';
+
+// Carga diferida: en equipos de bajos recursos solo se descarga/parsea lo que se usa.
+const SubjectPage = lazy(() => import('../features/home/SubjectPage.jsx'));
+const Progress = lazy(() => import('../features/home/Progress.jsx'));
+const Profile = lazy(() => import('../features/profile/Profile.jsx'));
+const LessonPlayer = lazy(() => import('../features/lesson/LessonPlayer.jsx'));
+const PracticeActivity = lazy(() => import('../features/lesson/PracticeActivity.jsx'));
+
+function Rutas() {
+  const { cargando, error } = useCurriculum();
+  const { perfil } = useProgress();
+
+  if (error)
+    return (
+      <div className="mx-auto max-w-md p-8 text-center">
+        <CircleAlert className="mx-auto size-12 text-rose-500" />
+        <h1 className="mt-4 text-xl font-black">No se pudo cargar el contenido</h1>
+        <p className="mt-2 text-suave">
+          Revisa que el archivo <code>curriculo-data.json</code> exista y sea válido. Abre la app una vez con internet para guardarla en este equipo.
+        </p>
+      </div>
+    );
+  if (cargando) return <Cargando />;
+  if (!perfil) return <ProfileSelect />;
+
+  return (
+    <Suspense fallback={<Cargando />}>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<Home />} />
+          <Route path="materia/:materiaId" element={<SubjectPage />} />
+          <Route path="progreso" element={<Progress />} />
+          <Route path="perfil" element={<Profile />} />
+        </Route>
+        <Route path="leccion/:leccionId" element={<LessonPlayer />} />
+        <Route path="practica/:leccionId/:indice" element={<PracticeActivity />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
+  );
+}
+
+export default function App() {
+  return (
+    // HashRouter: funciona en cualquier hosting estático, subcarpeta o servidor escolar sin configurar rutas.
+    <HashRouter>
+      <CurriculumProvider>
+        <ProgressProvider>
+          <Rutas />
+        </ProgressProvider>
+      </CurriculumProvider>
+    </HashRouter>
+  );
+}

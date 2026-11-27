@@ -1,0 +1,159 @@
+{
+  "grado": "g9",
+  "materias": {
+    "comunicacion": {
+      "tema": "Texto expositivo, crónica y novela",
+      "preguntas": [
+        { "pregunta": "¿Cuál es el propósito principal del texto expositivo?", "opciones": ["Informar y explicar", "Convencer al lector", "Expresar emociones"], "correcta": 0 },
+        { "pregunta": "¿Qué caracteriza a la crónica?", "opciones": ["Usa solo versos", "Relata hechos en orden", "Da instrucciones"], "correcta": 1, "explicacion": "La crónica narra hechos reales siguiendo el orden en que ocurrieron (cronológico)." },
+        { "pregunta": "¿Quién escribió la novela ecuatoriana «Cumandá»?", "opciones": ["Juan Montalvo", "Juan León Mera", "Jorge Icaza"], "correcta": 1, "explicacion": "Juan León Mera la publicó en 1879." },
+        { "pregunta": "Un texto expositivo suele organizarse en…", "opciones": ["Estrofas y versos", "Actos y escenas", "Inicio, desarrollo, cierre"], "correcta": 2 },
+        { "pregunta": "¿Quién escribió «Don Quijote de la Mancha»?", "opciones": ["Miguel de Cervantes", "Gabriel García Márquez", "Pablo Neruda"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "La novela es una narración extensa en prosa", "verdadero": true },
+        { "texto": "La crónica periodística narra hechos reales", "verdadero": true },
+        { "texto": "El texto expositivo busca principalmente persuadir", "verdadero": false, "explicacion": "Su objetivo es informar y explicar; persuadir es propio del texto argumentativo." },
+        { "texto": "«Cien años de soledad» fue escrita por Mario Vargas Llosa", "verdadero": false, "explicacion": "La escribió el colombiano Gabriel García Márquez (1967)." },
+        { "texto": "Definiciones y ejemplos son recursos del texto expositivo", "verdadero": true }
+      ],
+      "pares": [
+        ["Novela", "Narración extensa"],
+        ["Crónica", "Relato cronológico"],
+        ["Texto expositivo", "Texto que explica"],
+        ["Cumandá", "Juan León Mera"],
+        ["Cien años de soledad", "García Márquez"]
+      ],
+      "palabras": ["NOVELA", "CRÓNICA", "CAPÍTULO", "TRAMA", "EXPOSITIVO", "AUTOR"]
+    },
+    "ingles": {
+      "tema": "Present perfect: experiences",
+      "categoria": "Atrapa los participios (past participles)",
+      "vocabulario": [
+        ["been", "estado / ido"],
+        ["seen", "visto"],
+        ["eaten", "comido"],
+        ["written", "escrito"],
+        ["flown", "volado"],
+        ["swum", "nadado"],
+        ["climbed", "escalado"],
+        ["tried", "probado"]
+      ],
+      "distractores": ["went", "ate", "swam", "wrote", "saw"],
+      "preguntas": [
+        { "pregunta": "Have you ever ___ sushi?", "opciones": ["ate", "eaten", "eat"], "correcta": 1, "explicacion": "Present perfect = have/has + participio: eat → eaten." },
+        { "pregunta": "She has lived in Quito ___ 2020.", "opciones": ["for", "since", "ago"], "correcta": 1, "explicacion": "«Since» + momento en que empezó (2020)." },
+        { "pregunta": "They have lived here ___ ten years.", "opciones": ["for", "since", "yet"], "correcta": 0, "explicacion": "«For» + duración (ten years)." },
+        { "pregunta": "I ___ never been to the Galápagos Islands.", "opciones": ["am", "has", "have"], "correcta": 2, "explicacion": "Con «I» se usa «have»." },
+        { "pregunta": "Has he finished his project ___?", "opciones": ["yet", "since", "for"], "correcta": 0, "explicacion": "«Yet» se usa en preguntas y negaciones al final de la oración." }
+      ],
+      "afirmaciones": [
+        { "texto": "«Have you ever…?» asks about life experiences", "verdadero": true },
+        { "texto": "The past participle of «go» is «went»", "verdadero": false, "explicacion": "Went es el pasado simple; el participio es «gone»." },
+        { "texto": "We use «since» with a point in time, like «since Monday»", "verdadero": true },
+        { "texto": "«I have seen that movie yesterday» is correct", "verdadero": false, "explicacion": "Con un tiempo terminado (yesterday) se usa past simple: «I saw that movie yesterday»." }
+      ]
+    },
+    "ciencia": {
+      "tema": "Tabla periódica, átomos y reacciones",
+      "preguntas": [
+        { "pregunta": "¿Quién publicó en 1869 la primera tabla periódica moderna?", "opciones": ["Dmitri Mendeléiev", "Isaac Newton", "Marie Curie"], "correcta": 0 },
+        { "pregunta": "¿Qué indica el número atómico (Z)?", "opciones": ["Masa del átomo", "Número de neutrones", "Número de protones"], "correcta": 2 },
+        { "pregunta": "¿Qué carga eléctrica tiene el electrón?", "opciones": ["Positiva", "Negativa", "Neutra"], "correcta": 1 },
+        { "pregunta": "¿Cuál es el símbolo químico del sodio?", "opciones": ["So", "Sd", "Na", "S"], "correcta": 2, "explicacion": "Viene de su nombre en latín: natrium." },
+        { "pregunta": "En una reacción química, las sustancias iniciales se llaman…", "opciones": ["Productos", "Reactivos", "Catalizadores"], "correcta": 1, "explicacion": "Reactivos → productos." }
+      ],
+      "afirmaciones": [
+        { "texto": "Las filas horizontales de la tabla periódica se llaman períodos", "verdadero": true },
+        { "texto": "Los gases nobles reaccionan con mucha facilidad", "verdadero": false, "explicacion": "Son muy poco reactivos porque tienen su capa externa completa." },
+        { "texto": "En una reacción química la masa total se conserva", "verdadero": true, "explicacion": "Ley de conservación de la masa (Lavoisier)." },
+        { "texto": "La oxidación del hierro es un cambio físico", "verdadero": false, "explicacion": "Es un cambio químico: se forma una sustancia nueva (óxido)." },
+        { "texto": "Las columnas de la tabla periódica se llaman grupos", "verdadero": true }
+      ],
+      "pares": [
+        ["Protón", "Carga positiva"],
+        ["Neutrón", "Sin carga"],
+        ["Electrón", "Carga negativa"],
+        ["Grupo", "Columna de la tabla"],
+        ["Período", "Fila de la tabla"]
+      ],
+      "palabras": ["ÁTOMO", "PROTÓN", "ELECTRÓN", "MOLÉCULA", "REACCIÓN", "ELEMENTO"]
+    },
+    "sociales": {
+      "tema": "Colonia, República y Revolución liberal",
+      "preguntas": [
+        { "pregunta": "¿Qué institución gobernó el territorio del actual Ecuador en la Colonia?", "opciones": ["Real Audiencia de Quito", "Congreso Nacional", "Gran Colombia"], "correcta": 0, "explicacion": "La Real Audiencia de Quito se creó en 1563 y dependía de la Corona española." },
+        { "pregunta": "¿Quién fue el primer presidente del Ecuador?", "opciones": ["Vicente Rocafuerte", "Juan José Flores", "Eloy Alfaro"], "correcta": 1, "explicacion": "Juan José Flores gobernó desde 1830." },
+        { "pregunta": "¿En qué año triunfó la Revolución liberal de Eloy Alfaro?", "opciones": ["1912", "1830", "1895"], "correcta": 2, "explicacion": "El 5 de junio de 1895 Guayaquil proclamó a Alfaro jefe supremo." },
+        { "pregunta": "¿Qué gran obra concluyó el gobierno de Eloy Alfaro?", "opciones": ["Ferrocarril Guayaquil–Quito", "Aeropuerto de Quito", "Puerto de Manta"], "correcta": 0, "explicacion": "El tren llegó a Quito en 1908." },
+        { "pregunta": "¿Qué tipo de educación pública impulsó el liberalismo?", "opciones": ["Solo religiosa", "Pública y laica", "Solo privada"], "correcta": 1, "explicacion": "La Constitución de 1906 estableció la educación oficial laica." }
+      ],
+      "afirmaciones": [
+        { "texto": "Eloy Alfaro nació en Montecristi, Manabí", "verdadero": true },
+        { "texto": "Durante el liberalismo se estableció el matrimonio civil", "verdadero": true, "explicacion": "La Ley de Matrimonio Civil se aprobó en 1902." },
+        { "texto": "Ecuador nació como república independiente en 1809", "verdadero": false, "explicacion": "En 1809 fue el Primer Grito de Independencia; la república se formó en 1830." },
+        { "texto": "El ferrocarril Guayaquil–Quito llegó a Quito en el siglo XIX", "verdadero": false, "explicacion": "Llegó en 1908, es decir, en el siglo XX." },
+        { "texto": "La Real Audiencia de Quito dependía de la Corona española", "verdadero": true }
+      ],
+      "pares": [
+        ["Eloy Alfaro", "Revolución liberal"],
+        ["Juan José Flores", "Primer presidente"],
+        ["García Moreno", "Gobierno conservador"],
+        ["Real Audiencia", "Gobierno colonial"],
+        ["Mita", "Trabajo forzado indígena"]
+      ],
+      "palabras": ["COLONIA", "ALFARO", "LIBERAL", "AUDIENCIA", "MITA", "REPÚBLICA"],
+      "secuencia": {
+        "titulo": "De la Colonia al liberalismo",
+        "instruccion": "Ordena los hechos del más antiguo al más reciente",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Se crea la Real Audiencia de Quito", "dato": "1563" },
+          { "texto": "Gabriel García Moreno asume la presidencia", "dato": "1861" },
+          { "texto": "Triunfa la Revolución liberal", "dato": "1895" },
+          { "texto": "Constitución que establece la educación laica", "dato": "1906" },
+          { "texto": "El ferrocarril Guayaquil–Quito llega a Quito", "dato": "1908" }
+        ]
+      }
+    },
+    "finanzas": {
+      "tema": "Ahorro, interés y crédito responsable",
+      "preguntas": [
+        { "pregunta": "Ahorras $200 al 5 % de interés simple anual. ¿Cuánto ganas en un año?", "opciones": ["$5", "$10", "$20"], "correcta": 1, "explicacion": "5 % de 200 = 0,05 × 200 = $10." },
+        { "pregunta": "Interés simple: $100 al 10 % anual durante 3 años. ¿Interés total?", "opciones": ["$30", "$33,10", "$10"], "correcta": 0, "explicacion": "I = C · r · t = 100 × 0,10 × 3 = $30." },
+        { "pregunta": "¿Qué es un crédito?", "opciones": ["Un regalo del banco", "Préstamo que debes devolver", "Un tipo de impuesto"], "correcta": 1 },
+        { "pregunta": "¿Qué representa la tasa de interés de un préstamo?", "opciones": ["Costo del dinero prestado", "Precio de un producto", "Sueldo mensual"], "correcta": 0 },
+        { "pregunta": "¿Qué es lo más responsable antes de pedir un crédito?", "opciones": ["Firmar sin leer", "Pedir el monto máximo", "Comparar tasas y cuotas"], "correcta": 2 }
+      ],
+      "afirmaciones": [
+        { "texto": "Pagar solo el mínimo de la tarjeta de crédito genera más intereses", "verdadero": true },
+        { "texto": "Ahorrar una parte fija de tu dinero cada mes es un buen hábito", "verdadero": true },
+        { "texto": "Con interés simple, los intereses también ganan intereses", "verdadero": false, "explicacion": "Eso ocurre con el interés compuesto; el simple se calcula solo sobre el capital." },
+        { "texto": "Un crédito con una tasa más alta cuesta menos", "verdadero": false },
+        { "texto": "Un depósito a plazo fijo paga intereses por dejar tu dinero en el banco", "verdadero": true }
+      ],
+      "pares": [
+        ["Ahorro", "Dinero que guardas"],
+        ["Interés", "Pago por usar dinero"],
+        ["Crédito", "Dinero prestado"],
+        ["Cuota", "Pago periódico"],
+        ["Capital", "Monto inicial"]
+      ],
+      "palabras": ["AHORRO", "INTERÉS", "CRÉDITO", "CUOTA", "DEUDA", "BANCO"],
+      "secuencia": {
+        "titulo": "Plan para ahorrar",
+        "instruccion": "Ordena los pasos para ahorrar para una meta",
+        "inicio": "Primer paso",
+        "fin": "Último paso",
+        "items": [
+          { "texto": "Define tu meta (por ejemplo, una bicicleta)" },
+          { "texto": "Calcula cuánto dinero necesitas" },
+          { "texto": "Decide cuánto ahorrarás cada mes" },
+          { "texto": "Guarda el dinero en un lugar seguro" },
+          { "texto": "Revisa tu avance y ajusta el plan" }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "grado": "g8",
+  "materias": {
+    "comunicacion": {
+      "tema": "Mitos, textos narrativos y conectores",
+      "preguntas": [
+        { "pregunta": "¿Qué es un mito?", "opciones": ["Relato que explica orígenes", "Noticia de un hecho actual", "Texto que da instrucciones"], "correcta": 0, "explicacion": "Los mitos explican el origen del mundo, de un pueblo o de fenómenos naturales, con dioses y héroes." },
+        { "pregunta": "¿Qué parte del relato presenta a los personajes y el lugar?", "opciones": ["Nudo", "Desenlace", "Inicio o planteamiento"], "correcta": 2, "explicacion": "En el inicio se presentan personajes, tiempo y espacio; en el nudo aparece el conflicto." },
+        { "pregunta": "¿Qué tipo de conector es «sin embargo»?", "opciones": ["Aditivo", "Adversativo", "Causal", "Temporal"], "correcta": 1, "explicacion": "Los conectores adversativos oponen ideas: sin embargo, pero, no obstante." },
+        { "pregunta": "¿Qué conector expresa una causa?", "opciones": ["porque", "además", "luego", "en cambio"], "correcta": 0, "explicacion": "«Porque» introduce la causa de algo. «Además» suma ideas y «luego» marca tiempo." },
+        { "pregunta": "¿Qué mito cañari explica el origen de su pueblo tras un gran diluvio?", "opciones": ["Cantuña", "La Dama Tapada", "Las guacamayas"], "correcta": 2, "explicacion": "Según el mito, dos hermanos sobrevivieron al diluvio en un cerro y fueron alimentados por dos guacamayas." }
+      ],
+      "afirmaciones": [
+        { "texto": "Los mitos suelen explicar el origen del mundo o de fenómenos naturales", "verdadero": true },
+        { "texto": "El desenlace es la parte donde surge el conflicto principal", "verdadero": false, "explicacion": "El conflicto aparece en el nudo; el desenlace lo resuelve." },
+        { "texto": "«Además» es un conector aditivo", "verdadero": true, "explicacion": "Suma información, igual que «también» o «asimismo»." },
+        { "texto": "Los mitos son textos científicos comprobables", "verdadero": false, "explicacion": "Son relatos tradicionales y simbólicos, no explicaciones científicas." },
+        { "texto": "Un narrador en primera persona cuenta la historia usando «yo»", "verdadero": true }
+      ],
+      "pares": [
+        ["Narrador", "Quien cuenta la historia"],
+        ["Protagonista", "Personaje principal"],
+        ["Nudo", "Conflicto del relato"],
+        ["Desenlace", "Cierre de la historia"],
+        ["Mito", "Relato sobre dioses"]
+      ],
+      "palabras": ["MITO", "NARRADOR", "NUDO", "CONECTOR", "HÉROE", "RELATO"]
+    },
+    "ingles": {
+      "tema": "Past simple: travel and holidays",
+      "categoria": "Atrapa las palabras de viajes (travel)",
+      "vocabulario": [
+        ["suitcase", "maleta"],
+        ["passport", "pasaporte"],
+        ["beach", "playa"],
+        ["ticket", "boleto"],
+        ["airport", "aeropuerto"],
+        ["hotel", "hotel"],
+        ["map", "mapa"],
+        ["camera", "cámara"]
+      ],
+      "distractores": ["apple", "pencil", "cow", "sofa", "milk"],
+      "preguntas": [
+        { "pregunta": "Last summer we ___ in a hotel in Baños.", "opciones": ["stay", "stayed", "staying"], "correcta": 1, "explicacion": "Verbo regular en pasado: stay → stayed." },
+        { "pregunta": "___ you visit the Galápagos Islands last year?", "opciones": ["Did", "Do", "Were"], "correcta": 0, "explicacion": "Las preguntas en past simple usan «Did» + verbo en forma base." },
+        { "pregunta": "She didn't ___ her passport to the airport.", "opciones": ["took", "take", "takes"], "correcta": 1, "explicacion": "Después de «didn't» va el verbo en forma base." },
+        { "pregunta": "What is the past simple of «fly»?", "opciones": ["flown", "flied", "flew"], "correcta": 2, "explicacion": "Fly es irregular: fly → flew → flown (participio)." },
+        { "pregunta": "We ___ very tired after the long trip.", "opciones": ["was", "were", "did"], "correcta": 1, "explicacion": "Con «we» el pasado de «be» es «were»." }
+      ],
+      "afirmaciones": [
+        { "texto": "The past simple of «buy» is «bought»", "verdadero": true },
+        { "texto": "«I goed to the beach» is correct", "verdadero": false, "explicacion": "Go es irregular: lo correcto es «I went to the beach»." },
+        { "texto": "Negative sentences use «didn't» + base verb", "verdadero": true, "explicacion": "Ejemplo: «I didn't travel last year»." },
+        { "texto": "«Visit» is an irregular verb", "verdadero": false, "explicacion": "Es regular: visit → visited." }
+      ]
+    },
+    "ciencia": {
+      "tema": "La célula y la biodiversidad",
+      "preguntas": [
+        { "pregunta": "¿Quién observó y nombró las «células» en 1665?", "opciones": ["Robert Hooke", "Charles Darwin", "Louis Pasteur", "Gregor Mendel"], "correcta": 0, "explicacion": "Robert Hooke las vio en láminas de corcho y las describió en su libro Micrographia (1665)." },
+        { "pregunta": "¿Qué estructura controla lo que entra y sale de la célula?", "opciones": ["Ribosoma", "Membrana celular", "Vacuola"], "correcta": 1 },
+        { "pregunta": "¿En qué estructuras se fabrican las proteínas?", "opciones": ["Núcleo", "Cloroplastos", "Ribosomas"], "correcta": 2 },
+        { "pregunta": "Por su enorme variedad de especies, Ecuador es un país…", "opciones": ["Megadiverso", "Desértico", "Polar"], "correcta": 0 },
+        { "pregunta": "¿Cómo se llama un conjunto de células parecidas que cumplen una función?", "opciones": ["Órgano", "Tejido", "Sistema", "Organismo"], "correcta": 1 }
+      ],
+      "afirmaciones": [
+        { "texto": "Todos los seres vivos están formados por una o más células", "verdadero": true, "explicacion": "Es uno de los postulados de la teoría celular." },
+        { "texto": "Las células animales tienen cloroplastos", "verdadero": false, "explicacion": "Los cloroplastos están en las células vegetales y de algas." },
+        { "texto": "La biodiversidad incluye genes, especies y ecosistemas", "verdadero": true },
+        { "texto": "Las islas Galápagos tienen especies endémicas, que solo viven allí", "verdadero": true, "explicacion": "Por ejemplo, la iguana marina y varias especies de tortugas gigantes." },
+        { "texto": "Un ser unicelular está formado por millones de células", "verdadero": false, "explicacion": "Unicelular significa que tiene una sola célula." }
+      ],
+      "pares": [
+        ["Núcleo", "Guarda el ADN"],
+        ["Cloroplasto", "Realiza la fotosíntesis"],
+        ["Ribosoma", "Fabrica proteínas"],
+        ["Vacuola", "Almacena sustancias"],
+        ["Especie endémica", "Vive solo en un lugar"]
+      ],
+      "palabras": ["CÉLULA", "NÚCLEO", "TEJIDO", "ESPECIE", "ECOSISTEMA", "RIBOSOMA"],
+      "secuencia": {
+        "titulo": "Niveles de organización",
+        "instruccion": "Ordena del nivel más simple al más complejo",
+        "inicio": "Más simple",
+        "fin": "Más complejo",
+        "items": [
+          { "texto": "Célula" },
+          { "texto": "Tejido" },
+          { "texto": "Órgano" },
+          { "texto": "Sistema de órganos" },
+          { "texto": "Organismo" }
+        ]
+      }
+    },
+    "sociales": {
+      "tema": "Prehistoria, civilizaciones y Ecuador",
+      "preguntas": [
+        { "pregunta": "¿Qué hecho marca el fin de la Prehistoria?", "opciones": ["El uso del fuego", "La invención de la escritura", "La agricultura"], "correcta": 1 },
+        { "pregunta": "¿En qué período surgió la agricultura?", "opciones": ["Neolítico", "Paleolítico", "Edad Media"], "correcta": 0 },
+        { "pregunta": "¿Qué cultura antigua de la Costa ecuatoriana es famosa por sus figurillas de cerámica?", "opciones": ["Inca", "Maya", "Valdivia"], "correcta": 2, "explicacion": "Las «Venus de Valdivia» son de las cerámicas más antiguas de América." },
+        { "pregunta": "¿Cuál es la montaña más alta del Ecuador?", "opciones": ["Cotopaxi", "Chimborazo", "Cayambe", "Pichincha"], "correcta": 1, "explicacion": "El Chimborazo mide unos 6263 m sobre el nivel del mar." },
+        { "pregunta": "¿Entre qué ríos se desarrolló Mesopotamia?", "opciones": ["Tigris y Éufrates", "Nilo y Jordán", "Indo y Ganges"], "correcta": 0, "explicacion": "Mesopotamia significa «tierra entre ríos»." }
+      ],
+      "afirmaciones": [
+        { "texto": "En el Paleolítico los seres humanos eran principalmente nómadas", "verdadero": true },
+        { "texto": "Las primeras civilizaciones surgieron cerca de grandes ríos", "verdadero": true, "explicacion": "Los ríos daban agua y tierras fértiles: Nilo, Tigris, Éufrates, Indo." },
+        { "texto": "La Prehistoria terminó con la Revolución industrial", "verdadero": false, "explicacion": "Terminó con la invención de la escritura." },
+        { "texto": "Las islas Galápagos están en el océano Atlántico", "verdadero": false, "explicacion": "Están en el océano Pacífico, a unos 1000 km de la costa." },
+        { "texto": "El Ecuador tiene 24 provincias", "verdadero": true }
+      ],
+      "pares": [
+        ["Paleolítico", "Cazadores y recolectores"],
+        ["Neolítico", "Inicio de la agricultura"],
+        ["Edad de los Metales", "Uso del cobre y hierro"],
+        ["Chimborazo", "Cima más alta del país"],
+        ["Galápagos", "Región Insular"]
+      ],
+      "palabras": ["NÓMADA", "NEOLÍTICO", "FUEGO", "ESCRITURA", "VALDIVIA", "ANDES"],
+      "secuencia": {
+        "titulo": "Etapas de la Prehistoria",
+        "instruccion": "Ordena las etapas de la más antigua a la más reciente",
+        "inicio": "Más antigua",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Paleolítico: caza, pesca y recolección" },
+          { "texto": "Neolítico: agricultura y ganadería" },
+          { "texto": "Edad de los Metales: herramientas de metal" },
+          { "texto": "Invención de la escritura en Mesopotamia", "dato": "c. 3200 a. C." }
+        ]
+      }
+    },
+    "ciudadania": {
+      "tema": "Derechos digitales y ciberacoso",
+      "preguntas": [
+        { "pregunta": "¿Qué es el ciberacoso?", "opciones": ["Acoso a través de internet", "Un virus informático", "Un tipo de red social"], "correcta": 0 },
+        { "pregunta": "Si alguien te acosa en línea, ¿qué conviene hacer?", "opciones": ["Responder con insultos", "Hablar con un adulto", "Ignorar a tus amigos"], "correcta": 1, "explicacion": "No respondas, guarda evidencias, bloquea y cuéntalo a un adulto de confianza." },
+        { "pregunta": "¿Cuál es la contraseña más segura?", "opciones": ["123456", "tunombre2010", "Lu#9vKe!2pQ"], "correcta": 2, "explicacion": "Mezcla mayúsculas, minúsculas, números y símbolos, y no usa datos personales." },
+        { "pregunta": "¿Qué dato NO deberías publicar en redes sociales?", "opciones": ["Tu dirección de casa", "Tu libro favorito", "Tu deporte preferido"], "correcta": 0 },
+        { "pregunta": "¿Qué es la huella digital?", "opciones": ["Tu firma en papel", "Rastro que dejas en internet", "Un tipo de antivirus"], "correcta": 1, "explicacion": "Todo lo que publicas, comentas o buscas deja un rastro en línea." }
+      ],
+      "afirmaciones": [
+        { "texto": "Publicar fotos de otra persona sin su permiso puede vulnerar su privacidad", "verdadero": true },
+        { "texto": "Si borras una publicación, desaparece por completo de internet", "verdadero": false, "explicacion": "Otros pueden haberla guardado o compartido con capturas." },
+        { "texto": "Guardar capturas de pantalla sirve como evidencia de ciberacoso", "verdadero": true },
+        { "texto": "Aceptar solicitudes de desconocidos siempre es seguro", "verdadero": false },
+        { "texto": "La verificación en dos pasos protege mejor tus cuentas", "verdadero": true }
+      ],
+      "pares": [
+        ["Privacidad", "Control de tus datos"],
+        ["Ciberacoso", "Acoso en internet"],
+        ["Phishing", "Engaño para robar datos"],
+        ["Contraseña", "Clave secreta de acceso"],
+        ["Bloquear", "Impedir que te contacten"]
+      ],
+      "palabras": ["PRIVACIDAD", "CONTRASEÑA", "RESPETO", "BLOQUEAR", "DATOS", "HUELLA"]
+    }
+  }
+}

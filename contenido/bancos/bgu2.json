@@ -1,0 +1,323 @@
+{
+  "grado": "bgu2",
+  "materias": {
+    "comunicacion": {
+      "tema": "El boom y el texto argumentativo",
+      "preguntas": [
+        { "pregunta": "¿Quién escribió «Cien años de soledad» (1967)?", "opciones": ["Gabriel García Márquez", "Mario Vargas Llosa", "Julio Cortázar", "Carlos Fuentes"], "correcta": 0 },
+        { "pregunta": "¿Cómo se llama el pueblo ficticio de «Cien años de soledad»?", "opciones": ["Comala", "Santa María", "Macondo", "Yoknapatawpha"], "correcta": 2, "explicacion": "Comala es de «Pedro Páramo» (Rulfo) y Santa María, de Onetti." },
+        { "pregunta": "¿Qué novela de Cortázar (1963) puede leerse saltando capítulos en otro orden?", "opciones": ["La ciudad y los perros", "Rayuela", "Aura", "Pedro Páramo"], "correcta": 1 },
+        { "pregunta": "En un texto argumentativo, la idea principal que el autor defiende es…", "opciones": ["El contraargumento", "La conclusión", "El ejemplo", "La tesis"], "correcta": 3 },
+        { "pregunta": "¿Qué autor del boom recibió el Premio Nobel de Literatura en 2010?", "opciones": ["Carlos Fuentes", "Julio Cortázar", "Mario Vargas Llosa", "Gabriel García Márquez"], "correcta": 2, "explicacion": "García Márquez lo recibió en 1982; Vargas Llosa, en 2010." }
+      ],
+      "afirmaciones": [
+        { "texto": "García Márquez ganó el Premio Nobel de Literatura en 1982", "verdadero": true },
+        { "texto": "Carlos Fuentes fue un escritor peruano", "verdadero": false, "explicacion": "Carlos Fuentes era mexicano; el peruano es Mario Vargas Llosa." },
+        { "texto": "El realismo mágico presenta lo extraordinario como si fuera cotidiano", "verdadero": true },
+        { "texto": "Julio Cortázar escribió cuentos fantásticos como los de «Bestiario»", "verdadero": true },
+        { "texto": "Un contraargumento sirve para apoyar directamente la tesis del autor", "verdadero": false, "explicacion": "Presenta una objeción a la tesis, que luego el autor refuta." }
+      ],
+      "pares": [
+        ["Cien años de soledad", "García Márquez"],
+        ["La ciudad y los perros", "Vargas Llosa"],
+        ["Rayuela", "Julio Cortázar"],
+        ["Aura", "Carlos Fuentes"],
+        ["Tesis", "Idea que se defiende"]
+      ],
+      "palabras": ["MACONDO", "RAYUELA", "TESIS", "BOOM", "NOVELA", "ARGUMENTO"],
+      "secuencia": {
+        "titulo": "Línea de tiempo del boom",
+        "instruccion": "Ordena estos hitos del boom latinoamericano.",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Carlos Fuentes publica «La región más transparente»", "dato": "1958" },
+          { "texto": "Julio Cortázar publica «Rayuela»", "dato": "1963" },
+          { "texto": "García Márquez publica «Cien años de soledad»", "dato": "1967" },
+          { "texto": "García Márquez recibe el Premio Nobel de Literatura", "dato": "1982" },
+          { "texto": "Vargas Llosa recibe el Premio Nobel de Literatura", "dato": "2010" }
+        ]
+      }
+    },
+    "ingles": {
+      "tema": "Conditionals and passive voice",
+      "categoria": "Atrapa los participios pasados (past participles)",
+      "vocabulario": [
+        ["written", "escrito"],
+        ["built", "construido"],
+        ["spoken", "hablado"],
+        ["taken", "tomado"],
+        ["made", "hecho"],
+        ["sold", "vendido"],
+        ["found", "encontrado"],
+        ["chosen", "elegido"]
+      ],
+      "distractores": ["wrote", "took", "spoke", "went", "ate"],
+      "preguntas": [
+        { "pregunta": "If you heat ice, it ___.", "opciones": ["melts", "melted", "would melt", "will melted"], "correcta": 0, "explicacion": "Zero conditional: if + present, present (general truths)." },
+        { "pregunta": "If it rains tomorrow, we ___ at home.", "opciones": ["stayed", "will stay", "would stayed", "stay to"], "correcta": 1, "explicacion": "First conditional: if + present, will + verb." },
+        { "pregunta": "If I had studied, I ___ the exam.", "opciones": ["will pass", "passed", "would have passed", "would pass"], "correcta": 2, "explicacion": "Third conditional: if + past perfect, would have + participle." },
+        { "pregunta": "English ___ in many countries.", "opciones": ["speaks", "is speak", "spoken", "is spoken"], "correcta": 3 },
+        { "pregunta": "The new bridge ___ next year.", "opciones": ["will build", "will be built", "is building", "built"], "correcta": 1, "explicacion": "Future passive: will be + past participle." }
+      ],
+      "afirmaciones": [
+        { "texto": "The second conditional uses: if + past simple, would + verb", "verdadero": true },
+        { "texto": "In the passive voice, the object of the active sentence becomes the subject", "verdadero": true },
+        { "texto": "\"If I will see him, I tell him\" is a correct sentence", "verdadero": false, "explicacion": "Correct: \"If I see him, I will tell him.\"" },
+        { "texto": "The passive voice is formed with have + past participle", "verdadero": false, "explicacion": "It is formed with be + past participle." }
+      ]
+    },
+    "fisica": {
+      "tema": "Trabajo, energía, potencia y ondas",
+      "preguntas": [
+        { "pregunta": "¿Cuál es la unidad de potencia en el Sistema Internacional?", "opciones": ["Joule (J)", "Newton (N)", "Watt (W)", "Pascal (Pa)"], "correcta": 2 },
+        { "pregunta": "¿Cuál es la fórmula de la energía cinética?", "opciones": ["Ec = m·g·h", "Ec = ½·m·v²", "Ec = F·d", "Ec = m·v"], "correcta": 1 },
+        { "pregunta": "Una fuerza de 10 N mueve un objeto 5 m en su misma dirección. ¿Qué trabajo realiza?", "opciones": ["2 J", "15 J", "50 J", "500 J"], "correcta": 2, "explicacion": "W = F·d = 10 N · 5 m = 50 J." },
+        { "pregunta": "¿Cómo se calcula la rapidez de una onda?", "opciones": ["v = λ·f", "v = λ/f", "v = f/λ", "v = m·a"], "correcta": 0 },
+        { "pregunta": "¿Por qué el sonido no se propaga en el vacío?", "opciones": ["Es una onda electromagnética", "Viaja demasiado rápido", "No tiene frecuencia", "Necesita un medio material"], "correcta": 3, "explicacion": "El sonido es una onda mecánica: necesita partículas que vibren." }
+      ],
+      "afirmaciones": [
+        { "texto": "La energía potencial gravitatoria se calcula con Ep = m·g·h", "verdadero": true },
+        { "texto": "Un watt equivale a un joule por segundo", "verdadero": true },
+        { "texto": "Una fuerza perpendicular al desplazamiento realiza el trabajo máximo", "verdadero": false, "explicacion": "Si es perpendicular, el trabajo es cero (cos 90° = 0)." },
+        { "texto": "El sonido viaja más rápido en el aire que en el agua", "verdadero": false, "explicacion": "Viaja unas 4 veces más rápido en el agua (≈1500 m/s) que en el aire (≈340 m/s)." },
+        { "texto": "La frecuencia de una onda se mide en hertz (Hz)", "verdadero": true }
+      ],
+      "pares": [
+        ["Trabajo", "W = F·d"],
+        ["Potencia", "P = W/t"],
+        ["Energía cinética", "Ec = ½·m·v²"],
+        ["Frecuencia", "Oscilaciones por segundo"],
+        ["Amplitud", "Altura máxima de la onda"]
+      ],
+      "palabras": ["ENERGÍA", "TRABAJO", "POTENCIA", "ONDA", "SONIDO", "JOULE"],
+      "secuencia": {
+        "titulo": "La energía en una hidroeléctrica",
+        "instruccion": "Ordena las transformaciones de energía en una central como Coca Codo Sinclair.",
+        "inicio": "Primero",
+        "fin": "Último",
+        "items": [
+          { "texto": "El agua almacenada tiene energía potencial" },
+          { "texto": "El agua cae y gana energía cinética" },
+          { "texto": "El agua hace girar la turbina" },
+          { "texto": "El generador transforma el giro en electricidad" },
+          { "texto": "La electricidad llega a hogares e industrias" }
+        ]
+      }
+    },
+    "quimica": {
+      "tema": "Reacciones químicas y estequiometría",
+      "preguntas": [
+        { "pregunta": "En 2H₂ + O₂ → 2H₂O, ¿cuántos átomos de hidrógeno hay en los productos?", "opciones": ["2", "4", "6", "8"], "correcta": 1, "explicacion": "2 moléculas de H₂O × 2 átomos de H = 4." },
+        { "pregunta": "¿Qué coeficiente balancea N₂ + 3H₂ → _NH₃?", "opciones": ["1", "3", "2", "6"], "correcta": 2, "explicacion": "N₂ + 3H₂ → 2NH₃: 2 N y 6 H a cada lado." },
+        { "pregunta": "¿Cuál es la masa molar aproximada del agua (H₂O)?", "opciones": ["18 g/mol", "16 g/mol", "10 g/mol", "34 g/mol"], "correcta": 0, "explicacion": "2(1) + 16 = 18 g/mol." },
+        { "pregunta": "¿Qué tipo de reacción es A + B → AB?", "opciones": ["Descomposición", "Síntesis", "Sustitución simple", "Doble sustitución"], "correcta": 1 },
+        { "pregunta": "Al neutralizar un ácido con una base se obtiene…", "opciones": ["Óxido y oxígeno", "Solo hidrógeno", "Sal y agua", "Un metal puro"], "correcta": 2 }
+      ],
+      "afirmaciones": [
+        { "texto": "Un mol contiene aproximadamente 6,022 × 10²³ partículas", "verdadero": true },
+        { "texto": "En una ecuación balanceada hay igual número de átomos de cada elemento a ambos lados", "verdadero": true },
+        { "texto": "Para balancear una ecuación se cambian los subíndices de las fórmulas", "verdadero": false, "explicacion": "Se cambian los coeficientes; cambiar subíndices cambia la sustancia." },
+        { "texto": "La combustión es una reacción endotérmica", "verdadero": false, "explicacion": "Es exotérmica: libera calor." },
+        { "texto": "Una disolución con pH 3 es más ácida que una con pH 5", "verdadero": true }
+      ],
+      "pares": [
+        ["Reactivos", "Sustancias iniciales"],
+        ["Productos", "Sustancias que se forman"],
+        ["Exotérmica", "Libera calor"],
+        ["Catalizador", "Acelera la reacción"],
+        ["Mol", "6,022 × 10²³ partículas"]
+      ],
+      "palabras": ["REACCIÓN", "MOL", "ÁCIDO", "BASE", "PRODUCTO", "BALANCEO"],
+      "secuencia": {
+        "titulo": "Balanceo por tanteo",
+        "instruccion": "Ordena los pasos para balancear una ecuación por tanteo.",
+        "inicio": "Primero",
+        "fin": "Último",
+        "items": [
+          { "texto": "Escribir reactivos y productos con fórmulas correctas" },
+          { "texto": "Contar los átomos de cada elemento a cada lado" },
+          { "texto": "Ajustar coeficientes de metales y no metales" },
+          { "texto": "Ajustar el hidrógeno y, al final, el oxígeno" },
+          { "texto": "Comprobar que los átomos coincidan a ambos lados" }
+        ]
+      }
+    },
+    "biologia": {
+      "tema": "Genética mendeliana, ADN y ARN",
+      "preguntas": [
+        { "pregunta": "¿Qué base nitrogenada del ARN reemplaza a la timina del ADN?", "opciones": ["Adenina", "Citosina", "Uracilo", "Guanina"], "correcta": 2 },
+        { "pregunta": "Al cruzar Aa × Aa (dominancia completa), ¿qué proporción fenotípica se espera?", "opciones": ["1:1", "3:1", "9:3:3:1", "1:2:1"], "correcta": 1, "explicacion": "3 con el rasgo dominante : 1 recesivo. 1:2:1 es la proporción genotípica." },
+        { "pregunta": "¿Quiénes propusieron en 1953 el modelo de doble hélice del ADN?", "opciones": ["Mendel", "Darwin", "Pasteur", "Watson y Crick"], "correcta": 3, "explicacion": "Se basaron también en las imágenes de difracción de Rosalind Franklin." },
+        { "pregunta": "Un individuo con genotipo AA es…", "opciones": ["Homocigoto dominante", "Heterocigoto", "Homocigoto recesivo"], "correcta": 0 },
+        { "pregunta": "¿Cómo se llama el proceso que copia un gen del ADN en ARN mensajero?", "opciones": ["Traducción", "Transcripción", "Replicación", "Mutación"], "correcta": 1 }
+      ],
+      "afirmaciones": [
+        { "texto": "Mendel realizó sus experimentos con plantas de arveja", "verdadero": true },
+        { "texto": "En el ADN, la adenina se empareja con la citosina", "verdadero": false, "explicacion": "La adenina se une con la timina (A–T) y la guanina con la citosina (G–C)." },
+        { "texto": "El ADN tiene forma de doble hélice", "verdadero": true },
+        { "texto": "El fenotipo es la combinación de alelos de un individuo", "verdadero": false, "explicacion": "Eso es el genotipo; el fenotipo es el rasgo observable." },
+        { "texto": "La traducción del ARNm en proteínas ocurre en los ribosomas", "verdadero": true }
+      ],
+      "pares": [
+        ["Gen", "Unidad de herencia"],
+        ["Alelo", "Variante de un gen"],
+        ["Genotipo", "Combinación de alelos"],
+        ["Fenotipo", "Rasgo observable"],
+        ["Codón", "Tres bases del ARNm"]
+      ],
+      "palabras": ["ALELO", "MENDEL", "URACILO", "GENOTIPO", "HÉLICE", "CODÓN"],
+      "secuencia": {
+        "titulo": "Del ADN a la proteína",
+        "instruccion": "Ordena el flujo de la información genética.",
+        "inicio": "Primero",
+        "fin": "Último",
+        "items": [
+          { "texto": "La información está guardada en el ADN del núcleo" },
+          { "texto": "Transcripción: un gen se copia en ARN mensajero" },
+          { "texto": "El ARNm sale del núcleo al citoplasma" },
+          { "texto": "Traducción: el ribosoma lee los codones" },
+          { "texto": "Se forma la proteína con los aminoácidos unidos" }
+        ]
+      }
+    },
+    "historia": {
+      "tema": "Edad Media, Renacimiento y revoluciones",
+      "preguntas": [
+        { "pregunta": "¿Qué hecho del año 476 marca el inicio convencional de la Edad Media?", "opciones": ["Caída de Constantinopla", "Caída de Roma (Occidente)", "Llegada de Colón a América", "Revolución francesa"], "correcta": 1 },
+        { "pregunta": "¿Quién pintó «La Gioconda» (Mona Lisa)?", "opciones": ["Leonardo da Vinci", "Miguel Ángel", "Rafael", "Botticelli"], "correcta": 0 },
+        { "pregunta": "¿Qué sistema organizaba la sociedad medieval en señores y vasallos?", "opciones": ["Capitalismo", "Socialismo", "Feudalismo", "Absolutismo"], "correcta": 2 },
+        { "pregunta": "¿En qué ciudad italiana se originó el Renacimiento?", "opciones": ["Madrid", "París", "Londres", "Florencia"], "correcta": 3 },
+        { "pregunta": "¿Qué invento de Gutenberg (hacia 1450) ayudó a difundir las ideas renacentistas?", "opciones": ["La brújula", "El telescopio", "Imprenta de tipos móviles", "La máquina de vapor"], "correcta": 2 }
+      ],
+      "afirmaciones": [
+        { "texto": "La Revolución francesa comenzó en 1789 con la toma de la Bastilla", "verdadero": true },
+        { "texto": "La independencia de los Estados Unidos se declaró en 1776", "verdadero": true },
+        { "texto": "La Revolución industrial comenzó en Francia", "verdadero": false, "explicacion": "Comenzó en Gran Bretaña, en el siglo XVIII." },
+        { "texto": "El humanismo renacentista puso al ser humano en el centro del pensamiento", "verdadero": true },
+        { "texto": "La Edad Media terminó con la Revolución francesa", "verdadero": false, "explicacion": "Suele fijarse su fin en 1453 (caída de Constantinopla) o en 1492." }
+      ],
+      "pares": [
+        ["Feudalismo", "Señores y vasallos"],
+        ["Humanismo", "Ser humano al centro"],
+        ["1789", "Revolución francesa"],
+        ["Gutenberg", "Imprenta"],
+        ["Máquina de vapor", "Revolución industrial"]
+      ],
+      "palabras": ["FEUDO", "VASALLO", "HUMANISMO", "IMPRENTA", "BASTILLA", "FLORENCIA"],
+      "secuencia": {
+        "titulo": "De la Edad Media a las revoluciones",
+        "instruccion": "Ordena estos hechos históricos.",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Cae el Imperio romano de Occidente", "dato": "476" },
+          { "texto": "Los otomanos toman Constantinopla", "dato": "1453" },
+          { "texto": "Colón llega a América", "dato": "1492" },
+          { "texto": "Independencia de los Estados Unidos", "dato": "1776" },
+          { "texto": "Toma de la Bastilla: inicia la Revolución francesa", "dato": "1789" }
+        ]
+      }
+    },
+    "civica": {
+      "tema": "El Estado y sus cinco funciones",
+      "preguntas": [
+        { "pregunta": "¿Qué función del Estado ecuatoriano ejerce la Asamblea Nacional?", "opciones": ["Ejecutiva", "Legislativa", "Judicial", "Electoral"], "correcta": 1 },
+        { "pregunta": "¿Qué organismo forma parte de la Función Electoral?", "opciones": ["Consejo Nacional Electoral", "Contraloría General", "Corte Nacional de Justicia", "Asamblea Nacional"], "correcta": 0 },
+        { "pregunta": "¿A qué función pertenece la Contraloría General del Estado?", "opciones": ["Ejecutiva", "Judicial", "Transparencia y C. Social", "Legislativa"], "correcta": 2 },
+        { "pregunta": "¿Quién dirige la Función Ejecutiva del Ecuador?", "opciones": ["Presidente de la Asamblea", "Presidente de la Corte", "Defensor del Pueblo", "Presidente de la República"], "correcta": 3 },
+        { "pregunta": "¿Qué mecanismo permite a la ciudadanía responder directamente sí o no a preguntas de interés nacional?", "opciones": ["Veeduría", "Silla vacía", "Consulta popular", "Rendición de cuentas"], "correcta": 2 }
+      ],
+      "afirmaciones": [
+        { "texto": "La Constitución vigente del Ecuador fue aprobada en 2008", "verdadero": true },
+        { "texto": "La Función Judicial es la que elabora y aprueba las leyes", "verdadero": false, "explicacion": "Las leyes las aprueba la Función Legislativa (Asamblea Nacional)." },
+        { "texto": "Población, territorio y soberanía son elementos del Estado", "verdadero": true },
+        { "texto": "La silla vacía permite a la ciudadanía participar en las sesiones de los GAD", "verdadero": true, "explicacion": "Constitución, art. 101." },
+        { "texto": "En Ecuador el voto es facultativo para todas las personas mayores de 18 años", "verdadero": false, "explicacion": "Es obligatorio de 18 a 65 años; facultativo, por ejemplo, de 16 a 18 y para mayores de 65." }
+      ],
+      "pares": [
+        ["Ejecutiva", "Presidencia"],
+        ["Legislativa", "Asamblea Nacional"],
+        ["Judicial", "Corte Nacional"],
+        ["Electoral", "CNE"],
+        ["Transparencia", "Contraloría"]
+      ],
+      "palabras": ["ESTADO", "SOBERANÍA", "ASAMBLEA", "VEEDURÍA", "CONSULTA", "TERRITORIO"]
+    },
+    "filosofia": {
+      "tema": "Ética y epistemología moderna",
+      "preguntas": [
+        { "pregunta": "¿Qué filósofo formuló «Pienso, luego existo»?", "opciones": ["René Descartes", "David Hume", "Immanuel Kant", "Platón"], "correcta": 0 },
+        { "pregunta": "La epistemología es la rama de la filosofía que estudia…", "opciones": ["La belleza", "El conocimiento", "El poder político", "Las emociones"], "correcta": 1 },
+        { "pregunta": "Según Kant, el mandato moral que obliga sin condiciones es el…", "opciones": ["Imperativo hipotético", "Principio de utilidad", "Imperativo categórico", "Contrato social"], "correcta": 2 },
+        { "pregunta": "¿Qué corriente afirma que todo conocimiento proviene de la experiencia?", "opciones": ["Racionalismo", "Empirismo", "Idealismo", "Escepticismo"], "correcta": 1 },
+        { "pregunta": "¿Qué método usó Descartes para llegar a una verdad indudable?", "opciones": ["La mayéutica", "La dialéctica", "La inducción", "La duda metódica"], "correcta": 3 }
+      ],
+      "afirmaciones": [
+        { "texto": "David Hume fue un filósofo empirista escocés", "verdadero": true },
+        { "texto": "Descartes es considerado el padre del racionalismo moderno", "verdadero": true },
+        { "texto": "Kant escribió la «Crítica de la razón pura»", "verdadero": true },
+        { "texto": "Para Hume, la relación causa-efecto se conoce con total certeza por la razón", "verdadero": false, "explicacion": "Para Hume, la causalidad se basa en la costumbre o hábito." },
+        { "texto": "Para Kant, una acción es moral solo si produce buenas consecuencias", "verdadero": false, "explicacion": "Para Kant importa actuar por deber, no las consecuencias." }
+      ],
+      "pares": [
+        ["Descartes", "Racionalismo"],
+        ["Hume", "Empirismo"],
+        ["Kant", "Imperativo categórico"],
+        ["Epistemología", "Teoría del conocimiento"],
+        ["Ética", "Reflexión sobre la moral"]
+      ],
+      "palabras": ["ÉTICA", "RAZÓN", "DEBER", "DUDA", "KANT", "HUME"],
+      "secuencia": {
+        "titulo": "Obras clave de la filosofía moderna",
+        "instruccion": "Ordena estas obras según su año de publicación.",
+        "inicio": "Más antigua",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Descartes: «Discurso del método»", "dato": "1637" },
+          { "texto": "Hume: «Tratado de la naturaleza humana»", "dato": "1739–1740" },
+          { "texto": "Kant: «Crítica de la razón pura»", "dato": "1781" },
+          { "texto": "Kant: «Crítica de la razón práctica»", "dato": "1788" }
+        ]
+      }
+    },
+    "emprendimiento": {
+      "tema": "Idea de negocio, costos y marketing",
+      "preguntas": [
+        { "pregunta": "Las 4 P del marketing mix son producto, precio, plaza y…", "opciones": ["Promoción", "Publicidad", "Personal", "Presupuesto"], "correcta": 0 },
+        { "pregunta": "Si el costo unitario es $4 y quieres un margen del 25 % sobre el costo, el precio es…", "opciones": ["$4,25", "$5,00", "$5,25", "$6,00"], "correcta": 1, "explicacion": "4 × 1,25 = 5." },
+        { "pregunta": "¿Cuál es un costo variable en una panadería?", "opciones": ["Arriendo del local", "Seguro del local", "Harina", "Sueldo del guardia"], "correcta": 2 },
+        { "pregunta": "Costos fijos: $600; precio: $10; costo variable: $4 por unidad. ¿Punto de equilibrio?", "opciones": ["60 unidades", "150 unidades", "600 unidades", "100 unidades"], "correcta": 3, "explicacion": "600 ÷ (10 − 4) = 100 unidades." },
+        { "pregunta": "¿Qué herramienta analiza fortalezas, oportunidades, debilidades y amenazas?", "opciones": ["FODA", "Balance general", "Flujo de caja", "Lienzo Canvas"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "El público objetivo es el grupo de clientes al que se dirige un producto", "verdadero": true },
+        { "texto": "El precio siempre debe ser menor que el costo para atraer clientes", "verdadero": false, "explicacion": "Vender bajo el costo genera pérdidas." },
+        { "texto": "La propuesta de valor explica por qué el cliente debería elegirte", "verdadero": true },
+        { "texto": "El marketing digital solo sirve para empresas grandes", "verdadero": false },
+        { "texto": "Validar la idea con clientes reales reduce el riesgo de fracasar", "verdadero": true }
+      ],
+      "pares": [
+        ["Costo variable", "Cambia con la producción"],
+        ["Plaza", "Canal de distribución"],
+        ["Promoción", "Comunicar el producto"],
+        ["Margen", "Precio menos costo"],
+        ["Prototipo", "Versión de prueba"]
+      ],
+      "palabras": ["CLIENTE", "PRECIO", "COSTO", "MARKETING", "PLAZA", "MARGEN"],
+      "secuencia": {
+        "titulo": "Del problema al lanzamiento",
+        "instruccion": "Ordena los pasos para convertir una idea en negocio.",
+        "inicio": "Primero",
+        "fin": "Último",
+        "items": [
+          { "texto": "Identificar un problema o necesidad" },
+          { "texto": "Generar ideas de solución" },
+          { "texto": "Validar la idea con posibles clientes" },
+          { "texto": "Calcular costos y fijar el precio" },
+          { "texto": "Lanzar y promocionar el producto" }
+        ]
+      }
+    }
+  }
+}
