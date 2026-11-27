@@ -125,3 +125,56 @@ export function mezclar(arr, aleatorio = Math.random) {
   }
   return a;
 }
+
+// ---------------------------------------------------------------------------
+//  Karaoke: división en oraciones y línea de tiempo estimada (sin depender de
+//  los eventos "boundary", que muchos navegadores/voces no emiten).
+// ---------------------------------------------------------------------------
+
+/** Rangos de palabras [{desde, hasta}] (incluyentes) que terminan en . ! ? … ; o salto. `desde` = palabra inicial. */
+export function dividirOraciones(palabras, desde = 0) {
+  const r = [];
+  let ini = desde;
+  for (let k = desde; k < palabras.length; k++) {
+    if (/[.!?…;:]["”»')\]]*$/.test(palabras[k]) || k === palabras.length - 1) {
+      r.push({ desde: ini, hasta: k });
+      ini = k + 1;
+    }
+  }
+  return r;
+}
+
+/** Peso (duración relativa) de cada palabra: más larga o con pausa de puntuación = más tiempo. */
+export function pesosDePalabras(palabras) {
+  return palabras.map((p) => {
+    const letras = p.replace(/[^\p{L}\p{N}]/gu, '').length;
+    let w = Math.max(2, letras) + 1.5;
+    if (/[,]$/.test(p)) w += 3;
+    if (/[.!?…;:]["”»')\]]*$/.test(p)) w += 6;
+    return w;
+  });
+}
+
+/**
+ * Tiempos de inicio (segundos) de cada palabra para una lectura a `palabrasPorSeg` palabras/seg de media.
+ * Devuelve { inicios: number[], total: number }.
+ */
+export function lineaDeTiempo(palabras, palabrasPorSeg = 2) {
+  const pesos = pesosDePalabras(palabras);
+  const suma = pesos.reduce((a, b) => a + b, 0) || 1;
+  const total = palabras.length / palabrasPorSeg;
+  let acc = 0;
+  const inicios = pesos.map((w) => {
+    const t = (acc / suma) * total;
+    acc += w;
+    return t;
+  });
+  return { inicios, total };
+}
+
+/** Índice de la palabra que se está diciendo en el segundo `t`. */
+export function palabraEnTiempo(inicios, t) {
+  let k = 0;
+  for (let i = 0; i < inicios.length && inicios[i] <= t; i++) k = i;
+  return k;
+}

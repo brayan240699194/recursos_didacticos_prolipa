@@ -3,7 +3,7 @@ import Boton from '../../components/ui/Boton.jsx';
 import { BarraProgreso } from '../../components/ui/Comunes.jsx';
 import { useSpeechRecognition } from '../../hooks/useSpeechRecognition.js';
 import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis.js';
-import { alinear, iniciosDePalabras, palabraEnCaracter, palabrasVisibles, tokenizar } from '../../utils/text.js';
+import { alinear, dividirOraciones, iniciosDePalabras, lineaDeTiempo, palabraEnCaracter, palabraEnTiempo, palabrasVisibles, tokenizar } from '../../utils/text.js';
 import { sonar } from '../../utils/sound.js';
 import Encabezado from '../lesson/activities/Encabezado.jsx';
 import { Preguntas } from '../lesson/activities/MultipleChoice.jsx';
@@ -26,6 +26,11 @@ export default function KaraokeReader({ actividad, onComplete }) {
   const [estados, setEstados] = useState([]);
   const [mejorLectura, setMejorLectura] = useState(0);
   const [escuchoCuento, setEscuchoCuento] = useState(false);
+  const [leyoGuiado, setLeyoGuiado] = useState(false);
+  const [lento, setLento] = useState(false);
+  const [leidasHasta, setLeidasHasta] = useState(-1); // palabras ya dichas/leídas (se quedan iluminadas)
+  const ficha = useRef(0); // invalida cadenas de lectura canceladas
+  const refPalabras = useRef([]);
   const [fase, setFase] = useState('lectura'); // 'lectura' | 'preguntas'
   const temporizador = useRef(null);
   const huboBoundary = useRef(false);
@@ -40,6 +45,7 @@ export default function KaraokeReader({ actividad, onComplete }) {
     const { palabras, ultimaLeida, puntaje } = alinear(esperadas, tokenizar(transcripcion, lang));
     setEstados(palabras.map((p) => p.estado));
     setActual(Math.min(ultimaLeida + 1, visibles.length - 1));
+    setLeidasHasta(ultimaLeida);
     setMejorLectura((m) => Math.max(m, puntaje));
     if (ultimaLeida === visibles.length - 1 && textoParcial === '') {
       detenerRec();
@@ -47,39 +53,117 @@ export default function KaraokeReader({ actividad, onComplete }) {
     }
   }, [transcripcion, textoParcial, modo, esperadas, lang, visibles.length, detenerRec]);
 
-  useEffect(() => () => clearInterval(temporizador.current), []);
-
-  const escuchar = () => {
-    rec.detener();
+  useEffect(() => () => {
+    ficha.current++;
     clearInterval(temporizador.current);
+  }, []);
+
+  // La palabra actual siempre queda a la vista (textos largos)
+  useEffect(() => {
+    if (actual >= 0) refPalabras.current[actual]?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [actual]);
+
+  const detenerTodo = () => {
+    ficha.current++;
+    clearInterval(temporizador.current);
+    tts.cancelar();
+  };
+
+  /** Voz que lee por oraciones (más fiable que un texto largo) y resalta cada palabra. */
+  const escuchar = (desde = 0) => {
+    rec.detener();
+    detenerTodo();
+    const mi = ficha.current;
     setModo('escuchar');
     setEstados([]);
-    setActual(0);
-    huboBoundary.current = false;
-    // Respaldo si el navegador no emite eventos de palabra: avanza ~ 2.3 palabras/seg
-    const inicio = Date.now();
-    temporizador.current = setInterval(() => {
-      if (huboBoundary.current) return clearInterval(temporizador.current);
-      setActual(Math.min(visibles.length - 1, Math.floor(((Date.now() - inicio) / 1000) * 2.3)));
-    }, 150);
-    tts.hablar(actividad.texto, {
-      lang,
-      onPalabra: (c) => {
-        huboBoundary.current = true;
-        setActual(palabraEnCaracter(inicios, c));
-      },
-      onFin: () => {
-        clearInterval(temporizador.current);
+    setActual(desde);
+    setLeidasHasta(desde - 1);
+    const oraciones = dividirOraciones(visibles, desde);
+    const palabrasPorSeg = lento ? 1.4 : 2.1;
+
+    const decir = (n) => {
+      if (mi !== ficha.current) return;
+      if (n >= oraciones.length) {
         setActual(-1);
+        setLeidasHasta(visibles.length - 1);
         setModo(null);
         setEscuchoCuento(true);
-      },
-    });
+        return;
+      }
+      const { desde: d, hasta: h } = oraciones[n];
+      const trozo = visibles.slice(d, h + 1);
+      const inicioTrozo = iniciosDePalabras(trozo);
+      const { inicios: tiempos } = lineaDeTiempo(trozo, palabrasPorSeg);
+      let hayBoundary = false;
+      const t0 = Date.now();
+      setActual(d);
+      clearInterval(temporizador.current);
+      // Estimación mientras no lleguen eventos de palabra reales
+      temporizador.current = setInterval(() => {
+        if (hayBoundary || mi !== ficha.current) return;
+        const k = Math.min(trozo.length - 1, palabraEnTiempo(tiempos, (Date.now() - t0) / 1000));
+        setActual(d + k);
+        setLeidasHasta(d + k - 1);
+      }, 100);
+      tts.hablar(trozo.join(' '), {
+        lang,
+        lento,
+        onPalabra: (c) => {
+          if (mi !== ficha.current) return;
+          hayBoundary = true;
+          const k = palabraEnCaracter(inicioTrozo, c);
+          setActual(d + k);
+          setLeidasHasta(d + k - 1);
+        },
+        onFin: () => {
+          clearInterval(temporizador.current);
+          if (mi !== ficha.current) return;
+          setLeidasHasta(h);
+          decir(n + 1);
+        },
+      });
+    };
+    decir(0);
+  };
+
+  /** Resaltador "sigue el ritmo": el niño lee en voz alta al compás del marcador. */
+  const guiar = (ritmo = 1.7, desde = 0) => {
+    rec.detener();
+    detenerTodo();
+    const mi = ficha.current;
+    setModo('guiar');
+    setEstados([]);
+    const { inicios, total } = lineaDeTiempo(visibles.slice(desde), ritmo);
+    const t0 = Date.now();
+    setActual(desde);
+    setLeidasHasta(desde - 1);
+    temporizador.current = setInterval(() => {
+      if (mi !== ficha.current) return;
+      const t = (Date.now() - t0) / 1000;
+      if (t >= total + 0.8) {
+        clearInterval(temporizador.current);
+        setActual(-1);
+        setLeidasHasta(visibles.length - 1);
+        setModo(null);
+        setLeyoGuiado(true);
+        sonar('correcto');
+        return;
+      }
+      const k = desde + palabraEnTiempo(inicios, t);
+      setActual(k);
+      setLeidasHasta(k - 1);
+    }, 80);
+  };
+
+  const parar = () => {
+    detenerTodo();
+    setModo(null);
+    setActual(-1);
   };
 
   const leer = () => {
-    tts.cancelar();
-    clearInterval(temporizador.current);
+    detenerTodo();
+    setLeidasHasta(-1);
     setModo('leer');
     setEstados([]);
     setActual(0);
@@ -87,11 +171,11 @@ export default function KaraokeReader({ actividad, onComplete }) {
   };
 
   const sinVoz = !rec.soportado || ['not-allowed', 'network', 'audio-capture', 'service-not-allowed'].includes(rec.error?.codigo);
-  const puedeSeguir = mejorLectura >= META_LECTURA || ((sinVoz || escuchoCuento) && modo !== 'leer');
+  const puedeSeguir = mejorLectura >= META_LECTURA || ((sinVoz || escuchoCuento || leyoGuiado) && modo !== 'leer');
 
   const terminarLectura = (resPreguntas) => {
     // Leer en voz alta vale el punto completo; solo escuchar vale medio punto.
-    const lectura = sinVoz ? 1 : Math.max(escuchoCuento ? 0.5 : 0, Math.min(1, mejorLectura / META_LECTURA));
+    const lectura = sinVoz ? 1 : Math.max(escuchoCuento ? 0.5 : 0, leyoGuiado ? 0.8 : 0, Math.min(1, mejorLectura / META_LECTURA));
     const aciertos = lectura + (resPreguntas?.aciertos || 0);
     const total = 1 + (resPreguntas?.total || 0);
     onComplete({ aciertos, total, detalle: { porcentajeLeido: Math.round(mejorLectura * 100), preguntas: resPreguntas?.detalle } });
@@ -107,42 +191,75 @@ export default function KaraokeReader({ actividad, onComplete }) {
 
   return (
     <div className="tarjeta">
-      <Encabezado tipo="📖 Karaoke de lectura" titulo={actividad.titulo} instruccion="Escucha el cuento y luego léelo tú en voz alta." />
+      <Encabezado tipo="📖 Karaoke de lectura" titulo={actividad.titulo} instruccion="Escucha el cuento, síguelo con el marcador y luego léelo tú en voz alta." />
       {actividad.imagen && (
         <p className="mb-4 text-center text-6xl" aria-hidden="true">
           {actividad.imagen}
         </p>
       )}
 
-      <p className="rounded-3xl bg-amber-50 p-5 text-2xl leading-relaxed sm:text-3xl sm:leading-relaxed" lang={lang}>
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+        <span className="rounded-full bg-yellow-300 px-3 py-1 font-bold">palabra actual</span>
+        <span className="rounded-full bg-emerald-100 px-3 py-1 font-bold text-emerald-800">ya leída</span>
+        <label className="ml-auto flex items-center gap-2 font-bold text-suave">
+          <input type="checkbox" checked={lento} onChange={(e) => setLento(e.target.checked)} disabled={modo === 'escuchar' || modo === 'guiar'} />
+          🐢 Más lento
+        </label>
+      </div>
+
+      <p className="max-h-[50vh] overflow-y-auto rounded-3xl bg-amber-50 p-5 text-2xl leading-relaxed sm:text-3xl sm:leading-relaxed" lang={lang}>
         {visibles.map((p, k) => {
           const est = estados[k];
+          const activoModo = modo === 'escuchar' || modo === 'leer' || modo === 'guiar';
           let clase = 'text-tinta';
           if (modo === 'leer' || modo === 'leido') {
-            if (est === 'ok') clase = 'text-emerald-700';
-            else if (est === 'casi') clase = 'text-amber-600';
-            else if (k < actual) clase = 'text-slate-400';
-          }
-          const resaltado = k === actual && (modo === 'escuchar' || modo === 'leer');
+            if (est === 'ok') clase = 'bg-emerald-100 text-emerald-800';
+            else if (est === 'casi') clase = 'bg-amber-100 text-amber-700';
+            else if (k < actual) clase = 'text-slate-400 underline decoration-rose-300';
+          } else if ((activoModo || escuchoCuento || leyoGuiado) && k <= leidasHasta) clase = 'bg-emerald-100 text-emerald-800';
+          const resaltado = k === actual && activoModo;
           return (
             <span key={k}>
-              <span className={`rounded-lg px-0.5 transition-colors ${clase} ${resaltado ? 'bg-yellow-300 font-bold' : ''}`}>{p}</span>{' '}
+              <button
+                type="button"
+                ref={(el) => {
+                  refPalabras.current[k] = el;
+                }}
+                title="Toca para escuchar desde aquí"
+                disabled={modo === 'leer' || !tts.soportado}
+                onClick={() => escuchar(k)}
+                className={`rounded-lg px-1 text-left align-baseline transition-colors ${clase} ${resaltado ? 'scale-105 bg-yellow-300 font-bold text-tinta shadow' : ''}`}
+              >
+                {p}
+              </button>{' '}
             </span>
           );
         })}
       </p>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        <Boton variante="secundario" tamano="lg" onClick={modo === 'escuchar' ? () => { tts.cancelar(); setModo(null); setActual(-1); } : escuchar} disabled={!tts.soportado}>
-          {modo === 'escuchar' ? '⏹️ Detener' : '🔊 Escuchar el cuento'}
+      {(modo === 'escuchar' || modo === 'guiar') && (
+        <BarraProgreso className="mt-3" valor={(leidasHasta + 1) / visibles.length} etiqueta="Avance de la lectura" />
+      )}
+      {modo === 'leer' && rec.transcripcion && (
+        <p className="mt-3 rounded-xl bg-slate-50 p-2 text-sm text-slate-600" aria-live="polite">
+          🎧 Te escucho: «{rec.transcripcion}»
+        </p>
+      )}
+
+      <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        <Boton variante="secundario" tamano="lg" onClick={modo === 'escuchar' ? parar : () => escuchar(0)} disabled={!tts.soportado || modo === 'leer' || modo === 'guiar'}>
+          {modo === 'escuchar' ? '⏹️ Detener' : '🔊 Escuchar'}
+        </Boton>
+        <Boton variante="secundario" tamano="lg" onClick={modo === 'guiar' ? parar : () => guiar(lento ? 1.2 : 1.7)} disabled={modo === 'leer' || modo === 'escuchar'}>
+          {modo === 'guiar' ? '⏹️ Detener' : '👆 Leer con guía'}
         </Boton>
         {!sinVoz ? (
-          <Boton variante={modo === 'leer' ? 'peligro' : 'primario'} tamano="lg" onClick={modo === 'leer' ? rec.detener : leer}>
-            {modo === 'leer' ? '⏹️ Terminé de leer' : '🎤 Leer en voz alta'}
+          <Boton variante={modo === 'leer' ? 'peligro' : 'primario'} tamano="lg" onClick={modo === 'leer' ? rec.detener : leer} disabled={modo === 'escuchar' || modo === 'guiar'}>
+            {modo === 'leer' ? '⏹️ Terminé de leer' : '🎤 Leer yo solo'}
           </Boton>
         ) : (
           <p className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">
-            {rec.error?.mensaje || 'Tu navegador no puede escuchar tu voz.'} Lee el cuento en voz alta a tu profe o familia.
+            {rec.error?.mensaje || 'Este navegador no puede escuchar tu voz.'} Usa «Leer con guía» y lee en voz alta.
           </p>
         )}
       </div>
@@ -163,7 +280,7 @@ export default function KaraokeReader({ actividad, onComplete }) {
         tamano="lg"
         disabled={!puedeSeguir}
         onClick={() => {
-          tts.cancelar();
+          detenerTodo();
           rec.detener();
           if (actividad.preguntas?.length) setFase('preguntas');
           else terminarLectura(null);
@@ -171,7 +288,7 @@ export default function KaraokeReader({ actividad, onComplete }) {
       >
         {actividad.preguntas?.length ? 'Responder preguntas →' : 'Continuar'}
       </Boton>
-      {!puedeSeguir && <p className="mt-2 text-center text-xs text-slate-500">Escucha el cuento completo o léelo en voz alta para continuar.</p>}
+      {!puedeSeguir && <p className="mt-2 text-center text-xs text-slate-500">Escucha el cuento completo, léelo con guía o léelo tú solo para continuar.</p>}
     </div>
   );
 }
