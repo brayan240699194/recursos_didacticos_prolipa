@@ -1,0 +1,287 @@
+import { Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+
+// ============================================================================
+//  Editor por formularios: cada tipo de actividad se describe con una lista de
+//  campos. Así cualquier persona edita el contenido sin conocer JSON.
+//  Tipos de campo: text, area, num, sel, bool, emoji, strs, nums, pares, lista,
+//  opc (opciones + respuesta correcta), rango, mapa (robot), dedos, grupo.
+// ============================================================================
+
+export const inp = 'w-full rounded-lg border border-borde bg-white px-3 py-2 text-sm';
+const btnMini = 'inline-flex items-center gap-1 rounded-md bg-slate-200 px-2.5 py-1.5 text-xs font-bold';
+const IDIOMAS = [['es-EC', 'Español'], ['en-US', 'Inglés']];
+const clon = (o) => JSON.parse(JSON.stringify(o));
+const mover = (arr, i, d) => {
+  const j = i + d;
+  if (j < 0 || j >= arr.length) return arr;
+  const c = [...arr];
+  [c[i], c[j]] = [c[j], c[i]];
+  return c;
+};
+const quitar = (arr, i) => arr.filter((_, j) => j !== i);
+
+const T = (n, l, ph) => ({ k: 'text', n, l, ph });
+const IDIOMA = { k: 'sel', n: 'idioma', l: 'Idioma', o: IDIOMAS };
+const TITULO = T('titulo', 'Título');
+const INSTR = T('instruccion', 'Instrucción para el estudiante');
+const OPC = (extra = []) => ({ k: 'lista', n: 'preguntas', l: 'Preguntas', add: 'Agregar pregunta', nuevo: { pregunta: '', opciones: ['', ''], correcta: 0 }, tit: (p) => p.pregunta, campos: [T('pregunta', 'Pregunta'), { k: 'opc' }, T('explicacion', 'Explicación (opcional, se muestra al responder)'), ...extra] });
+const CATEGORIAS = { k: 'lista', n: 'categorias', l: 'Categorías (cajas)', add: 'Agregar categoría', nuevo: { id: '', nombre: '', icono: '📦' }, tit: (c) => c.nombre, campos: [T('id', 'Código corto (sin espacios, ej. seguro)'), T('nombre', 'Nombre visible'), { k: 'emoji', n: 'icono', l: 'Emoji' }] };
+
+export const TIPOS = {
+  'lectura-karaoke': { nombre: 'Lectura en voz alta', ayuda: 'El estudiante lee un texto y se resalta lo que va leyendo.', nuevo: { tipo: 'lectura-karaoke', idioma: 'es-EC', titulo: '', imagen: '📖', texto: '' }, campos: [TITULO, IDIOMA, { k: 'emoji', n: 'imagen', l: 'Imagen (emoji)' }, { k: 'area', n: 'texto', l: 'Texto a leer' }, { ...OPC(), l: 'Preguntas de comprensión (opcionales)', opcional: true }] },
+  pronunciacion: { nombre: 'Pronunciación', ayuda: 'El estudiante repite frases en voz alta y se evalúa.', nuevo: { tipo: 'pronunciacion', idioma: 'en-US', instruccion: 'Escucha y repite en voz alta.', umbral: 0.6, frases: [{ texto: '', traduccion: '', pista: '' }] }, campos: [IDIOMA, INSTR, { k: 'num', n: 'umbral', l: 'Exigencia (0.3 fácil · 0.6 normal · 0.9 estricto)', step: 0.1, min: 0, max: 1 }, { k: 'lista', n: 'frases', l: 'Frases', add: 'Agregar frase', nuevo: { texto: '', traduccion: '', pista: '' }, tit: (f) => f.texto, campos: [T('texto', 'Frase'), T('traduccion', 'Traducción (opcional)'), { k: 'emoji', n: 'pista', l: 'Pista (emoji)' }] }] },
+  escucha: { nombre: 'Escucha y responde', ayuda: 'Un diálogo que se lee en voz alta, con preguntas.', nuevo: { tipo: 'escucha', idioma: 'en-US', titulo: '', dialogo: [{ personaje: '', avatar: '🧑', voz: 'normal', texto: '' }], preguntas: [{ pregunta: '', opciones: ['', ''], correcta: 0 }] }, campos: [TITULO, IDIOMA, { k: 'lista', n: 'dialogo', l: 'Diálogo', add: 'Agregar intervención', nuevo: { personaje: '', avatar: '🧑', voz: 'normal', texto: '' }, tit: (d) => `${d.personaje}: ${d.texto}`, campos: [T('personaje', 'Personaje'), { k: 'emoji', n: 'avatar', l: 'Avatar (emoji)' }, { k: 'sel', n: 'voz', l: 'Voz', o: [['normal', 'Normal'], ['aguda', 'Aguda'], ['grave', 'Grave']] }, T('texto', 'Lo que dice')] }, OPC()] },
+  'opcion-multiple': { nombre: 'Preguntas de opción múltiple', ayuda: 'Preguntas con varias opciones y una correcta.', nuevo: { tipo: 'opcion-multiple', titulo: '', preguntas: [{ pregunta: '', opciones: ['', ''], correcta: 0 }] }, campos: [TITULO, OPC()] },
+  globos: { nombre: 'Juego: globos', ayuda: 'Preguntas donde las respuestas flotan en globos. Opciones cortas.', nuevo: { tipo: 'globos', titulo: '', preguntas: [{ pregunta: '', opciones: ['', ''], correcta: 0 }] }, campos: [TITULO, OPC()] },
+  carrera: { nombre: 'Juego: carrera', ayuda: 'Preguntas como carrera contra un robot.', nuevo: { tipo: 'carrera', titulo: '', preguntas: [{ pregunta: '', opciones: ['', ''], correcta: 0 }] }, campos: [TITULO, OPC()] },
+  clasificar: { nombre: 'Clasificar tarjetas', ayuda: 'Arrastrar cada tarjeta a la caja correcta.', nuevo: { tipo: 'clasificar', titulo: '', instruccion: 'Arrastra cada tarjeta a la caja correcta.', categorias: [{ id: 'a', nombre: '', icono: '📦' }, { id: 'b', nombre: '', icono: '📦' }], elementos: [{ texto: '', icono: '⭐', categoria: 'a' }] }, campos: [TITULO, INSTR, CATEGORIAS, { k: 'lista', n: 'elementos', l: 'Tarjetas', add: 'Agregar tarjeta', nuevo: { texto: '', icono: '⭐', categoria: '' }, tit: (e) => e.texto, campos: [T('texto', 'Texto'), { k: 'emoji', n: 'icono', l: 'Emoji' }, { k: 'sel', n: 'categoria', l: 'Va en la caja', dyn: (root) => (root.categorias || []).map((c) => [c.id, c.nombre || c.id]) }] }] },
+  'ordenar-palabras': { nombre: 'Ordenar la frase', ayuda: 'El estudiante ordena palabras sueltas para formar la frase.', nuevo: { tipo: 'ordenar-palabras', idioma: 'es-EC', instruccion: 'Ordena las palabras para formar la frase.', frase: '', traduccion: '' }, campos: [IDIOMA, INSTR, T('frase', 'Frase correcta'), T('traduccion', 'Traducción (opcional)')] },
+  'sopa-letras': { nombre: 'Sopa de letras', ayuda: 'Palabras escondidas en una cuadrícula (máx. 12 letras).', nuevo: { tipo: 'sopa-letras', titulo: '', palabras: ['', ''], nivel: 'facil' }, campos: [TITULO, { k: 'strs', n: 'palabras', l: 'Palabras a encontrar', add: 'Agregar palabra', upper: true }, { k: 'sel', n: 'nivel', l: 'Dificultad', o: [['facil', 'Fácil'], ['medio', 'Medio'], ['dificil', 'Difícil']] }] },
+  unir: { nombre: 'Unir parejas', ayuda: 'Unir cada palabra con su pareja (2 a 6 parejas).', nuevo: { tipo: 'unir', titulo: '', pares: [['', ''], ['', '']] }, campos: [TITULO, { k: 'pares', n: 'pares', l: 'Parejas', a: 'Palabra', b: 'Pareja (puede ser emoji)' }] },
+  memoria: { nombre: 'Memoria', ayuda: 'Juego de cartas para encontrar las parejas.', nuevo: { tipo: 'memoria', titulo: '', instruccion: 'Encuentra las parejas.', pares: [['', ''], ['', '']] }, campos: [TITULO, INSTR, { k: 'pares', n: 'pares', l: 'Parejas', a: 'Carta 1', b: 'Carta 2' }] },
+  desliza: { nombre: 'Verdadero o falso', ayuda: 'El estudiante desliza cada afirmación a verdadero o falso.', nuevo: { tipo: 'desliza', titulo: '', afirmaciones: [{ texto: '', verdadero: true }] }, campos: [TITULO, { k: 'lista', n: 'afirmaciones', l: 'Afirmaciones', add: 'Agregar afirmación', nuevo: { texto: '', verdadero: true }, tit: (a) => a.texto, campos: [T('texto', 'Afirmación'), { k: 'sel', n: 'verdadero', l: 'Es', bool: true, o: [['true', 'Verdadera'], ['false', 'Falsa']] }, T('explicacion', 'Explicación (opcional)')] }] },
+  atrapar: { nombre: 'Juego: atrapa lo correcto', ayuda: 'Caen palabras; hay que atrapar solo las correctas.', nuevo: { tipo: 'atrapar', titulo: '', objetivo: '', correctos: ['', ''], incorrectos: ['', ''], meta: 6 }, campos: [TITULO, T('objetivo', 'Objetivo (ej. Atrapa las palabras bien escritas)'), { k: 'strs', n: 'correctos', l: 'Palabras correctas', add: 'Agregar correcta' }, { k: 'strs', n: 'incorrectos', l: 'Palabras incorrectas', add: 'Agregar incorrecta' }, { k: 'num', n: 'meta', l: 'Cuántas debe atrapar para ganar', min: 1 }] },
+  ordenar: { nombre: 'Ordenar elementos', ayuda: 'Ordenar tarjetas (ej. de menor a mayor). Escríbelas en el ORDEN CORRECTO.', nuevo: { tipo: 'ordenar', titulo: '', instruccion: '', inicio: '', fin: '', items: [{ texto: '' }, { texto: '' }] }, campos: [TITULO, INSTR, T('inicio', 'Etiqueta del inicio (ej. Menor)'), T('fin', 'Etiqueta del final (ej. Mayor)'), { k: 'lista', n: 'items', l: 'Elementos (en el orden correcto)', add: 'Agregar elemento', nuevo: { texto: '' }, tit: (i) => i.texto, campos: [T('texto', 'Texto'), T('dato', 'Dato que se muestra al final (opcional)')] }] },
+  'calculo-rapido': { nombre: 'Cálculo rápido', ayuda: 'Operaciones generadas automáticamente contra el reloj.', nuevo: { tipo: 'calculo-rapido', titulo: '', modo: 'suma', rango: [1, 10], meta: 8, segundos: 90 }, campos: [TITULO, { k: 'sel', n: 'modo', l: 'Operación', o: ['suma', 'resta', 'multiplicacion', 'division', 'mixto', 'potencias', 'raices', 'ecuaciones', 'porcentajes', 'enteros'].map((m) => [m, m]) }, { k: 'rango', n: 'rango', l: 'Rango de números' }, { k: 'num', n: 'meta', l: 'Aciertos para ganar', min: 1 }, { k: 'num', n: 'segundos', l: 'Segundos', min: 10 }] },
+  patron: { nombre: 'Patrones', ayuda: '¿Qué sigue en la secuencia?', nuevo: { tipo: 'patron', titulo: '', instruccion: 'Mira la fila y elige lo que va en el espacio.', retos: [{ secuencia: ['', ''], opciones: ['', ''], correcta: 0 }] }, campos: [TITULO, INSTR, { k: 'lista', n: 'retos', l: 'Retos', add: 'Agregar reto', nuevo: { secuencia: ['', ''], opciones: ['', ''], correcta: 0 }, tit: (r) => (r.secuencia || []).join(' '), campos: [{ k: 'strs', n: 'secuencia', l: 'Secuencia (emojis, números o letras)', add: 'Agregar' }, { k: 'opc', rotulo: 'Opciones para completar (marca la correcta)' }, T('explicacion', 'Explicación (opcional)')] }] },
+  'completar-letra': { nombre: 'Completar la letra', ayuda: 'Palabra con una letra faltante (usa _ donde falta).', nuevo: { tipo: 'completar-letra', titulo: '', instruccion: '', items: [{ plantilla: '_apato', respuesta: 'z', opciones: ['c', 's', 'z'], pista: '' }] }, campos: [TITULO, INSTR, { k: 'lista', n: 'items', l: 'Palabras', add: 'Agregar palabra', nuevo: { plantilla: '', respuesta: '', opciones: ['', ''], pista: '' }, tit: (i) => i.plantilla, campos: [T('plantilla', 'Palabra con _ en la letra que falta'), T('respuesta', 'Letra correcta'), { k: 'strs', n: 'opciones', l: 'Letras entre las que elige', add: 'Agregar letra' }, { k: 'emoji', n: 'pista', l: 'Pista (emoji)' }, T('regla', 'Regla ortográfica (opcional)')] }] },
+  'construir-palabra': { nombre: 'Construir la palabra', ayuda: 'Armar la palabra con letras desordenadas.', nuevo: { tipo: 'construir-palabra', titulo: '', items: [{ palabra: '', pista: '' }] }, campos: [TITULO, IDIOMA, { k: 'lista', n: 'items', l: 'Palabras', add: 'Agregar palabra', nuevo: { palabra: '', pista: '' }, tit: (i) => i.palabra, campos: [T('palabra', 'Palabra'), { k: 'emoji', n: 'pista', l: 'Pista (emoji)' }] }] },
+  dictado: { nombre: 'Dictado', ayuda: 'Se lee en voz alta y el estudiante escribe (tildes y mayúsculas cuentan).', nuevo: { tipo: 'dictado', idioma: 'es-EC', titulo: '', instruccion: 'Escucha con atención y escribe lo que oyes.', items: [{ texto: '', pista: '' }] }, campos: [TITULO, IDIOMA, INSTR, { k: 'lista', n: 'items', l: 'Palabras o frases', add: 'Agregar', nuevo: { texto: '', pista: '' }, tit: (i) => i.texto, campos: [T('texto', 'Texto'), { k: 'emoji', n: 'pista', l: 'Pista (emoji)' }] }] },
+  tildes: { nombre: '¿Lleva tilde?', ayuda: 'El estudiante coloca la tilde donde corresponde.', nuevo: { tipo: 'tildes', titulo: '', items: [{ palabra: '', correcta: '', regla: '' }] }, campos: [TITULO, INSTR, { k: 'lista', n: 'items', l: 'Palabras', add: 'Agregar palabra', nuevo: { palabra: '', correcta: '', regla: '' }, tit: (i) => i.correcta, campos: [T('palabra', 'Palabra sin tilde (ej. arbol)'), T('correcta', 'Palabra correcta (ej. árbol)'), T('regla', 'Regla (opcional)')] }] },
+  respiracion: { nombre: 'Respiración guiada', ayuda: 'Ejercicio de respirar con un círculo animado.', nuevo: { tipo: 'respiracion', titulo: '', instruccion: 'Sigue el círculo: cuando crece, inhalas; cuando se achica, exhalas.', ciclos: 3, inhalar: 3, sostener: 1, exhalar: 4, mensajeFinal: '' }, campos: [TITULO, INSTR, { k: 'num', n: 'ciclos', l: 'Repeticiones', min: 1 }, { k: 'num', n: 'inhalar', l: 'Segundos inhalando', min: 1 }, { k: 'num', n: 'sostener', l: 'Segundos sosteniendo', min: 0 }, { k: 'num', n: 'exhalar', l: 'Segundos exhalando', min: 1 }, T('mensajeFinal', 'Mensaje final')] },
+  robot: { nombre: 'Robot (programación por bloques)', ayuda: 'Dibuja el mapa y elige los bloques disponibles.', nuevo: { tipo: 'robot', titulo: '', instruccion: 'Lleva al robot hasta la luz.', pista: '', mapa: ['...*'], inicio: { x: 0, y: 0, dir: 'E' }, bloques: ['avanzar', 'luz'], maxBloques: 6, optimo: 4, solucionEjemplo: ['avanzar', 'avanzar', 'avanzar', 'luz'] }, campos: [TITULO, INSTR, T('pista', 'Pista'), { k: 'mapa', n: 'mapa' }, { k: 'grupo', n: 'inicio', l: 'Dónde empieza el robot (columna, fila, dirección)', campos: [{ k: 'num', n: 'x', l: 'Columna (0 = primera)', min: 0 }, { k: 'num', n: 'y', l: 'Fila (0 = primera)', min: 0 }, { k: 'sel', n: 'dir', l: 'Mira hacia', o: [['N', 'Arriba'], ['E', 'Derecha'], ['S', 'Abajo'], ['O', 'Izquierda']] }] }, { k: 'checks', n: 'bloques', l: 'Bloques disponibles', o: [['avanzar', 'Avanzar'], ['izquierda', 'Girar izquierda'], ['derecha', 'Girar derecha'], ['luz', 'Encender luz'], ['repetir', 'Repetir']] }, { k: 'num', n: 'maxBloques', l: 'Máximo de bloques permitidos', min: 1 }, { k: 'num', n: 'optimo', l: 'Bloques de la mejor solución (3 estrellas)', min: 1 }, { k: 'strs', n: 'solucionEjemplo', l: 'Solución de ejemplo', add: 'Agregar paso', opts: [['avanzar', 'Avanzar'], ['izquierda', 'Girar izquierda'], ['derecha', 'Girar derecha'], ['luz', 'Encender luz']] }] },
+  senas: { nombre: 'Lengua de señas', ayuda: 'Señas con la posición de cada dedo para la cámara.', nuevo: { tipo: 'senas', lengua: 'LSEC', titulo: '', instruccion: 'Mira cada seña e imítala con tu mano.', senas: [{ nombre: '', emoji: '👋', descripcion: '', dedos: { pulgar: 1, indice: 1, medio: 1, anular: 1, menique: 1 } }] }, campos: [TITULO, INSTR, T('lengua', 'Lengua de señas'), { k: 'lista', n: 'senas', l: 'Señas', add: 'Agregar seña', nuevo: { nombre: '', emoji: '👋', descripcion: '', dedos: { pulgar: 1, indice: 1, medio: 1, anular: 1, menique: 1 } }, tit: (s) => s.nombre, campos: [T('nombre', 'Nombre'), { k: 'emoji', n: 'emoji', l: 'Emoji' }, { k: 'area', n: 'descripcion', l: 'Cómo se hace' }, { k: 'dedos' }] }] },
+  'entrenar-ia': { nombre: 'Entrenar una IA', ayuda: 'El estudiante enseña a una IA con ejemplos.', nuevo: { tipo: 'entrenar-ia', titulo: '', instruccion: '', categorias: [{ id: 'a', nombre: '', icono: '📦' }, { id: 'b', nombre: '', icono: '📦' }], ejemplos: [], pruebas: [], explicacion: '' }, campos: [TITULO, INSTR, CATEGORIAS, { k: 'lista', n: 'ejemplos', l: 'Ejemplos de entrenamiento', add: 'Agregar ejemplo', nuevo: { nombre: '', icono: '⭐', rasgos: [0, 0, 0], categoria: '' }, tit: (e) => e.nombre, campos: [T('nombre', 'Nombre'), { k: 'emoji', n: 'icono', l: 'Emoji' }, { k: 'sel', n: 'categoria', l: 'Categoría', dyn: (root) => (root.categorias || []).map((c) => [c.id, c.nombre || c.id]) }, { k: 'nums', n: 'rasgos', l: 'Rasgos (números entre 0 y 1)' }] }, { k: 'lista', n: 'pruebas', l: 'Ejemplos de prueba', add: 'Agregar prueba', nuevo: { nombre: '', icono: '⭐', rasgos: [0, 0, 0], categoria: '' }, tit: (e) => e.nombre, campos: [T('nombre', 'Nombre'), { k: 'emoji', n: 'icono', l: 'Emoji' }, { k: 'sel', n: 'categoria', l: 'Categoría', dyn: (root) => (root.categorias || []).map((c) => [c.id, c.nombre || c.id]) }, { k: 'nums', n: 'rasgos', l: 'Rasgos (números entre 0 y 1)' }] }, { k: 'area', n: 'explicacion', l: 'Explicación final' }] },
+  simulador: { nombre: 'Simulador', ayuda: 'Circuito, ciclo del agua, fracciones o monedas.', nuevo: { tipo: 'simulador', simulador: 'monedas', titulo: '', instruccion: '', config: { monedas: [1, 5, 10, 25], retos: [{ producto: '', icono: '🛍️', precio: 5 }] } }, campos: [TITULO, INSTR, { k: 'sel', n: 'simulador', l: 'Simulador', o: [['monedas', 'Monedas (tiendita)'], ['fracciones', 'Fracciones'], ['circuito', 'Circuito eléctrico'], ['ciclo-agua', 'Ciclo del agua']] }, { k: 'grupo', n: 'config', l: 'Configuración', campos: (root) => ({ monedas: [{ k: 'nums', n: 'monedas', l: 'Monedas disponibles (valores)' }, { k: 'lista', n: 'retos', l: 'Productos', add: 'Agregar producto', nuevo: { producto: '', icono: '🛍️', precio: 5 }, tit: (r) => r.producto, campos: [T('producto', 'Producto'), { k: 'emoji', n: 'icono', l: 'Emoji' }, { k: 'num', n: 'precio', l: 'Precio', min: 1 }] }], fracciones: [{ k: 'lista', n: 'retos', l: 'Retos', add: 'Agregar reto', nuevo: { numerador: 1, denominador: 2, forma: 'pizza' }, tit: (r) => `${r.numerador}/${r.denominador}`, campos: [{ k: 'num', n: 'numerador', l: 'Numerador', min: 0 }, { k: 'num', n: 'denominador', l: 'Denominador', min: 1 }, { k: 'sel', n: 'forma', l: 'Figura', o: [['pizza', 'Pizza'], ['barra', 'Barra']] }] }], circuito: [{ k: 'lista', n: 'materiales', l: 'Materiales', add: 'Agregar material', nuevo: { id: '', nombre: '', icono: '🔩', conduce: true }, tit: (m) => m.nombre, campos: [T('id', 'Código corto'), T('nombre', 'Nombre'), { k: 'emoji', n: 'icono', l: 'Emoji' }, { k: 'sel', n: 'conduce', l: 'Conduce electricidad', bool: true, o: [['true', 'Sí'], ['false', 'No']] }] }] }[root.simulador] || []) }, { ...OPC(), opcional: true, l: 'Preguntas (opcionales)' }] },
+};
+
+// ---------------------------------------------------------------- campos
+function Etiqueta({ l, children }) {
+  return (
+    <label className="block text-xs font-bold text-suave">
+      {l}
+      <div className="mt-1 font-normal">{children}</div>
+    </label>
+  );
+}
+
+function ListaStrs({ f, valor = [], onChange, num }) {
+  const set = (i, v) => onChange(valor.map((x, j) => (j === i ? v : x)));
+  return (
+    <Etiqueta l={f.l}>
+      <div className="space-y-1.5">
+        {valor.map((v, i) => (
+          <div key={i} className="flex gap-2">
+            {f.opts ? (
+              <select className={inp} value={v} onChange={(e) => set(i, e.target.value)}>
+                {f.opts.map(([val, lab]) => <option key={val} value={val}>{lab}</option>)}
+              </select>
+            ) : (
+              <input className={inp} type={num ? 'number' : 'text'} step={num ? 0.1 : undefined} value={v} onChange={(e) => set(i, num ? Number(e.target.value) : f.upper ? e.target.value.toUpperCase() : e.target.value)} />
+            )}
+            <button type="button" aria-label="Quitar" className="text-rose-600" onClick={() => onChange(quitar(valor, i))}><Trash2 className="size-4" /></button>
+          </div>
+        ))}
+        <button type="button" className={btnMini} onClick={() => onChange([...valor, f.opts ? f.opts[0][0] : num ? 0 : ''])}><Plus className="size-3.5" />{f.add || 'Agregar'}</button>
+      </div>
+    </Etiqueta>
+  );
+}
+
+function Opciones({ obj, onChange, rotulo = 'Opciones (marca la correcta)' }) {
+  const ops = obj.opciones || [];
+  return (
+    <Etiqueta l={rotulo}>
+      <div className="space-y-1.5">
+        {ops.map((o, k) => (
+          <div key={k} className="flex items-center gap-2">
+            <input type="radio" checked={obj.correcta === k} onChange={() => onChange({ ...obj, correcta: k })} title="Respuesta correcta" />
+            <input className={inp} placeholder={`Opción ${k + 1}`} value={o} onChange={(e) => onChange({ ...obj, opciones: ops.map((y, m) => (m === k ? e.target.value : y)) })} />
+            <button type="button" aria-label="Quitar opción" disabled={ops.length <= 2} onClick={() => onChange({ ...obj, opciones: quitar(ops, k), correcta: obj.correcta === k ? 0 : obj.correcta > k ? obj.correcta - 1 : obj.correcta })}><Trash2 className="size-3.5" /></button>
+          </div>
+        ))}
+        <button type="button" className={btnMini} onClick={() => onChange({ ...obj, opciones: [...ops, ''] })}><Plus className="size-3.5" />Opción</button>
+      </div>
+    </Etiqueta>
+  );
+}
+
+function Mapa({ valor = ['...'], onChange }) {
+  const filas = valor.map((f) => [...f]);
+  const ancho = Math.max(1, ...filas.map((f) => f.length));
+  const norm = (rows) => rows.map((r) => r.join('').padEnd(ancho, '#'));
+  const ciclo = { '.': '*', '*': '#', '#': '.' };
+  const celda = { '.': 'bg-emerald-200 text-emerald-900', '*': 'bg-yellow-300 text-yellow-900', '#': 'bg-slate-400 text-slate-100' };
+  const redim = (w, h) => {
+    const rows = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => filas[y]?.[x] ?? '.'));
+    onChange(rows.map((r) => r.join('')));
+  };
+  return (
+    <Etiqueta l="Mapa (toca una casilla para cambiarla)">
+      <div className="mb-2 flex flex-wrap gap-3 text-xs">
+        <span className="rounded bg-emerald-200 px-2 py-1">🟩 Piso</span>
+        <span className="rounded bg-yellow-300 px-2 py-1">💡 Luz por encender</span>
+        <span className="rounded bg-slate-400 px-2 py-1 text-white">⬛ Vacío</span>
+        <button type="button" className={btnMini} onClick={() => redim(Math.min(ancho + 1, 10), filas.length)}>+ Columna</button>
+        <button type="button" className={btnMini} disabled={ancho <= 1} onClick={() => redim(ancho - 1, filas.length)}>− Columna</button>
+        <button type="button" className={btnMini} onClick={() => redim(ancho, Math.min(filas.length + 1, 10))}>+ Fila</button>
+        <button type="button" className={btnMini} disabled={filas.length <= 1} onClick={() => redim(ancho, filas.length - 1)}>− Fila</button>
+      </div>
+      <div className="inline-grid gap-1" style={{ gridTemplateColumns: `repeat(${ancho}, 2.5rem)` }}>
+        {filas.map((fila, y) =>
+          Array.from({ length: ancho }, (_, x) => {
+            const c = fila[x] ?? '#';
+            return (
+              <button key={`${x}-${y}`} type="button" title={`Columna ${x}, fila ${y}`} className={`h-10 rounded text-lg font-black ${celda[c]}`} onClick={() => { const r = filas.map((q) => [...q]); r[y][x] = ciclo[c]; onChange(norm(r)); }}>
+                {c === '*' ? '💡' : c === '#' ? '' : '·'}
+              </button>
+            );
+          }),
+        )}
+      </div>
+    </Etiqueta>
+  );
+}
+
+const DEDOS = [['pulgar', 'Pulgar'], ['indice', 'Índice'], ['medio', 'Medio'], ['anular', 'Anular'], ['menique', 'Meñique']];
+function Dedos({ obj, onChange }) {
+  const d = obj.dedos || {};
+  const val = (v) => (v === null || v === undefined ? 'n' : String(v));
+  return (
+    <Etiqueta l="Posición de los dedos">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {DEDOS.map(([k, lab]) => (
+          <div key={k} className="text-xs">
+            {lab}
+            <select className={inp} value={val(d[k])} onChange={(e) => onChange({ ...obj, dedos: { ...d, [k]: e.target.value === 'n' ? null : Number(e.target.value) } })}>
+              <option value="1">Extendido</option>
+              <option value="0">Doblado</option>
+              <option value="n">No importa</option>
+            </select>
+          </div>
+        ))}
+      </div>
+    </Etiqueta>
+  );
+}
+
+function Lista({ f, valor = [], onChange, raiz }) {
+  const set = (i, o) => onChange(valor.map((x, j) => (j === i ? o : x)));
+  return (
+    <div>
+      <h4 className="mb-1.5 text-xs font-black">{f.l} ({valor.length})</h4>
+      <div className="space-y-3">
+        {valor.map((it, i) => (
+          <div key={i} className="rounded-lg border border-borde bg-white p-3">
+            <div className="mb-2 flex items-center gap-2">
+              <span className="flex-1 truncate text-xs font-black text-suave">{i + 1}. {f.tit?.(it) || ''}</span>
+              <button type="button" aria-label="Subir" onClick={() => onChange(mover(valor, i, -1))}><ArrowUp className="size-3.5" /></button>
+              <button type="button" aria-label="Bajar" onClick={() => onChange(mover(valor, i, 1))}><ArrowDown className="size-3.5" /></button>
+              <button type="button" aria-label="Borrar" className="text-rose-600" onClick={() => onChange(quitar(valor, i))}><Trash2 className="size-3.5" /></button>
+            </div>
+            <Campos campos={f.campos} obj={it} onChange={(o) => set(i, o)} raiz={raiz} />
+          </div>
+        ))}
+        <button type="button" className={btnMini} onClick={() => onChange([...valor, clon(f.nuevo)])}><Plus className="size-3.5" />{f.add || 'Agregar'}</button>
+      </div>
+    </div>
+  );
+}
+
+/** Renderiza una lista de campos sobre `obj`; devuelve el objeto nuevo en onChange. */
+export function Campos({ campos, obj, onChange, raiz = obj }) {
+  const set = (n, v) => onChange({ ...obj, [n]: v });
+  return (
+    <div className="space-y-3">
+      {campos.map((f, idx) => {
+        const key = `${f.k}-${f.n || idx}`;
+        const v = obj[f.n];
+        switch (f.k) {
+          case 'text':
+          case 'emoji':
+            return <Etiqueta key={key} l={f.l}><input className={inp} placeholder={f.ph} value={v ?? ''} onChange={(e) => set(f.n, e.target.value)} /></Etiqueta>;
+          case 'area':
+            return <Etiqueta key={key} l={f.l}><textarea className={`${inp} min-h-24`} value={v ?? ''} onChange={(e) => set(f.n, e.target.value)} /></Etiqueta>;
+          case 'num':
+            return <Etiqueta key={key} l={f.l}><input className={inp} type="number" step={f.step} min={f.min} max={f.max} value={v ?? ''} onChange={(e) => set(f.n, e.target.value === '' ? '' : Number(e.target.value))} /></Etiqueta>;
+          case 'sel': {
+            const opts = f.dyn ? f.dyn(raiz) : f.o;
+            const cur = f.bool ? String(v) : v ?? '';
+            return (
+              <Etiqueta key={key} l={f.l}>
+                <select className={inp} value={cur} onChange={(e) => set(f.n, f.bool ? e.target.value === 'true' : e.target.value)}>
+                  {!opts.some(([val]) => String(val) === cur) && <option value={cur}>{cur || '— elegir —'}</option>}
+                  {opts.map(([val, lab]) => <option key={val} value={val}>{lab}</option>)}
+                </select>
+              </Etiqueta>
+            );
+          }
+          case 'checks':
+            return (
+              <Etiqueta key={key} l={f.l}>
+                <div className="flex flex-wrap gap-3">
+                  {f.o.map(([val, lab]) => (
+                    <label key={val} className="flex items-center gap-1.5 text-sm">
+                      <input type="checkbox" checked={(v || []).includes(val)} onChange={(e) => set(f.n, e.target.checked ? [...(v || []), val] : (v || []).filter((x) => x !== val))} />
+                      {lab}
+                    </label>
+                  ))}
+                </div>
+              </Etiqueta>
+            );
+          case 'strs':
+            return <ListaStrs key={key} f={f} valor={v} onChange={(x) => set(f.n, x)} />;
+          case 'nums':
+            return <ListaStrs key={key} f={f} valor={v} num onChange={(x) => set(f.n, x)} />;
+          case 'pares':
+            return (
+              <div key={key}>
+                <h4 className="mb-1.5 text-xs font-black">{f.l} ({(v || []).length})</h4>
+                <div className="space-y-1.5">
+                  {(v || []).map((p, i) => (
+                    <div key={i} className="flex gap-2">
+                      <input className={inp} placeholder={f.a} value={p[0]} onChange={(e) => set(f.n, v.map((x, j) => (j === i ? [e.target.value, x[1]] : x)))} />
+                      <input className={inp} placeholder={f.b} value={p[1]} onChange={(e) => set(f.n, v.map((x, j) => (j === i ? [x[0], e.target.value] : x)))} />
+                      <button type="button" aria-label="Quitar" className="text-rose-600" onClick={() => set(f.n, quitar(v, i))}><Trash2 className="size-4" /></button>
+                    </div>
+                  ))}
+                  <button type="button" className={btnMini} onClick={() => set(f.n, [...(v || []), ['', '']])}><Plus className="size-3.5" />Agregar pareja</button>
+                </div>
+              </div>
+            );
+          case 'rango':
+            return (
+              <Etiqueta key={key} l={f.l}>
+                <div className="flex items-center gap-2">
+                  <input className={inp} type="number" value={v?.[0] ?? 0} onChange={(e) => set(f.n, [Number(e.target.value), v?.[1] ?? 10])} />
+                  <span>a</span>
+                  <input className={inp} type="number" value={v?.[1] ?? 10} onChange={(e) => set(f.n, [v?.[0] ?? 0, Number(e.target.value)])} />
+                </div>
+              </Etiqueta>
+            );
+          case 'opc':
+            return <Opciones key={key} obj={obj} onChange={onChange} rotulo={f.rotulo} />;
+          case 'mapa':
+            return <Mapa key={key} valor={v} onChange={(x) => set(f.n, x)} />;
+          case 'dedos':
+            return <Dedos key={key} obj={obj} onChange={onChange} />;
+          case 'grupo': {
+            const cs = typeof f.campos === 'function' ? f.campos(raiz) : f.campos;
+            return (
+              <fieldset key={key} className="rounded-lg border border-borde p-3">
+                <legend className="px-1 text-xs font-black">{f.l}</legend>
+                <Campos campos={cs} obj={v || {}} onChange={(o) => set(f.n, o)} raiz={raiz} />
+              </fieldset>
+            );
+          }
+          case 'lista':
+            if (f.opcional && v === undefined)
+              return <button key={key} type="button" className={btnMini} onClick={() => set(f.n, [clon(f.nuevo)])}><Plus className="size-3.5" />{f.l}</button>;
+            return <Lista key={key} f={f} valor={v} onChange={(x) => set(f.n, x)} raiz={raiz} />;
+          default:
+            return null;
+        }
+      })}
+    </div>
+  );
+}

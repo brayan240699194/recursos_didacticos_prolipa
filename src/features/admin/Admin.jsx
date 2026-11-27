@@ -1,17 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Download, LogOut, Plus, RotateCcw, Save, Trash2, TriangleAlert } from 'lucide-react';
+import { Campos, TIPOS, inp as inpF } from './formularios.jsx';
 import BotonTema from '../../components/ui/BotonTema.jsx';
 import { cargarBase, cargarCurriculo, entrar, guardarCurriculo, modoFirebase, observarSesion, restablecerCurriculo, salir } from '../../services/contenido.js';
 
-const PLANTILLAS = {
-  'opcion-multiple': { tipo: 'opcion-multiple', titulo: 'Título', preguntas: [{ pregunta: '¿Pregunta?', opciones: ['A', 'B', 'C'], correcta: 0, explicacion: '' }] },
-  globos: { tipo: 'globos', titulo: 'Título', preguntas: [{ pregunta: '¿Pregunta?', opciones: ['A', 'B', 'C'], correcta: 0 }] },
-  'lectura-karaoke': { tipo: 'lectura-karaoke', idioma: 'es-EC', titulo: 'Título', imagen: '📖', texto: 'Texto a leer.' },
-  'sopa-letras': { tipo: 'sopa-letras', titulo: 'Título', palabras: ['AULA', 'LIBRO'], nivel: 'facil' },
-  clasificar: { tipo: 'clasificar', titulo: 'Título', instruccion: 'Clasifica', categorias: [{ id: 'a', nombre: 'A', icono: '🅰️' }, { id: 'b', nombre: 'B', icono: '🅱️' }], elementos: [{ texto: 'Ejemplo', icono: '⭐', categoria: 'a' }] },
-  'ordenar-palabras': { tipo: 'ordenar-palabras', idioma: 'es-EC', instruccion: 'Ordena la frase', frase: 'Mi escuela es grande' },
-};
 const nuevoId = (p) => `${p}-${Math.random().toString(36).slice(2, 7)}`;
 const mover = (arr, i, d) => {
   const j = i + d;
@@ -54,38 +47,13 @@ function Login() {
   );
 }
 
-function EditorPreguntas({ preguntas, onChange }) {
-  const setP = (i, f) => onChange(preguntas.map((p, j) => (j === i ? f(p) : p)));
-  return (
-    <div className="mt-3 space-y-3">
-      {preguntas.map((p, i) => (
-        <div key={i} className="space-y-2 rounded-lg border border-borde bg-white p-3">
-          <div className="flex gap-2">
-            <input className={inp} placeholder={`Pregunta ${i + 1}`} value={p.pregunta || ''} onChange={(e) => setP(i, (x) => ({ ...x, pregunta: e.target.value }))} />
-            <button type="button" aria-label="Borrar pregunta" className="text-rose-600" onClick={() => onChange(preguntas.filter((_, j) => j !== i))}><Trash2 className="size-4" /></button>
-          </div>
-          {(p.opciones || []).map((o, k) => (
-            <div key={k} className="flex items-center gap-2">
-              <input type="radio" name={`ok-${i}-${preguntas.length}`} checked={p.correcta === k} onChange={() => setP(i, (x) => ({ ...x, correcta: k }))} title="Respuesta correcta" />
-              <input className={inp} placeholder={`Opción ${k + 1}`} value={o} onChange={(e) => setP(i, (x) => ({ ...x, opciones: x.opciones.map((y, m) => (m === k ? e.target.value : y)) }))} />
-              <button type="button" aria-label="Quitar opción" disabled={p.opciones.length <= 2} onClick={() => setP(i, (x) => ({ ...x, opciones: x.opciones.filter((_, m) => m !== k), correcta: x.correcta === k ? 0 : x.correcta > k ? x.correcta - 1 : x.correcta }))}><Trash2 className="size-3.5" /></button>
-            </div>
-          ))}
-          <button type="button" className="text-xs font-bold text-marca-700" onClick={() => setP(i, (x) => ({ ...x, opciones: [...(x.opciones || []), ''] }))}>+ Opción</button>
-          <input className={inp} placeholder="Explicación (opcional)" value={p.explicacion || ''} onChange={(e) => setP(i, (x) => ({ ...x, explicacion: e.target.value }))} />
-        </div>
-      ))}
-      <button type="button" className={`${btn} bg-slate-200`} onClick={() => onChange([...preguntas, { pregunta: '', opciones: ['', ''], correcta: 0 }])}><Plus className="size-4" />Pregunta</button>
-    </div>
-  );
-}
-
 function EditorActividad({ act, onChange, onBorrar, onMover, n }) {
-  const [txt, setTxt] = useState(() => JSON.stringify(act, null, 2));
-  const [err, setErr] = useState('');
+  const def = TIPOS[act.tipo];
   const [abierta, setAbierta] = useState(false);
-  const [modo, setModo] = useState(Array.isArray(act.preguntas) ? 'form' : 'json');
-  const cambiarObj = (o) => { setTxt(JSON.stringify(o, null, 2)); onChange(o); };
+  const [json, setJson] = useState(!def);
+  const [txt, setTxt] = useState('');
+  const [err, setErr] = useState('');
+  const abrirJson = () => { setTxt(JSON.stringify(act, null, 2)); setErr(''); setJson(true); };
   const aplicar = (v) => {
     setTxt(v);
     try {
@@ -97,38 +65,33 @@ function EditorActividad({ act, onChange, onBorrar, onMover, n }) {
       setErr(e.message);
     }
   };
-  const conPreguntas = Array.isArray(act.preguntas) && act.preguntas.every((p) => Array.isArray(p.opciones));
+  const resumen = act.titulo || act.instruccion || act.frase || '';
   return (
     <div className="rounded-xl border border-borde bg-slate-50 p-3">
       <div className="flex items-center gap-2">
-        <button type="button" className="flex-1 text-left text-sm font-black" onClick={() => setAbierta(!abierta)}>
-          {abierta ? '▾' : '▸'} {n + 1}. {act.tipo} <span className="font-normal text-suave">· {act.titulo || act.instruccion || ''}</span>
+        <button type="button" className="flex-1 text-left text-sm font-black" onClick={() => { setAbierta(!abierta); if (!def && !abierta) abrirJson(); }}>
+          {abierta ? '▾' : '▸'} {n + 1}. {def?.nombre || act.tipo} <span className="font-normal text-suave">· {resumen}</span>
         </button>
         <button type="button" aria-label="Subir" onClick={() => onMover(-1)}><ArrowUp className="size-4" /></button>
         <button type="button" aria-label="Bajar" onClick={() => onMover(1)}><ArrowDown className="size-4" /></button>
         <button type="button" aria-label="Borrar" className="text-rose-600" onClick={onBorrar}><Trash2 className="size-4" /></button>
       </div>
       {abierta && (
-        <>
-          {conPreguntas && (
-            <div className="mt-2 flex gap-2 text-xs font-bold">
-              {['form', 'json'].map((m) => (
-                <button key={m} type="button" onClick={() => setModo(m)} className={`rounded-md px-2 py-1 ${modo === m ? 'bg-marca-600 text-white' : 'bg-slate-200'}`}>{m === 'form' ? 'Formulario' : 'JSON'}</button>
-              ))}
-            </div>
-          )}
-          {conPreguntas && modo === 'form' ? (
+        <div className="mt-3 space-y-3">
+          {def && <p className="text-xs text-suave">{def.ayuda}</p>}
+          {def && !json && <Campos campos={def.campos} obj={act} onChange={onChange} />}
+          {json && (
             <>
-              {'titulo' in act && <div className="mt-2"><Campo label="Título"><input className={inp} value={act.titulo || ''} onChange={(e) => cambiarObj({ ...act, titulo: e.target.value })} /></Campo></div>}
-              <EditorPreguntas preguntas={act.preguntas} onChange={(pr) => cambiarObj({ ...act, preguntas: pr })} />
-            </>
-          ) : (
-            <>
-              <textarea className={`${inp} mt-2 h-[50vh] min-h-64 font-mono text-xs`} spellCheck={false} value={txt} onChange={(e) => aplicar(e.target.value)} />
-              {err && <p className="mt-1 text-xs text-rose-600">JSON inválido: {err}</p>}
+              <textarea className={`${inpF} h-[40vh] min-h-64 font-mono text-xs`} spellCheck={false} value={txt} onChange={(e) => aplicar(e.target.value)} />
+              {err && <p className="text-xs text-rose-600">JSON inválido: {err}</p>}
             </>
           )}
-        </>
+          {def && (
+            <button type="button" className="text-xs font-bold text-suave underline" onClick={() => (json ? setJson(false) : abrirJson())}>
+              {json ? '← Volver al formulario' : 'Modo avanzado (JSON, solo para expertos)'}
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
@@ -165,10 +128,10 @@ function EditorLeccion({ leccion, materias, onChange }) {
         />
       ))}
       <div className="flex gap-2">
-        <select className={`${inp} max-w-56`} value={tipoNuevo} onChange={(e) => setTipoNuevo(e.target.value)}>
-          {Object.keys(PLANTILLAS).map((t) => <option key={t}>{t}</option>)}
+        <select className={`${inp} max-w-72`} value={tipoNuevo} onChange={(e) => setTipoNuevo(e.target.value)}>
+          {Object.entries(TIPOS).map(([id, t]) => <option key={id} value={id}>{t.nombre}</option>)}
         </select>
-        <button type="button" className={`${btn} bg-slate-200`} onClick={() => set('actividades', [...acts, clon(PLANTILLAS[tipoNuevo])])}><Plus className="size-4" />Agregar actividad</button>
+        <button type="button" className={`${btn} bg-slate-200`} onClick={() => set('actividades', [...acts, clon(TIPOS[tipoNuevo].nuevo)])}><Plus className="size-4" />Agregar actividad</button>
       </div>
     </div>
   );
@@ -185,7 +148,7 @@ function PanelContenido({ data, setData }) {
 
   const addLeccion = (u) => {
     const un = grado.unidades[u];
-    const l = { id: nuevoId(`${un.id}-l`), titulo: 'Nueva lección', icono: '⭐', modulo: data.materias[0].id, xp: 20, monedas: 5, actividades: [clon(PLANTILLAS['opcion-multiple'])] };
+    const l = { id: nuevoId(`${un.id}-l`), titulo: 'Nueva lección', icono: '⭐', modulo: data.materias[0].id, xp: 20, monedas: 5, actividades: [clon(TIPOS['opcion-multiple'].nuevo)] };
     setUnidad(u, (x) => ({ ...x, lecciones: [...x.lecciones, l] }));
     setSel({ u, l: un.lecciones.length });
   };
