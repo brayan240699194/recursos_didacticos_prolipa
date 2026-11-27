@@ -185,7 +185,7 @@ export default function Home() {
       {/* ---------- Grado ---------- */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-black">{joven ? 'Tus asignaturas' : 'Elige una asignatura'}</h2>
-        <SelectorGrado />
+        <Link to="/perfil" className="text-sm font-bold text-marca-700 hover:underline">Cambiar de grado</Link>
       </div>
 
       {/* ---------- Asignaturas por área ---------- */}
