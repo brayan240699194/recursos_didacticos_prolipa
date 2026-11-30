@@ -194,14 +194,14 @@
 }
 /* Superficies blancas → superficie oscura (las translúcidas sobre color se conservan) */
 :root.oscuro .bg-white { background-color: var(--color-superficie); }
-:root.oscuro .bg-white/95 { background-color: rgb(21 32 54 / 0.95); }
-:root.oscuro .bg-white/90 { background-color: rgb(21 32 54 / 0.9); }
-:root.oscuro .bg-white/85 { background-color: rgb(21 32 54 / 0.85); }
-:root.oscuro .bg-white/80 { background-color: rgb(21 32 54 / 0.8); }
-:root.oscuro .bg-white/70 { background-color: rgb(21 32 54 / 0.7); }
-:root.oscuro .bg-white/60 { background-color: rgb(21 32 54 / 0.6); }
-:root.oscuro .bg-fondo/90 { background-color: rgb(11 18 32 / 0.9); }
-:root.oscuro .bg-fondo/95 { background-color: rgb(11 18 32 / 0.95); }
+:root.oscuro .bg-white\/95 { background-color: rgb(21 32 54 / 0.95); }
+:root.oscuro .bg-white\/90 { background-color: rgb(21 32 54 / 0.9); }
+:root.oscuro .bg-white\/85 { background-color: rgb(21 32 54 / 0.85); }
+:root.oscuro .bg-white\/80 { background-color: rgb(21 32 54 / 0.8); }
+:root.oscuro .bg-white\/70 { background-color: rgb(21 32 54 / 0.7); }
+:root.oscuro .bg-white\/60 { background-color: rgb(21 32 54 / 0.6); }
+:root.oscuro .bg-fondo\/90 { background-color: rgb(11 18 32 / 0.9); }
+:root.oscuro .bg-fondo\/95 { background-color: rgb(11 18 32 / 0.95); }
 :root.oscuro .border-white { border-color: var(--color-borde); }
 /* El azul de la marca como texto necesita más luz sobre fondo oscuro */
 :root.oscuro .text-marca-600,
