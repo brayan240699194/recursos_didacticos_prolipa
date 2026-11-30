@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Lightbulb, Volume2, VolumeX } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { GripHorizontal, Lightbulb, Maximize2, Minimize2, Square, Volume2, VolumeX } from 'lucide-react';
 import { guardarVoz, useSpeechSynthesis, vocesDisponibles, vozGuardada } from '../../../hooks/useSpeechSynthesis.js';
 import { cargarConfigIA, explicarRespuesta, iaConfigurada, pedirPista } from '../../../services/ia.js';
 import { local } from '../../../services/storage.js';
+import TutorAvatar from './TutorAvatar.jsx';
 
 const CLAVE = 'tutor:activo';
 
@@ -39,28 +41,6 @@ export function SelectorTutor({ activo, onChange }) {
   );
 }
 
-/** Robot sonriente; la boca se mueve mientras habla. */
-function Robot({ hablando, animo }) {
-  return (
-    <svg viewBox="0 0 80 80" className={`size-16 shrink-0 ${hablando ? 'animate-pulse' : ''}`} aria-hidden="true">
-      <line x1="40" y1="6" x2="40" y2="15" stroke="#64748b" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="40" cy="6" r="4" fill={animo === 'error' ? '#f59e0b' : animo === 'ok' ? '#10b981' : '#6366f1'} />
-      <rect x="12" y="15" width="56" height="48" rx="16" fill="#e0e7ff" stroke="#6366f1" strokeWidth="3" />
-      <circle cx="28" cy="35" r="7" fill="#fff" stroke="#6366f1" strokeWidth="2" />
-      <circle cx="52" cy="35" r="7" fill="#fff" stroke="#6366f1" strokeWidth="2" />
-      <circle cx="28" cy={animo === 'error' ? 37 : 35} r="3" fill="#1e1b4b" />
-      <circle cx="52" cy={animo === 'error' ? 37 : 35} r="3" fill="#1e1b4b" />
-      {hablando ? (
-        <ellipse cx="40" cy="52" rx="8" ry="5" fill="#1e1b4b" />
-      ) : animo === 'error' ? (
-        <path d="M31 54 Q40 48 49 54" fill="none" stroke="#1e1b4b" strokeWidth="3" strokeLinecap="round" />
-      ) : (
-        <path d="M31 50 Q40 58 49 50" fill="none" stroke="#1e1b4b" strokeWidth="3" strokeLinecap="round" />
-      )}
-    </svg>
-  );
-}
-
 /**
  * Tutor que acompaña el test: da pistas antes de responder y explica después,
  * hablando con subtítulos palabra por palabra. Funciona sin IA (usa la explicación
@@ -76,6 +56,10 @@ export default function TutorAyuda({ pregunta, eleccion, verificado, lang = 'es-
   const [pistas, setPistas] = useState(0);
   const [voces, setVoces] = useState([]);
   const [vozSel, setVozSel] = useState(() => vozGuardada(lang));
+  const [expandido, setExpandido] = useState(false);
+  const [movil, setMovil] = useState(false);
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const arrastre = useRef(null);
   const ficha = useRef(0);
   const ttsRef = useRef(tts);
   ttsRef.current = tts;
@@ -86,6 +70,14 @@ export default function TutorAyuda({ pregunta, eleccion, verificado, lang = 'es-
     window.speechSynthesis?.addEventListener?.('voiceschanged', cargar);
     return () => window.speechSynthesis?.removeEventListener?.('voiceschanged', cargar);
   }, [lang]);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const f = () => setMovil(mq.matches);
+    f();
+    mq.addEventListener('change', f);
+    return () => mq.removeEventListener('change', f);
+  }, []);
 
   useEffect(() => {
     cargarConfigIA().then((c) => setIaOn(iaConfigurada(c)));
@@ -168,66 +160,164 @@ export default function TutorAyuda({ pregunta, eleccion, verificado, lang = 'es-
 
   const ok = verificado && eleccion === pregunta.correcta;
   const animo = verificado ? (ok ? 'ok' : 'error') : 'normal';
+  const hablando = tts.hablando;
   const palabras = texto ? texto.split(/\s+/) : [];
+  const compacto = movil && !expandido;
+  const estado = hablando ? 'El tutor está hablando…' : mudo ? 'Voz silenciada' : !tts.soportado ? 'Voz no disponible' : cargando ? 'Pensando…' : 'Te escucho';
 
-  return (
-    <aside
-      aria-label="Tutor"
-      className="sticky bottom-3 z-10 mt-6 flex items-start gap-3 rounded-3xl border-2 border-marca-200 bg-white/95 p-3 shadow-xl backdrop-blur"
-    >
-      <Robot hablando={tts.hablando} animo={animo} />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm font-black text-marca-700">Tutor{iaOn ? ' IA' : ''}</p>
-          {iaOn && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">IA activa</span>}
-          <span className="ml-auto flex gap-1">
-            {!verificado && (
-              <button type="button" onClick={pista} disabled={cargando} className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-800 hover:bg-amber-200 disabled:opacity-50">
-                <Lightbulb className="size-3.5" />
-                {pistas ? 'Otra pista' : 'Dame una pista'}
-              </button>
-            )}
-            {voces.length > 1 && (
-              <select
-                aria-label="Voz del tutor"
-                value={vozSel || voces[0].name}
-                onChange={(e) => {
-                  setVozSel(e.target.value);
-                  guardarVoz(lang, e.target.value);
-                  decir('Hola, así sueno ahora. ¿Te gusta mi voz?');
-                }}
-                className="max-w-36 rounded-full bg-slate-100 px-2 py-1 text-xs font-bold text-slate-600"
-              >
-                {voces.map((v) => <option key={v.voiceURI} value={v.name}>{v.name.replace(/^Microsoft |^Google /, '').slice(0, 28)}</option>)}
-              </select>
-            )}
+  // Subtítulos por bloques cortos que avanzan con la voz.
+  const porPagina = movil ? 10 : 18;
+  const actual = Math.max(0, palabra);
+  const pagina = Math.floor(actual / porPagina);
+  const inicio = pagina * porPagina;
+  const bloque = palabras.slice(inicio, inicio + porPagina);
+  const paginas = Math.max(1, Math.ceil(palabras.length / porPagina));
+
+  const empezar = (e) => {
+    if (e.target.closest('button,select')) return;
+    arrastre.current = { x: e.clientX - pos.x, y: e.clientY - pos.y };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* sintético */ }
+  };
+  const mover = (e) => {
+    if (!arrastre.current) return;
+    const nx = e.clientX - arrastre.current.x;
+    const ny = e.clientY - arrastre.current.y;
+    setPos({ x: Math.max(-window.innerWidth + 120, Math.min(0, nx)), y: Math.max(-window.innerHeight + 220, Math.min(40, ny)) });
+  };
+  const soltar = () => { arrastre.current = null; };
+
+  const botonPista = !verificado && (
+    <button type="button" onClick={pista} disabled={cargando} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-amber-950 shadow hover:bg-amber-300 disabled:opacity-50">
+      <Lightbulb className="size-3.5" aria-hidden="true" />
+      {pistas ? 'Otra pista' : 'Dame una pista'}
+    </button>
+  );
+
+  const flotante = (
+    <>
+      <div className="pointer-events-none fixed right-3 bottom-[92px] z-40 sm:right-6 lg:right-8" style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}>
+        {compacto ? (
+          <div className="pointer-events-auto relative touch-none select-none" onPointerDown={empezar} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}>
+            {hablando && <span className="tutor-anillo absolute inset-0 rounded-full border-2 border-sky-300" />}
             <button
               type="button"
-              aria-label={mudo ? 'Activar voz del tutor' : 'Silenciar al tutor'}
-              onClick={() => {
-                if (!mudo) ttsRef.current.cancelar();
-                setMudo(!mudo);
-              }}
-              className="rounded-full bg-slate-100 p-1.5 text-slate-600 hover:bg-slate-200"
+              onClick={() => setExpandido(true)}
+              className="relative flex size-[72px] items-center justify-center overflow-hidden rounded-full border-2 border-sky-400 bg-gradient-to-b from-blue-600 to-blue-900 shadow-xl focus-visible:ring-2 focus-visible:ring-white"
+              aria-label="Abrir la ventana del tutor"
             >
-              {mudo ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+              <TutorAvatar hablando={hablando} animo={animo} size={66} className="translate-y-1.5" />
             </button>
-          </span>
-        </div>
-        <p className="mt-1 min-h-6 text-sm leading-relaxed font-semibold text-tinta" aria-live="polite">
-          {cargando ? (
-            <span className="text-suave">Pensando…</span>
-          ) : texto ? (
-            palabras.map((w, k) => (
-              <span key={k} className={k === palabra ? 'rounded bg-yellow-300 px-0.5 font-black' : k < palabra ? 'text-emerald-700' : ''}>
-                {w}{' '}
+            {hablando && (
+              <button type="button" onClick={() => ttsRef.current.cancelar()} aria-label="Detener la voz del tutor" className="absolute -top-1.5 -left-1.5 flex size-8 items-center justify-center rounded-full bg-rose-600 text-white shadow-lg ring-2 ring-white">
+                <Square className="size-3.5 fill-current" />
+              </button>
+            )}
+          </div>
+        ) : (
+          <aside
+            aria-label="Ventana del tutor"
+            onPointerDown={empezar}
+            onPointerMove={mover}
+            onPointerUp={soltar}
+            onPointerCancel={soltar}
+            className={`pointer-events-auto relative ${movil ? 'w-64' : 'w-[280px]'} cursor-grab touch-none overflow-hidden rounded-3xl border-2 border-sky-400/70 bg-blue-900/90 shadow-[0_18px_50px_-12px_rgba(0,0,0,.7),0_0_0_4px_rgba(63,169,245,.12)] backdrop-blur-md select-none active:cursor-grabbing`}
+          >
+            <div className="flex items-center justify-between px-3 pt-2.5">
+              <GripHorizontal className="size-4 text-white/40" aria-hidden="true" />
+              <span className="flex items-center gap-1.5 text-[11px] font-extrabold text-sky-200">
+                {iaOn ? 'Tutor IA' : 'Tutor'}
+                <span className="relative flex size-3">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-sky-400 opacity-60" />
+                  <span className="relative inline-flex size-3 rounded-full bg-sky-400 ring-2 ring-blue-900" />
+                </span>
               </span>
-            ))
-          ) : (
-            <span className="text-suave">{verificado ? '' : 'Lee con calma. Si te atascas, pídeme una pista.'}</span>
-          )}
-        </p>
+            </div>
+            <div className="relative mx-2.5 mt-1.5 flex items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-blue-600 to-blue-900">
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(93,184,255,.25),transparent_65%)]" />
+              {hablando && <span className="tutor-anillo absolute rounded-full border-2 border-sky-300/50" style={{ width: 120, height: 120 }} />}
+              <TutorAvatar hablando={hablando} animo={animo} size={expandido || movil ? 168 : 128} className="relative py-1" />
+            </div>
+            <div className="mt-2 flex justify-center px-2">
+              <span className={`inline-flex max-w-full items-center gap-1.5 truncate rounded-full px-2.5 py-1 text-xs font-semibold ${hablando ? 'bg-sky-500 text-white' : 'bg-white/10 text-white/80'}`} aria-live="polite">
+                {hablando ? <Volume2 className="size-3 shrink-0" aria-hidden="true" /> : <span className="size-1.5 shrink-0 rounded-full bg-emerald-400" aria-hidden="true" />}
+                <span className="truncate">{estado}</span>
+              </span>
+            </div>
+            {voces.length > 1 && (
+              <div className="px-3 pt-2">
+                <select
+                  aria-label="Voz del tutor"
+                  value={vozSel || voces[0].name}
+                  onChange={(e) => {
+                    setVozSel(e.target.value);
+                    guardarVoz(lang, e.target.value);
+                    decir('Hola, así sueno ahora. ¿Te gusta mi voz?');
+                  }}
+                  className="w-full rounded-full bg-white/10 px-2 py-1 text-xs font-bold text-white"
+                >
+                  {voces.map((v) => <option key={v.voiceURI} value={v.name} className="text-slate-900">{v.name.replace(/^Microsoft |^Google /, '').slice(0, 34)}</option>)}
+                </select>
+              </div>
+            )}
+            <div className="flex items-center justify-center gap-3 px-3 pt-2.5 pb-3">
+              <button type="button" onClick={() => ttsRef.current.cancelar()} disabled={!hablando} aria-label="Detener la voz del tutor" title="Detener audio" className="flex size-9 items-center justify-center rounded-full bg-rose-600 text-white shadow-lg hover:bg-rose-500 disabled:opacity-40">
+                <Square className="size-4 fill-current" />
+              </button>
+              <button
+                type="button"
+                aria-label={mudo ? 'Activar voz del tutor' : 'Silenciar al tutor'}
+                title={mudo ? 'Activar voz' : 'Silenciar'}
+                onClick={() => { if (!mudo) ttsRef.current.cancelar(); setMudo(!mudo); }}
+                className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+              >
+                {mudo ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+              </button>
+              <button type="button" onClick={() => (movil ? setExpandido(false) : setExpandido(!expandido))} aria-label={movil || expandido ? 'Minimizar ventana del tutor' : 'Agrandar ventana del tutor'} className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25">
+                {movil || expandido ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+              </button>
+            </div>
+          </aside>
+        )}
       </div>
-    </aside>
+
+      {/* Subtítulos acoplados abajo, por bloques cortos */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40">
+        <div className="pointer-events-auto border-t border-white/10 bg-slate-900/92 px-3 pt-2.5 pb-[max(10px,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-10px_rgba(0,0,0,.6)] backdrop-blur-md sm:px-6" role="status">
+          <p className="sr-only" aria-live="polite">{texto}</p>
+          <div className="mx-auto flex max-w-3xl items-center gap-3">
+            <div className="min-w-0 flex-1" aria-hidden="true">
+              <div className="mb-0.5 flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold tracking-[0.16em] text-sky-300 uppercase">{iaOn ? 'Tutor IA' : 'Tutor'}</span>
+                {paginas > 1 && (
+                  <span className="flex gap-1">
+                    {Array.from({ length: paginas }, (_, i) => <span key={i} className={`h-1 w-3 rounded-full ${i <= pagina ? 'bg-sky-300' : 'bg-white/20'}`} />)}
+                  </span>
+                )}
+              </div>
+              <p className="line-clamp-2 min-h-[2.5em] text-[15px] leading-tight font-semibold text-white sm:text-base">
+                {cargando ? (
+                  <span className="text-white/60">Pensando…</span>
+                ) : bloque.length ? (
+                  bloque.map((w, i) => {
+                    const g = inicio + i;
+                    return <span key={g} className={`transition-[opacity,color] duration-150 ${palabra < 0 || g <= palabra ? 'opacity-100' : 'opacity-30'} ${g === palabra ? 'text-yellow-300' : ''}`}>{w}{' '}</span>;
+                  })
+                ) : (
+                  <span className="text-white/60">{verificado ? '' : 'Lee con calma. Si te atascas, pídeme una pista.'}</span>
+                )}
+              </p>
+            </div>
+            {botonPista}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+
+  return (
+    <>
+      <div className="h-28" aria-hidden="true" />
+      {createPortal(flotante, document.body)}
+    </>
   );
 }

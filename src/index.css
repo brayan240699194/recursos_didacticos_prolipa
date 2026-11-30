@@ -209,3 +209,18 @@
 :root.oscuro .text-marca-800 { color: #8bb8f6; }
 /* Elementos que deben seguir blancos (logo institucional) */
 :root.oscuro .siempre-blanco { background-color: #fff !important; }
+
+/* Tutor: docente virtual animado */
+@keyframes tutor-flota { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
+@keyframes tutor-respira { 0%,100% { transform: scale(1,1) } 50% { transform: scale(.992,1.022) } }
+@keyframes tutor-parpadeo { 0%,58%,64%,100% { transform: scaleY(1) } 61% { transform: scaleY(.08) } }
+@keyframes tutor-boca { 0%,100% { transform: scaleY(.25) } 25% { transform: scaleY(1) } 50% { transform: scaleY(.5) } 75% { transform: scaleY(.9) } }
+@keyframes tutor-onda { 0% { opacity: 0 } 45% { opacity: .9 } 100% { opacity: 0 } }
+@keyframes tutor-anillo { from { transform: scale(.8); opacity: .8 } to { transform: scale(1.4); opacity: 0 } }
+.tutor-flota { animation: tutor-flota 3.6s ease-in-out infinite }
+.tutor-respira { transform-box: fill-box; transform-origin: 50% 100%; animation: tutor-respira 3.6s ease-in-out infinite }
+.tutor-parpadeo { transform-box: fill-box; transform-origin: center; animation: tutor-parpadeo 5.4s ease-in-out infinite }
+.tutor-boca { transform-box: fill-box; transform-origin: center; animation: tutor-boca .5s ease-in-out infinite }
+.tutor-onda { animation: tutor-onda 1.1s ease-out infinite }
+.tutor-anillo { animation: tutor-anillo 1.2s ease-out infinite }
+@media (prefers-reduced-motion: reduce) { .tutor-flota, .tutor-respira, .tutor-parpadeo, .tutor-boca, .tutor-onda, .tutor-anillo { animation: none } }
