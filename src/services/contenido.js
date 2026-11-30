@@ -56,19 +56,44 @@ async function desdeFirestore() {
   return { ...meta, grados: grados.map(({ orden, ...g }) => g) };
 }
 
+/**
+ * Las lecciones de demostración (id con "-demo-") viven en el JSON base. Si el contenido
+ * publicado en Firestore es anterior y no las tiene, se agregan para que siempre se vean.
+ */
+function conDemos(d, base) {
+  const out = { ...d, grados: d.grados.map((g) => ({ ...g, unidades: g.unidades.map((u) => ({ ...u, lecciones: [...u.lecciones] })) })) };
+  const existentes = new Set(out.grados.flatMap((g) => g.unidades.flatMap((u) => u.lecciones.map((l) => l.id))));
+  for (const gb of base.grados) {
+    const g = out.grados.find((x) => x.id === gb.id);
+    if (!g) continue;
+    for (const ub of gb.unidades) {
+      for (const lb of ub.lecciones) {
+        if (!lb.id.includes('-demo-') || existentes.has(lb.id)) continue;
+        const u = g.unidades.find((x) => x.id === ub.id) || g.unidades[0];
+        if (u) u.lecciones.push(lb);
+      }
+    }
+  }
+  const materias = out.materias || [];
+  for (const m of base.materias || []) if (!materias.some((x) => x.id === m.id)) materias.push(m);
+  out.materias = materias;
+  return out;
+}
+
 /** Contenido que ve el estudiante: Firestore > local > base. Nunca falla si hay base. */
 export async function cargarCurriculo() {
   const base = await cargarBase();
   if (await modoFirebase()) {
     try {
       const d = await Promise.race([desdeFirestore(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]);
-      if (d) return d;
+      if (d) return conDemos(d, base);
     } catch (e) {
       console.warn('Firestore no disponible, se usa el contenido base', e);
     }
     return base;
   }
-  return local.get(CLAVE_LOCAL) || base;
+  const guardado = local.get(CLAVE_LOCAL);
+  return guardado ? conDemos(guardado, base) : base;
 }
 
 export async function guardarCurriculo(data) {
