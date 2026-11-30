@@ -9,6 +9,11 @@ service cloud.firestore {
       allow read: if true;
       allow write: if esAdmin();
     }
+    // Ajustes (configuración de la IA): lectura pública para que el tutor funcione en los equipos; escritura solo admin.
+    match /ajustes/{id} {
+      allow read: if true;
+      allow write: if esAdmin();
+    }
     // Para dar de alta un admin: crea a mano (consola Firebase) el doc admins/<UID> con cualquier campo.
     match /admins/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;

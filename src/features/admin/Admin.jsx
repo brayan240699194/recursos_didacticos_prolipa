@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Download, LogOut, Plus, RotateCcw, Save, Trash2, TriangleAlert } from 'lucide-react';
 import { Campos, TIPOS, inp as inpF } from './formularios.jsx';
+import PanelIA from './PanelIA.jsx';
 import BotonTema from '../../components/ui/BotonTema.jsx';
 import { cargarBase, cargarCurriculo, entrar, guardarCurriculo, modoFirebase, observarSesion, restablecerCurriculo, salir } from '../../services/contenido.js';
 
@@ -460,12 +461,13 @@ export default function Admin() {
       {msg && <p className="text-sm font-bold text-marca-700">{msg}</p>}
       {errores.length > 0 && <p className="text-sm text-rose-600">⚠ {errores.length} problema(s): {errores.slice(0, 3).join(' · ')}</p>}
       <nav className="flex gap-2">
-        {['contenido', 'grados', 'asignaturas'].map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`${btn} ${tab === t ? 'bg-marca-600 text-white' : 'bg-slate-200'}`}>{{ contenido: 'Unidades y lecciones', grados: 'Grados', asignaturas: 'Asignaturas' }[t]}</button>
+        {['contenido', 'grados', 'asignaturas', 'ia'].map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`${btn} ${tab === t ? 'bg-marca-600 text-white' : 'bg-slate-200'}`}>{{ contenido: 'Unidades y lecciones', grados: 'Grados', asignaturas: 'Asignaturas', ia: '🤖 Tutor IA' }[t]}</button>
         ))}
       </nav>
       {tab === 'contenido' && <PanelContenido data={data} setData={cambiar} />}
       {tab === 'grados' && <PanelGrados data={data} setData={cambiar} />}
+      {tab === 'ia' && <PanelIA data={data} setData={cambiar} />}
       {tab === 'asignaturas' && <PanelMaterias data={data} setData={cambiar} />}
     </div>
   );

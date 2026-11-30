@@ -120,3 +120,21 @@ export async function salir() {
   const f = await firebase();
   if (f) await f.authMod.signOut(f.auth);
 }
+
+// ---- Ajustes sueltos (p. ej. configuración de la IA) en Firestore: colección "ajustes" ----
+export async function leerAjuste(nombre) {
+  const f = await firebase();
+  if (!f) return null;
+  const { doc, getDoc } = f.mod;
+  const d = await getDoc(doc(f.db, 'ajustes', nombre));
+  return d.exists() ? JSON.parse(d.data().json) : null;
+}
+export async function guardarAjuste(nombre, valor) {
+  const f = await firebase();
+  if (!f) return false;
+  const { doc, setDoc, deleteDoc } = f.mod;
+  const ref = doc(f.db, 'ajustes', nombre);
+  if (valor == null) await deleteDoc(ref);
+  else await setDoc(ref, { json: JSON.stringify(valor) });
+  return true;
+}

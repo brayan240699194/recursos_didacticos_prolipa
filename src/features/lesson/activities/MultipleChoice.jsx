@@ -3,6 +3,7 @@ import Boton from '../../../components/ui/Boton.jsx';
 import { BotonEscuchar, Retroalimentacion } from '../../../components/ui/Comunes.jsx';
 import { sonar } from '../../../utils/sound.js';
 import Encabezado from './Encabezado.jsx';
+import TutorAyuda, { SelectorTutor, useTutorActivo } from './Tutor.jsx';
 
 /**
  * Preguntas de opción múltiple con retroalimentación inmediata.
@@ -13,6 +14,7 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC' }) {
   const [eleccion, setEleccion] = useState(null);
   const [verificado, setVerificado] = useState(false);
   const [detalle, setDetalle] = useState([]);
+  const [conTutor, setConTutor] = useTutorActivo();
   const p = preguntas[i];
   const correcta = eleccion === p.correcta;
 
@@ -34,6 +36,7 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC' }) {
 
   return (
     <div>
+      <SelectorTutor activo={conTutor} onChange={setConTutor} />
       <div className="mb-4 flex items-start gap-2">
         <BotonEscuchar texto={`${p.pregunta}. ${p.opciones.join('. ')}`} lang={lang} etiqueta="Escuchar pregunta" />
         <p className="text-xl font-bold">
@@ -87,6 +90,8 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC' }) {
           Comprobar
         </Boton>
       )}
+
+      {conTutor && <TutorAyuda pregunta={p} eleccion={eleccion} verificado={verificado} lang={lang} />}
     </div>
   );
 }
