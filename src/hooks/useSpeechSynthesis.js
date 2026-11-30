@@ -16,6 +16,7 @@ function puntaje(v, lang) {
   if (/online/.test(n)) p += 40;
   if (/google/.test(n)) p += 60;
   if (/premium|enhanced|siri/.test(n)) p += 50;
+  if (/andrea/.test(n) && /es-ec/i.test(v.lang || '')) p += 60; // Edge: «Microsoft Andrea Online (Natural) – Español (Ecuador)»
   if (v.lang === lang) p += 25;
   else if (v.lang?.replace('_', '-').startsWith(lang.slice(0, 2))) p += 10;
   if (/es-(mx|us|co|ec|ar|419)/i.test(v.lang || '') && lang.startsWith('es')) p += 8; // acento latino
