@@ -128,18 +128,18 @@ export function Escenario({ camara, onSinCamara, children, className = '' }) {
       >
         <div className="absolute inset-0 bg-gradient-to-br from-sky-200 via-sky-100 to-emerald-100" />
         {/* La cámara es solo una vista pequeña de apoyo (esquina), no el fondo del juego */}
-        <video ref={videoRef} playsInline muted className={`pointer-events-none absolute right-2 bottom-2 z-20 w-[22%] min-w-24 -scale-x-100 rounded-xl object-cover shadow-lg ring-2 ring-white ${camara && estado === 'activo' ? '' : 'hidden'}`} />
+        <video ref={videoRef} playsInline muted className={`pointer-events-none absolute right-1.5 bottom-1.5 z-20 w-[15%] min-w-16 max-w-28 -scale-x-100 rounded-xl object-cover opacity-35 ring-1 ring-white/70 ${camara && estado === 'activo' ? '' : 'hidden'}`} />
         {children(cursor)}
         <div ref={punteroRef} className="pointer-events-none absolute z-30 size-12 rounded-full shadow ring-4 ring-white transition-[opacity] duration-150" style={{ opacity: 0 }} />
         {camara && estado === 'cargando' && (
           <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-900/70 text-lg font-extrabold text-white">Preparando la cámara…</div>
         )}
-        {camara && estado === 'activo' && (
-          <span className={`absolute top-2 left-2 z-30 rounded-full px-3 py-1 text-xs shadow font-extrabold ${vistaMano ? 'bg-emerald-500 text-white' : 'bg-white/80 text-slate-700'}`}>
-            {vistaMano ? 'Te veo' : 'Muestra tu mano'}
-          </span>
-        )}
       </div>
+      {camara && estado === 'activo' && (
+        <p className={`mx-auto mt-2 w-fit rounded-full px-3 py-1 text-xs font-extrabold ${vistaMano ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`} aria-live="polite">
+          {vistaMano ? 'Te veo' : 'Muestra tu mano a la cámara'}
+        </p>
+      )}
       {camara && estado === 'error' && (
         <p role="alert" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900">
           {error}{' '}
