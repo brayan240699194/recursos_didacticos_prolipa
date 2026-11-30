@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Trophy } from 'lucide-react';
 import Boton from '../../components/ui/Boton.jsx';
 import { mezclar } from '../../utils/text.js';
 import { sonar } from '../../utils/sound.js';
@@ -108,7 +109,7 @@ function Juego({ actividad, camara, pasarATocar, onComplete }) {
     const aciertos = Math.max(0, totalCorrectos - errores);
     return (
       <div className="text-center">
-        <p className="text-6xl">🎈</p>
+        <Trophy className="mx-auto size-16 text-amber-500" aria-hidden="true" />
         <p className="mt-2 text-2xl font-black">¡Todos los globos correctos!</p>
         <p className="mt-1 font-semibold text-suave">{errores === 0 ? 'Sin ningún error' : `${errores} globo(s) equivocado(s)`}</p>
         <Boton className="mt-5" tamano="lg" variante="exito" onClick={() => onComplete({ aciertos, total: totalCorrectos })}>Continuar</Boton>
@@ -118,7 +119,7 @@ function Juego({ actividad, camara, pasarATocar, onComplete }) {
 
   return (
     <div>
-      <Encabezado tipo="🎈 Revienta los globos" titulo={actividad.titulo} />
+      <Encabezado tipo="Revienta los globos" titulo={actividad.titulo} />
       <p className="mb-1 text-sm font-bold text-suave">Ronda {r + 1} de {rondas.length}</p>
       <p className="mb-3 rounded-2xl bg-amber-50 p-3 text-center text-2xl font-black">{rondas[r].consigna}</p>
       <Escenario camara={camara} onSinCamara={pasarATocar}>
@@ -145,7 +146,7 @@ function Juego({ actividad, camara, pasarATocar, onComplete }) {
 
 export default function GlobosCamara({ actividad, onComplete }) {
   return (
-    <ModoCamara actividad={actividad} etiqueta="Revienta los globos" icono="🎈" instruccion="Revienta solo los globos que cumplen la consigna.">
+    <ModoCamara actividad={actividad} etiqueta="Revienta los globos" instruccion="Revienta solo los globos que cumplen la consigna.">
       {(p) => <Juego actividad={actividad} onComplete={onComplete} {...p} />}
     </ModoCamara>
   );

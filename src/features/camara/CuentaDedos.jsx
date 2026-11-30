@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Trophy } from 'lucide-react';
 import Boton from '../../components/ui/Boton.jsx';
 import { sonar } from '../../utils/sound.js';
 import Encabezado from '../lesson/activities/Encabezado.jsx';
@@ -59,7 +60,7 @@ function Juego({ actividad, camara, pasarATocar, onComplete }) {
   if (fin)
     return (
       <div className="text-center">
-        <p className="text-6xl">🎉</p>
+        <Trophy className="mx-auto size-16 text-amber-500" aria-hidden="true" />
         <p className="mt-2 text-2xl font-black">¡Lo lograste!</p>
         <p className="mt-1 font-semibold text-suave">{aciertos} de {retos.length} retos</p>
         <Boton className="mt-5" tamano="lg" variante="exito" onClick={() => onComplete({ aciertos, total: retos.length })}>Continuar</Boton>
@@ -68,7 +69,7 @@ function Juego({ actividad, camara, pasarATocar, onComplete }) {
 
   return (
     <div>
-      <Encabezado tipo="📷 Cuenta con tus dedos" titulo={actividad.titulo} />
+      <Encabezado tipo="Cuenta con tus dedos" titulo={actividad.titulo} />
       <p className="mb-1 text-sm font-bold text-suave">Reto {i + 1} de {retos.length}</p>
       <p className="mb-4 rounded-2xl bg-amber-50 p-4 text-center text-3xl font-black">{reto.pregunta}</p>
 
@@ -76,7 +77,7 @@ function Juego({ actividad, camara, pasarATocar, onComplete }) {
         <>
           <Escenario camara onSinCamara={pasarATocar}>{(c) => { cursorRef.current = c; return null; }}</Escenario>
           <div className="mt-3 flex items-center gap-3">
-            <p className="text-2xl font-black" aria-live="polite">{viendo >= 0 ? `Veo ${viendo} ✋` : 'Muestra tus manos'}</p>
+            <p className="text-2xl font-black" aria-live="polite">{viendo >= 0 ? `Veo ${viendo}` : 'Muestra tus manos'}</p>
             <div className="h-4 flex-1 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Mantén el número" aria-valuenow={Math.round(progreso * 100)}>
               <div className={`h-full transition-[width] duration-100 ${ok ? 'bg-emerald-500' : 'bg-marca-500'}`} style={{ width: `${(ok ? 1 : progreso) * 100}%` }} />
             </div>
@@ -90,14 +91,14 @@ function Juego({ actividad, camara, pasarATocar, onComplete }) {
           ))}
         </div>
       )}
-      {ok && <p className="mt-3 text-center text-xl font-black text-emerald-600">¡Correcto! 👏</p>}
+      {ok && <p className="mt-3 text-center text-xl font-black text-emerald-600">¡Correcto!</p>}
     </div>
   );
 }
 
 export default function CuentaDedos({ actividad, onComplete }) {
   return (
-    <ModoCamara actividad={actividad} etiqueta="Cuenta con tus dedos" icono="✋" instruccion="Muestra con tus dedos el número que pide el reto.">
+    <ModoCamara actividad={actividad} etiqueta="Cuenta con tus dedos" instruccion="Muestra con tus dedos el número que pide el reto.">
       {(p) => <Juego actividad={actividad} onComplete={onComplete} {...p} />}
     </ModoCamara>
   );

@@ -120,7 +120,7 @@ function PruebaCamara({ actividad, onComplete, onSinCamara }) {
 
   return (
     <div>
-      <Encabezado tipo="📷 Prueba con cámara" titulo={actividad.titulo} />
+      <Encabezado tipo="Prueba con cámara" titulo={actividad.titulo} />
       <SelectorTutor activo={conTutor} onChange={setConTutor} />
       <p className="mb-1 text-sm font-bold text-suave">Pregunta {i + 1} de {preguntas.length}</p>
       <p className="mb-3 text-xl font-black">{p.pregunta}</p>
@@ -143,13 +143,13 @@ function PruebaCamara({ actividad, onComplete, onSinCamara }) {
 /** Prueba de opción múltiple respondida con visión artificial (el admin la activa con `vision: true`). */
 export default function TestVision({ actividad, onComplete }) {
   return (
-    <ModoCamara actividad={actividad} etiqueta="Prueba con cámara" icono="📷" instruccion="Responde apuntando con el dedo a la respuesta correcta.">
+    <ModoCamara actividad={actividad} etiqueta="Prueba con cámara" instruccion="Responde apuntando con el dedo a la respuesta correcta.">
       {({ camara, pasarATocar }) =>
         camara ? (
           <PruebaCamara actividad={actividad} onComplete={onComplete} onSinCamara={pasarATocar} />
         ) : (
           <>
-            <Encabezado tipo="❓ Preguntas" titulo={actividad.titulo} />
+            <Encabezado tipo="Preguntas" titulo={actividad.titulo} />
             <Preguntas preguntas={actividad.preguntas} lang={actividad.idioma} onFin={onComplete} />
           </>
         )

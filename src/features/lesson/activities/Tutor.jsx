@@ -32,7 +32,7 @@ export function SelectorTutor({ activo, onChange }) {
     <div className="mb-4 flex flex-wrap items-center gap-3">
       <span className="text-sm font-bold text-suave">Modo del test:</span>
       <div role="radiogroup" aria-label="Modo del test" className="inline-flex gap-1 rounded-full bg-slate-100 p-1">
-        {op(true, '🤖 Con tutor')}
+        {op(true, 'Con tutor')}
         {op(false, 'Sin tutor')}
       </div>
     </div>

@@ -136,7 +136,7 @@ export function Escenario({ camara, onSinCamara, children, className = '' }) {
         )}
         {camara && estado === 'activo' && (
           <span className={`absolute top-2 left-2 z-30 rounded-full px-3 py-1 text-xs shadow font-extrabold ${vistaMano ? 'bg-emerald-500 text-white' : 'bg-white/80 text-slate-700'}`}>
-            {vistaMano ? '✋ Te veo' : '👀 Muestra tu mano'}
+            {vistaMano ? 'Te veo' : 'Muestra tu mano'}
           </span>
         )}
       </div>
@@ -151,7 +151,7 @@ export function Escenario({ camara, onSinCamara, children, className = '' }) {
 }
 
 /** Pantalla de inicio: elegir cámara o pantalla táctil. `soloCamara`: sin alternativa táctil. */
-export default function ModoCamara({ actividad, etiqueta, icono, instruccion, soloCamara = false, children }) {
+export default function ModoCamara({ actividad, etiqueta, instruccion, soloCamara = false, children }) {
   const [modo, setModo] = useState(null); // null | 'camara' | 'toque'
   const hayCamara = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
 
@@ -159,15 +159,15 @@ export default function ModoCamara({ actividad, etiqueta, icono, instruccion, so
 
   return (
     <div className="tarjeta">
-      <Encabezado tipo={`${icono} ${etiqueta}`} titulo={actividad.titulo} instruccion={instruccion} />
+      <Encabezado tipo={etiqueta} titulo={actividad.titulo} instruccion={instruccion} />
       <ul className="mb-5 space-y-2 rounded-2xl bg-sky-50 p-4 text-sm font-semibold text-sky-900">
-        <li>📱 Apoya el equipo en un lugar firme, a unos 50 cm.</li>
-        <li>💡 Busca buena luz para que la cámara vea bien tus manos.</li>
-        <li>🔒 La cámara se usa solo en tu dispositivo: no se guarda ni se envía nada.</li>
+        <li>Apoya el equipo en un lugar firme, a unos 50 cm.</li>
+        <li>Busca buena luz para que la cámara vea bien tus manos.</li>
+        <li>La cámara se usa solo en tu dispositivo: no se guarda ni se envía nada.</li>
       </ul>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Boton tamano="lg" onClick={() => setModo('camara')} disabled={!hayCamara}>📷 Jugar con la cámara</Boton>
-        {!soloCamara && <Boton tamano="lg" variante="secundario" onClick={() => setModo('toque')}>👆 Jugar tocando la pantalla</Boton>}
+        <Boton tamano="lg" onClick={() => setModo('camara')} disabled={!hayCamara}>Jugar con la cámara</Boton>
+        {!soloCamara && <Boton tamano="lg" variante="secundario" onClick={() => setModo('toque')}>Jugar tocando la pantalla</Boton>}
       </div>
       {!hayCamara && <p className="mt-3 text-sm font-bold text-amber-800">No veo una cámara en este equipo (se necesita HTTPS o localhost).</p>}
     </div>

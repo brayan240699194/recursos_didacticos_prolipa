@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Trophy } from 'lucide-react';
 import Boton from '../../components/ui/Boton.jsx';
 import { mezclar } from '../../utils/text.js';
 import { sonar } from '../../utils/sound.js';
@@ -97,7 +98,7 @@ function Juego({ actividad, camara, pasarATocar, onComplete }) {
   if (fin)
     return (
       <div className="text-center">
-        <p className="text-6xl">🗂️</p>
+        <Trophy className="mx-auto size-16 text-amber-500" aria-hidden="true" />
         <p className="mt-2 text-2xl font-black">¡Todo clasificado!</p>
         <p className="mt-1 font-semibold text-suave">{errores === 0 ? 'Sin ningún error' : `${errores} intento(s) equivocado(s)`}</p>
         <Boton className="mt-5" tamano="lg" variante="exito" onClick={() => onComplete({ aciertos: Math.max(0, n - errores), total: n })}>Continuar</Boton>
@@ -106,7 +107,7 @@ function Juego({ actividad, camara, pasarATocar, onComplete }) {
 
   return (
     <div>
-      <Encabezado tipo="🗂️ Clasifica con la pinza" titulo={actividad.titulo} />
+      <Encabezado tipo="Clasifica con la pinza" titulo={actividad.titulo} />
       <Escenario camara={camara} onSinCamara={pasarATocar}>
         {(c) => {
           cursorRef.current = c;
@@ -141,7 +142,7 @@ function Juego({ actividad, camara, pasarATocar, onComplete }) {
 
 export default function ClasificarPinza({ actividad, onComplete }) {
   return (
-    <ModoCamara actividad={actividad} etiqueta="Clasifica con la pinza" icono="🗂️" instruccion={actividad.instruccion || 'Agarra cada objeto y suéltalo en su caja.'}>
+    <ModoCamara actividad={actividad} etiqueta="Clasifica con la pinza" instruccion={actividad.instruccion || 'Agarra cada objeto y suéltalo en su caja.'}>
       {(p) => <Juego actividad={actividad} onComplete={onComplete} {...p} />}
     </ModoCamara>
   );

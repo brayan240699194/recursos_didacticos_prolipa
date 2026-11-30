@@ -106,7 +106,7 @@ export default function MultipleChoice({ actividad, onComplete }) {
     );
   return (
     <div className="tarjeta">
-      <Encabezado tipo="❓ Preguntas" titulo={actividad.titulo} />
+      <Encabezado tipo="Preguntas" titulo={actividad.titulo} />
       <Preguntas preguntas={actividad.preguntas} lang={actividad.idioma} onFin={onComplete} />
     </div>
   );

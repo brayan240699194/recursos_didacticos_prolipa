@@ -421,6 +421,27 @@ export default function Admin() {
     a.download = 'curriculo-data.json';
     a.click();
   };
+  /** Agrega al contenido actual las lecciones de ejemplo (id con «-demo-») del archivo base, sin tocar lo demás. */
+  const cargarEjemplos = async () => {
+    const base = await cargarBase();
+    let n = 0;
+    const grados = data.grados.map((g) => {
+      const bg = base.grados.find((x) => x.id === g.id);
+      if (!bg) return g;
+      return {
+        ...g,
+        unidades: g.unidades.map((u) => {
+          const bu = bg.unidades.find((x) => x.id === u.id);
+          const nuevas = (bu?.lecciones || []).filter((l) => l.id.includes('-demo-') && !u.lecciones.some((x) => x.id === l.id));
+          n += nuevas.length;
+          return nuevas.length ? { ...u, lecciones: [...nuevas, ...u.lecciones] } : u;
+        }),
+      };
+    });
+    if (!n) return setMsg('Las pruebas de ejemplo ya están cargadas.');
+    cambiar({ ...data, grados });
+    setMsg(`Se agregaron ${n} pruebas de ejemplo. Pulsa «Publicar» para subirlas a Firebase.`);
+  };
   const restablecer = async () => {
     if (!confirm('¿Volver al contenido original del archivo base? Se pierden los cambios publicados.')) return;
     await restablecerCurriculo();
@@ -448,6 +469,7 @@ export default function Admin() {
         <BotonTema />
         <Link to="/" className={`${btn} bg-slate-200`}>Ver app</Link>
         <button className={`${btn} bg-slate-200`} onClick={descargar}><Download className="size-4" />JSON</button>
+        <button className={`${btn} bg-slate-200`} onClick={cargarEjemplos}><Plus className="size-4" />Pruebas de ejemplo</button>
         <button className={`${btn} bg-slate-200`} onClick={restablecer}><RotateCcw className="size-4" />Restablecer</button>
         <button className={`${btn} bg-marca-600 text-white`} disabled={!sucio} onClick={publicar}><Save className="size-4" />Publicar{sucio ? ' *' : ''}</button>
         {firebaseOn && <button className={`${btn} bg-slate-200`} onClick={salir}><LogOut className="size-4" />{usuario?.email}</button>}
@@ -462,7 +484,7 @@ export default function Admin() {
       {errores.length > 0 && <p className="text-sm text-rose-600">⚠ {errores.length} problema(s): {errores.slice(0, 3).join(' · ')}</p>}
       <nav className="flex gap-2">
         {['contenido', 'grados', 'asignaturas', 'ia'].map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`${btn} ${tab === t ? 'bg-marca-600 text-white' : 'bg-slate-200'}`}>{{ contenido: 'Unidades y lecciones', grados: 'Grados', asignaturas: 'Asignaturas', ia: '🤖 Tutor IA' }[t]}</button>
+          <button key={t} onClick={() => setTab(t)} className={`${btn} ${tab === t ? 'bg-marca-600 text-white' : 'bg-slate-200'}`}>{{ contenido: 'Unidades y lecciones', grados: 'Grados', asignaturas: 'Asignaturas', ia: 'Tutor IA' }[t]}</button>
         ))}
       </nav>
       {tab === 'contenido' && <PanelContenido data={data} setData={cambiar} />}

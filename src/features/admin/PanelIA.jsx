@@ -208,7 +208,7 @@ export default function PanelIA({ data, setData }) {
           </div>
         </Paso>
         <p className="rounded-2xl bg-marca-50 p-4 text-sm text-marca-800">
-          🤖 <b>Tutor en los tests:</b> el estudiante elige «Con tutor» al empezar. El tutor da pistas, explica por qué se equivocó y habla con subtítulos. Sin clave sigue funcionando con las explicaciones de cada pregunta.
+          <b>Tutor en los tests:</b> el estudiante elige «Con tutor» al empezar. El tutor da pistas, explica por qué se equivocó y habla con subtítulos. Sin clave sigue funcionando con las explicaciones de cada pregunta.
         </p>
       </div>
 
@@ -323,7 +323,7 @@ export default function PanelIA({ data, setData }) {
               </div>
               <label className="mt-3 flex items-center gap-2 text-sm font-bold">
                 <input type="checkbox" checked={vision} onChange={(e) => setVision(e.target.checked)} />
-                📷 Que el estudiante responda con visión artificial (cámara)
+                Que el estudiante responda con visión artificial (cámara)
               </label>
               <button className={`${btn} mt-3 w-full bg-emerald-600 text-white`} onClick={agregar} disabled={preguntas.some((p) => !p.pregunta.trim() || p.opciones.some((o) => !o.trim()))}>
                 <Plus className="size-4" />Agregar {preguntas.length} preguntas a la lección
