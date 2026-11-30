@@ -79,6 +79,15 @@ export default function TutorAyuda({ pregunta, eleccion, verificado, lang = 'es-
     return () => mq.removeEventListener('change', f);
   }, []);
 
+  // En escritorio se reserva una columna a la derecha para la ventana del tutor: no tapa las preguntas.
+  useEffect(() => {
+    if (movil) return undefined;
+    const b = document.body;
+    const previo = b.style.paddingRight;
+    b.style.paddingRight = '320px';
+    return () => { b.style.paddingRight = previo; };
+  }, [movil]);
+
   useEffect(() => {
     cargarConfigIA().then((c) => setIaOn(iaConfigurada(c)));
   }, []);
@@ -282,7 +291,7 @@ export default function TutorAyuda({ pregunta, eleccion, verificado, lang = 'es-
 
       {/* Subtítulos acoplados abajo, por bloques cortos */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40">
-        <div className="pointer-events-auto border-t border-white/10 bg-[#0b1622]/92 px-3 pt-2.5 pb-[max(10px,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-10px_rgba(0,0,0,.6)] backdrop-blur-md sm:px-6" role="status">
+        <div className="pointer-events-auto border-t border-white/10 bg-[#0b1622]/92 px-3 pt-2.5 pb-[max(10px,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-10px_rgba(0,0,0,.6)] backdrop-blur-md sm:px-6 lg:pr-[336px]" role="status">
           <p className="sr-only" aria-live="polite">{texto}</p>
           <div className="mx-auto flex max-w-3xl items-center gap-3">
             <div className="min-w-0 flex-1" aria-hidden="true">
