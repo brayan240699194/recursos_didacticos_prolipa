@@ -50,8 +50,9 @@ export default function PanelIA({ data, setData }) {
   const guardar = async () => {
     setOcupado('guardar');
     try {
-      await guardarConfigIA(cfg);
-      setEstado({ ok: true, texto: cfg.compartir ? 'Guardada y compartida con todos los equipos.' : 'Guardada en este navegador.' });
+      const r = await guardarConfigIA(cfg);
+      if (r.errorCompartir) setEstado({ ok: false, texto: r.errorCompartir });
+      else setEstado({ ok: true, texto: cfg.compartir ? 'Guardada y compartida con todos los equipos.' : 'Guardada en este navegador.' });
     } catch (e) {
       setEstado({ ok: false, texto: `No se pudo guardar: ${e.message}` });
     }

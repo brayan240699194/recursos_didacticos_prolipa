@@ -35,8 +35,16 @@ export async function guardarConfigIA(c) {
   const limpia = { apiKey: c.apiKey.trim(), modelo: c.modelo.trim() || MODELO_DEFECTO, compartir: Boolean(c.compartir) };
   local.set(CLAVE, limpia);
   cache = limpia;
-  if (await modoFirebase()) await guardarAjuste('ia', limpia.compartir && limpia.apiKey ? limpia : null);
-  return limpia;
+  // La clave ya quedó guardada en este navegador; compartirla en Firebase puede fallar si faltan las reglas.
+  let errorCompartir = null;
+  try {
+    if (await modoFirebase()) await guardarAjuste('ia', limpia.compartir && limpia.apiKey ? limpia : null);
+  } catch (e) {
+    errorCompartir = /permission/i.test(e.message || '')
+      ? 'La clave se guardó en este navegador, pero Firebase no permite compartirla: publica las reglas nuevas de firestore.rules (colección «ajustes») y vuelve a guardar.'
+      : `La clave se guardó en este navegador, pero no se pudo compartir: ${e.message}`;
+  }
+  return { ...limpia, errorCompartir };
 }
 
 export async function borrarConfigIA() {
