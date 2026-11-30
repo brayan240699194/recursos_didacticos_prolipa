@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import Boton from '../../../components/ui/Boton.jsx';
 import { BotonEscuchar, Retroalimentacion } from '../../../components/ui/Comunes.jsx';
 import { sonar } from '../../../utils/sound.js';
 import Encabezado from './Encabezado.jsx';
+const TestVision = lazy(() => import('../../camara/TestVision.jsx'));
 import TutorAyuda, { SelectorTutor, useTutorActivo } from './Tutor.jsx';
 
 /**
@@ -97,6 +98,12 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC' }) {
 }
 
 export default function MultipleChoice({ actividad, onComplete }) {
+  if (actividad.vision)
+    return (
+      <Suspense fallback={<div className="tarjeta">Preparando…</div>}>
+        <TestVision actividad={actividad} onComplete={onComplete} />
+      </Suspense>
+    );
   return (
     <div className="tarjeta">
       <Encabezado tipo="❓ Preguntas" titulo={actividad.titulo} />

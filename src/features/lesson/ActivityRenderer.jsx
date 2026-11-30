@@ -28,6 +28,10 @@ const TIPOS = {
   'sopa-letras': lazy(() => import('../games/WordSearch.jsx')),
   'construir-palabra': lazy(() => import('../games/BuildWord.jsx')),
   unir: lazy(() => import('../games/ConnectPairs.jsx')),
+  // Visión artificial: juegos con cámara (manos) con alternativa táctil
+  'camara-dedos': lazy(() => import('../camara/CuentaDedos.jsx')),
+  'camara-globos': lazy(() => import('../camara/GlobosCamara.jsx')),
+  'camara-clasificar': lazy(() => import('../camara/ClasificarPinza.jsx')),
   // Juegos para Básica Superior y Bachillerato
   carrera: lazy(() => import('../games/Race.jsx')),
   desliza: lazy(() => import('../games/Swipe.jsx')),
@@ -59,6 +63,9 @@ export const NOMBRES_TIPO = {
   'sopa-letras': 'Sopa de letras',
   'construir-palabra': 'Arma la palabra',
   unir: 'Conecta parejas',
+  'camara-dedos': 'Cámara: cuenta con tus dedos',
+  'camara-globos': 'Cámara: revienta los globos',
+  'camara-clasificar': 'Cámara: clasifica con la pinza',
   carrera: 'Carrera de preguntas',
   desliza: '¿Verdadero o falso?',
   ordenar: 'Ordena la secuencia',

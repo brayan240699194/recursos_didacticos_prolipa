@@ -6,16 +6,45 @@ import { useProgress } from '../context/ProgressContext.jsx';
 
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
 
-function elegirVoz(lang) {
-  const voces = synth?.getVoices() || [];
+const CLAVE_VOZ = 'aa:voz:';
+
+/** Puntaje de naturalidad: las voces neuronales/online suenan mucho menos robóticas que las locales del sistema. */
+function puntaje(v, lang) {
+  const n = `${v.name} ${v.voiceURI || ''}`.toLowerCase();
+  let p = 0;
+  if (/natural|neural/.test(n)) p += 100;
+  if (/online/.test(n)) p += 40;
+  if (/google/.test(n)) p += 60;
+  if (/premium|enhanced|siri/.test(n)) p += 50;
+  if (v.lang === lang) p += 25;
+  else if (v.lang?.replace('_', '-').startsWith(lang.slice(0, 2))) p += 10;
+  if (/es-(mx|us|co|ec|ar|419)/i.test(v.lang || '') && lang.startsWith('es')) p += 8; // acento latino
+  if (/espeak|compact|robot/.test(n)) p -= 80;
+  return p;
+}
+
+/** Voces disponibles para un idioma, de la más natural a la menos. */
+export function vocesDisponibles(lang) {
   const base = lang.slice(0, 2);
-  return (
-    voces.find((v) => v.lang === lang && v.localService) ||
-    voces.find((v) => v.lang === lang) ||
-    voces.find((v) => v.lang?.startsWith(base) && v.localService) ||
-    voces.find((v) => v.lang?.startsWith(base)) ||
-    null
-  );
+  return (synth?.getVoices() || [])
+    .filter((v) => v.lang?.replace('_', '-').toLowerCase().startsWith(base))
+    .sort((a, b) => puntaje(b, lang) - puntaje(a, lang));
+}
+
+export function guardarVoz(lang, nombre) {
+  try {
+    if (nombre) localStorage.setItem(CLAVE_VOZ + lang.slice(0, 2), nombre);
+    else localStorage.removeItem(CLAVE_VOZ + lang.slice(0, 2));
+  } catch { /* sin almacenamiento */ }
+}
+export const vozGuardada = (lang) => {
+  try { return localStorage.getItem(CLAVE_VOZ + lang.slice(0, 2)) || ''; } catch { return ''; }
+};
+
+function elegirVoz(lang) {
+  const lista = vocesDisponibles(lang);
+  const guardada = vozGuardada(lang);
+  return lista.find((v) => v.name === guardada) || lista[0] || null;
 }
 
 const TONOS = { aguda: 1.35, grave: 0.8, normal: 1 };
@@ -55,7 +84,7 @@ export function useSpeechSynthesis() {
         u.lang = lang;
         const v = elegirVoz(lang);
         if (v) u.voice = v;
-        u.rate = lento || vozLenta ? 0.65 : 0.9;
+        u.rate = lento || vozLenta ? 0.7 : 0.97;
         u.pitch = TONOS[voz] ?? 1;
         u.onboundary = (e) => {
           if (e.name === 'word' || e.name === undefined) onPalabra?.(e.charIndex);

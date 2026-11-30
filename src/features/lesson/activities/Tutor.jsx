@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Lightbulb, Volume2, VolumeX } from 'lucide-react';
-import { useSpeechSynthesis } from '../../../hooks/useSpeechSynthesis.js';
+import { guardarVoz, useSpeechSynthesis, vocesDisponibles, vozGuardada } from '../../../hooks/useSpeechSynthesis.js';
 import { cargarConfigIA, explicarRespuesta, iaConfigurada, pedirPista } from '../../../services/ia.js';
 import { local } from '../../../services/storage.js';
 
@@ -74,9 +74,18 @@ export default function TutorAyuda({ pregunta, eleccion, verificado, lang = 'es-
   const [palabra, setPalabra] = useState(-1);
   const [mudo, setMudo] = useState(false);
   const [pistas, setPistas] = useState(0);
+  const [voces, setVoces] = useState([]);
+  const [vozSel, setVozSel] = useState(() => vozGuardada(lang));
   const ficha = useRef(0);
   const ttsRef = useRef(tts);
   ttsRef.current = tts;
+
+  useEffect(() => {
+    const cargar = () => setVoces(vocesDisponibles(lang));
+    cargar();
+    window.speechSynthesis?.addEventListener?.('voiceschanged', cargar);
+    return () => window.speechSynthesis?.removeEventListener?.('voiceschanged', cargar);
+  }, [lang]);
 
   useEffect(() => {
     cargarConfigIA().then((c) => setIaOn(iaConfigurada(c)));
@@ -177,6 +186,20 @@ export default function TutorAyuda({ pregunta, eleccion, verificado, lang = 'es-
                 <Lightbulb className="size-3.5" />
                 {pistas ? 'Otra pista' : 'Dame una pista'}
               </button>
+            )}
+            {voces.length > 1 && (
+              <select
+                aria-label="Voz del tutor"
+                value={vozSel || voces[0].name}
+                onChange={(e) => {
+                  setVozSel(e.target.value);
+                  guardarVoz(lang, e.target.value);
+                  decir('Hola, así sueno ahora. ¿Te gusta mi voz?');
+                }}
+                className="max-w-36 rounded-full bg-slate-100 px-2 py-1 text-xs font-bold text-slate-600"
+              >
+                {voces.map((v) => <option key={v.voiceURI} value={v.name}>{v.name.replace(/^Microsoft |^Google /, '').slice(0, 28)}</option>)}
+              </select>
             )}
             <button
               type="button"

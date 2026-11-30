@@ -84,6 +84,7 @@ export default function PanelIA({ data, setData }) {
   const [tema, setTema] = useState('');
   const [cantidad, setCantidad] = useState(5);
   const [dificultad, setDificultad] = useState('media');
+  const [vision, setVision] = useState(false);
   const [archivo, setArchivo] = useState(null); // { nombre, texto? base64? mime? }
   const [arrastrando, setArrastrando] = useState(false);
   const [generando, setGenerando] = useState(false);
@@ -136,6 +137,7 @@ export default function PanelIA({ data, setData }) {
     if (!leccion) return setError('Esa unidad no tiene lecciones. Crea una en «Unidades y lecciones».');
     const actividad = {
       tipo: 'opcion-multiple',
+      ...(vision ? { vision: true } : {}),
       titulo: tema.trim() ? `Prueba: ${tema.trim().slice(0, 60)}` : `Prueba de ${nombreMateria}`,
       preguntas: preguntas.map(({ pregunta, opciones, correcta, explicacion, pista }) => ({ pregunta, opciones, correcta, explicacion, ...(pista ? { pista } : {}) })),
     };
@@ -319,6 +321,10 @@ export default function PanelIA({ data, setData }) {
                   {unidad.lecciones.map((l, i) => <option key={l.id} value={i}>{l.titulo}</option>)}
                 </select>
               </div>
+              <label className="mt-3 flex items-center gap-2 text-sm font-bold">
+                <input type="checkbox" checked={vision} onChange={(e) => setVision(e.target.checked)} />
+                📷 Que el estudiante responda con visión artificial (cámara)
+              </label>
               <button className={`${btn} mt-3 w-full bg-emerald-600 text-white`} onClick={agregar} disabled={preguntas.some((p) => !p.pregunta.trim() || p.opciones.some((o) => !o.trim()))}>
                 <Plus className="size-4" />Agregar {preguntas.length} preguntas a la lección
               </button>

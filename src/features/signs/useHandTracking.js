@@ -26,7 +26,7 @@ async function crearCon(rutas) {
   const opciones = (delegate) => ({
     baseOptions: { modelAssetPath: rutas.modelo, delegate },
     runningMode: 'VIDEO',
-    numHands: 1,
+    numHands: 2,
     minHandDetectionConfidence: 0.5,
     minTrackingConfidence: 0.5,
   });
@@ -107,7 +107,7 @@ export function useHandTracking(onPuntos) {
         if (t - ultimoRef.current < INTERVALO_MS || video.readyState < 2) return;
         ultimoRef.current = t;
         const res = detector.detectForVideo(video, t);
-        callbackRef.current?.(res.landmarks?.[0] || null);
+        callbackRef.current?.(res.landmarks?.[0] || null, res.landmarks || []);
       };
       frameRef.current = requestAnimationFrame(bucle);
     } catch (e) {

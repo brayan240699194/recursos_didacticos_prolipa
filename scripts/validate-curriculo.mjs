@@ -95,6 +95,19 @@ function validarActividad(a, donde) {
       if ((a.pares?.length || 0) < 2) err(donde, 'necesita al menos 2 "pares"');
       if ((a.pares?.length || 0) > 6) aviso(donde, 'más de 6 pares es mucho para una pantalla de celular');
       break;
+    case 'camara-dedos':
+      if (!a.retos?.length) err(donde, 'necesita "retos"');
+      a.retos?.forEach((r, i) => (!Number.isInteger(r.respuesta) || r.respuesta < 0 || r.respuesta > 10) && err(`${donde} › reto ${i + 1}`, '"respuesta" debe ser un entero de 0 a 10'));
+      break;
+    case 'camara-globos':
+      if (!a.rondas?.length) err(donde, 'necesita "rondas"');
+      a.rondas?.forEach((r, i) => {
+        if (!r.consigna) err(`${donde} › ronda ${i + 1}`, 'falta "consigna"');
+        if ((r.correctos?.length || 0) < 1 || (r.incorrectos?.length || 0) < 1) err(`${donde} › ronda ${i + 1}`, 'necesita globos correctos e incorrectos');
+        if ((r.correctos?.length || 0) + (r.incorrectos?.length || 0) > 8) aviso(`${donde} › ronda ${i + 1}`, 'más de 8 globos no caben bien');
+      });
+      break;
+    case 'camara-clasificar':
     case 'clasificar': {
       const cats = new Set((a.categorias || []).map((c) => c.id));
       if (cats.size < 2) err(donde, 'necesita al menos 2 categorías');
