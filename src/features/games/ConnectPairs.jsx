@@ -76,7 +76,7 @@ export default function ConnectPairs({ actividad, onComplete }) {
     if (!arrastre) return;
     const destino = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-derecha]');
     if (destino && !unidos.includes(Number(destino.dataset.derecha))) conectar(arrastre.k, Number(destino.dataset.derecha));
-    else if (!arrastre.movio) setSeleccion(arrastre.k); // fue un toque: modo tocar-tocar
+    else if (!arrastre.movio) setSeleccion((s) => (s === arrastre.k ? null : arrastre.k)); // fue un toque: modo clic a clic
     setArrastre(null);
   };
 
@@ -85,9 +85,9 @@ export default function ConnectPairs({ actividad, onComplete }) {
       <InicioJuego
         icono={Cable}
         titulo={actividad.titulo || 'Conecta las parejas'}
-        instruccion={actividad.instruccion || 'Arrastra una línea desde cada elemento hasta su pareja.'}
+        instruccion={actividad.instruccion || 'Arrastra una línea hasta su pareja, o toca uno y luego toca su pareja.'}
         color="#6366f1"
-        reglas={[`${total} parejas`, 'Arrastra o toca']}
+        reglas={[`${total} parejas`, 'Arrastra o toca uno y luego su pareja']}
         onJugar={() => setFase('juego')}
       />
     );
@@ -118,6 +118,9 @@ export default function ConnectPairs({ actividad, onComplete }) {
   return (
     <div className="tarjeta">
       <Marcador puntos={puntos} progreso={`${unidos.length}/${total}`} />
+      <p className={`mb-3 rounded-xl px-3 py-2 text-center text-sm font-extrabold ${seleccion != null ? 'bg-marca-50 text-marca-700' : 'bg-slate-100 text-suave'}`} aria-live="polite">
+        {seleccion != null ? '👉 Ahora toca su pareja en la otra columna' : 'Arrastra la línea, o toca un elemento y luego su pareja'}
+      </p>
       <div ref={cajaRef} className="relative grid touch-none grid-cols-2 gap-x-16 gap-y-3 select-none sm:gap-x-28" onPointerMove={mover} onPointerUp={soltar} onPointerCancel={() => setArrastre(null)}>
         <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full" aria-hidden="true">
           {unidos.map((k) => linea(pos[`i${k}`], pos[`d${k}`], COLORES[k % COLORES.length], { key: k }))}
@@ -133,6 +136,12 @@ export default function ConnectPairs({ actividad, onComplete }) {
                 <button
                   type="button"
                   onPointerDown={(e) => abajo(e, k)}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && !hecho) {
+                      e.preventDefault();
+                      setSeleccion((s) => (s === k ? null : k));
+                    }
+                  }}
                   aria-pressed={seleccion === k}
                   className={`${tarjeta} ${[...t].length <= 3 ? 'text-3xl' : 'text-lg'} ${hecho ? 'border-transparent bg-slate-100 text-slate-400' : seleccion === k ? 'border-marca-500 bg-marca-50' : 'border-borde bg-white hover:border-marca-300'}`}
                 >
@@ -152,7 +161,7 @@ export default function ConnectPairs({ actividad, onComplete }) {
                   type="button"
                   data-derecha={k}
                   onClick={() => seleccion != null && !hecho && conectar(seleccion, k)}
-                  className={`${tarjeta} ${[...t].length <= 3 ? 'text-3xl' : 'text-lg'} ${hecho ? 'border-transparent bg-slate-100 text-slate-400' : errorLinea?.b === k ? 'animate-temblor border-rose-400 bg-rose-50' : 'border-borde bg-white'}`}
+                  className={`${tarjeta} ${[...t].length <= 3 ? 'text-3xl' : 'text-lg'} ${hecho ? 'border-transparent bg-slate-100 text-slate-400' : errorLinea?.b === k ? 'animate-temblor border-rose-400 bg-rose-50' : seleccion != null ? 'animate-latido border-marca-400 bg-white hover:bg-marca-50' : 'border-borde bg-white'}`}
                 >
                   {t}
                 </button>

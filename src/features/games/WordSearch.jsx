@@ -119,7 +119,7 @@ export default function WordSearch({ actividad, onComplete }) {
                   data-celda={`${x},${y}`}
                   role="gridcell"
                   className={`flex aspect-square items-center justify-center rounded-lg text-base font-black transition sm:text-xl ${sel ? 'scale-110 bg-marca-600 text-white shadow' : 'bg-white'}`}
-                  style={!sel && color ? { background: color } : undefined}
+                  style={!sel && color ? { background: color, color: '#1d2330' } : undefined}
                 >
                   {letra}
                 </span>
@@ -135,8 +135,8 @@ export default function WordSearch({ actividad, onComplete }) {
               return (
                 <li
                   key={palabra}
-                  className={`flex items-center gap-2 rounded-xl px-3 py-2 font-black ${f ? 'text-slate-400 line-through' : 'bg-slate-50'}`}
-                  style={f ? { background: f.color } : undefined}
+                  className={`flex items-center gap-2 rounded-xl px-3 py-2 font-black ${f ? 'line-through decoration-2' : 'bg-slate-50'}`}
+                  style={f ? { background: f.color, color: '#1d2330' } : undefined}
                 >
                   {f && <Check className="size-4 text-emerald-700" aria-hidden="true" />}
                   {visibles[palabra] || palabra}

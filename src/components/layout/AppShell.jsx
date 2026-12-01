@@ -6,6 +6,8 @@ import { rachaVigente } from '../../services/gamification.js';
 import { Avatar } from '../ui/Comunes.jsx';
 import { Logo } from '../ui/Iconos.jsx';
 import BotonTema from '../ui/BotonTema.jsx';
+import BuscadorTemas from './BuscadorTemas.jsx';
+import { ToastHost } from '../ui/Toast.jsx';
 
 const ENLACES = [
   { to: '/', icono: House, texto: 'Asignaturas', end: true },
@@ -18,8 +20,8 @@ function Indicadores() {
   const { progreso } = useProgress();
   const racha = rachaVigente(progreso.racha);
   return (
-    <div className="flex items-center gap-2">
-      <span className={`chip ${racha ? 'bg-orange-100 text-orange-600' : 'bg-slate-100 text-slate-400'}`} title="Días seguidos aprendiendo">
+    <div className="hidden items-center gap-2 sm:flex">
+      <span className={`chip ${racha ? 'bg-orange-100 text-orange-600' : 'bg-slate-100 text-suave'}`} title="Días seguidos aprendiendo">
         <Flame className="size-4" aria-hidden="true" />
         <span className="sr-only">Racha:</span>
         <span className="text-tinta">{racha}</span>
@@ -73,19 +75,20 @@ export default function AppShell() {
         <header className="sticky top-0 z-20 bg-fondo/90 px-3 pt-3 pb-3 backdrop-blur sm:px-5 sm:pt-4">
           {/* Barra azul principal */}
           <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 rounded-2xl bg-white/85 px-4 shadow-tarjeta ring-1 ring-borde/60 backdrop-blur sm:px-5">
-            <span className="lg:hidden">
+            <span className="hidden sm:inline lg:hidden">
               <Logo compacto />
             </span>
-            <div className="flex-1" />
+            <BuscadorTemas />
+            <div className="hidden flex-1 sm:block" />
             <Indicadores />
             <BotonTema />
-            <NavLink to="/perfil" className="flex items-center gap-3 rounded-xl py-1 pl-2 hover:bg-slate-50" aria-label="Perfil">
-              <span className="hidden min-w-0 text-right sm:block">
-                <span className="block max-w-48 truncate text-sm leading-tight font-bold">{perfil.nombre}</span>
-                <span className="block truncate text-xs font-semibold text-suave">{grado.nombre}</span>
+            <NavLink to="/perfil" className="flex items-center gap-3 rounded-xl py-1 pl-2 hover:bg-marca-50" aria-label="Perfil">
+              <span className="hidden min-w-0 text-right md:block">
+                <span className="block max-w-48 truncate text-sm leading-tight font-extrabold text-tinta">{perfil.nombre}</span>
+                <span className="block truncate text-xs font-bold text-suave">{grado.nombre}</span>
               </span>
-              <span className="rounded-full ring-2 ring-marca-100">
-                <Avatar nombre={perfil.nombre} color={perfil.avatar} tamano="size-10 text-sm" />
+              <span className="rounded-full ring-2 ring-marca-200">
+                <Avatar nombre={perfil.nombre} color={perfil.avatar} emoji={perfil.emoji} tamano="size-10 text-sm" />
               </span>
             </NavLink>
           </div>
@@ -97,6 +100,8 @@ export default function AppShell() {
       </div>
 
       {/* ---------- Barra inferior (tablets y celulares) ---------- */}
+      <ToastHost />
+
       <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-borde bg-lateral pb-[env(safe-area-inset-bottom)] lg:hidden">
         {ENLACES.map(({ to, icono: Icono, texto, end }) => (
           <NavLink

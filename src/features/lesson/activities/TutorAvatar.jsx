@@ -1,12 +1,18 @@
 import { memo, useId } from 'react';
 
-/** Tutor: una pata blanca con gafas y moño. Parpadea, respira y abre el pico al hablar. */
-function TutorAvatarBase({ hablando, animo = 'normal', size = 128, className = '' }) {
+/**
+ * Tutor: un patito blanco con gafas y moño. Cuatro estados:
+ *  esperando (parpadea) · pista (bombilla) · acierto (festeja) · error (ánimo).
+ * `animo` ('normal' | 'ok' | 'error') se mantiene por compatibilidad.
+ */
+function TutorAvatarBase({ hablando, estado, animo = 'normal', size = 128, className = '' }) {
+  const st = estado || (animo === 'ok' ? 'acierto' : animo === 'error' ? 'error' : 'esperando');
+  animo = st === 'acierto' ? 'ok' : st === 'error' ? 'error' : 'normal';
   const uid = useId().replace(/:/g, '');
   const g = (n) => `${n}-${uid}`;
   const moño = animo === 'error' ? '#F59E0B' : animo === 'ok' ? '#22C55E' : '#2563EB';
   return (
-    <div className={`tutor-flota ${className}`} style={{ width: size, height: size }} role="img" aria-label={hablando ? 'Tutor hablando' : 'Tutor escuchando'}>
+    <div className={`${st === 'acierto' ? 'tutor-salta' : st === 'error' ? 'tutor-animo' : 'tutor-flota'} ${className}`} style={{ width: size, height: size }} role="img" aria-label={st === 'acierto' ? 'Tutor festejando' : st === 'error' ? 'Tutor animándote' : st === 'pista' ? 'Tutor con una pista' : hablando ? 'Tutor hablando' : 'Tutor esperando'}>
       <svg viewBox="0 0 200 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <radialGradient id={g('cuerpo')} cx="40%" cy="30%" r="80%"><stop offset="0%" stopColor="#FFFFFF" /><stop offset="100%" stopColor="#E2E8F0" /></radialGradient>
@@ -25,8 +31,8 @@ function TutorAvatarBase({ hablando, animo = 'normal', size = 128, className = '
           {/* Cuerpo */}
           <ellipse cx="100" cy="158" rx="50" ry="38" fill={`url(#${g('cuerpo')})`} stroke="#CBD5E1" strokeWidth="2.5" />
           {/* Alas */}
-          <path d="M52 140 Q 36 160 50 178 Q 62 170 66 150 Z" fill="#F1F5F9" stroke="#CBD5E1" strokeWidth="2.5" strokeLinejoin="round" />
-          <path d="M148 140 Q 164 160 150 178 Q 138 170 134 150 Z" fill="#F1F5F9" stroke="#CBD5E1" strokeWidth="2.5" strokeLinejoin="round" />
+          <path transform={st === 'acierto' ? 'rotate(35 60 150)' : undefined} d="M52 140 Q 36 160 50 178 Q 62 170 66 150 Z" fill="#F1F5F9" stroke="#CBD5E1" strokeWidth="2.5" strokeLinejoin="round" />
+          <path transform={st === 'acierto' ? 'rotate(-35 140 150)' : undefined} d="M148 140 Q 164 160 150 178 Q 138 170 134 150 Z" fill="#F1F5F9" stroke="#CBD5E1" strokeWidth="2.5" strokeLinejoin="round" />
           {/* Libro bajo el ala */}
           <g transform="rotate(-10 62 172)">
             <rect x="46" y="160" width="32" height="22" rx="2.5" fill="#F5B400" />
@@ -53,10 +59,17 @@ function TutorAvatarBase({ hablando, animo = 'normal', size = 128, className = '
           <circle cx="122" cy="75.5" r="2" fill="#fff" />
         </g>
         {/* Cejas */}
-        <g transform={animo === 'error' ? 'translate(0 -2)' : undefined}>
-          <path d="M68 62 Q 80 56 90 62" stroke="#94A3B8" strokeWidth="3" fill="none" strokeLinecap="round" />
-          <path d="M110 62 Q 120 56 132 62" stroke="#94A3B8" strokeWidth="3" fill="none" strokeLinecap="round" />
-        </g>
+        {st === 'error' ? (
+          <g>
+            <path d="M68 66 Q 80 62 90 56" stroke="#94A3B8" strokeWidth="3" fill="none" strokeLinecap="round" />
+            <path d="M110 56 Q 120 62 132 66" stroke="#94A3B8" strokeWidth="3" fill="none" strokeLinecap="round" />
+          </g>
+        ) : (
+          <g transform={st === 'pista' ? 'translate(0 -4)' : undefined}>
+            <path d="M68 62 Q 80 56 90 62" stroke="#94A3B8" strokeWidth="3" fill="none" strokeLinecap="round" />
+            <path d="M110 62 Q 120 56 132 62" stroke="#94A3B8" strokeWidth="3" fill="none" strokeLinecap="round" />
+          </g>
+        )}
         {/* Gafas redondas */}
         <circle cx="80" cy="78" r="16" fill={`url(#${g('lente')})`} stroke="#1E2A44" strokeWidth="3.2" />
         <circle cx="120" cy="78" r="16" fill={`url(#${g('lente')})`} stroke="#1E2A44" strokeWidth="3.2" />
@@ -75,8 +88,24 @@ function TutorAvatarBase({ hablando, animo = 'normal', size = 128, className = '
         ) : animo === 'error' ? (
           <path d="M88 118 Q 100 112 112 118" stroke="#C2410C" strokeWidth="3.2" fill="none" strokeLinecap="round" />
         ) : (
-          <path d="M86 114 Q 100 124 114 114" stroke="#C2410C" strokeWidth="3.2" fill="none" strokeLinecap="round" />
+          <path d={st === 'acierto' ? 'M82 112 Q 100 132 118 112' : 'M86 114 Q 100 124 114 114'} stroke="#C2410C" strokeWidth="3.2" fill="none" strokeLinecap="round" />
         )}
+        {st === 'pista' && (
+          <g className="tutor-bombilla">
+            <circle cx="160" cy="36" r="22" fill="#FDE047" opacity=".25" />
+            <path d="M160 22 a12 12 0 0 1 6 22 v6 h-12 v-6 a12 12 0 0 1 6 -22 z" fill="#FACC15" stroke="#CA8A04" strokeWidth="2.2" strokeLinejoin="round" />
+            <rect x="154" y="51" width="12" height="5" rx="2" fill="#94A3B8" />
+            <path d="M160 6 v-4 M176 14 l3 -3 M144 14 l-3 -3 M182 34 h4 M134 34 h-4" stroke="#FACC15" strokeWidth="2.6" strokeLinecap="round" />
+          </g>
+        )}
+        {st === 'acierto' && (
+          <g>
+            {[['#F43F5E', 30, 60, 0], ['#22C55E', 168, 54, 0.25], ['#3B82F6', 50, 30, 0.5], ['#FACC15', 150, 22, 0.75], ['#A855F7', 100, 14, 1], ['#F97316', 18, 96, 0.4], ['#14B8A6', 184, 92, 0.9]].map(([c, x, y, d], i) => (
+              <rect key={i} className="tutor-confeti" style={{ animationDelay: `${d}s` }} x={x} y={y} width="8" height="8" rx="2" fill={c} />
+            ))}
+          </g>
+        )}
+        {st === 'error' && <path d="M142 56 q6 9 0 14 q-6 -5 0 -14 z" fill="#7DD3FC" stroke="#38BDF8" strokeWidth="1.5" />}
       </svg>
     </div>
   );

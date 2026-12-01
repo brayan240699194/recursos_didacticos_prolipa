@@ -5,6 +5,11 @@ import { MODELO_DEFECTO, borrarConfigIA, cargarConfigIA, generarPrueba, guardarC
 const inp = 'w-full rounded-xl border border-borde bg-white px-3 py-2.5 text-sm outline-none focus:border-marca-500 focus:ring-2 focus:ring-marca-200';
 const btn = 'inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-extrabold transition disabled:opacity-40';
 const MAX_ARCHIVO = 15 * 1024 * 1024;
+const TIPOS_GEN = [
+  { id: 'opcion', icono: '🔘', nombre: 'Opción múltiple', sub: '4 opciones, una correcta' },
+  { id: 'vf', icono: '✅', nombre: 'Verdadero o falso', sub: 'Afirmaciones para deslizar' },
+  { id: 'unir', icono: '🔗', nombre: 'Unir parejas', sub: 'Une cada elemento con su pareja' },
+];
 
 const Paso = ({ n, titulo, sub, children, estado }) => (
   <section className="rounded-3xl bg-white p-5 shadow-tarjeta">
@@ -86,6 +91,8 @@ export default function PanelIA({ data, setData }) {
   const [cantidad, setCantidad] = useState(5);
   const [dificultad, setDificultad] = useState('media');
   const [vision, setVision] = useState(false);
+  const [tipo, setTipo] = useState('opcion');
+  const [tipoGenerado, setTipoGenerado] = useState('opcion');
   const [archivo, setArchivo] = useState(null); // { nombre, texto? base64? mime? }
   const [arrastrando, setArrastrando] = useState(false);
   const [generando, setGenerando] = useState(false);
@@ -123,8 +130,9 @@ export default function PanelIA({ data, setData }) {
     if (!tema.trim() && !archivo) return setError('Escribe un tema o sube un archivo.');
     setGenerando(true);
     try {
-      const ps = await generarPrueba({ grado: grado.nombre, materia: nombreMateria, tema: tema.trim(), cantidad, dificultad, archivo });
+      const ps = await generarPrueba({ grado: grado.nombre, materia: nombreMateria, tema: tema.trim(), cantidad, dificultad, archivo, tipo });
       setPreguntas(ps);
+      setTipoGenerado(tipo);
     } catch (e) {
       setError(e.message);
     }
@@ -136,12 +144,18 @@ export default function PanelIA({ data, setData }) {
   const agregar = () => {
     const leccion = unidad.lecciones[Math.min(li, unidad.lecciones.length - 1)];
     if (!leccion) return setError('Esa unidad no tiene lecciones. Crea una en «Unidades y lecciones».');
-    const actividad = {
-      tipo: 'opcion-multiple',
-      ...(vision ? { vision: true } : {}),
-      titulo: tema.trim() ? `Prueba: ${tema.trim().slice(0, 60)}` : `Prueba de ${nombreMateria}`,
-      preguntas: preguntas.map(({ pregunta, opciones, correcta, explicacion, pista }) => ({ pregunta, opciones, correcta, explicacion, ...(pista ? { pista } : {}) })),
-    };
+    const titulo = tema.trim() ? `Prueba: ${tema.trim().slice(0, 60)}` : `Prueba de ${nombreMateria}`;
+    const actividad =
+      tipoGenerado === 'vf'
+        ? { tipo: 'desliza', titulo, afirmaciones: preguntas.map(({ texto, verdadero, explicacion }) => ({ texto, verdadero, ...(explicacion ? { explicacion } : {}) })) }
+        : tipoGenerado === 'unir'
+          ? { tipo: 'unir', titulo, pares: preguntas.map(({ a, b }) => [a, b]) }
+          : {
+              tipo: 'opcion-multiple',
+              ...(vision ? { vision: true } : {}),
+              titulo,
+              preguntas: preguntas.map(({ pregunta, opciones, correcta, explicacion, pista }) => ({ pregunta, opciones, correcta, explicacion, ...(pista ? { pista } : {}) })),
+            };
     setData({
       ...data,
       grados: data.grados.map((g) =>
@@ -257,8 +271,28 @@ export default function PanelIA({ data, setData }) {
             )}
           </div>
 
+          <fieldset className="mt-3">
+            <legend className="mb-1 text-xs font-bold text-suave">¿Qué tipo de actividad quieres generar?</legend>
+            <div className="grid gap-2 sm:grid-cols-3" role="radiogroup">
+              {TIPOS_GEN.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={tipo === t.id}
+                  onClick={() => setTipo(t.id)}
+                  className={`rounded-2xl border-2 p-3 text-left transition ${tipo === t.id ? 'border-marca-500 bg-marca-50' : 'border-borde hover:border-marca-300'}`}
+                >
+                  <span className="text-2xl" aria-hidden="true">{t.icono}</span>
+                  <span className="block text-sm font-black">{t.nombre}</span>
+                  <span className="block text-xs text-suave">{t.sub}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <Campo label="Cantidad de preguntas">
+            <Campo label={tipo === 'unir' ? 'Cantidad de parejas (máx. 6)' : tipo === 'vf' ? 'Cantidad de afirmaciones' : 'Cantidad de preguntas'}>
               <select className={inp} value={cantidad} onChange={(e) => setCantidad(+e.target.value)}>
                 {[3, 5, 8, 10, 15].map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
@@ -277,7 +311,7 @@ export default function PanelIA({ data, setData }) {
           {aviso && <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-800">{aviso}</p>}
 
           <button className={`${btn} mt-4 w-full bg-marca-600 py-3 text-base text-white`} onClick={generar} disabled={!conectada || generando}>
-            {generando ? <><Loader2 className="size-5 animate-spin" />Generando prueba…</> : <><Sparkles className="size-5" />Generar prueba</>}
+            {generando ? <><Loader2 className="size-5 animate-spin" />Generando…</> : <><Sparkles className="size-5" />Generar {TIPOS_GEN.find((t) => t.id === tipo).nombre.toLowerCase()}</>}
           </button>
         </Paso>
 
@@ -288,6 +322,38 @@ export default function PanelIA({ data, setData }) {
             sub="Edita lo que quieras. Marca con el círculo la respuesta correcta."
             estado={<button className={`${btn} bg-slate-200 !px-3 !py-1.5`} onClick={generar} disabled={generando}><RefreshCw className="size-4" />Regenerar</button>}
           >
+            {tipoGenerado === 'vf' && (
+              <ol className="space-y-3">
+                {preguntas.map((p, i) => (
+                  <li key={i} className="rounded-2xl border border-borde p-3">
+                    <div className="flex items-start gap-2">
+                      <span className="mt-2 text-sm font-black text-marca-600">{i + 1}.</span>
+                      <textarea className={`${inp} min-h-14 font-bold`} value={p.texto} onChange={(e) => editar(i, { texto: e.target.value })} />
+                      <select aria-label="Es verdadera o falsa" className={`${inp} w-32 shrink-0 ${p.verdadero ? 'border-emerald-400' : 'border-rose-400'}`} value={String(p.verdadero)} onChange={(e) => editar(i, { verdadero: e.target.value === 'true' })}>
+                        <option value="true">Verdadera</option>
+                        <option value="false">Falsa</option>
+                      </select>
+                      <button type="button" aria-label="Eliminar afirmación" onClick={() => setPreguntas((ps) => ps.filter((_, k) => k !== i))} className="mt-1 rounded-lg p-2 text-rose-600 hover:bg-rose-50"><Trash2 className="size-4" /></button>
+                    </div>
+                    <div className="mt-2"><Campo label="Explicación"><textarea className={`${inp} min-h-14`} value={p.explicacion} onChange={(e) => editar(i, { explicacion: e.target.value })} /></Campo></div>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {tipoGenerado === 'unir' && (
+              <ol className="space-y-2">
+                {preguntas.map((p, i) => (
+                  <li key={i} className="flex items-center gap-2">
+                    <span className="text-sm font-black text-marca-600">{i + 1}.</span>
+                    <input className={inp} aria-label="Elemento" value={p.a} onChange={(e) => editar(i, { a: e.target.value })} />
+                    <span aria-hidden="true">↔</span>
+                    <input className={inp} aria-label="Pareja" value={p.b} onChange={(e) => editar(i, { b: e.target.value })} />
+                    <button type="button" aria-label="Eliminar pareja" onClick={() => setPreguntas((ps) => ps.filter((_, k) => k !== i))} className="rounded-lg p-2 text-rose-600 hover:bg-rose-50"><Trash2 className="size-4" /></button>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {tipoGenerado === 'opcion' && (
             <ol className="space-y-4">
               {preguntas.map((p, i) => (
                 <li key={i} className="rounded-2xl border border-borde p-4">
@@ -311,6 +377,7 @@ export default function PanelIA({ data, setData }) {
                 </li>
               ))}
             </ol>
+            )}
 
             <div className="mt-5 rounded-2xl bg-slate-50 p-4">
               <p className="mb-2 text-sm font-black">Agregar a la lección:</p>
@@ -322,12 +389,12 @@ export default function PanelIA({ data, setData }) {
                   {unidad.lecciones.map((l, i) => <option key={l.id} value={i}>{l.titulo}</option>)}
                 </select>
               </div>
-              <label className="mt-3 flex items-center gap-2 text-sm font-bold">
+              {tipoGenerado === 'opcion' && <label className="mt-3 flex items-center gap-2 text-sm font-bold">
                 <input type="checkbox" checked={vision} onChange={(e) => setVision(e.target.checked)} />
                 Que el estudiante responda con visión artificial (cámara)
-              </label>
-              <button className={`${btn} mt-3 w-full bg-emerald-600 text-white`} onClick={agregar} disabled={preguntas.some((p) => !p.pregunta.trim() || p.opciones.some((o) => !o.trim()))}>
-                <Plus className="size-4" />Agregar {preguntas.length} preguntas a la lección
+              </label>}
+              <button className={`${btn} mt-3 w-full bg-emerald-600 text-white`} onClick={agregar} disabled={!preguntas.length || preguntas.some((p) => (tipoGenerado === 'vf' ? !p.texto.trim() : tipoGenerado === 'unir' ? !p.a.trim() || !p.b.trim() : !p.pregunta.trim() || p.opciones.some((o) => !o.trim())))}>
+                <Plus className="size-4" />Agregar {preguntas.length} {tipoGenerado === 'unir' ? 'parejas' : tipoGenerado === 'vf' ? 'afirmaciones' : 'preguntas'} a la lección
               </button>
             </div>
           </Paso>

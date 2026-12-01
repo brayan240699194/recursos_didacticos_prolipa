@@ -152,6 +152,7 @@ export default function WordRain({ actividad, onComplete }) {
               animationPlayState: it.estado === 'cayendo' ? 'running' : 'paused',
               opacity: it.estado === 'cayendo' ? 1 : 0,
               background: it.estado === 'error' ? '#fecdd3' : it.estado === 'atrapada' ? '#bbf7d0' : undefined,
+              color: it.estado === 'error' || it.estado === 'atrapada' ? '#1d2330' : undefined,
               transitionDuration: '.5s',
             }}
             aria-label={it.texto}

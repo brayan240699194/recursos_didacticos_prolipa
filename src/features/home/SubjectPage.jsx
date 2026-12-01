@@ -54,7 +54,7 @@ function FilaLeccion({ leccion, numero, materia }) {
         {abierta ? (
           <Boton variante={hecho ? 'secundario' : 'primario'} onClick={() => navigate(`/leccion/${leccion.id}`)} className="ml-auto sm:ml-0">
             {hecho ? <RotateCcw className="size-4" aria-hidden="true" /> : <Play className="size-4 fill-current" aria-hidden="true" />}
-            {hecho ? 'Repetir' : 'Empezar'}
+            {hecho ? 'Jugar de nuevo' : 'Empezar'}
           </Boton>
         ) : (
           <span className="ml-auto text-sm font-bold text-suave sm:ml-0">Completa la anterior</span>
@@ -88,8 +88,11 @@ export default function SubjectPage() {
 
   return (
     <div className="space-y-6">
-      <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-extrabold text-suave hover:text-tinta">
-        <ArrowLeft className="size-4" aria-hidden="true" /> Asignaturas
+      <Link
+        to="/"
+        className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-borde bg-white px-5 py-2.5 text-base font-extrabold text-tinta shadow-[0_3px_0_0_var(--color-borde)] transition hover:border-marca-300 hover:bg-marca-50 active:translate-y-0.5 active:shadow-none"
+      >
+        <ArrowLeft className="size-5" aria-hidden="true" /> Volver a asignaturas
       </Link>
 
       {/* Cabecera de la asignatura */}
@@ -108,7 +111,7 @@ export default function SubjectPage() {
               {hechas} de {lista.length} {lista.length === 1 ? 'lección' : 'lecciones'}
             </p>
             <div className="h-2.5 overflow-hidden rounded-full bg-white/25">
-              <div className="h-full rounded-full bg-white transition-[width]" style={{ width: `${lista.length ? (hechas / lista.length) * 100 : 0}%` }} />
+              <div className="siempre-blanco h-full rounded-full bg-white transition-[width]" style={{ width: `${lista.length ? (hechas / lista.length) * 100 : 0}%` }} />
             </div>
           </div>
         </div>

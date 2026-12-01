@@ -77,14 +77,14 @@ export function IconoActividad({ tipo, className = 'size-4' }) {
 export function Logo({ compacto = false, className = '' }) {
   if (compacto)
     return (
-      <span className={`siempre-blanco inline-flex items-center rounded-lg bg-white px-2 py-1 shadow-sm ${className}`}>
-        <img src={logoProlipa} alt="Prolipa" className="h-7 w-auto" />
+      <span className={`logo-caja inline-flex items-center rounded-lg bg-white px-2 py-1 shadow-sm ${className}`}>
+        <img src={logoProlipa} alt="Prolipa" className="logo-img h-7 w-auto" />
       </span>
     );
   return (
     <span className={`flex flex-col items-center gap-2 ${className}`}>
-      <span className="siempre-blanco block w-full rounded-xl bg-white px-3 py-2.5 shadow-tarjeta">
-        <img src={logoProlipa} alt="Prolipa · Vanguardia en educación" className="mx-auto h-auto w-full max-w-50" />
+      <span className="logo-caja block w-full rounded-xl bg-white px-3 py-2.5 shadow-tarjeta">
+        <img src={logoProlipa} alt="Prolipa · Vanguardia en educación" className="logo-img mx-auto h-auto w-full max-w-50" />
       </span>
       <span className="text-[11px] font-bold tracking-[0.18em] text-marca-600 uppercase">Recursos didácticos</span>
     </span>

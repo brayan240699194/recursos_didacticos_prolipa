@@ -1,4 +1,5 @@
 import { Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+import { EmojiInput } from './ui.jsx';
 
 // ============================================================================
 //  Editor por formularios: cada tipo de actividad se describe con una lista de
@@ -200,8 +201,9 @@ export function Campos({ campos, obj, onChange, raiz = obj }) {
         const key = `${f.k}-${f.n || idx}`;
         const v = obj[f.n];
         switch (f.k) {
-          case 'text':
           case 'emoji':
+            return <Etiqueta key={key} l={f.l}><EmojiInput className={inp} placeholder={f.ph} value={v} onChange={(x) => set(f.n, x)} /></Etiqueta>;
+          case 'text':
             return <Etiqueta key={key} l={f.l}><input className={inp} placeholder={f.ph} value={v ?? ''} onChange={(e) => set(f.n, e.target.value)} /></Etiqueta>;
           case 'area':
             return <Etiqueta key={key} l={f.l}><textarea className={`${inp} min-h-24`} value={v ?? ''} onChange={(e) => set(f.n, e.target.value)} /></Etiqueta>;

@@ -173,7 +173,7 @@ export function FinJuego({ aciertos, total, puntos, mensaje, onContinuar, onRepe
         </Boton>
         {onRepetir && (
           <Boton variante="fantasma" onClick={onRepetir}>
-            <RotateCcw className="size-4" aria-hidden="true" /> Jugar otra vez
+            <RotateCcw className="size-4" aria-hidden="true" /> Jugar de nuevo
           </Boton>
         )}
       </div>

@@ -93,7 +93,7 @@ export default function LessonComplete({ leccion, resultado, onContinuar, onRepe
             Continuar
           </Boton>
           <Boton variante="fantasma" onClick={onRepetir}>
-            <RotateCcw className="size-4" aria-hidden="true" /> Repetir lección
+            <RotateCcw className="size-4" aria-hidden="true" /> Jugar de nuevo
           </Boton>
         </div>
       </div>

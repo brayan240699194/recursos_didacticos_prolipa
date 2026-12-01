@@ -71,11 +71,11 @@ function FichaMateria({ materia, gradoId }) {
       <span className="pointer-events-none absolute right-10 -bottom-10 size-20 rounded-full bg-white/10" aria-hidden="true" />
 
       <div className="relative flex items-start justify-between gap-2">
-        <span className="flex size-14 items-center justify-center rounded-2xl bg-white shadow-md transition group-hover:scale-110 group-hover:rotate-6" style={{ color: materia.color }}>
+        <span className="flex size-14 items-center justify-center siempre-blanco rounded-2xl bg-white shadow-md transition group-hover:scale-110 group-hover:rotate-6" style={{ color: materia.color }}>
           <IconoMateria materia={materia} className="size-8" strokeWidth={2.4} />
         </span>
         {completa ? (
-          <span className="chip bg-white text-xs text-emerald-600">
+          <span className="chip siempre-blanco bg-white text-xs text-emerald-700">
             <CircleCheck className="size-4" aria-hidden="true" /> ¡Lista!
           </span>
         ) : materia.inclusion ? (
@@ -87,7 +87,7 @@ function FichaMateria({ materia, gradoId }) {
         <h3 className="text-lg leading-tight font-extrabold drop-shadow-sm sm:text-xl">{materia.nombre}</h3>
         <div className="mt-2 flex items-center gap-2">
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/30">
-            <div className="h-full rounded-full bg-white transition-[width] duration-500" style={{ width: `${pct}%` }} />
+            <div className="siempre-blanco h-full rounded-full bg-white transition-[width] duration-500" style={{ width: `${pct}%` }} />
           </div>
           <span className="text-xs font-black tabular-nums">
             {hechas}/{lecciones.length}

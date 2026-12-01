@@ -97,7 +97,7 @@ export function Retroalimentacion({ tipo, titulo, children, accion }) {
 /** Avatar sin mascota: iniciales sobre un color elegido por el estudiante. */
 export const COLORES_AVATAR = ['#4f46e5', '#0891b2', '#059669', '#d97706', '#e11d48', '#7c3aed', '#db2777', '#475569'];
 
-export function Avatar({ nombre = '', color, tamano = 'size-10 text-base' }) {
+export function Avatar({ nombre = '', color, emoji, tamano = 'size-10 text-base' }) {
   const iniciales = nombre
     .trim()
     .split(/\s+/)
@@ -107,7 +107,7 @@ export function Avatar({ nombre = '', color, tamano = 'size-10 text-base' }) {
   const fondo = color?.startsWith('#') ? color : COLORES_AVATAR[0];
   return (
     <span className={`inline-flex shrink-0 items-center justify-center rounded-full font-black text-white ${tamano}`} style={{ background: fondo }} aria-hidden="true">
-      {iniciales || '?'}
+      {emoji ? <span className="leading-none" style={{ fontSize: '1.15em' }}>{emoji}</span> : iniciales || '?'}
     </span>
   );
 }

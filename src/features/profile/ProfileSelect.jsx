@@ -84,7 +84,7 @@ export default function ProfileSelect() {
                     onClick={() => seleccionarPerfil(p.id)}
                     className="group tarjeta flex w-full items-center gap-4 p-4 text-left transition hover:border-marca-300 hover:shadow-elevada sm:p-4"
                   >
-                    <Avatar nombre={p.nombre} color={p.avatar} tamano="size-12 text-lg" />
+                    <Avatar nombre={p.nombre} color={p.avatar} emoji={p.emoji} tamano="size-12 text-lg" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-lg font-black">{p.nombre}</span>
                       <span className="text-sm font-semibold text-suave">{grados.find((g) => g.id === p.grado)?.nombre}</span>
