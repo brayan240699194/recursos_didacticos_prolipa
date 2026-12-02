@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 const CurriculumContext = createContext(null);
 
 import { cargarCurriculo } from '../services/contenido.js';
+import { soloVisible } from '../services/visibilidad.js';
 const clave = (gradoId, materiaId) => `${gradoId}|${materiaId}`;
 
 function indexar(data) {
@@ -32,7 +33,8 @@ export function CurriculumProvider({ children }) {
   useEffect(() => {
     let cancelado = false;
     cargarCurriculo()
-      .then((d) => !cancelado && setData(d))
+      // El estudiante solo ve lo visible (soft-delete del admin: `visible: false`).
+      .then((d) => !cancelado && setData(soloVisible(d)))
       .catch((e) => !cancelado && setError(e));
     return () => {
       cancelado = true;

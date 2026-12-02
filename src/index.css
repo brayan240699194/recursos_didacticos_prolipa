@@ -209,9 +209,6 @@
 :root.oscuro .text-marca-800 { color: #8bb8f6; }
 /* Elementos que deben seguir blancos (iconos sobre tarjetas de color) */
 :root.oscuro .siempre-blanco { background-color: #fff !important; }
-/* Logo: en modo nocturno se muestra en versión clara, sin caja blanca */
-:root.oscuro .logo-caja { background: transparent !important; box-shadow: none; }
-:root.oscuro .logo-img { filter: invert(1) hue-rotate(180deg) brightness(1.25); mix-blend-mode: screen; }
 
 /* Tutor: docente virtual animado */
 @keyframes tutor-flota { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
@@ -238,3 +235,12 @@
 .tutor-confeti { animation: tutor-confeti 1.4s ease-out infinite }
 .tutor-animo { transform-box: fill-box; transform-origin: 50% 100%; animation: tutor-animo 1.6s ease-in-out 2 }
 @media (prefers-reduced-motion: reduce) { .tutor-salta, .tutor-bombilla, .tutor-confeti, .tutor-animo { animation: none } }
+
+/* ---- Bienvenida (crear perfil): tarjetas flotantes y escaneo de la tarjeta IA ---- */
+@keyframes bienvenida-flota { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
+@keyframes bienvenida-escaneo { 0% { transform: translateY(-110%) } 100% { transform: translateY(260%) } }
+@keyframes bienvenida-saluda { 0%,60%,100% { transform: rotate(0) } 10%,30% { transform: rotate(16deg) } 20%,40% { transform: rotate(-8deg) } }
+.bienvenida-flota { animation: bienvenida-flota 5s ease-in-out infinite; }
+.bienvenida-escaneo { animation: bienvenida-escaneo 2.6s ease-in-out infinite; }
+.bienvenida-saluda { animation: bienvenida-saluda 2.4s ease-in-out infinite; transform-origin: 70% 80%; }
+@media (prefers-reduced-motion: reduce) { .bienvenida-flota, .bienvenida-escaneo, .bienvenida-saluda { animation: none } }

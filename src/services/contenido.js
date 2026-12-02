@@ -96,8 +96,94 @@ export async function cargarCurriculo() {
   return guardado ? conDemos(guardado, base) : base;
 }
 
-export async function guardarCurriculo(data) {
+// ---------------------------------------------------------------------------
+//  Seguridad del panel (tríada CIA)
+//   · Confidencialidad: solo administradores (doc admins/<uid>) pueden publicar; el rol se
+//     vuelve a comprobar contra el servidor justo antes de cada escritura.
+//   · Integridad: la escritura es atómica (writeBatch) y las reglas de Firestore validan la forma.
+//   · Disponibilidad: antes de publicar se guarda un respaldo de la versión vigente.
+// ---------------------------------------------------------------------------
+const MAX_RESPALDOS = 5;
+const CLAVE_RESPALDOS = 'admin:respaldos';
+
+/** ¿Se permite el panel sin Firebase? Solo en desarrollo, en localhost o con VITE_ADMIN_LOCAL=true. */
+export function adminLocalPermitido() {
+  if (import.meta.env.DEV || import.meta.env.VITE_ADMIN_LOCAL === 'true') return true;
+  return ['localhost', '127.0.0.1', '[::1]'].includes(globalThis.location?.hostname);
+}
+
+/** Comprueba en el servidor (sin caché) que la sesión actual sigue siendo de un administrador. */
+export async function verificarAdmin() {
+  const f = await firebase();
+  if (!f) return adminLocalPermitido();
+  const u = f.auth.currentUser;
+  if (!u) return false;
+  try {
+    await u.getIdToken(true); // fuerza un token fresco: detecta cuentas deshabilitadas o sesiones revocadas
+    const { doc, getDocFromServer } = f.mod;
+    return (await getDocFromServer(doc(f.db, 'admins', u.uid))).exists();
+  } catch {
+    return false;
+  }
+}
+
+/** Guarda una copia de la versión publicada actual antes de reemplazarla. */
+async function respaldarPublicado(autor) {
+  const f = await firebase();
+  if (!f) {
+    const actual = local.get(CLAVE_LOCAL);
+    if (!actual) return;
+    const lista = [{ id: new Date().toISOString(), fecha: new Date().toISOString(), autor: 'modo local', data: actual }, ...local.get(CLAVE_RESPALDOS, [])];
+    local.set(CLAVE_RESPALDOS, lista.slice(0, 2)); // localStorage es pequeño: solo las 2 últimas
+    return;
+  }
+  const actual = await desdeFirestore();
+  if (!actual) return;
+  const { doc, setDoc, collection, getDocs, deleteDoc } = f.mod;
+  const id = new Date().toISOString().replace(/[:.]/g, '-');
+  await setDoc(doc(f.db, 'respaldos', id), { fecha: new Date().toISOString(), autor: autor || '', json: JSON.stringify(actual) });
+  const todos = [];
+  (await getDocs(collection(f.db, 'respaldos'))).forEach((d) => todos.push(d));
+  todos.sort((a, b) => (a.id < b.id ? 1 : -1));
+  await Promise.all(todos.slice(MAX_RESPALDOS).map((d) => deleteDoc(d.ref)));
+}
+
+/** Lista de respaldos disponibles (más reciente primero): [{ id, fecha, autor }]. */
+export async function listarRespaldos() {
+  const f = await firebase();
+  if (!f) return local.get(CLAVE_RESPALDOS, []).map(({ id, fecha, autor }) => ({ id, fecha, autor }));
+  const { collection, getDocs } = f.mod;
+  const out = [];
+  (await getDocs(collection(f.db, 'respaldos'))).forEach((d) => out.push({ id: d.id, fecha: d.data().fecha, autor: d.data().autor }));
+  return out.sort((a, b) => (a.id < b.id ? 1 : -1));
+}
+
+export async function leerRespaldo(id) {
+  const f = await firebase();
+  if (!f) return local.get(CLAVE_RESPALDOS, []).find((r) => r.id === id)?.data || null;
+  const { doc, getDoc } = f.mod;
+  const d = await getDoc(doc(f.db, 'respaldos', id));
+  return d.exists() ? JSON.parse(d.data().json) : null;
+}
+
+/** Estructura mínima de un currículo válido (para importar archivos o respaldos). */
+export function esCurriculoValido(d) {
+  return Boolean(
+    d && Array.isArray(d.grados) && d.grados.length && Array.isArray(d.materias) &&
+      d.grados.every((g) => g && typeof g.id === 'string' && Array.isArray(g.unidades) && g.unidades.every((u) => u && typeof u.id === 'string' && Array.isArray(u.lecciones))),
+  );
+}
+
+export async function guardarCurriculo(data, { autor } = {}) {
+  if (!esCurriculoValido(data)) throw new Error('el contenido no tiene la estructura esperada');
+  if (!(await verificarAdmin())) throw new Error('tu sesión ya no tiene permisos de administrador. Vuelve a iniciar sesión.');
   const limpio = JSON.parse(JSON.stringify({ ...data, actualizado: new Date().toISOString().slice(0, 10) }));
+  try {
+    await respaldarPublicado(autor);
+  } catch (e) {
+    // Sin respaldo no se publica: protege la disponibilidad de la versión vigente.
+    throw new Error(`no se pudo crear el respaldo previo (${e.message}). No se publicó nada.`);
+  }
   const f = await firebase();
   if (!f) {
     local.set(CLAVE_LOCAL, limpio);
@@ -114,11 +200,12 @@ export async function guardarCurriculo(data) {
     batch.set(doc(f.db, 'contenido', `grado_${g.id}`), { id: g.id, orden: i, json: JSON.stringify(g) });
   });
   existentes.forEach((d) => !vivos.has(d.id) && batch.delete(d.ref));
-  await batch.commit();
+  await batch.commit(); // atómico: o se publica todo o nada
 }
 
-export async function restablecerCurriculo() {
-  if (await modoFirebase()) return guardarCurriculo(await cargarBase());
+export async function restablecerCurriculo({ autor } = {}) {
+  if (await modoFirebase()) return guardarCurriculo(await cargarBase(), { autor });
+  await respaldarPublicado('modo local');
   local.remove(CLAVE_LOCAL);
 }
 

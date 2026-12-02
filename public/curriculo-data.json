@@ -1063,6 +1063,70 @@
               ]
             },
             {
+              "id": "g1-demo-robotica-sensor",
+              "titulo": "Laberinto mágico del robot",
+              "icono": "🌀",
+              "modulo": "robotica",
+              "xp": 25,
+              "monedas": 6,
+              "actividades": [
+                {
+                  "tipo": "laberinto-sensor",
+                  "titulo": "Laberinto mágico del robot",
+                  "instruccion": "Agita la tablet para mezclar los bloques de código. Luego inclínala para llevar la esfera al bloque correcto.",
+                  "rondas": [
+                    {
+                      "pregunta": "¿Qué bloque hace que el robot camine hacia adelante?",
+                      "opciones": [
+                        "⬆️ Avanzar",
+                        "🔄 Girar",
+                        "⏹️ Parar"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Avanzar mueve al robot un paso."
+                    },
+                    {
+                      "pregunta": "¿Qué bloque detiene al robot?",
+                      "opciones": [
+                        "🔄 Girar",
+                        "⏹️ Parar"
+                      ],
+                      "correcta": 1
+                    },
+                    {
+                      "pregunta": "El robot debe dar la vuelta. ¿Qué bloque usas?",
+                      "opciones": [
+                        "⬆️ Avanzar",
+                        "⏹️ Parar",
+                        "🔄 Girar"
+                      ],
+                      "correcta": 2
+                    },
+                    {
+                      "pregunta": "¿Qué bloque repite una acción muchas veces?",
+                      "opciones": [
+                        "🔁 Repetir",
+                        "⬆️ Avanzar",
+                        "🔄 Girar",
+                        "⏹️ Parar"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Repetir hace lo mismo varias veces."
+                    },
+                    {
+                      "pregunta": "Para llegar a la meta, ¿qué va primero?",
+                      "opciones": [
+                        "🏁 Meta",
+                        "🟢 Inicio"
+                      ],
+                      "correcta": 1,
+                      "explicacion": "Todo programa empieza por el inicio."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
               "id": "g1-jg-pensamiento-1",
               "titulo": "Retos mentales · Nivel 1",
               "icono": "🧩",

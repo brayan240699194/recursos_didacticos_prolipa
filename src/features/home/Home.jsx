@@ -1,10 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Atom, BookHeart, CircleCheck, Flame, FlaskConical, Play, Rocket, Sparkles, Star, Target, Zap } from 'lucide-react';
+import { Atom, BookHeart, CircleCheck, FlaskConical, Play, Rocket, Sparkles, Star, Target, TrendingUp } from 'lucide-react';
 import { useCurriculum } from '../../context/CurriculumContext.jsx';
 import { useProgress } from '../../context/ProgressContext.jsx';
 import { META_DIARIA_XP, hoy, rachaVigente } from '../../services/gamification.js';
 import { IconoMateria, tinte } from '../../components/ui/Iconos.jsx';
 import Boton from '../../components/ui/Boton.jsx';
+import { Donut } from '../../components/ui/Comunes.jsx';
 
 export const etiquetaGrado = (g) => g.corto || (g.numero ? `${g.numero}.º` : g.nombre);
 export const esJoven = (g) => (g?.numero ?? 0) >= 8; // Básica Superior y Bachillerato
@@ -98,6 +99,15 @@ function FichaMateria({ materia, gradoId }) {
   );
 }
 
+/** Mensaje motivacional según el estado del día (racha, meta diaria y avance). */
+function mensajeMotivador({ xpHoy, racha, restantes, joven }) {
+  if (xpHoy >= META_DIARIA_XP) return { titulo: '¡Meta de hoy cumplida! 🎉', texto: joven ? 'Sigue sumando XP para subir de nivel.' : '¡Eres una estrella! Puedes seguir jugando.' };
+  if (restantes === 1) return { titulo: '¡Te falta solo una lección!', texto: 'Termina la asignatura y gana tu insignia.' };
+  if (racha >= 2) return { titulo: `¡${racha} días seguidos!`, texto: 'No rompas tu racha: juega una lección hoy.' };
+  if (xpHoy > 0) return { titulo: '¡Vas muy bien!', texto: `Te faltan ${META_DIARIA_XP - xpHoy} XP para la meta de hoy.` };
+  return { titulo: joven ? 'Empieza tu racha hoy' : '¡Empecemos a jugar!', texto: `Gana ${META_DIARIA_XP} XP hoy para cumplir tu meta.` };
+}
+
 const ICONO_AREA = { lenguaje: BookHeart, stem: FlaskConical, vida: Sparkles, proyectos: Rocket };
 
 export default function Home() {
@@ -116,6 +126,9 @@ export default function Home() {
   );
   const materiaSugerida = empezada || materias.find((m) => siguienteDeMateria(grado.id, m.id, progreso.lecciones));
   const sugerida = materiaSugerida && siguienteDeMateria(grado.id, materiaSugerida.id, progreso.lecciones);
+  const leccionesSug = materiaSugerida ? leccionesDeMateria(grado.id, materiaSugerida.id) : [];
+  const hechasSug = leccionesSug.filter(({ leccion }) => progreso.lecciones[leccion.id]).length;
+  const motivo = mensajeMotivador({ xpHoy, racha, restantes: leccionesSug.length - hechasSug, joven });
 
   // Agrupar materias por área (catálogo "areas" del JSON)
   const areas = [...(data.areas || []), { id: undefined, nombre: 'Otras asignaturas' }];
@@ -146,47 +159,67 @@ export default function Home() {
           <p className="mt-1 text-lg font-bold text-white/85">{joven ? 'Supera desafíos, gana XP y mantén tu racha.' : '¿Qué vamos a aprender jugando hoy?'}</p>
 
           {sugerida ? (
-            <Boton
-              tamano="lg"
-              variante="aviso"
-              className="mt-5 max-w-full"
-              onClick={() => navigate(`/leccion/${sugerida.id}`)}
-            >
-              <Play className="size-5 shrink-0 fill-current" aria-hidden="true" />
-              <span className="truncate">
-                {joven ? 'Continuar:' : '¡A jugar!'} {sugerida.titulo}
-              </span>
+            <Boton tamano="xl" variante="cta" className="mt-6 max-w-full" onClick={() => navigate(`/leccion/${sugerida.id}`)}>
+              <Play className="size-6 shrink-0 fill-current" aria-hidden="true" />
+              <span className="truncate">{joven ? 'Continuar' : '¡A jugar!'}</span>
             </Boton>
           ) : (
             <p className="mt-5 flex items-center gap-2 font-bold">
               <CircleCheck className="size-6" aria-hidden="true" /> ¡Completaste todas las lecciones de {grado.nombre}!
             </p>
           )}
-          {sugerida && <p className="mt-2 text-sm font-bold text-white/75">Siguiente en {getMateria(sugerida.modulo).nombre}</p>}
-        </div>
-
-        {/* indicadores */}
-        <div className="relative mt-6 grid max-w-xl grid-cols-3 gap-2 sm:gap-3">
-          {[
-            { icono: Flame, valor: racha, texto: racha === 1 ? 'día de racha' : 'días de racha', color: 'text-orange-300' },
-            { icono: Zap, valor: progreso.xp, texto: 'XP totales', color: 'text-yellow-300' },
-            { icono: Target, valor: `${Math.min(xpHoy, META_DIARIA_XP)}/${META_DIARIA_XP}`, texto: 'meta de hoy', color: 'text-emerald-300' },
-          ].map(({ icono: Icono, valor, texto, color }) => (
-            <div key={texto} className="rounded-2xl bg-white/12 px-3 py-2.5 ring-1 ring-white/15 backdrop-blur-sm">
-              <p className="flex items-center gap-1.5 text-xl font-black tabular-nums sm:text-2xl">
-                <Icono className={`size-5 ${color}`} aria-hidden="true" /> {valor}
-              </p>
-              <p className="text-xs font-bold text-white/75">{texto}</p>
-            </div>
-          ))}
+          {sugerida && (
+            <p className="mt-3 text-base font-bold text-white/90">
+              Siguiente: <span className="font-black text-white">{sugerida.titulo}</span> · {getMateria(sugerida.modulo).nombre}
+            </p>
+          )}
         </div>
       </section>
 
-      {/* ---------- Grado ---------- */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-black">{joven ? 'Tus asignaturas' : 'Elige una asignatura'}</h2>
-        <Link to="/perfil" className="text-sm font-bold text-marca-700 hover:underline">Cambiar de grado</Link>
-      </div>
+      {/* ---------- Progreso actual + banner motivacional (racha y XP ya están en el header) ---------- */}
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-[1.3fr_1fr]" aria-label="Tu avance">
+        {materiaSugerida ? (
+          <Link
+            to={`/materia/${materiaSugerida.id}`}
+            className="tarjeta flex min-w-0 items-center gap-4 p-4! transition hover:-translate-y-0.5 hover:shadow-elevada sm:p-5!"
+          >
+            <Donut valor={leccionesSug.length ? hechasSug / leccionesSug.length : 0} color={materiaSugerida.color} tamano={76} grosor={9} etiqueta={`Avance en ${materiaSugerida.nombre}`}>
+              <span className="text-sm font-black tabular-nums">
+                {hechasSug}/{leccionesSug.length}
+              </span>
+            </Donut>
+            <div className="min-w-0 flex-1">
+              <p className="etiqueta flex items-center gap-1.5">
+                <TrendingUp className="size-3.5" aria-hidden="true" /> Lección actual
+              </p>
+              <p className="mt-0.5 truncate text-lg font-black">{sugerida?.titulo || materiaSugerida.nombre}</p>
+              <p className="truncate text-sm font-semibold text-suave">
+                {materiaSugerida.nombre} · {hechasSug} de {leccionesSug.length} lecciones completadas
+              </p>
+            </div>
+          </Link>
+        ) : (
+          <div className="tarjeta flex items-center gap-3 p-4!">
+            <CircleCheck className="size-10 text-emerald-500" aria-hidden="true" />
+            <p className="font-bold">¡Terminaste todo! Repite lecciones para conseguir 3 estrellas.</p>
+          </div>
+        )}
+        <div className="relative flex min-w-0 items-center gap-4 overflow-hidden rounded-3xl bg-linear-to-br from-emerald-500 to-teal-600 p-4 text-white shadow-tarjeta sm:p-5" role="status">
+          <span className="pointer-events-none absolute -right-6 -bottom-8 size-28 rounded-full bg-white/10" aria-hidden="true" />
+          <Donut valor={xpHoy / META_DIARIA_XP} color="#ffffff" tamano={76} grosor={9} etiqueta="Meta diaria de XP" className="[&_circle:first-child]:stroke-white/25">
+            <Target className="size-6" aria-hidden="true" />
+          </Donut>
+          <div className="relative min-w-0">
+            <p className="text-lg leading-tight font-black">{motivo.titulo}</p>
+            <p className="text-sm font-bold text-white/90">{motivo.texto}</p>
+            <p className="mt-1 text-xs font-black tracking-wide text-white/80 uppercase tabular-nums">
+              Meta de hoy: {Math.min(xpHoy, META_DIARIA_XP)}/{META_DIARIA_XP} XP
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <h2 className="text-2xl font-black">{joven ? 'Tus asignaturas' : 'Elige una asignatura'}</h2>
 
       {/* ---------- Asignaturas por área ---------- */}
       {grupos.map((g) => {

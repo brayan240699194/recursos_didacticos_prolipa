@@ -1,0 +1,76 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MAPAS, TABLERO, VEL_MAX, esSacudida, inclinacionAEntrada, paso, zonaTocada, zonasRespuesta } from '../src/features/games/fisica.js';
+
+const quieto = (x, y) => ({ pos: { x, y }, vel: { x: 0, y: 0 } });
+
+test('la esfera acelera en la dirección de la entrada', () => {
+  const r = paso(quieto(180, 300), { ax: 1, ay: 0 }, 0.016);
+  assert.ok(r.vel.x > 0 && r.pos.x > 180);
+  assert.equal(r.vel.y, 0);
+});
+
+test('sin entrada, la fricción frena la esfera', () => {
+  let s = { pos: { x: 180, y: 300 }, vel: { x: 200, y: 0 } };
+  for (let i = 0; i < 120; i++) s = paso(s, { ax: 0, ay: 0 }, 0.016);
+  assert.ok(Math.abs(s.vel.x) < 30);
+});
+
+test('la velocidad nunca supera el máximo', () => {
+  let s = quieto(180, 300);
+  for (let i = 0; i < 200; i++) s = paso(s, { ax: 1, ay: 1 }, 0.016);
+  assert.ok(Math.hypot(s.vel.x, s.vel.y) <= VEL_MAX + 1e-6);
+});
+
+test('rebota en los bordes del tablero y reporta el impacto', () => {
+  const r = paso({ pos: { x: TABLERO.radio + 1, y: 300 }, vel: { x: -400, y: 0 } }, { ax: 0, ay: 0 }, 0.016);
+  assert.equal(r.pos.x, TABLERO.radio);
+  assert.ok(r.vel.x > 0, 'la velocidad se invierte');
+  assert.ok(r.impacto > 300);
+});
+
+test('no atraviesa una pared interna', () => {
+  const pared = { x: 100, y: 200, w: 160, h: 16 };
+  let s = { pos: { x: 180, y: 260 }, vel: { x: 0, y: -500 } };
+  for (let i = 0; i < 60; i++) s = paso(s, { ax: 0, ay: -1 }, 0.016, [pared]);
+  assert.ok(s.pos.y >= pared.y + pared.h + TABLERO.radio - 0.01, `quedó en y=${s.pos.y}`);
+});
+
+test('detecta la zona de respuesta tocada', () => {
+  const zonas = zonasRespuesta(3);
+  assert.equal(zonas.length, 3);
+  const z = zonas[1];
+  assert.equal(zonaTocada({ x: z.x + z.w / 2, y: z.y + z.h / 2 }, zonas), 1);
+  assert.equal(zonaTocada({ x: 180, y: 400 }, zonas), -1);
+  // las zonas no se solapan y caben en el tablero
+  assert.ok(zonas[0].x + zonas[0].w < zonas[1].x);
+  assert.ok(zonas[2].x + zonas[2].w <= TABLERO.ancho);
+});
+
+test('la inclinación se convierte en entrada calibrada y limitada', () => {
+  const base = { beta: 40, gamma: 0 };
+  assert.deepEqual(inclinacionAEntrada({ beta: 40, gamma: 0 }, base), { ax: 0, ay: 0 });
+  const e = inclinacionAEntrada({ beta: 90, gamma: -90 }, base);
+  assert.equal(e.ax, -1);
+  assert.equal(e.ay, 1);
+  // en horizontal (90°) los ejes se rotan
+  const h = inclinacionAEntrada({ beta: 0, gamma: 25 }, { beta: 0, gamma: 0 }, 90);
+  assert.equal(h.ay, -1);
+});
+
+test('reconoce una sacudida solo por encima del umbral', () => {
+  assert.equal(esSacudida({ x: 1, y: 2, z: 1 }), false);
+  assert.equal(esSacudida({ x: 15, y: 6, z: 2 }), true);
+  assert.equal(esSacudida(null), false);
+});
+
+test('los mapas dejan libre la salida y la franja de respuestas', () => {
+  const salida = { x: TABLERO.ancho / 2, y: TABLERO.alto - 34 };
+  for (const mapa of MAPAS) {
+    for (const p of mapa) {
+      assert.ok(p.y > 14 + 78, 'la pared invade las respuestas');
+      const dentro = salida.x >= p.x - TABLERO.radio && salida.x <= p.x + p.w + TABLERO.radio && salida.y >= p.y - TABLERO.radio && salida.y <= p.y + p.h + TABLERO.radio;
+      assert.ok(!dentro, 'la pared tapa la salida');
+    }
+  }
+});

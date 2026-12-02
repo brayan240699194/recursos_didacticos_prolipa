@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bot, Check, Eye, EyeOff, FileUp, KeyRound, Loader2, Plus, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
-import { MODELO_DEFECTO, borrarConfigIA, cargarConfigIA, generarPrueba, guardarConfigIA, iaConfigurada, probarClave } from '../../services/ia.js';
+import { MODELO_DEFECTO, borrarConfigIA, cargarConfigIA, generarActividad, generarPrueba, guardarConfigIA, iaConfigurada, probarClave } from '../../services/ia.js';
+import { GENERADORES, GRUPOS_GEN } from '../../services/iaActividades.js';
+import { Campos, TIPOS } from './formularios.jsx';
 
 const inp = 'w-full rounded-xl border border-borde bg-white px-3 py-2.5 text-sm outline-none focus:border-marca-500 focus:ring-2 focus:ring-marca-200';
 const btn = 'inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-extrabold transition disabled:opacity-40';
 const MAX_ARCHIVO = 15 * 1024 * 1024;
-const TIPOS_GEN = [
-  { id: 'opcion', icono: '🔘', nombre: 'Opción múltiple', sub: '4 opciones, una correcta' },
-  { id: 'vf', icono: '✅', nombre: 'Verdadero o falso', sub: 'Afirmaciones para deslizar' },
-  { id: 'unir', icono: '🔗', nombre: 'Unir parejas', sub: 'Une cada elemento con su pareja' },
-];
+// Opción múltiple, V/F y unir conservan su revisión propia (con pistas y visión);
+// el resto se generan como actividad completa y se revisan con el editor de formularios.
+const PROPIOS = { 'opcion-multiple': 'opcion', desliza: 'vf', unir: 'unir' };
+const TIPOS_GEN = Object.entries(GENERADORES).map(([id, g]) => ({ ...g, id: PROPIOS[id] || id, tipoActividad: id }));
+const camposDe = (tipo) => TIPOS[tipo]?.campos || (tipo === 'camara-clasificar' ? TIPOS.clasificar.campos : null);
 
 const Paso = ({ n, titulo, sub, children, estado }) => (
   <section className="rounded-3xl bg-white p-5 shadow-tarjeta">
@@ -93,6 +95,10 @@ export default function PanelIA({ data, setData }) {
   const [vision, setVision] = useState(false);
   const [tipo, setTipo] = useState('opcion');
   const [tipoGenerado, setTipoGenerado] = useState('opcion');
+  const [grupoGen, setGrupoGen] = useState(GRUPOS_GEN[0]);
+  const [actividades, setActividades] = useState([]); // tipos genéricos: actividades completas
+  const defTipo = TIPOS_GEN.find((t) => t.id === tipo);
+  const propio = Object.values(PROPIOS).includes(tipo);
   const [archivo, setArchivo] = useState(null); // { nombre, texto? base64? mime? }
   const [arrastrando, setArrastrando] = useState(false);
   const [generando, setGenerando] = useState(false);
@@ -130,8 +136,16 @@ export default function PanelIA({ data, setData }) {
     if (!tema.trim() && !archivo) return setError('Escribe un tema o sube un archivo.');
     setGenerando(true);
     try {
-      const ps = await generarPrueba({ grado: grado.nombre, materia: nombreMateria, tema: tema.trim(), cantidad, dificultad, archivo, tipo });
-      setPreguntas(ps);
+      if (propio) {
+        const ps = await generarPrueba({ grado: grado.nombre, materia: nombreMateria, tema: tema.trim(), cantidad, dificultad, archivo, tipo });
+        setActividades([]);
+        setPreguntas(ps);
+      } else {
+        const titulo = tema.trim() ? tema.trim().slice(0, 60) : `${defTipo.nombre}: ${nombreMateria}`;
+        const acts = await generarActividad({ tipo, grado: grado.nombre, materia: nombreMateria, tema: tema.trim(), cantidad, dificultad, archivo, titulo });
+        setPreguntas([]);
+        setActividades(acts);
+      }
       setTipoGenerado(tipo);
     } catch (e) {
       setError(e.message);
@@ -145,7 +159,7 @@ export default function PanelIA({ data, setData }) {
     const leccion = unidad.lecciones[Math.min(li, unidad.lecciones.length - 1)];
     if (!leccion) return setError('Esa unidad no tiene lecciones. Crea una en «Unidades y lecciones».');
     const titulo = tema.trim() ? `Prueba: ${tema.trim().slice(0, 60)}` : `Prueba de ${nombreMateria}`;
-    const actividad =
+    const nuevas = actividades.length ? actividades : [
       tipoGenerado === 'vf'
         ? { tipo: 'desliza', titulo, afirmaciones: preguntas.map(({ texto, verdadero, explicacion }) => ({ texto, verdadero, ...(explicacion ? { explicacion } : {}) })) }
         : tipoGenerado === 'unir'
@@ -155,17 +169,19 @@ export default function PanelIA({ data, setData }) {
               ...(vision ? { vision: true } : {}),
               titulo,
               preguntas: preguntas.map(({ pregunta, opciones, correcta, explicacion, pista }) => ({ pregunta, opciones, correcta, explicacion, ...(pista ? { pista } : {}) })),
-            };
+            },
+    ];
     setData({
       ...data,
       grados: data.grados.map((g) =>
         g.id !== grado.id
           ? g
-          : { ...g, unidades: g.unidades.map((u) => (u.id !== unidad.id ? u : { ...u, lecciones: u.lecciones.map((l) => (l.id !== leccion.id ? l : { ...l, actividades: [...l.actividades, actividad] })) })) },
+          : { ...g, unidades: g.unidades.map((u) => (u.id !== unidad.id ? u : { ...u, lecciones: u.lecciones.map((l) => (l.id !== leccion.id ? l : { ...l, actividades: [...l.actividades, ...nuevas] })) })) },
       ),
     });
-    setAviso(`Prueba agregada a «${leccion.titulo}». Pulsa «Publicar» (arriba) para que la vean los estudiantes.`);
+    setAviso(`${nuevas.length === 1 ? 'Actividad agregada' : `${nuevas.length} actividades agregadas`} a «${leccion.titulo}». Pulsa «Publicar» (arriba) para que la vean los estudiantes.`);
     setPreguntas([]);
+    setActividades([]);
   };
 
   return (
@@ -272,9 +288,16 @@ export default function PanelIA({ data, setData }) {
           </div>
 
           <fieldset className="mt-3">
-            <legend className="mb-1 text-xs font-bold text-suave">¿Qué tipo de actividad quieres generar?</legend>
-            <div className="grid gap-2 sm:grid-cols-3" role="radiogroup">
-              {TIPOS_GEN.map((t) => (
+            <legend className="mb-1 text-xs font-bold text-suave">¿Qué tipo de actividad quieres generar? <span className="font-semibold">({TIPOS_GEN.length} tipos)</span></legend>
+            <div className="mb-2 flex flex-wrap gap-1.5" role="tablist" aria-label="Categorías de actividades">
+              {GRUPOS_GEN.map((g) => (
+                <button key={g} type="button" role="tab" aria-selected={grupoGen === g} onClick={() => setGrupoGen(g)} className={`rounded-full px-3 py-1 text-xs font-extrabold ${grupoGen === g ? 'bg-marca-600 text-white' : 'bg-slate-100 text-suave hover:bg-slate-200'}`}>
+                  {g} <span className="opacity-70">{TIPOS_GEN.filter((t) => t.grupo === g).length}</span>
+                </button>
+              ))}
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label={grupoGen}>
+              {TIPOS_GEN.filter((t) => t.grupo === grupoGen).map((t) => (
                 <button
                   key={t.id}
                   type="button"
@@ -292,7 +315,7 @@ export default function PanelIA({ data, setData }) {
           </fieldset>
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <Campo label={tipo === 'unir' ? 'Cantidad de parejas (máx. 6)' : tipo === 'vf' ? 'Cantidad de afirmaciones' : 'Cantidad de preguntas'}>
+            <Campo label={`Cantidad de ${defTipo.unidad}${defTipo.maxCantidad ? ` (máx. ${defTipo.maxCantidad})` : ''}`}>
               <select className={inp} value={cantidad} onChange={(e) => setCantidad(+e.target.value)}>
                 {[3, 5, 8, 10, 15].map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
@@ -311,17 +334,41 @@ export default function PanelIA({ data, setData }) {
           {aviso && <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-800">{aviso}</p>}
 
           <button className={`${btn} mt-4 w-full bg-marca-600 py-3 text-base text-white`} onClick={generar} disabled={!conectada || generando}>
-            {generando ? <><Loader2 className="size-5 animate-spin" />Generando…</> : <><Sparkles className="size-5" />Generar {TIPOS_GEN.find((t) => t.id === tipo).nombre.toLowerCase()}</>}
+            {generando ? <><Loader2 className="size-5 animate-spin" />Generando…</> : <><Sparkles className="size-5" />Generar: {defTipo.nombre}</>}
           </button>
         </Paso>
 
-        {preguntas.length > 0 && (
+        {(preguntas.length > 0 || actividades.length > 0) && (
           <Paso
             n="3"
             titulo="Revisa y agrega"
-            sub="Edita lo que quieras. Marca con el círculo la respuesta correcta."
+            sub={actividades.length ? 'Revisa y corrige el contenido antes de agregarlo.' : 'Edita lo que quieras. Marca con el círculo la respuesta correcta.'}
             estado={<button className={`${btn} bg-slate-200 !px-3 !py-1.5`} onClick={generar} disabled={generando}><RefreshCw className="size-4" />Regenerar</button>}
           >
+            {actividades.length > 0 && (
+              <ol className="space-y-4">
+                {actividades.map((a, i) => {
+                  const campos = camposDe(a.tipo);
+                  const def = TIPOS_GEN.find((t) => t.tipoActividad === a.tipo);
+                  return (
+                    <li key={i} className="rounded-2xl border border-borde p-4">
+                      <div className="mb-3 flex items-center gap-2">
+                        <span className="text-xl" aria-hidden="true">{def?.icono}</span>
+                        <span className="min-w-0 flex-1 text-sm font-black">{actividades.length > 1 ? `${i + 1}. ` : ''}{def?.nombre}</span>
+                        {actividades.length > 1 && (
+                          <button type="button" aria-label="Quitar actividad" onClick={() => setActividades((xs) => xs.filter((_, k) => k !== i))} className="rounded-lg p-2 text-rose-600 hover:bg-rose-50"><Trash2 className="size-4" /></button>
+                        )}
+                      </div>
+                      {campos ? (
+                        <Campos campos={campos} obj={a} onChange={(o) => setActividades((xs) => xs.map((x, k) => (k === i ? o : x)))} />
+                      ) : (
+                        <pre className="max-h-80 overflow-auto rounded-xl bg-slate-50 p-3 text-xs">{JSON.stringify(a, null, 2)}</pre>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
             {tipoGenerado === 'vf' && (
               <ol className="space-y-3">
                 {preguntas.map((p, i) => (
@@ -393,8 +440,11 @@ export default function PanelIA({ data, setData }) {
                 <input type="checkbox" checked={vision} onChange={(e) => setVision(e.target.checked)} />
                 Que el estudiante responda con visión artificial (cámara)
               </label>}
-              <button className={`${btn} mt-3 w-full bg-emerald-600 text-white`} onClick={agregar} disabled={!preguntas.length || preguntas.some((p) => (tipoGenerado === 'vf' ? !p.texto.trim() : tipoGenerado === 'unir' ? !p.a.trim() || !p.b.trim() : !p.pregunta.trim() || p.opciones.some((o) => !o.trim())))}>
-                <Plus className="size-4" />Agregar {preguntas.length} {tipoGenerado === 'unir' ? 'parejas' : tipoGenerado === 'vf' ? 'afirmaciones' : 'preguntas'} a la lección
+              <button className={`${btn} mt-3 w-full bg-emerald-600 text-white`} onClick={agregar} disabled={actividades.length ? false : !preguntas.length || preguntas.some((p) => (tipoGenerado === 'vf' ? !p.texto.trim() : tipoGenerado === 'unir' ? !p.a.trim() || !p.b.trim() : !p.pregunta.trim() || p.opciones.some((o) => !o.trim())))}>
+                <Plus className="size-4" />
+                {actividades.length
+                  ? `Agregar ${actividades.length === 1 ? 'la actividad' : `${actividades.length} actividades`} a la lección`
+                  : `Agregar ${preguntas.length} ${tipoGenerado === 'unir' ? 'parejas' : tipoGenerado === 'vf' ? 'afirmaciones' : 'preguntas'} a la lección`}
               </button>
             </div>
           </Paso>

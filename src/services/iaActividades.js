@@ -1,0 +1,338 @@
+// ============================================================================
+//  Generadores de actividades con IA (definiciones puras, sin red).
+//  Cada tipo describe: la consigna para la IA, el esquema JSON (formato
+//  Gemini) y `armar`, que valida/limpia la respuesta y devuelve la actividad
+//  lista para el currículo (o lanza un Error si no sirve).
+// ============================================================================
+
+const S = { type: 'STRING' };
+const I = { type: 'INTEGER' };
+const B = { type: 'BOOLEAN' };
+const arr = (items) => ({ type: 'ARRAY', items });
+const obj = (properties, required = Object.keys(properties)) => ({ type: 'OBJECT', properties, required });
+const d = (base, description) => ({ ...base, description });
+
+const txt = (v) => String(v ?? '').trim();
+const unicos = (lista) => [...new Set(lista.map(txt).filter(Boolean))];
+const mezclar = (a) => {
+  const c = [...a];
+  for (let i = c.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [c[i], c[j]] = [c[j], c[i]];
+  }
+  return c;
+};
+const fallo = (que) => {
+  throw new Error(`La IA no devolvió ${que} válidos. Intenta de nuevo o cambia el tema.`);
+};
+const minimo = (lista, n, que) => (lista.length >= n ? lista : fallo(que));
+const quitarTildes = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+const VOC = 'áéíóúÁÉÍÓÚ';
+/** Quita solo las tildes de las vocales (conserva ñ y ü). */
+const sinTilde = (s) => s.replace(/[áéíóúÁÉÍÓÚ]/g, (c) => 'aeiouAEIOU'[VOC.indexOf(c)]);
+const slug = (s, i) => quitarTildes(txt(s).toLowerCase()).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `c${i + 1}`;
+const esEmoji = (s) => /\p{Extended_Pictographic}/u.test(s);
+
+/** Idioma de voz según la asignatura (inglés → en-US). */
+export const idiomaDe = (materia = '') => (/ingl[eé]s|english/i.test(materia) ? 'en-US' : 'es-EC');
+
+// ---- preguntas de opción múltiple (base de varios juegos) ----
+const PREGUNTA = obj({
+  pregunta: S,
+  opciones: arr(S),
+  correcta: d(I, 'Índice (desde 0) de la opción correcta.'),
+  explicacion: d(S, 'Por qué es correcta, en 1-2 frases sencillas.'),
+});
+const ESQ_PREGUNTAS = obj({ preguntas: arr(PREGUNTA) });
+
+/** Limpia preguntas: opciones únicas, correcta válida y posición mezclada. */
+export function limpiarPreguntas(lista, { max = 99, maxOpc = 4, maxLargo = Infinity } = {}) {
+  const ok = [];
+  for (const p of lista || []) {
+    const ops = (p?.opciones || []).map(txt).filter(Boolean);
+    if (!txt(p?.pregunta) || !Number.isInteger(p?.correcta) || p.correcta < 0 || p.correcta >= ops.length) continue;
+    const correcta = ops[p.correcta];
+    const resto = unicos(ops.filter((o, i) => i !== p.correcta && o !== correcta)).slice(0, maxOpc - 1);
+    if (!resto.length || [correcta, ...resto].some((o) => [...o].length > maxLargo)) continue;
+    const m = mezclar([correcta, ...resto]);
+    ok.push({ pregunta: txt(p.pregunta), opciones: m, correcta: m.indexOf(correcta), ...(txt(p.explicacion) ? { explicacion: txt(p.explicacion) } : {}) });
+  }
+  return ok.slice(0, max);
+}
+
+const juegoPreguntas = (tipo, { maxOpc = 4, maxLargo, campo = 'preguntas', extra = '' }) => ({
+  consigna: (n) =>
+    `Genera exactamente ${n} preguntas con ${maxOpc === 3 ? '3' : '3 o 4'} opciones y UNA correcta.${maxLargo ? ` Cada opción tiene como máximo ${maxLargo} caracteres (una palabra, número o emoji).` : ''} ${extra}`.trim(),
+  esquema: ESQ_PREGUNTAS,
+  armar: (j, { titulo, cantidad }) => ({
+    tipo,
+    titulo,
+    [campo]: minimo(limpiarPreguntas(j.preguntas, { max: cantidad, maxOpc, maxLargo }), 1, 'preguntas'),
+  }),
+});
+
+// ---- tipos ----
+export const GENERADORES = {
+  // ---------- Preguntas ----------
+  'opcion-multiple': { grupo: 'Preguntas', icono: '🔘', nombre: 'Opción múltiple', sub: '4 opciones, una correcta', unidad: 'preguntas', ...juegoPreguntas('opcion-multiple', {}) },
+  desliza: {
+    grupo: 'Preguntas', icono: '✅', nombre: 'Verdadero o falso', sub: 'Afirmaciones para deslizar', unidad: 'afirmaciones',
+    consigna: (n) => `Genera exactamente ${n} afirmaciones para verdadero o falso (aprox. mitad verdaderas y mitad falsas). Frases cortas, claras y sin ambigüedad.`,
+    esquema: obj({ afirmaciones: arr(obj({ texto: S, verdadero: B, explicacion: d(S, 'Por qué es verdadera o falsa, 1-2 frases.') })) }),
+    armar: (j, { titulo, cantidad }) => ({
+      tipo: 'desliza',
+      titulo,
+      afirmaciones: minimo(
+        (j.afirmaciones || []).filter((x) => txt(x?.texto) && typeof x.verdadero === 'boolean').slice(0, cantidad)
+          .map((x) => ({ texto: txt(x.texto), verdadero: x.verdadero, ...(txt(x.explicacion) ? { explicacion: txt(x.explicacion) } : {}) })),
+        3, 'afirmaciones',
+      ),
+    }),
+  },
+  'completar-letra': {
+    grupo: 'Preguntas', icono: '🔤', nombre: 'Completar la letra', sub: 'Palabra con una letra que falta', unidad: 'palabras',
+    consigna: (n) => `Genera exactamente ${n} palabras del tema a las que les falta UNA letra (ortografía: b/v, c/s/z, g/j, ll/y, h…). "plantilla" es la palabra con un guion bajo _ en lugar de la letra; "respuesta" es la letra que falta; "opciones" son 2 o 3 letras distintas que incluyen la respuesta.`,
+    esquema: obj({ items: arr(obj({ plantilla: S, respuesta: S, opciones: arr(S), pista: d(S, 'Pista corta o emoji (opcional).') }, ['plantilla', 'respuesta', 'opciones'])) }),
+    armar: (j, { titulo, cantidad }) => ({
+      tipo: 'completar-letra',
+      titulo,
+      instruccion: 'Elige la letra que falta.',
+      items: minimo(
+        (j.items || []).map((x) => {
+          const respuesta = txt(x?.respuesta).toLowerCase();
+          const opciones = unicos([respuesta, ...(x?.opciones || []).map((o) => txt(o).toLowerCase())]).slice(0, 3);
+          return { plantilla: txt(x?.plantilla), respuesta, opciones: mezclar(opciones), ...(txt(x?.pista) ? { pista: txt(x.pista) } : {}) };
+        }).filter((x) => x.respuesta && (x.plantilla.match(/_/g) || []).length === 1 && x.opciones.length >= 2).slice(0, cantidad),
+        1, 'palabras',
+      ),
+    }),
+  },
+  tildes: {
+    grupo: 'Preguntas', icono: 'á', nombre: '¿Lleva tilde?', sub: 'Colocar la tilde que falta', unidad: 'palabras', soloEspanol: true,
+    consigna: (n) => `Genera exactamente ${n} palabras en español que llevan UNA tilde (agudas, graves, esdrújulas o con hiato). "palabra" va sin tilde, "correcta" con la tilde y "regla" explica en una frase por qué la lleva.`,
+    esquema: obj({ items: arr(obj({ palabra: S, correcta: S, regla: S })) }),
+    armar: (j, { titulo, cantidad }) => ({
+      tipo: 'tildes',
+      titulo,
+      instruccion: 'Toca la vocal que lleva tilde.',
+      items: minimo(
+        (j.items || []).map((x) => ({ correcta: txt(x?.correcta), regla: txt(x?.regla) }))
+          .filter((x) => (x.correcta.match(/[áéíóú]/gi) || []).length === 1 && !/\s/.test(x.correcta))
+          .map((x) => ({ palabra: sinTilde(x.correcta), correcta: x.correcta, ...(x.regla ? { regla: x.regla } : {}) }))
+          .slice(0, cantidad),
+        1, 'palabras',
+      ),
+    }),
+  },
+
+  // ---------- Juegos ----------
+  globos: { grupo: 'Juegos', icono: '🎈', nombre: 'Globos', sub: 'Las respuestas flotan en globos', unidad: 'preguntas', ...juegoPreguntas('globos', { maxLargo: 24 }) },
+  carrera: { grupo: 'Juegos', icono: '🏁', nombre: 'Carrera', sub: 'Responde rápido contra un robot', unidad: 'preguntas', ...juegoPreguntas('carrera', { maxLargo: 40 }) },
+  'laberinto-sensor': {
+    grupo: 'Juegos', icono: '🌀', nombre: 'Laberinto sensorial', sub: 'Inclina la tablet hacia la respuesta', unidad: 'rondas',
+    ...juegoPreguntas('laberinto-sensor', { maxLargo: 14, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden ser emojis.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('laberinto-sensor', { maxLargo: 14, campo: 'rondas' }).armar(j, ctx), instruccion: 'Inclina la tablet para llevar la esfera al bloque correcto. ¡Agítala para mezclar!' }),
+  },
+  unir: {
+    grupo: 'Juegos', icono: '🔗', nombre: 'Unir parejas', sub: 'Une cada elemento con su pareja', unidad: 'parejas', maxCantidad: 6,
+    consigna: (n) => `Genera exactamente ${Math.min(n, 6)} parejas para unir (cada elemento de la izquierda va con UNO de la derecha). Textos muy cortos (1 a 3 palabras o un emoji). Sin repetidos.`,
+    esquema: obj({ pares: arr(obj({ a: S, b: S })) }),
+    armar: (j, { titulo }) => ({ tipo: 'unir', titulo, pares: minimo(limpiarPares(j.pares, 6), 2, 'parejas') }),
+  },
+  memoria: {
+    grupo: 'Juegos', icono: '🃏', nombre: 'Memoria', sub: 'Cartas para encontrar parejas', unidad: 'parejas', maxCantidad: 8,
+    consigna: (n) => `Genera exactamente ${Math.min(n, 8)} parejas para un juego de memoria (concepto ↔ emoji, palabra ↔ significado, operación ↔ resultado…). Cada carta tiene como máximo 3 palabras. Sin repetidos.`,
+    esquema: obj({ pares: arr(obj({ a: S, b: S })) }),
+    armar: (j, { titulo }) => ({ tipo: 'memoria', titulo, instruccion: 'Encuentra las parejas.', pares: minimo(limpiarPares(j.pares, 8), 2, 'parejas') }),
+  },
+  clasificar: {
+    grupo: 'Juegos', icono: '🗂️', nombre: 'Clasificar tarjetas', sub: 'Arrastra cada tarjeta a su caja', unidad: 'tarjetas',
+    consigna: (n) => `Genera 2 o 3 categorías claras del tema y exactamente ${n} tarjetas, cada una pertenece a UNA sola categoría (usa el nombre exacto de la categoría). Textos cortos y un emoji por tarjeta.`,
+    esquema: ESQ_CLASIFICAR(),
+    armar: (j, ctx) => armarClasificar('clasificar', j, ctx, 'Arrastra cada tarjeta a la caja correcta.'),
+  },
+  ordenar: {
+    grupo: 'Juegos', icono: '↕️', nombre: 'Ordenar elementos', sub: 'Poner en orden (tamaño, tiempo, pasos…)', unidad: 'elementos', maxCantidad: 8,
+    consigna: (n) => `Genera una secuencia de exactamente ${Math.min(Math.max(n, 3), 8)} elementos del tema en su ORDEN CORRECTO (pasos de un proceso, línea de tiempo, de menor a mayor…). "inicio" y "fin" son etiquetas de los extremos (ej. "Primero"/"Último", "Menor"/"Mayor"). "dato" es un dato breve que se muestra al final.`,
+    esquema: obj({ instruccion: S, inicio: S, fin: S, items: arr(obj({ texto: S, dato: S }, ['texto'])) }),
+    armar: (j, { titulo }) => ({
+      tipo: 'ordenar',
+      titulo,
+      instruccion: txt(j.instruccion) || 'Ordena las tarjetas.',
+      inicio: txt(j.inicio) || 'Primero',
+      fin: txt(j.fin) || 'Último',
+      items: minimo((j.items || []).filter((x) => txt(x?.texto)).slice(0, 8).map((x) => ({ texto: txt(x.texto), ...(txt(x.dato) ? { dato: txt(x.dato) } : {}) })), 3, 'elementos'),
+    }),
+  },
+  'sopa-letras': {
+    grupo: 'Juegos', icono: '🔍', nombre: 'Sopa de letras', sub: 'Encontrar palabras escondidas', unidad: 'palabras', maxCantidad: 10,
+    consigna: (n) => `Genera exactamente ${Math.min(n, 10)} palabras clave del tema para una sopa de letras. Una sola palabra cada una (sin espacios), de 3 a 10 letras.`,
+    esquema: obj({ palabras: arr(S) }),
+    armar: (j, { titulo, dificultad }) => ({
+      tipo: 'sopa-letras',
+      titulo,
+      palabras: minimo(unicos((j.palabras || []).map((p) => sinTilde(txt(p)).toUpperCase())).filter((p) => /^[A-ZÑ]{3,12}$/.test(p)).slice(0, 10), 2, 'palabras'),
+      nivel: { fácil: 'facil', media: 'medio', difícil: 'dificil' }[dificultad] || 'facil',
+    }),
+  },
+  atrapar: {
+    grupo: 'Juegos', icono: '🧺', nombre: 'Atrapa lo correcto', sub: 'Caen palabras: atrapa solo las correctas', unidad: 'palabras',
+    consigna: (n) => `Genera un objetivo corto (ej. "Atrapa los animales vertebrados"), ${Math.max(n, 4)} elementos que SÍ cumplen y ${Math.max(Math.ceil(n * 0.8), 3)} que NO cumplen. Cada elemento tiene 1 a 3 palabras o es un emoji.`,
+    esquema: obj({ objetivo: S, correctos: arr(S), incorrectos: arr(S) }),
+    armar: (j, { titulo }) => {
+      const correctos = minimo(unicos(j.correctos || []), 3, 'elementos');
+      const incorrectos = minimo(unicos(j.incorrectos || []).filter((x) => !correctos.includes(x)), 2, 'elementos');
+      return { tipo: 'atrapar', titulo, objetivo: txt(j.objetivo) || titulo, correctos, incorrectos, meta: Math.min(6, correctos.length) };
+    },
+  },
+  patron: {
+    grupo: 'Juegos', icono: '🔁', nombre: 'Patrones', sub: '¿Qué sigue en la secuencia?', unidad: 'retos',
+    consigna: (n) => `Genera exactamente ${n} retos de patrones o secuencias del tema. "secuencia" tiene de 3 a 6 elementos cortos (emojis, números o letras) que muestran la regla; "opciones" son 3 posibles siguientes elementos y "correcta" el índice del que continúa el patrón.`,
+    esquema: obj({ retos: arr(obj({ secuencia: arr(S), opciones: arr(S), correcta: I })) }),
+    armar: (j, { titulo, cantidad }) => ({
+      tipo: 'patron',
+      titulo,
+      instruccion: 'Mira la fila y elige lo que va en el espacio.',
+      retos: minimo(
+        limpiarPreguntas((j.retos || []).map((r) => ({ ...r, pregunta: (r?.secuencia || []).map(txt).filter(Boolean).join(' ') })), { max: cantidad, maxOpc: 3 })
+          .filter((r) => r.pregunta.split(' ').length >= 2)
+          .map((r) => ({ secuencia: r.pregunta.split(' '), opciones: r.opciones, correcta: r.correcta })),
+        1, 'retos',
+      ),
+    }),
+  },
+  'construir-palabra': {
+    grupo: 'Juegos', icono: '🔡', nombre: 'Construir la palabra', sub: 'Armar con letras desordenadas', unidad: 'palabras',
+    consigna: (n, { idioma }) => `Genera exactamente ${n} palabras del tema${idioma === 'en-US' ? ' en INGLÉS' : ''}, de 3 a 10 letras, sin espacios, cada una con un emoji que sirva de pista.`,
+    esquema: obj({ items: arr(obj({ palabra: S, pista: d(S, 'Un emoji.') })) }),
+    armar: (j, { titulo, cantidad, idioma }) => ({
+      tipo: 'construir-palabra',
+      titulo,
+      idioma,
+      items: minimo((j.items || []).map((x) => ({ palabra: txt(x?.palabra).toLowerCase(), pista: txt(x?.pista) })).filter((x) => /^\p{L}{2,10}$/u.test(x.palabra)).slice(0, cantidad), 1, 'palabras'),
+    }),
+  },
+  'ordenar-palabras': {
+    grupo: 'Juegos', icono: '🧱', nombre: 'Ordenar la frase', sub: 'Una actividad por cada frase', unidad: 'frases', maxCantidad: 8,
+    consigna: (n, { idioma }) => `Genera exactamente ${Math.min(n, 8)} frases cortas del tema${idioma === 'en-US' ? ' en INGLÉS (con su traducción al español)' : ''}, de 3 a 9 palabras cada una, para que el estudiante las ordene.`,
+    esquema: obj({ frases: arr(obj({ frase: S, traduccion: S }, ['frase'])) }),
+    armar: (j, { cantidad, idioma }) =>
+      minimo(
+        (j.frases || []).map((x) => ({ frase: txt(x?.frase), traduccion: txt(x?.traduccion) })).filter((x) => x.frase.split(/\s+/).length >= 2).slice(0, Math.min(cantidad, 8))
+          .map((x) => ({ tipo: 'ordenar-palabras', idioma, instruccion: 'Ordena las palabras para formar la frase.', frase: x.frase, ...(x.traduccion && idioma === 'en-US' ? { traduccion: x.traduccion } : {}) })),
+        1, 'frases',
+      ),
+  },
+
+  // ---------- Lectura y voz ----------
+  'lectura-karaoke': {
+    grupo: 'Lectura y voz', icono: '🎤', nombre: 'Lectura en voz alta', sub: 'Texto corto + preguntas de comprensión', unidad: 'preguntas', maxCantidad: 6,
+    consigna: (n, { idioma }) => `Escribe un texto narrativo o informativo breve del tema${idioma === 'en-US' ? ' en INGLÉS sencillo' : ''} (60 a 150 palabras según el grado), un emoji que lo represente y exactamente ${Math.min(n, 6)} preguntas de comprensión con 3 o 4 opciones.`,
+    esquema: obj({ texto: S, imagen: d(S, 'Un emoji.'), preguntas: arr(PREGUNTA) }),
+    armar: (j, { titulo, cantidad, idioma }) => ({
+      tipo: 'lectura-karaoke',
+      idioma,
+      titulo,
+      imagen: txt(j.imagen) || '📖',
+      texto: txt(j.texto) || fallo('texto'),
+      preguntas: limpiarPreguntas(j.preguntas, { max: Math.min(cantidad, 6) }),
+    }),
+  },
+  escucha: {
+    grupo: 'Lectura y voz', icono: '👂', nombre: 'Escucha y responde', sub: 'Diálogo leído en voz alta + preguntas', unidad: 'preguntas', maxCantidad: 6,
+    consigna: (n, { idioma }) => `Escribe un diálogo breve del tema${idioma === 'en-US' ? ' en INGLÉS sencillo' : ''} entre 2 personajes (4 a 8 intervenciones cortas, con un emoji de avatar por personaje) y exactamente ${Math.min(n, 6)} preguntas de comprensión auditiva con 3 o 4 opciones.`,
+    esquema: obj({ dialogo: arr(obj({ personaje: S, avatar: d(S, 'Un emoji.'), texto: S })), preguntas: arr(PREGUNTA) }),
+    armar: (j, { titulo, cantidad, idioma }) => ({
+      tipo: 'escucha',
+      idioma,
+      titulo,
+      dialogo: minimo((j.dialogo || []).filter((x) => txt(x?.texto)).map((x) => ({ personaje: txt(x.personaje) || 'Persona', avatar: txt(x.avatar) || '🧑', voz: 'normal', texto: txt(x.texto) })), 2, 'diálogos'),
+      preguntas: minimo(limpiarPreguntas(j.preguntas, { max: Math.min(cantidad, 6) }), 1, 'preguntas'),
+    }),
+  },
+  dictado: {
+    grupo: 'Lectura y voz', icono: '✍️', nombre: 'Dictado', sub: 'Se lee en voz alta y el estudiante escribe', unidad: 'palabras o frases',
+    consigna: (n, { idioma }) => `Genera exactamente ${n} palabras o frases muy cortas del tema${idioma === 'en-US' ? ' en INGLÉS' : ''} para dictado, con ortografía cuidada, cada una con un emoji de pista.`,
+    esquema: obj({ items: arr(obj({ texto: S, pista: d(S, 'Un emoji.') })) }),
+    armar: (j, { titulo, cantidad, idioma }) => ({
+      tipo: 'dictado',
+      idioma,
+      titulo,
+      instruccion: 'Escucha con atención y escribe lo que oyes.',
+      items: minimo((j.items || []).filter((x) => txt(x?.texto)).slice(0, cantidad).map((x) => ({ texto: txt(x.texto), ...(txt(x.pista) ? { pista: txt(x.pista) } : {}) })), 1, 'textos'),
+    }),
+  },
+
+  // ---------- Cámara ----------
+  'camara-globos': {
+    grupo: 'Cámara', icono: '🎈', nombre: 'Revienta los globos', sub: 'Apunta con el dedo a los correctos', unidad: 'rondas', maxCantidad: 6,
+    consigna: (n) => `Genera exactamente ${Math.min(n, 6)} rondas. Cada una tiene una consigna corta (ej. "Revienta los números pares"), 2 a 4 globos correctos y 2 a 4 incorrectos (máximo 8 en total). Cada globo tiene 1 a 2 palabras, un número o un emoji.`,
+    esquema: obj({ rondas: arr(obj({ consigna: S, correctos: arr(S), incorrectos: arr(S) })) }),
+    armar: (j, { titulo, cantidad }) => ({
+      tipo: 'camara-globos',
+      titulo,
+      rondas: minimo(
+        (j.rondas || []).map((r) => {
+          const correctos = unicos(r?.correctos || []).slice(0, 4);
+          return { consigna: txt(r?.consigna), correctos, incorrectos: unicos(r?.incorrectos || []).filter((x) => !correctos.includes(x)).slice(0, 8 - correctos.length) };
+        }).filter((r) => r.consigna && r.correctos.length && r.incorrectos.length).slice(0, Math.min(cantidad, 6)),
+        1, 'rondas',
+      ),
+    }),
+  },
+  'camara-clasificar': {
+    grupo: 'Cámara', icono: '🤏', nombre: 'Clasifica con la pinza', sub: 'Agarra cada objeto y suéltalo en su caja', unidad: 'objetos', maxCantidad: 10,
+    consigna: (n) => `Genera 2 o 3 categorías claras del tema y exactamente ${Math.min(n, 10)} objetos, cada uno pertenece a UNA sola categoría (usa el nombre exacto de la categoría). Textos de 1 a 2 palabras y un emoji por objeto.`,
+    esquema: ESQ_CLASIFICAR(),
+    armar: (j, ctx) => armarClasificar('camara-clasificar', j, { ...ctx, cantidad: Math.min(ctx.cantidad, 10) }, 'Agarra cada objeto y suéltalo en su caja.'),
+  },
+  'camara-dedos': {
+    grupo: 'Cámara', icono: '🖐️', nombre: 'Cuenta con tus dedos', sub: 'Respuestas numéricas de 0 a 10', unidad: 'retos', soloNumeros: true,
+    consigna: (n) => `Genera exactamente ${n} retos cortos cuya respuesta es un número entero de 0 a 10 (operaciones, conteos, preguntas del tema). El estudiante responde mostrando los dedos.`,
+    esquema: obj({ retos: arr(obj({ pregunta: S, respuesta: I })) }),
+    armar: (j, { titulo, cantidad }) => ({
+      tipo: 'camara-dedos',
+      titulo,
+      retos: minimo((j.retos || []).filter((r) => txt(r?.pregunta) && Number.isInteger(r.respuesta) && r.respuesta >= 0 && r.respuesta <= 10).slice(0, cantidad).map((r) => ({ pregunta: txt(r.pregunta), respuesta: r.respuesta })), 1, 'retos'),
+    }),
+  },
+};
+
+function limpiarPares(pares, max) {
+  const vistos = new Set();
+  return (pares || [])
+    .map((x) => [txt(x?.a), txt(x?.b)])
+    .filter(([a, b]) => a && b && a !== b && !vistos.has(a) && !vistos.has(b) && vistos.add(a) && vistos.add(b))
+    .slice(0, max);
+}
+
+function ESQ_CLASIFICAR() {
+  return obj({
+    categorias: arr(obj({ nombre: S, icono: d(S, 'Un emoji.') })),
+    elementos: arr(obj({ texto: S, icono: d(S, 'Un emoji.'), categoria: d(S, 'Nombre exacto de una de las categorías.') })),
+  });
+}
+
+function armarClasificar(tipo, j, { titulo, cantidad }, instruccion) {
+  const usados = new Set();
+  const categorias = (j.categorias || [])
+    .filter((c) => txt(c?.nombre))
+    .slice(0, 3)
+    .map((c, i) => {
+      let id = slug(c.nombre, i);
+      while (usados.has(id)) id += '2';
+      usados.add(id);
+      return { id, nombre: txt(c.nombre), icono: esEmoji(txt(c.icono)) ? txt(c.icono) : '📦' };
+    });
+  minimo(categorias, 2, 'categorías');
+  const porNombre = new Map(categorias.map((c) => [quitarTildes(c.nombre.toLowerCase()), c.id]));
+  const elementos = (j.elementos || [])
+    .map((e) => ({ texto: txt(e?.texto), icono: esEmoji(txt(e?.icono)) ? txt(e.icono) : '⭐', categoria: porNombre.get(quitarTildes(txt(e?.categoria).toLowerCase())) }))
+    .filter((e) => e.texto && e.categoria)
+    .slice(0, cantidad);
+  minimo(elementos, 2, 'tarjetas');
+  return { tipo, titulo, instruccion, categorias, elementos };
+}
+
+/** Grupos para el selector, en orden. */
+export const GRUPOS_GEN = ['Preguntas', 'Juegos', 'Lectura y voz', 'Cámara'];

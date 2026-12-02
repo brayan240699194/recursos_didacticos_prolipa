@@ -1,11 +1,15 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ChevronsDownUp, ChevronsUpDown, Download, Eye, LogOut, Plus, RotateCcw, Save, Search, Trash2, TriangleAlert, Undo2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronsDownUp, ChevronsUpDown, Download, Eye, EyeOff, History, ListFilter, LogOut, Plus, RotateCcw, Save, Search, ShieldCheck, Trash2, TriangleAlert, Undo2, Upload } from 'lucide-react';
 import { Campos, TIPOS, inp as inpF } from './formularios.jsx';
 import PanelIA from './PanelIA.jsx';
 import { Confirmar, EmojiInput, ICONO_TIPO, SelectorActividad } from './ui.jsx';
 import BotonTema from '../../components/ui/BotonTema.jsx';
-import { cargarBase, cargarCurriculo, entrar, guardarCurriculo, modoFirebase, observarSesion, restablecerCurriculo, salir } from '../../services/contenido.js';
+import {
+  adminLocalPermitido, cargarBase, cargarCurriculo, entrar, esCurriculoValido, guardarCurriculo, leerRespaldo, listarRespaldos, modoFirebase, observarSesion, restablecerCurriculo, salir,
+} from '../../services/contenido.js';
+import { esVisible, impactoOcultar } from '../../services/visibilidad.js';
+import { Modal } from '../../components/ui/Comunes.jsx';
 
 // Confirmaciones (modal) y vista previa compartidas por todos los paneles
 const Acciones = createContext({ pedir: () => {}, vista: () => {}, ir: () => {} });
@@ -152,87 +156,306 @@ function EditorLeccion({ leccion, materias, onChange }) {
   );
 }
 
+/** Botón de visibilidad (soft-delete): ojo abierto = visible, ojo tachado = oculto. */
+function BotonVisible({ visible, onClick, nombre }) {
+  const Icono = visible ? Eye : EyeOff;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={!visible}
+      aria-label={visible ? `Ocultar ${nombre} a los estudiantes` : `Mostrar ${nombre} a los estudiantes`}
+      title={visible ? 'Visible para estudiantes · clic para ocultar' : 'Oculto · clic para mostrar'}
+      className={`rounded-lg p-1.5 transition ${visible ? 'text-emerald-700 hover:bg-emerald-50' : 'bg-slate-200 text-suave hover:bg-slate-300'}`}
+    >
+      <Icono className="size-4" />
+    </button>
+  );
+}
+
+const EtiquetaOculto = () => <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-black tracking-wide text-suave uppercase">Oculto</span>;
+
+/**
+ * Alterna `visible` con confirmación al ocultar (indica el impacto en cascada).
+ * No borra nada: el registro y el progreso de los estudiantes se conservan.
+ */
+function useAlternarVisible() {
+  const { pedir } = useAcciones();
+  return (data, tipo, obj, aplicar) => {
+    if (!esVisible(obj)) return aplicar(true);
+    const { unidades, lecciones } = impactoOcultar(data, tipo, obj.id);
+    const nombre = obj.nombre || obj.titulo || obj.id;
+    const detalle = [unidades && `${unidades} unidad(es)`, lecciones && `${lecciones} lección(es)`].filter(Boolean).join(' y ');
+    pedir({
+      titulo: `¿Ocultar «${nombre}»?`,
+      texto: `Los estudiantes dejarán de verlo${detalle ? `, junto con ${detalle}` : ''}. No se borra nada: el progreso se conserva y puedes volver a mostrarlo cuando quieras (recuerda publicar).`,
+      boton: 'Ocultar',
+      tono: 'normal',
+      onSi: () => aplicar(false),
+    });
+  };
+}
+/** Devuelve una copia con `visible: false`, o sin la propiedad si vuelve a ser visible. */
+const conVisible = (obj, v) => {
+  const copia = { ...obj };
+  if (v) delete copia.visible;
+  else copia.visible = false;
+  return copia;
+};
+
 function PanelContenido({ data, setData, inicial }) {
   const { pedir, vista } = useAcciones();
-  const [gi, setGi] = useState(inicial?.gi ?? 0);
-  const [busca, setBusca] = useState(inicial?.q ?? '');
-  const [sel, setSel] = useState(null); // { u, l }
-  const grado = data.grados[Math.min(gi, data.grados.length - 1)];
-  const actualizarGrado = (f) => setData({ ...data, grados: data.grados.map((g, i) => (i === gi ? f(g) : g)) });
-  const unidad = sel && grado.unidades[sel.u];
-  const leccion = unidad?.lecciones[sel.l];
-  const setUnidad = (u, f) => actualizarGrado((g) => ({ ...g, unidades: g.unidades.map((x, i) => (i === u ? f(x) : x)) }));
+  const alternarVisible = useAlternarVisible();
+  // Filtro jerárquico obligatorio: Grado → Asignatura. Sin ambos, el árbol queda oculto.
+  const [gradoId, setGradoId] = useState(inicial?.grado ?? '');
+  const [materiaId, setMateriaId] = useState(inicial?.materia ?? '');
+  const [busca, setBusca] = useState('');
+  const [sel, setSel] = useState(null); // { u, l } con índices reales dentro del grado
+  const gi = data.grados.findIndex((g) => g.id === gradoId);
+  const grado = gi >= 0 ? data.grados[gi] : null;
+  const materia = data.materias.find((m) => m.id === materiaId) || null;
+  const listo = Boolean(grado && materia);
 
+  const actualizarGrado = (f) => setData({ ...data, grados: data.grados.map((g, i) => (i === gi ? f(g) : g)) });
+  const setUnidad = (u, f) => actualizarGrado((g) => ({ ...g, unidades: g.unidades.map((x, i) => (i === u ? f(x) : x)) }));
+  const unidad = listo && sel ? grado.unidades[sel.u] : null;
+  const leccion = sel?.l != null ? unidad?.lecciones[sel.l] : null;
+  const cuenta = (mid) => (grado ? grado.unidades.reduce((n, u) => n + u.lecciones.filter((l) => l.modulo === mid).length, 0) : 0);
+
+  // Unidades de la asignatura: las que tienen lecciones suyas, las etiquetadas con ella o las vacías sin etiqueta.
+  const q = norm(busca);
+  const arbol = listo
+    ? grado.unidades
+        .map((u, ui) => ({ u, ui, lecs: u.lecciones.map((l, li) => ({ l, li })).filter(({ l }) => l.modulo === materiaId) }))
+        .filter(({ u, lecs }) => lecs.length || u.materia === materiaId || (!u.materia && !u.lecciones.length))
+    : [];
+  const ordenFiltrado = arbol.map((x) => x.ui);
+
+  const moverUnidad = (ui, d) => {
+    const pos = ordenFiltrado.indexOf(ui);
+    const destino = ordenFiltrado[pos + d];
+    if (destino == null) return;
+    actualizarGrado((g) => {
+      const c = [...g.unidades];
+      [c[ui], c[destino]] = [c[destino], c[ui]];
+      return { ...g, unidades: c };
+    });
+    if (sel?.u === ui) setSel({ ...sel, u: destino });
+  };
+
+  const addUnidad = () => {
+    if (!listo) return;
+    const nueva = { id: nuevoId(`${grado.id}-u`), titulo: `Nueva unidad de ${materia.nombre}`, descripcion: '', icono: materia.icono || '📘', materia: materia.id, lecciones: [] };
+    actualizarGrado((g) => ({ ...g, unidades: [...g.unidades, nueva] }));
+    setSel({ u: grado.unidades.length, l: null });
+  };
   const addLeccion = (u) => {
+    if (!listo || u == null) return;
     const un = grado.unidades[u];
-    const l = { id: nuevoId(`${un.id}-l`), titulo: 'Nueva lección', icono: '⭐', modulo: data.materias[0].id, xp: 20, monedas: 5, actividades: [clon(TIPOS['opcion-multiple'].nuevo)] };
+    // Integridad: la lección nace con la asignatura filtrada (nunca con una por defecto).
+    const l = { id: nuevoId(`${un.id}-l`), titulo: 'Nueva lección', icono: '⭐', modulo: materia.id, xp: 20, monedas: 5, actividades: [clon(TIPOS['opcion-multiple'].nuevo)] };
     setUnidad(u, (x) => ({ ...x, lecciones: [...x.lecciones, l] }));
     setSel({ u, l: un.lecciones.length });
   };
+  const unidadDestino = sel?.u != null && ordenFiltrado.includes(sel.u) ? sel.u : ordenFiltrado.at(-1);
+
   return (
-    <div className="grid gap-4 lg:grid-cols-[340px_1fr] lg:items-start">
-      <aside className="space-y-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:pr-1">
-        <select className={inp} value={gi} onChange={(e) => { setGi(+e.target.value); setSel(null); }}>
-          {data.grados.map((g, i) => <option key={g.id} value={i}>{g.nombre}</option>)}
-        </select>
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" />
-          <input className={`${inp} pl-9`} type="search" placeholder="Buscar lección o asignatura…" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar lecciones" />
+    <div className="space-y-4">
+      {/* ---------- Filtros en cascada ---------- */}
+      <div className="grid gap-3 rounded-2xl bg-white p-4 shadow-tarjeta md:grid-cols-[1fr_1fr_auto] md:items-end">
+        <Campo label="1. Grado *">
+          <select className={inp} value={gradoId} onChange={(e) => { setGradoId(e.target.value); setSel(null); }} required aria-required="true">
+            <option value="">Elige un grado…</option>
+            {data.grados.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.nombre}
+                {esVisible(g) ? '' : ' (oculto)'}
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <Campo label="2. Asignatura *">
+          <select className={inp} value={materiaId} onChange={(e) => { setMateriaId(e.target.value); setSel(null); }} disabled={!grado} required aria-required="true">
+            <option value="">{grado ? 'Elige una asignatura…' : 'Primero elige el grado'}</option>
+            {data.materias.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.icono} {m.nombre} · {cuenta(m.id)} lecc.{esVisible(m) ? '' : ' (oculta)'}
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <div className="flex gap-2">
+          <button type="button" className={`${btn} bg-slate-200`} disabled={!listo} onClick={addUnidad} title={listo ? 'Agregar unidad' : 'Elige grado y asignatura primero'}>
+            <Plus className="size-4" />Unidad
+          </button>
+          <button
+            type="button"
+            className={`${btn} bg-marca-600 text-white`}
+            disabled={!listo || unidadDestino == null}
+            onClick={() => addLeccion(unidadDestino)}
+            title={!listo ? 'Elige grado y asignatura primero' : unidadDestino == null ? 'Crea una unidad primero' : 'Agregar lección a la unidad seleccionada'}
+          >
+            <Plus className="size-4" />Lección
+          </button>
         </div>
-        <Campo label="Nombre del grado"><input className={inp} value={grado.nombre} onChange={(e) => actualizarGrado((g) => ({ ...g, nombre: e.target.value }))} /></Campo>
-        {grado.unidades.map((u, ui) => {
-          const q = norm(busca);
-          const visibles = u.lecciones.map((l, li) => ({ l, li })).filter(({ l }) => !q || norm(`${l.titulo} ${l.modulo} ${l.id}`).includes(q));
-          if (q && !visibles.length && !norm(u.titulo).includes(q)) return null;
-          return (
-          <div key={u.id} className="rounded-xl bg-white p-3 shadow-tarjeta">
-            <div className="flex items-center gap-1">
-              <button type="button" className="flex-1 text-left text-sm font-black" onClick={() => setSel({ u: ui, l: null })}>{u.icono} {u.titulo}</button>
-              <button type="button" aria-label="Subir" onClick={() => actualizarGrado((g) => ({ ...g, unidades: mover(g.unidades, ui, -1) }))}><ArrowUp className="size-4" /></button>
-              <button type="button" aria-label="Bajar" onClick={() => actualizarGrado((g) => ({ ...g, unidades: mover(g.unidades, ui, 1) }))}><ArrowDown className="size-4" /></button>
+      </div>
+
+      {!listo ? (
+        /* ---------- Estado vacío instructivo ---------- */
+        <div className="flex flex-col items-center rounded-2xl border-2 border-dashed border-borde bg-white px-6 py-14 text-center">
+          <span className="flex size-16 items-center justify-center rounded-2xl bg-marca-50 text-marca-600">
+            <ListFilter className="size-8" aria-hidden="true" />
+          </span>
+          <h2 className="mt-4 text-lg font-black">Elige qué contenido quieres editar</h2>
+          <ol className="mt-3 space-y-1.5 text-sm font-semibold text-suave">
+            <li className={grado ? 'text-emerald-700' : ''}>
+              {grado ? '✔' : '1.'} Selecciona el <strong>grado</strong>
+              {grado ? `: ${grado.nombre}` : ''}
+            </li>
+            <li>
+              2. Selecciona la <strong>asignatura</strong>
+            </li>
+          </ol>
+          <p className="mt-3 max-w-md text-xs text-suave">Así solo ves las unidades y lecciones de esa combinación y evitas editar por error otro grado.</p>
+        </div>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-[340px_1fr] lg:items-start">
+          <aside className="space-y-3 lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:pr-1">
+            {(!esVisible(grado) || !esVisible(materia)) && (
+              <p className="flex gap-2 rounded-xl bg-slate-100 p-3 text-xs font-bold text-suave">
+                <EyeOff className="size-4 shrink-0" aria-hidden="true" />
+                {!esVisible(grado) ? `El grado «${grado.nombre}» está oculto` : `La asignatura «${materia.nombre}» está oculta`}: los estudiantes no ven este contenido.
+              </p>
+            )}
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" />
+              <input className={`${inp} pl-9`} type="search" placeholder="Buscar lección…" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar lecciones" />
             </div>
-            <ul className="mt-2 space-y-1">
-              {visibles.map(({ l, li }) => (
-                <li key={l.id}>
-                  <button type="button" onClick={() => setSel({ u: ui, l: li })} className={`w-full rounded-lg px-2 py-1.5 text-left text-xs ${sel?.u === ui && sel?.l === li ? 'bg-marca-100 font-black' : 'hover:bg-slate-100'}`}>
-                    {l.icono} {l.titulo} <span className="text-suave">· {l.modulo}</span>
+            {!arbol.length && (
+              <p className="rounded-xl bg-white p-4 text-sm text-suave shadow-tarjeta">
+                No hay unidades de <strong>{materia.nombre}</strong> en <strong>{grado.nombre}</strong>. Pulsa <strong>+ Unidad</strong> para crear la primera.
+              </p>
+            )}
+            {arbol.map(({ u, ui, lecs }) => {
+              const visibles = lecs.filter(({ l }) => !q || norm(`${l.titulo} ${l.id}`).includes(q));
+              if (q && !visibles.length && !norm(u.titulo).includes(q)) return null;
+              const oculta = !esVisible(u);
+              return (
+                <div key={u.id} className={`rounded-xl bg-white p-3 shadow-tarjeta ${sel?.u === ui && sel.l == null ? 'ring-2 ring-marca-400' : ''}`}>
+                  <div className="flex items-center gap-1">
+                    <button type="button" className={`min-w-0 flex-1 truncate text-left text-sm font-black ${oculta ? 'text-suave line-through decoration-2' : ''}`} onClick={() => setSel({ u: ui, l: null })}>
+                      {u.icono} {u.titulo}
+                    </button>
+                    {oculta && <EtiquetaOculto />}
+                    <BotonVisible visible={!oculta} nombre={`la unidad ${u.titulo}`} onClick={() => alternarVisible(data, 'unidad', u, (v) => setUnidad(ui, (x) => conVisible(x, v)))} />
+                    <button type="button" aria-label="Subir unidad" className="rounded-lg p-1 hover:bg-slate-100" onClick={() => moverUnidad(ui, -1)}>
+                      <ArrowUp className="size-4" />
+                    </button>
+                    <button type="button" aria-label="Bajar unidad" className="rounded-lg p-1 hover:bg-slate-100" onClick={() => moverUnidad(ui, 1)}>
+                      <ArrowDown className="size-4" />
+                    </button>
+                  </div>
+                  <ul className={`mt-2 space-y-1 ${oculta ? 'opacity-60' : ''}`}>
+                    {visibles.map(({ l, li }) => (
+                      <li key={l.id}>
+                        <button type="button" onClick={() => setSel({ u: ui, l: li })} className={`w-full rounded-lg px-2 py-1.5 text-left text-xs ${sel?.u === ui && sel?.l === li ? 'bg-marca-100 font-black' : 'hover:bg-slate-100'}`}>
+                          {l.icono} {l.titulo}
+                        </button>
+                      </li>
+                    ))}
+                    {!lecs.length && <li className="px-2 text-xs text-suave">Sin lecciones todavía.</li>}
+                  </ul>
+                  <button type="button" className="mt-2 text-xs font-bold text-marca-700" onClick={() => addLeccion(ui)}>
+                    + Lección
                   </button>
-                </li>
-              ))}
-            </ul>
-            <button type="button" className="mt-2 text-xs font-bold text-marca-700" onClick={() => addLeccion(ui)}>+ Lección</button>
-          </div>
-          );
-        })}
-        <button type="button" className={`${btn} bg-slate-200`} onClick={() => actualizarGrado((g) => ({ ...g, unidades: [...g.unidades, { id: nuevoId(`${g.id}-u`), titulo: 'Nueva unidad', descripcion: '', icono: '📘', lecciones: [] }] }))}><Plus className="size-4" />Unidad</button>
-      </aside>
-      <section className="min-h-[60vh] rounded-2xl bg-white p-5 shadow-tarjeta lg:p-6">
-        {!sel && <p className="text-suave">Elige una unidad o lección de la izquierda.</p>}
-        {sel && sel.l == null && unidad && (
-          <div className="space-y-3">
-            <h2 className="font-black">Unidad</h2>
-            <Campo label="Título"><input className={inp} value={unidad.titulo} onChange={(e) => setUnidad(sel.u, (x) => ({ ...x, titulo: e.target.value }))} /></Campo>
-            <Campo label="Descripción"><input className={inp} value={unidad.descripcion || ''} onChange={(e) => setUnidad(sel.u, (x) => ({ ...x, descripcion: e.target.value }))} /></Campo>
-            <Campo label="Ícono"><EmojiInput className={inp} value={unidad.icono || ''} onChange={(v) => setUnidad(sel.u, (x) => ({ ...x, icono: v }))} /></Campo>
-            <button type="button" className={`${btn} bg-rose-100 text-rose-700`} onClick={() => pedir({ titulo: '¿Borrar la unidad?', texto: `Se borrará la unidad y sus ${unidad.lecciones.length} lecciones. El progreso de estudiantes en ellas se pierde.`, boton: 'Borrar unidad', onSi: () => { actualizarGrado((g) => ({ ...g, unidades: g.unidades.filter((_, i) => i !== sel.u) })); setSel(null); } })}><Trash2 className="size-4" />Borrar unidad</button>
-          </div>
-        )}
-        {leccion && (
-          <>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-black">Lección <span className="font-mono text-xs font-normal text-suave">{leccion.id}</span></h2>
-              <div className="flex items-center gap-2">
-                <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-marca-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-marca-700" onClick={() => vista(leccion.id, 0)}><Eye className="size-4" />Vista previa</button>
-                <button type="button" aria-label="Subir" onClick={() => { setUnidad(sel.u, (x) => ({ ...x, lecciones: mover(x.lecciones, sel.l, -1) })); setSel({ ...sel, l: Math.max(0, sel.l - 1) }); }}><ArrowUp className="size-4" /></button>
-                <button type="button" aria-label="Bajar" onClick={() => { setUnidad(sel.u, (x) => ({ ...x, lecciones: mover(x.lecciones, sel.l, 1) })); setSel({ ...sel, l: Math.min(unidad.lecciones.length - 1, sel.l + 1) }); }}><ArrowDown className="size-4" /></button>
-                <span className="mx-1 h-5 w-px bg-borde" aria-hidden="true" />
-                <button type="button" className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50" aria-label="Borrar lección" onClick={() => pedir({ titulo: '¿Borrar esta lección?', texto: `Se borrará «${leccion.titulo}» con sus ${leccion.actividades?.length || 0} actividades.`, boton: 'Borrar lección', onSi: () => { setUnidad(sel.u, (x) => ({ ...x, lecciones: x.lecciones.filter((_, i) => i !== sel.l) })); setSel(null); } })}><Trash2 className="size-4" /></button>
+                </div>
+              );
+            })}
+          </aside>
+          <section className="min-h-[60vh] rounded-2xl bg-white p-5 shadow-tarjeta lg:p-6">
+            {!sel && <p className="text-suave">Elige una unidad o lección de la izquierda.</p>}
+            {sel && sel.l == null && unidad && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <h2 className="mr-auto font-black">Unidad</h2>
+                  {!esVisible(unidad) && <EtiquetaOculto />}
+                  <BotonVisible visible={esVisible(unidad)} nombre={`la unidad ${unidad.titulo}`} onClick={() => alternarVisible(data, 'unidad', unidad, (v) => setUnidad(sel.u, (x) => conVisible(x, v)))} />
+                </div>
+                <Campo label="Título">
+                  <input className={inp} value={unidad.titulo} onChange={(e) => setUnidad(sel.u, (x) => ({ ...x, titulo: e.target.value }))} />
+                </Campo>
+                <Campo label="Descripción">
+                  <input className={inp} value={unidad.descripcion || ''} onChange={(e) => setUnidad(sel.u, (x) => ({ ...x, descripcion: e.target.value }))} />
+                </Campo>
+                <Campo label="Ícono">
+                  <EmojiInput className={inp} value={unidad.icono || ''} onChange={(v) => setUnidad(sel.u, (x) => ({ ...x, icono: v }))} />
+                </Campo>
+                {unidad.lecciones.some((l) => l.modulo !== materiaId) && (
+                  <p className="rounded-lg bg-amber-50 p-2.5 text-xs font-semibold text-amber-800">
+                    Esta unidad también tiene {unidad.lecciones.filter((l) => l.modulo !== materiaId).length} lección(es) de otras asignaturas. Ocultarla o borrarla también las afecta.
+                  </p>
+                )}
+                <div className="border-t border-borde pt-3">
+                  <button
+                    type="button"
+                    className={`${btn} text-rose-700 hover:bg-rose-50`}
+                    onClick={() =>
+                      pedir({
+                        titulo: '¿Borrar la unidad?',
+                        texto: `Se borrará la unidad y sus ${unidad.lecciones.length} lecciones (de todas las asignaturas). El progreso de estudiantes en ellas se pierde. Si solo quieres que no se vea, usa el ojo para ocultarla.`,
+                        boton: 'Borrar unidad',
+                        onSi: () => {
+                          actualizarGrado((g) => ({ ...g, unidades: g.unidades.filter((_, i) => i !== sel.u) }));
+                          setSel(null);
+                        },
+                      })
+                    }
+                  >
+                    <Trash2 className="size-4" />
+                    Borrar unidad
+                  </button>
+                </div>
               </div>
-            </div>
-            <EditorLeccion key={leccion.id} leccion={leccion} materias={data.materias} onChange={(l) => setUnidad(sel.u, (x) => ({ ...x, lecciones: x.lecciones.map((y, i) => (i === sel.l ? l : y)) }))} />
-          </>
-        )}
-      </section>
+            )}
+            {leccion && (
+              <>
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="font-black">
+                    Lección <span className="font-mono text-xs font-normal text-suave">{leccion.id}</span>
+                  </h2>
+                  <div className="flex items-center gap-2">
+                    <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-marca-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-marca-700" onClick={() => vista(leccion.id, 0)}>
+                      <Eye className="size-4" />
+                      Vista previa
+                    </button>
+                    <button type="button" aria-label="Subir" onClick={() => { setUnidad(sel.u, (x) => ({ ...x, lecciones: mover(x.lecciones, sel.l, -1) })); setSel({ ...sel, l: Math.max(0, sel.l - 1) }); }}>
+                      <ArrowUp className="size-4" />
+                    </button>
+                    <button type="button" aria-label="Bajar" onClick={() => { setUnidad(sel.u, (x) => ({ ...x, lecciones: mover(x.lecciones, sel.l, 1) })); setSel({ ...sel, l: Math.min(unidad.lecciones.length - 1, sel.l + 1) }); }}>
+                      <ArrowDown className="size-4" />
+                    </button>
+                    <span className="mx-1 h-5 w-px bg-borde" aria-hidden="true" />
+                    <button
+                      type="button"
+                      className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
+                      aria-label="Borrar lección"
+                      onClick={() => pedir({ titulo: '¿Borrar esta lección?', texto: `Se borrará «${leccion.titulo}» con sus ${leccion.actividades?.length || 0} actividades.`, boton: 'Borrar lección', onSi: () => { setUnidad(sel.u, (x) => ({ ...x, lecciones: x.lecciones.filter((_, i) => i !== sel.l) })); setSel(null); } })}
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  </div>
+                </div>
+                <EditorLeccion key={leccion.id} leccion={leccion} materias={data.materias} onChange={(l) => setUnidad(sel.u, (x) => ({ ...x, lecciones: x.lecciones.map((y, i) => (i === sel.l ? l : y)) }))} />
+                {leccion.modulo !== materiaId && (
+                  <p className="mt-3 rounded-lg bg-amber-50 p-2.5 text-xs font-semibold text-amber-800">
+                    Cambiaste la asignatura de esta lección: dejará de aparecer en este filtro y la encontrarás en «{data.materias.find((m) => m.id === leccion.modulo)?.nombre}».
+                  </p>
+                )}
+              </>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 }
@@ -242,8 +465,34 @@ const slug = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().rep
 
 function PanelMaterias({ data, setData }) {
   const { pedir, ir } = useAcciones();
+  const alternarVisible = useAlternarVisible();
   const set = (i, k, v) => setData({ ...data, materias: data.materias.map((m, j) => (j === i ? { ...m, [k]: v } : m)) });
   const usos = (id) => data.grados.reduce((n, g) => n + g.unidades.reduce((m, u) => m + u.lecciones.filter((l) => l.modulo === id).length, 0), 0);
+  const unidadesEtiquetadas = (id) => data.grados.reduce((n, g) => n + g.unidades.filter((u) => u.materia === id).length, 0);
+  // ---- Filtro por grado ----
+  const [filtroGrado, setFiltroGrado] = useState('');
+  const [verTodas, setVerTodas] = useState(false);
+  const gradoF = data.grados.find((g) => g.id === filtroGrado);
+  const usosEn = (id, g) => g.unidades.reduce((m, u) => m + u.lecciones.filter((l) => l.modulo === id).length, 0);
+  const enGrado = (id, g) => usosEn(id, g) > 0 || g.unidades.some((u) => u.materia === id);
+  const lista = data.materias.map((m, i) => ({ m, i })).filter(({ m }) => !gradoF || verTodas || enGrado(m.id, gradoF));
+  const ocultaEnGrado = (id) => (gradoF?.materiasOcultas || []).includes(id);
+  const alternarEnGrado = (m) => {
+    const ocultar = !ocultaEnGrado(m.id);
+    const aplicar = () =>
+      setData({
+        ...data,
+        grados: data.grados.map((g) => {
+          if (g.id !== gradoF.id) return g;
+          const resto = (g.materiasOcultas || []).filter((x) => x !== m.id);
+          const { materiasOcultas: _, ...sin } = g;
+          return ocultar ? { ...g, materiasOcultas: [...resto, m.id] } : resto.length ? { ...g, materiasOcultas: resto } : sin;
+        }),
+      });
+    if (!ocultar) return aplicar();
+    const { lecciones } = impactoOcultar(data, 'materia-grado', { grado: gradoF.id, materia: m.id });
+    pedir({ tono: 'normal', titulo: `¿Ocultar en ${gradoF.nombre}?`, texto: `Los estudiantes de ${gradoF.nombre} dejarán de ver «${m.nombre}» (${lecciones} lección(es)). En los demás grados sigue igual y no se borra nada.`, boton: 'Ocultar en este grado', onSi: aplicar });
+  };
   const [nueva, setNueva] = useState({ nombre: '', icono: '📘', color: '#6366f1', area: data.areas[0]?.id, descripcion: '' });
   const [areaNueva, setAreaNueva] = useState('');
   const idNuevo = slug(nueva.nombre);
@@ -255,8 +504,18 @@ function PanelMaterias({ data, setData }) {
   };
   const borrar = (i) => {
     const m = data.materias[i];
-    if (usos(m.id)) return alert(`No se puede borrar: ${usos(m.id)} lección(es) usan "${m.nombre}". Cámbiales la asignatura primero.`);
-    pedir({ titulo: '¿Borrar la asignatura?', texto: `Se borrará «${m.nombre}». No tiene lecciones asociadas.`, boton: 'Borrar', onSi: () => setData({ ...data, materias: data.materias.filter((_, j) => j !== i) }) });
+    // Integridad referencial: no se borra una asignatura que aún usan lecciones o unidades.
+    if (usos(m.id) || unidadesEtiquetadas(m.id))
+      return pedir({
+        soloAceptar: true,
+        titulo: 'No se puede borrar',
+        texto: `«${m.nombre}» está en uso (${usos(m.id)} lección(es), ${unidadesEtiquetadas(m.id)} unidad(es)). Cámbiales la asignatura primero, o usa el ojo para ocultarla sin perder nada.`,
+      });
+    pedir({ titulo: '¿Borrar la asignatura?', texto: `Se borrará «${m.nombre}». No tiene lecciones asociadas.`, boton: 'Borrar', onSi: () => setData({
+        ...data,
+        materias: data.materias.filter((_, j) => j !== i),
+        grados: data.grados.map((g) => (g.materiasOcultas?.includes(m.id) ? { ...g, materiasOcultas: g.materiasOcultas.filter((x) => x !== m.id) } : g)),
+      }) });
   };
   const crearArea = () => {
     const id = slug(areaNueva);
@@ -268,7 +527,7 @@ function PanelMaterias({ data, setData }) {
     <div className="space-y-3">
       <div className="space-y-3 rounded-xl border-2 border-dashed border-marca-300 bg-white p-4">
         <h2 className="text-sm font-black">Nueva asignatura</h2>
-        <div className="grid items-end gap-2 sm:grid-cols-[60px_1fr_2fr_90px_180px_auto]">
+        <div className="grid items-end gap-2 sm:grid-cols-[96px_1fr_2fr_90px_180px_auto]">
           <Campo label="Ícono"><EmojiInput className={inp} value={nueva.icono} onChange={(v) => setNueva({ ...nueva, icono: v })} /></Campo>
           <Campo label={`Nombre${idNuevo ? ` (id: ${idNuevo})` : ''}`}><input className={inp} placeholder="Ej. Música" value={nueva.nombre} onChange={(e) => setNueva({ ...nueva, nombre: e.target.value })} /></Campo>
           <Campo label="Descripción"><input className={inp} value={nueva.descripcion} onChange={(e) => setNueva({ ...nueva, descripcion: e.target.value })} /></Campo>
@@ -287,10 +546,31 @@ function PanelMaterias({ data, setData }) {
         </div>
         <p className="text-xs text-suave">Después de crearla, ve a "Unidades y lecciones" y asigna lecciones a esta asignatura para que aparezca en la app.</p>
       </div>
-      {data.materias.map((m, i) => (
-        <div key={m.id} className="grid items-end gap-2 rounded-xl bg-white p-3 shadow-tarjeta sm:grid-cols-[96px_1fr_2fr_90px_180px_auto]">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl bg-white p-3 shadow-tarjeta">
+        <ListFilter className="mb-2.5 size-5 text-marca-600" aria-hidden="true" />
+        <Campo label="Filtrar por grado">
+          <select className={`${inp} min-w-56`} value={filtroGrado} onChange={(e) => { setFiltroGrado(e.target.value); setVerTodas(false); }}>
+            <option value="">Todos los grados ({data.materias.length} asignaturas)</option>
+            {data.grados.map((g) => (
+              <option key={g.id} value={g.id}>{g.nombre} ({data.materias.filter((m) => enGrado(m.id, g)).length}){esVisible(g) ? '' : ' · oculto'}</option>
+            ))}
+          </select>
+        </Campo>
+        {gradoF && (
+          <label className="mb-2 flex items-center gap-2 text-sm font-bold">
+            <input type="checkbox" checked={verTodas} onChange={(e) => setVerTodas(e.target.checked)} />
+            Mostrar también las que no tienen lecciones en este grado
+          </label>
+        )}
+        <p className="mb-2 ml-auto text-xs text-suave">{gradoF ? `${lista.length} asignatura(s) en ${gradoF.nombre}` : 'Elige un grado para ver y ocultar sus asignaturas.'}</p>
+      </div>
+      {gradoF && !lista.length && (
+        <p className="rounded-xl border-2 border-dashed border-borde bg-white p-6 text-center text-sm font-bold text-suave">{gradoF.nombre} todavía no tiene lecciones de ninguna asignatura.</p>
+      )}
+      {lista.map(({ m, i }) => (
+        <div key={m.id} className={`grid items-end gap-2 rounded-xl bg-white p-3 shadow-tarjeta sm:grid-cols-[96px_1fr_2fr_90px_180px_auto] ${esVisible(m) ? '' : 'opacity-70 ring-2 ring-slate-300'}`}>
           <Campo label="Ícono"><EmojiInput className={inp} value={m.icono} onChange={(v) => set(i, 'icono', v)} /></Campo>
-          <Campo label={<>Nombre ({m.id}) · <button type="button" className="font-extrabold text-marca-700 underline" onClick={() => ir({ q: m.id })} title="Ver y editar sus lecciones">{usos(m.id)} lecc.</button></>}><input className={inp} value={m.nombre} onChange={(e) => set(i, 'nombre', e.target.value)} /></Campo>
+          <Campo label={<>Nombre ({m.id}) · <button type="button" className="font-extrabold text-marca-700 underline" onClick={() => ir(gradoF ? { grado: gradoF.id, materia: m.id } : { materia: m.id })} title="Ver y editar sus lecciones">{gradoF ? `${usosEn(m.id, gradoF)} lecc. aquí · ${usos(m.id)} en total` : `${usos(m.id)} lecc.`}</button>{!esVisible(m) && <> · <EtiquetaOculto /></>}{gradoF && ocultaEnGrado(m.id) && <> · <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-800">Oculta en {gradoF.nombre}</span></>}</>}><input className={inp} value={m.nombre} onChange={(e) => set(i, 'nombre', e.target.value)} /></Campo>
           <Campo label="Descripción"><input className={inp} value={m.descripcion || ''} onChange={(e) => set(i, 'descripcion', e.target.value)} /></Campo>
           <Campo label="Color"><input className={`${inp} h-9 p-1`} type="color" value={m.color} onChange={(e) => set(i, 'color', e.target.value)} /></Campo>
           <Campo label="Área">
@@ -299,10 +579,26 @@ function PanelMaterias({ data, setData }) {
             </select>
           </Campo>
           <div className="flex items-center gap-1 pb-1">
-            <button type="button" aria-label="Subir" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={() => setData({ ...data, materias: mover(data.materias, i, -1) })}><ArrowUp className="size-4" /></button>
-            <button type="button" aria-label="Bajar" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={() => setData({ ...data, materias: mover(data.materias, i, 1) })}><ArrowDown className="size-4" /></button>
+            {!gradoF && <>
+              <button type="button" aria-label="Subir" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={() => setData({ ...data, materias: mover(data.materias, i, -1) })}><ArrowUp className="size-4" /></button>
+              <button type="button" aria-label="Bajar" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={() => setData({ ...data, materias: mover(data.materias, i, 1) })}><ArrowDown className="size-4" /></button>
+            </>}
+            {gradoF && (
+              <button
+                type="button"
+                onClick={() => alternarEnGrado(m)}
+                aria-pressed={ocultaEnGrado(m.id)}
+                title={ocultaEnGrado(m.id) ? `Oculta solo en ${gradoF.nombre} · clic para mostrar` : `Ocultar solo en ${gradoF.nombre}`}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-extrabold transition ${ocultaEnGrado(m.id) ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'text-suave hover:bg-slate-100'}`}
+              >
+                {ocultaEnGrado(m.id) ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                <span className="hidden lg:inline">{ocultaEnGrado(m.id) ? 'Oculta aquí' : 'En este grado'}</span>
+              </button>
+            )}
+            <BotonVisible visible={esVisible(m)} nombre={`la asignatura ${m.nombre} (en todos los grados)`} onClick={() => alternarVisible(data, 'materia', m, (v) => setData({ ...data, materias: data.materias.map((x, j) => (j === i ? conVisible(x, v) : x)) }))} />
             <span className="mx-2 h-6 w-px bg-borde" aria-hidden="true" />
-            <button type="button" aria-label="Borrar asignatura" title="Borrar asignatura" className="rounded-lg bg-[#fde2e0] p-1.5 text-[#b42318] hover:bg-[#fbc9c5]" onClick={() => borrar(i)}><Trash2 className="size-4" /></button>
+            {/* Acción secundaria: borrar (con confirmación). Para retirar contenido sin perder nada, usar el ojo. */}
+            <button type="button" aria-label="Borrar asignatura" title="Borrar asignatura (definitivo)" className="rounded-lg p-1.5 text-[#b42318] hover:bg-[#fde2e0]" onClick={() => borrar(i)}><Trash2 className="size-4" /></button>
           </div>
           <div className="sm:col-span-full" aria-hidden="true">
             <span className="etiqueta mr-2">Así se ve:</span>
@@ -318,6 +614,7 @@ function PanelMaterias({ data, setData }) {
 
 function PanelGrados({ data, setData }) {
   const { pedir, ir } = useAcciones();
+  const alternarVisible = useAlternarVisible();
   const niveles = [...new Set(data.grados.map((g) => g.nivel).filter(Boolean))];
   const set = (i, k, v) => setData({ ...data, grados: data.grados.map((g, j) => (j === i ? { ...g, [k]: v } : g)) });
   const [n, setN] = useState({ nombre: '', corto: '', nivel: niveles[0] || 'Educación General Básica', color: '#6366f1', copiarDe: '' });
@@ -335,8 +632,8 @@ function PanelGrados({ data, setData }) {
   const borrar = (i) => {
     const g = data.grados[i];
     const lec = g.unidades.reduce((t, u) => t + u.lecciones.length, 0);
-    if (data.grados.length <= 1) return alert('Debe quedar al menos un grado.');
-    pedir({ titulo: '¿Borrar el grado?', texto: `Se borrará «${g.nombre}» con ${g.unidades.length} unidades y ${lec} lecciones. Se elimina de Firebase al publicar.`, boton: 'Borrar grado', onSi: () => setData({ ...data, grados: data.grados.filter((_, j) => j !== i) }) });
+    if (data.grados.length <= 1) return pedir({ soloAceptar: true, titulo: 'No se puede borrar', texto: 'Debe quedar al menos un grado.' });
+    pedir({ titulo: '¿Borrar el grado?', texto: `Se borrará «${g.nombre}» con ${g.unidades.length} unidades y ${lec} lecciones. Se elimina de Firebase al publicar (queda un respaldo automático). Si solo quieres que no se vea, usa el ojo para ocultarlo.`, boton: 'Borrar grado', onSi: () => setData({ ...data, grados: data.grados.filter((_, j) => j !== i) }) });
   };
   return (
     <div className="space-y-3">
@@ -361,8 +658,8 @@ function PanelGrados({ data, setData }) {
         {repetido && <p className="text-xs text-rose-600">Ya existe un grado con ese id.</p>}
       </div>
       {data.grados.map((g, i) => (
-        <div key={g.id} className="grid items-end gap-2 rounded-xl bg-white p-3 shadow-tarjeta sm:grid-cols-[1fr_120px_1fr_90px_auto]">
-          <Campo label={<>Nombre ({g.id}) · {g.unidades.length} unid. · <button type="button" className="font-extrabold text-marca-700 underline" onClick={() => ir({ gi: i })} title="Ver y editar sus lecciones">{g.unidades.reduce((t, u) => t + u.lecciones.length, 0)} lecc.</button></>}><input className={inp} value={g.nombre} onChange={(e) => set(i, 'nombre', e.target.value)} /></Campo>
+        <div key={g.id} className={`grid items-end gap-2 rounded-xl bg-white p-3 shadow-tarjeta sm:grid-cols-[1fr_120px_1fr_90px_auto] ${esVisible(g) ? '' : 'opacity-70 ring-2 ring-slate-300'}`}>
+          <Campo label={<>Nombre ({g.id}) · {g.unidades.length} unid. · <button type="button" className="font-extrabold text-marca-700 underline" onClick={() => ir({ grado: g.id })} title="Ver y editar sus lecciones">{g.unidades.reduce((t, u) => t + u.lecciones.length, 0)} lecc.</button>{!esVisible(g) && <> · <EtiquetaOculto /></>}</>}><input className={inp} value={g.nombre} onChange={(e) => set(i, 'nombre', e.target.value)} /></Campo>
           <Campo label="Etiqueta corta"><input className={inp} value={g.corto || ''} onChange={(e) => set(i, 'corto', e.target.value)} /></Campo>
           <Campo label="Nivel">
             <input className={inp} list="niveles" value={g.nivel || ''} onChange={(e) => set(i, 'nivel', e.target.value)} />
@@ -371,8 +668,18 @@ function PanelGrados({ data, setData }) {
           <div className="flex items-center gap-1 pb-1">
             <button type="button" aria-label="Subir" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={() => setData({ ...data, grados: mover(data.grados, i, -1) })}><ArrowUp className="size-4" /></button>
             <button type="button" aria-label="Bajar" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={() => setData({ ...data, grados: mover(data.grados, i, 1) })}><ArrowDown className="size-4" /></button>
+            <BotonVisible
+              visible={esVisible(g)}
+              nombre={`el grado ${g.nombre}`}
+              onClick={() => {
+                // Integridad: siempre debe quedar al menos un grado visible para los estudiantes.
+                if (esVisible(g) && data.grados.filter(esVisible).length <= 1) return pedir({ soloAceptar: true, titulo: 'No se puede ocultar', texto: 'Debe quedar al menos un grado visible para los estudiantes.' });
+                alternarVisible(data, 'grado', g, (v) => setData({ ...data, grados: data.grados.map((x, j) => (j === i ? conVisible(x, v) : x)) }));
+              }}
+            />
             <span className="mx-2 h-6 w-px bg-borde" aria-hidden="true" />
-            <button type="button" aria-label="Borrar grado" title="Borrar grado" className="rounded-lg bg-[#fde2e0] p-1.5 text-[#b42318] hover:bg-[#fbc9c5]" onClick={() => borrar(i)}><Trash2 className="size-4" /></button>
+            {/* Acción secundaria: borrar (con confirmación). */}
+            <button type="button" aria-label="Borrar grado" title="Borrar grado (definitivo)" className="rounded-lg p-1.5 text-[#b42318] hover:bg-[#fde2e0]" onClick={() => borrar(i)}><Trash2 className="size-4" /></button>
           </div>
           <div className="sm:col-span-full" aria-hidden="true">
             <span className="etiqueta mr-2">Así se ve:</span>
@@ -384,24 +691,79 @@ function PanelGrados({ data, setData }) {
   );
 }
 
+/** Validación de integridad antes de publicar. Devuelve una lista de problemas (vacía = OK). */
 function validar(data) {
   const errs = [];
   const ids = new Set();
   const mods = new Set(data.materias.map((m) => m.id));
-  data.grados.forEach((g) => g.unidades.forEach((u) => u.lecciones.forEach((l) => {
-    if (ids.has(l.id)) errs.push(`id repetido: ${l.id}`);
-    ids.add(l.id);
-    if (!mods.has(l.modulo)) errs.push(`${l.titulo}: asignatura inexistente`);
-    if (!l.actividades?.length) errs.push(`${l.titulo}: sin actividades`);
-    l.actividades?.forEach((a, i) => a.preguntas?.forEach((p, k) => {
-      if (Array.isArray(p.opciones) && (!Number.isInteger(p.correcta) || p.correcta < 0 || p.correcta >= p.opciones.length)) errs.push(`${l.titulo} › act. ${i + 1} › pregunta ${k + 1}: "correcta" fuera de rango`);
-    }));
-  })));
+  const repetido = (tipo, id) => {
+    const k = `${tipo}:${id}`;
+    if (ids.has(k)) errs.push(`id de ${tipo} repetido: ${id}`);
+    ids.add(k);
+  };
+  data.materias.forEach((m) => repetido('asignatura', m.id));
+  if (!data.grados.some(esVisible)) errs.push('debe haber al menos un grado visible');
+  data.grados.forEach((g) => {
+    repetido('grado', g.id);
+    g.unidades.forEach((u) => {
+      repetido('unidad', u.id);
+      if (u.materia && !mods.has(u.materia)) errs.push(`${u.titulo}: la unidad apunta a una asignatura inexistente`);
+      u.lecciones.forEach((l) => {
+        repetido('lección', l.id);
+        if (!mods.has(l.modulo)) errs.push(`${l.titulo}: asignatura inexistente`);
+        if (!l.actividades?.length) errs.push(`${l.titulo}: sin actividades`);
+        l.actividades?.forEach((a, i) =>
+          a.preguntas?.forEach((p, k) => {
+            if (Array.isArray(p.opciones) && (!Number.isInteger(p.correcta) || p.correcta < 0 || p.correcta >= p.opciones.length)) errs.push(`${l.titulo} › act. ${i + 1} › pregunta ${k + 1}: "correcta" fuera de rango`);
+          }),
+        );
+      });
+    });
+  });
   return errs;
 }
 
+/** Lista de respaldos automáticos (se crean antes de cada publicación). Restaurar = cargar como borrador. */
+function PanelRespaldos({ abierto, onCerrar, onRestaurar }) {
+  const [lista, setLista] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!abierto) return;
+    setLista(null);
+    setError('');
+    listarRespaldos()
+      .then(setLista)
+      .catch((e) => setError(e.message));
+  }, [abierto]);
+  return (
+    <Modal abierto={abierto} onCerrar={onCerrar} titulo="Respaldos automáticos" ancho="max-w-lg">
+      <p className="mb-3 text-sm text-suave">Antes de cada publicación se guarda una copia de la versión anterior. Al restaurar, se carga como borrador: revísala y pulsa «Publicar» para aplicarla.</p>
+      {error && <p className="text-sm text-rose-600">No se pudieron cargar: {error}</p>}
+      {!lista && !error && <p className="text-sm text-suave">Cargando…</p>}
+      {lista && !lista.length && <p className="rounded-xl bg-slate-100 p-3 text-sm text-suave">Aún no hay respaldos. Se creará uno la próxima vez que publiques.</p>}
+      <ul className="space-y-2">
+        {lista?.map((r) => (
+          <li key={r.id} className="flex items-center gap-3 rounded-xl border border-borde p-3">
+            <History className="size-5 shrink-0 text-marca-600" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold">{new Date(r.fecha).toLocaleString('es-EC')}</p>
+              {r.autor && <p className="truncate text-xs text-suave">Publicado por {r.autor}</p>}
+            </div>
+            <button type="button" className={`${btn} bg-slate-200`} onClick={() => onRestaurar(r.id)}>
+              <RotateCcw className="size-4" />
+              Restaurar
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Modal>
+  );
+}
+
+const INACTIVIDAD_MS = 30 * 60 * 1000; // cierre de sesión automático tras 30 min sin actividad
+
 export default function Admin() {
-  const [fase, setFase] = useState('cargando'); // cargando | login | listo | denegado
+  const [fase, setFase] = useState('cargando'); // cargando | login | listo | denegado | bloqueado
   const [firebaseOn, setFirebaseOn] = useState(false);
   const [usuario, setUsuario] = useState(null);
   const [data, setData] = useState(null);
@@ -410,13 +772,16 @@ export default function Admin() {
   const [msg, setMsg] = useState('');
   const [conf, setConf] = useState(null);
   const [irA, setIrA] = useState(null);
+  const [verRespaldos, setVerRespaldos] = useState(false);
+  const archivoRef = useRef(null);
 
+  // Confidencialidad: el panel exige sesión de administrador (Firebase) o un entorno local permitido.
   useEffect(() => {
     let off;
     (async () => {
       const fb = await modoFirebase();
       setFirebaseOn(fb);
-      if (!fb) return setFase('listo');
+      if (!fb) return setFase(adminLocalPermitido() ? 'listo' : 'bloqueado');
       off = await observarSesion((u) => {
         setUsuario(u);
         setFase(!u ? 'login' : u.admin ? 'listo' : 'denegado');
@@ -424,14 +789,50 @@ export default function Admin() {
     })();
     return () => typeof off === 'function' && off();
   }, []);
+
+  // Cierre de sesión automático por inactividad (solo con Firebase). El borrador queda guardado.
+  useEffect(() => {
+    if (!firebaseOn || fase !== 'listo') return undefined;
+    let t;
+    const reiniciar = () => {
+      clearTimeout(t);
+      t = setTimeout(async () => {
+        await salir();
+        setMsg('Se cerró la sesión por inactividad. Tus cambios sin publicar siguen guardados como borrador.');
+      }, INACTIVIDAD_MS);
+    };
+    const eventos = ['pointerdown', 'keydown', 'scroll'];
+    eventos.forEach((e) => window.addEventListener(e, reiniciar, { passive: true }));
+    reiniciar();
+    return () => {
+      clearTimeout(t);
+      eventos.forEach((e) => window.removeEventListener(e, reiniciar));
+    };
+  }, [firebaseOn, fase]);
+
   useEffect(() => {
     if (fase === 'listo' && !data)
       cargarCurriculo().then((d) => {
         try {
           const b = JSON.parse(localStorage.getItem('aa:admin:borrador') || 'null');
-          if (b && confirm('Hay cambios sin publicar de tu última sesión. ¿Recuperarlos?')) { setData(b); setSucio(true); return; }
+          if (b && esCurriculoValido(b)) {
+            setData(d);
+            setConf({
+              titulo: 'Hay cambios sin publicar',
+              texto: 'Encontramos cambios de tu última sesión que no se publicaron. ¿Quieres recuperarlos?',
+              boton: 'Recuperar cambios',
+              tono: 'normal',
+              onSi: () => {
+                setData(b);
+                setSucio(true);
+              },
+            });
+            return;
+          }
           localStorage.removeItem('aa:admin:borrador');
-        } catch { /* sin almacenamiento */ }
+        } catch {
+          /* sin almacenamiento */
+        }
         setData(d);
       });
   }, [fase, data]);
@@ -444,17 +845,25 @@ export default function Admin() {
   const cambiar = (d) => {
     setData(d);
     setSucio(true);
-    try { localStorage.setItem('aa:admin:borrador', JSON.stringify(d)); } catch { /* ignorar */ }
+    try {
+      localStorage.setItem('aa:admin:borrador', JSON.stringify(d));
+    } catch {
+      /* ignorar */
+    }
   };
   const errores = useMemo(() => (data ? validar(data) : []), [data]);
   const publicar = async () => {
     if (errores.length) return setMsg(`Corrige antes de publicar: ${errores[0]}`);
-    setMsg('Guardando…');
+    setMsg('Verificando permisos y creando respaldo…');
     try {
-      await guardarCurriculo(data);
+      await guardarCurriculo(data, { autor: usuario?.email });
       setSucio(false);
-      try { localStorage.removeItem('aa:admin:borrador'); } catch { /* ignorar */ }
-      setMsg(firebaseOn ? 'Publicado en Firebase ✔' : 'Guardado en este navegador ✔ (modo local)');
+      try {
+        localStorage.removeItem('aa:admin:borrador');
+      } catch {
+        /* ignorar */
+      }
+      setMsg(firebaseOn ? 'Publicado en Firebase ✔ (respaldo de la versión anterior guardado)' : 'Guardado en este navegador ✔ (modo local)');
     } catch (e) {
       setMsg(`Error al guardar: ${e.message}`);
     }
@@ -462,8 +871,43 @@ export default function Admin() {
   const descargar = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-    a.download = 'curriculo-data.json';
+    a.download = `curriculo-data-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
+  };
+  /** Importa un JSON (p. ej. un respaldo descargado) como borrador, tras validar su estructura. */
+  const importarArchivo = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      if (f.size > 8 * 1024 * 1024) throw new Error('el archivo es demasiado grande');
+      const d = JSON.parse(await f.text());
+      if (!esCurriculoValido(d)) throw new Error('no tiene la estructura de un currículo (grados → unidades → lecciones)');
+      const probs = validar(d);
+      setConf({
+        titulo: 'Importar contenido',
+        texto: `Se reemplazará lo que estás editando por «${f.name}» (${d.grados.length} grados, ${d.materias.length} asignaturas)${probs.length ? `. Atención: tiene ${probs.length} problema(s) que deberás corregir antes de publicar` : ''}. No se publica hasta que pulses «Publicar».`,
+        boton: 'Importar como borrador',
+        tono: 'normal',
+        onSi: () => {
+          cambiar(d);
+          setMsg(`Contenido importado desde ${f.name}. Revísalo y publica.`);
+        },
+      });
+    } catch (err) {
+      setConf({ soloAceptar: true, titulo: 'No se pudo importar', texto: `El archivo no es válido: ${err.message}.` });
+    }
+  };
+  const restaurarRespaldo = async (id) => {
+    try {
+      const d = await leerRespaldo(id);
+      if (!esCurriculoValido(d)) throw new Error('el respaldo está dañado');
+      setVerRespaldos(false);
+      cambiar(d);
+      setMsg('Respaldo cargado como borrador. Revísalo y pulsa «Publicar» para aplicarlo.');
+    } catch (e) {
+      setMsg(`No se pudo restaurar: ${e.message}`);
+    }
   };
   /** Agrega al contenido actual las lecciones de ejemplo (id con «-demo-») del archivo base, sin tocar lo demás. */
   const cargarEjemplos = async () => {
@@ -487,15 +931,27 @@ export default function Admin() {
     setMsg(`Se agregaron ${n} pruebas de ejemplo. Pulsa «Publicar» para subirlas a Firebase.`);
   };
   const restablecer = async () => {
-    await restablecerCurriculo();
-    setData(await cargarBase());
-    setSucio(false);
-    try { localStorage.removeItem('aa:admin:borrador'); } catch { /* ignorar */ }
-    setMsg('Contenido restablecido al original');
+    try {
+      await restablecerCurriculo({ autor: usuario?.email });
+      setData(await cargarBase());
+      setSucio(false);
+      try {
+        localStorage.removeItem('aa:admin:borrador');
+      } catch {
+        /* ignorar */
+      }
+      setMsg('Contenido restablecido al original (la versión anterior quedó en Respaldos).');
+    } catch (e) {
+      setMsg(`No se pudo restablecer: ${e.message}`);
+    }
   };
   /** Descarta lo editado sin publicar y vuelve a cargar lo último publicado. */
   const descartar = () => {
-    try { localStorage.removeItem('aa:admin:borrador'); } catch { /* ignorar */ }
+    try {
+      localStorage.removeItem('aa:admin:borrador');
+    } catch {
+      /* ignorar */
+    }
     setSucio(false);
     setMsg('Se descartaron los cambios sin publicar.');
     setData(null);
@@ -503,42 +959,96 @@ export default function Admin() {
   /** Vista previa: abre la actividad en la app (usa lo ya publicado/guardado). */
   const abrirVista = (id, i) => {
     const url = `${window.location.pathname}#/practica/${id}/${i}`;
-    if (!sucio) return window.open(url, '_blank');
+    if (!sucio) return window.open(url, '_blank', 'noopener');
     setConf({
       titulo: 'Vista previa de lo publicado',
       texto: 'Tienes cambios sin publicar: la vista previa mostrará la última versión publicada, sin tus cambios recientes (y una lección nueva aún no existirá). Publica primero para verla tal cual.',
       boton: 'Abrir igual',
-      onSi: () => window.open(url, '_blank'),
+      tono: 'normal',
+      onSi: () => window.open(url, '_blank', 'noopener'),
     });
   };
   const acciones = {
     pedir: setConf,
     vista: abrirVista,
-    ir: ({ gi, q }) => { setIrA({ gi: gi ?? 0, q: q ?? '', k: Date.now() }); setTab('contenido'); },
+    ir: ({ grado, materia }) => {
+      setIrA({ grado: grado ?? '', materia: materia ?? '', k: Date.now() });
+      setTab('contenido');
+    },
   };
 
   if (fase === 'cargando') return <p className="p-8">Cargando…</p>;
+  if (fase === 'bloqueado')
+    return (
+      <div className="mx-auto mt-16 max-w-md rounded-2xl bg-white p-6 text-center shadow-tarjeta">
+        <ShieldCheck className="mx-auto size-10 text-marca-600" aria-hidden="true" />
+        <h1 className="mt-3 text-lg font-black">Panel de administración no disponible</h1>
+        <p className="mt-2 text-sm text-suave">
+          Por seguridad, el panel solo funciona con Firebase configurado (inicio de sesión de administradores). Configura <code>public/firebase-config.json</code>; ver README-ADMIN.md.
+        </p>
+        <Link to="/" className={`${btn} mt-4 bg-slate-200`}>
+          Volver a la app
+        </Link>
+      </div>
+    );
   if (fase === 'login') return <Login />;
   if (fase === 'denegado')
     return (
       <div className="mx-auto mt-16 max-w-md rounded-2xl bg-white p-6 text-center shadow-tarjeta">
         <p className="font-bold">{usuario?.email} no tiene permisos de administrador.</p>
-        <p className="mt-2 text-sm text-suave">Pide que creen el documento <code>admins/{usuario?.uid}</code> en Firestore.</p>
-        <button className={`${btn} mt-4 bg-slate-200`} onClick={salir}>Salir</button>
+        <p className="mt-2 text-sm text-suave">
+          Pide que creen el documento <code>admins/{usuario?.uid}</code> en Firestore.
+        </p>
+        <button className={`${btn} mt-4 bg-slate-200`} onClick={salir}>
+          Salir
+        </button>
       </div>
     );
-  if (!data) return <p className="p-8">Cargando contenido…</p>;
+  if (!data)
+    return (
+      <>
+        <p className="p-8">Cargando contenido…</p>
+        <Confirmar pedir={conf} onCerrar={() => setConf(null)} />
+      </>
+    );
 
   return (
     <Acciones.Provider value={acciones}>
       <div className="flex min-h-screen w-full flex-col gap-4 px-4 py-4 sm:px-6 lg:px-8">
         <header className="flex flex-wrap items-center gap-2">
           <h1 className="mr-auto text-xl font-black">Administración de contenido</h1>
+          {firebaseOn && (
+            <span className="chip bg-emerald-50 text-xs text-emerald-700" title="El rol se vuelve a verificar en el servidor antes de cada publicación">
+              <ShieldCheck className="size-4" aria-hidden="true" /> Administrador verificado
+            </span>
+          )}
           <BotonTema />
-          <Link to="/" className={`${btn} bg-slate-200`}>Ver app</Link>
-          <button className={`${btn} bg-slate-200`} onClick={descargar}><Download className="size-4" />JSON</button>
-          <button className={`${btn} bg-slate-200`} onClick={cargarEjemplos}><Plus className="size-4" />Pruebas de ejemplo</button>
-          {firebaseOn && <button className={`${btn} bg-slate-200`} onClick={salir}><LogOut className="size-4" />{usuario?.email}</button>}
+          <Link to="/" className={`${btn} bg-slate-200`}>
+            Ver app
+          </Link>
+          <button className={`${btn} bg-slate-200`} onClick={descargar} title="Descargar todo el contenido como respaldo JSON">
+            <Download className="size-4" />
+            Exportar JSON
+          </button>
+          <button className={`${btn} bg-slate-200`} onClick={() => archivoRef.current?.click()} title="Cargar un JSON como borrador">
+            <Upload className="size-4" />
+            Importar JSON
+          </button>
+          <input ref={archivoRef} type="file" accept="application/json,.json" className="hidden" onChange={importarArchivo} />
+          <button className={`${btn} bg-slate-200`} onClick={() => setVerRespaldos(true)}>
+            <History className="size-4" />
+            Respaldos
+          </button>
+          <button className={`${btn} bg-slate-200`} onClick={cargarEjemplos}>
+            <Plus className="size-4" />
+            Pruebas de ejemplo
+          </button>
+          {firebaseOn && (
+            <button className={`${btn} bg-slate-200`} onClick={salir}>
+              <LogOut className="size-4" />
+              {usuario?.email}
+            </button>
+          )}
         </header>
 
         {/* Barra de guardado: resalta cuando hay cambios sin publicar */}
@@ -546,33 +1056,39 @@ export default function Admin() {
           className={`sticky top-0 z-20 flex flex-wrap items-center gap-3 rounded-2xl border-2 px-4 py-3 shadow-tarjeta ${sucio ? 'border-[#f59e0b] bg-[#fff4d6] text-[#5a3b00]' : 'border-borde bg-white'}`}
           role="status"
         >
-          <p className="mr-auto text-sm font-extrabold">
-            {sucio ? '⚠ Tienes cambios sin publicar: los estudiantes aún no los ven.' : '✔ Todo publicado. No hay cambios pendientes.'}
-          </p>
+          <p className="mr-auto text-sm font-extrabold">{sucio ? '⚠ Tienes cambios sin publicar: los estudiantes aún no los ven.' : '✔ Todo publicado. No hay cambios pendientes.'}</p>
           {sucio && (
             <button
               className={`${btn} border border-[#b45309] bg-transparent text-[#92400e] hover:bg-[#fde7b0]`}
               onClick={() => setConf({ titulo: '¿Descartar los cambios?', texto: 'Se perderá todo lo que editaste desde la última publicación. Esta acción no se puede deshacer.', boton: 'Descartar cambios', onSi: descartar })}
             >
-              <Undo2 className="size-4" />Descartar cambios
+              <Undo2 className="size-4" />
+              Descartar cambios
             </button>
           )}
           <button className={`${btn} ${sucio ? 'bg-[#d97706] text-white shadow-lg ring-4 ring-[#f59e0b]/40 hover:bg-[#b45309]' : 'bg-marca-600 text-white'}`} disabled={!sucio} onClick={publicar}>
-            <Save className="size-4" />Publicar cambios
+            <Save className="size-4" />
+            Publicar cambios
           </button>
         </div>
 
         {!firebaseOn && (
           <p className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
             <TriangleAlert className="size-5 shrink-0" />
-            Modo local: Firebase no está configurado (falta <code>public/firebase-config.json</code>). Los cambios se guardan solo en este navegador. Ver README-ADMIN.md.
+            Modo local (solo desarrollo): Firebase no está configurado (falta <code>public/firebase-config.json</code>). Los cambios se guardan solo en este navegador. Ver README-ADMIN.md.
           </p>
         )}
         {msg && <p className="text-sm font-bold text-marca-700">{msg}</p>}
-        {errores.length > 0 && <p className="text-sm text-rose-600">⚠ {errores.length} problema(s): {errores.slice(0, 3).join(' · ')}</p>}
+        {errores.length > 0 && (
+          <p className="text-sm text-rose-600">
+            ⚠ {errores.length} problema(s): {errores.slice(0, 3).join(' · ')}
+          </p>
+        )}
         <nav className="flex flex-wrap gap-2">
           {['contenido', 'grados', 'asignaturas', 'ia'].map((t) => (
-            <button key={t} onClick={() => setTab(t)} className={`${btn} ${tab === t ? 'bg-marca-600 text-white' : 'bg-slate-200'}`}>{{ contenido: 'Unidades y lecciones', grados: 'Grados', asignaturas: 'Asignaturas', ia: 'Tutor IA' }[t]}</button>
+            <button key={t} onClick={() => setTab(t)} className={`${btn} ${tab === t ? 'bg-marca-600 text-white' : 'bg-slate-200'}`}>
+              {{ contenido: 'Unidades y lecciones', grados: 'Grados', asignaturas: 'Asignaturas', ia: 'Tutor IA' }[t]}
+            </button>
           ))}
         </nav>
         {tab === 'contenido' && <PanelContenido key={irA?.k || 0} inicial={irA} data={data} setData={cambiar} />}
@@ -584,16 +1100,18 @@ export default function Admin() {
         <section className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-[#e11d48]/60 p-4">
           <div className="mr-auto">
             <h2 className="text-sm font-black text-[#be123c]">Zona de riesgo</h2>
-            <p className="text-xs text-suave">Vuelve todo el contenido al archivo original. Se pierden los cambios publicados.</p>
+            <p className="text-xs text-suave">Vuelve todo el contenido al archivo original. La versión publicada actual queda en Respaldos.</p>
           </div>
           <button
             className={`${btn} border border-[#e11d48]/60 text-[#be123c] hover:bg-[#fde2e0]`}
-            onClick={() => setConf({ titulo: '¿Restablecer todo el contenido?', texto: 'Se volverá al contenido original del archivo base y se pierden los cambios publicados. No se puede deshacer.', boton: 'Sí, restablecer', onSi: restablecer })}
+            onClick={() => setConf({ titulo: '¿Restablecer todo el contenido?', texto: 'Se volverá al contenido original del archivo base. La versión publicada actual se guardará en Respaldos por si necesitas recuperarla.', boton: 'Sí, restablecer', onSi: restablecer })}
           >
-            <RotateCcw className="size-4" />Restablecer al original
+            <RotateCcw className="size-4" />
+            Restablecer al original
           </button>
         </section>
       </div>
+      <PanelRespaldos abierto={verRespaldos} onCerrar={() => setVerRespaldos(false)} onRestaurar={restaurarRespaldo} />
       <Confirmar pedir={conf} onCerrar={() => setConf(null)} />
     </Acciones.Provider>
   );

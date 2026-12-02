@@ -15,21 +15,21 @@ const ENLACES = [
   { to: '/perfil', icono: UserRound, texto: 'Perfil' },
 ];
 
-// Indicadores en la barra azul (equivalente al indicador de actividad de la plataforma)
+// Indicadores de racha y XP en el header (única ubicación: no se repiten en el dashboard)
 function Indicadores() {
   const { progreso } = useProgress();
   const racha = rachaVigente(progreso.racha);
   return (
-    <div className="hidden items-center gap-2 sm:flex">
-      <span className={`chip ${racha ? 'bg-orange-100 text-orange-600' : 'bg-slate-100 text-suave'}`} title="Días seguidos aprendiendo">
+    <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      <span className={`chip px-2 sm:px-2.5 ${racha ? 'bg-orange-100 text-orange-600' : 'bg-slate-100 text-suave'}`} title="Días seguidos aprendiendo">
         <Flame className="size-4" aria-hidden="true" />
         <span className="sr-only">Racha:</span>
-        <span className="text-tinta">{racha}</span>
+        <span className="text-tinta tabular-nums">{racha}</span>
       </span>
-      <span className="chip bg-amber-100 text-amber-600" title="Puntos de experiencia">
+      <span className="chip bg-amber-100 px-2 text-amber-600 sm:px-2.5" title="Puntos de experiencia">
         <Zap className="size-4" aria-hidden="true" />
         <span className="sr-only">XP:</span>
-        <span className="text-tinta">{progreso.xp}</span>
+        <span className="text-tinta tabular-nums">{progreso.xp}</span>
       </span>
     </div>
   );
@@ -47,20 +47,36 @@ export default function AppShell() {
         <div className="px-4 pt-5 pb-4">
           <Logo />
         </div>
-        <nav aria-label="Principal" className="space-y-1.5 px-3">
+        <nav aria-label="Principal" className="space-y-1 px-3">
           {ENLACES.map(({ to, icono: Icono, texto, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3.5 py-2.5 font-semibold transition ${
-                  isActive ? 'bg-linear-to-r from-marca-600 to-marca-500 text-white shadow-azul' : 'text-tinta/80 hover:bg-white hover:text-marca-700'
+                `group relative flex items-center gap-3 rounded-xl py-2.5 pr-3 pl-4 font-semibold transition ${
+                  isActive ? 'bg-marca-50 font-extrabold text-marca-700' : 'text-tinta/75 hover:bg-marca-50/60 hover:text-marca-700'
                 }`
               }
             >
-              <Icono className="size-5" strokeWidth={1.8} aria-hidden="true" />
-              {texto}
+              {({ isActive }) => (
+                <>
+                  {/* indicador lateral del estado activo */}
+                  <span
+                    className={`absolute top-1.5 bottom-1.5 left-0 w-1.5 rounded-r-full bg-marca-600 transition-all ${isActive ? 'opacity-100' : 'scale-y-0 opacity-0'}`}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={`flex size-9 shrink-0 items-center justify-center rounded-xl transition ${
+                      isActive ? 'bg-linear-to-br from-marca-600 to-marca-500 text-white shadow-azul' : 'bg-transparent group-hover:bg-white'
+                    }`}
+                  >
+                    <Icono className="size-5" strokeWidth={isActive ? 2.4 : 1.8} aria-hidden="true" />
+                  </span>
+                  {texto}
+                  {isActive && <span className="sr-only">(página actual)</span>}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -74,23 +90,30 @@ export default function AppShell() {
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-20 bg-fondo/90 px-3 pt-3 pb-3 backdrop-blur sm:px-5 sm:pt-4">
           {/* Barra azul principal */}
-          <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 rounded-2xl bg-white/85 px-4 shadow-tarjeta ring-1 ring-borde/60 backdrop-blur sm:px-5">
-            <span className="hidden sm:inline lg:hidden">
+          <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 rounded-2xl bg-white/85 px-3 shadow-tarjeta ring-1 ring-borde/60 backdrop-blur sm:gap-4 sm:px-5">
+            <span className="hidden shrink-0 sm:inline lg:hidden">
               <Logo compacto />
             </span>
             <BuscadorTemas />
-            <div className="hidden flex-1 sm:block" />
-            <Indicadores />
-            <BotonTema />
-            <NavLink to="/perfil" className="flex items-center gap-3 rounded-xl py-1 pl-2 hover:bg-marca-50" aria-label="Perfil">
-              <span className="hidden min-w-0 text-right md:block">
-                <span className="block max-w-48 truncate text-sm leading-tight font-extrabold text-tinta">{perfil.nombre}</span>
-                <span className="block truncate text-xs font-bold text-suave">{grado.nombre}</span>
+            <div className="hidden flex-1 md:block" />
+            {/* Controles agrupados con separación fija para que no se solapen */}
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <Indicadores />
+              <span className="hidden h-7 w-px bg-borde sm:block" aria-hidden="true" />
+              {/* En celulares el modo nocturno está en Perfil → Accesibilidad, para dejar espacio al buscador */}
+              <span className="hidden sm:contents">
+                <BotonTema />
               </span>
-              <span className="rounded-full ring-2 ring-marca-200">
-                <Avatar nombre={perfil.nombre} color={perfil.avatar} emoji={perfil.emoji} tamano="size-10 text-sm" />
-              </span>
-            </NavLink>
+              <NavLink to="/perfil" className="flex items-center gap-3 rounded-xl p-1 hover:bg-marca-50 md:pl-2" aria-label="Perfil">
+                <span className="hidden min-w-0 text-right md:block">
+                  <span className="block max-w-40 truncate text-sm leading-tight font-extrabold text-tinta">{perfil.nombre}</span>
+                  <span className="block truncate text-xs font-bold text-suave">{grado.nombre}</span>
+                </span>
+                <span className="flex shrink-0 rounded-full ring-2 ring-marca-200 ring-offset-2 ring-offset-superficie">
+                  <Avatar nombre={perfil.nombre} color={perfil.avatar} emoji={perfil.emoji} tamano="size-9 text-sm" />
+                </span>
+              </NavLink>
+            </div>
           </div>
         </header>
 

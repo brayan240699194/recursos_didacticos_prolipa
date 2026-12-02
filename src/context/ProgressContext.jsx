@@ -43,8 +43,8 @@ export function ProgressProvider({ children }) {
   }, []);
 
   const crearPerfil = useCallback(
-    ({ nombre, avatar, grado }) => {
-      const nuevo = { id: `p${Date.now().toString(36)}`, nombre: nombre.trim(), avatar, grado, creado: new Date().toISOString() };
+    ({ nombre, avatar, grado, emoji }) => {
+      const nuevo = { id: `p${Date.now().toString(36)}`, nombre: nombre.trim(), avatar, grado, ...(emoji ? { emoji } : {}), creado: new Date().toISOString() };
       setPerfiles((ps) => [...ps, nuevo]);
       local.set(claveProgreso(nuevo.id), progresoInicial());
       seleccionarPerfil(nuevo.id);

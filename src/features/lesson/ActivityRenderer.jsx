@@ -37,6 +37,8 @@ const TIPOS = {
   desliza: lazy(() => import('../games/Swipe.jsx')),
   ordenar: lazy(() => import('../games/Sequence.jsx')),
   'calculo-rapido': lazy(() => import('../games/MentalMath.jsx')),
+  // Juego sensorial: giroscopio + acelerómetro, con teclado/arrastre como alternativa
+  'laberinto-sensor': lazy(() => import('../games/SensorMaze.jsx')),
 };
 
 export const TIPOS_SOPORTADOS = Object.keys(TIPOS);
@@ -70,6 +72,7 @@ export const NOMBRES_TIPO = {
   desliza: '¿Verdadero o falso?',
   ordenar: 'Ordena la secuencia',
   'calculo-rapido': 'Cálculo relámpago',
+  'laberinto-sensor': 'Laberinto mágico (inclina y agita)',
 };
 
 export default function ActivityRenderer({ actividad, onComplete }) {

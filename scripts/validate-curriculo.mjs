@@ -91,6 +91,14 @@ function validarActividad(a, donde) {
       if (!a.items?.length) err(donde, 'necesita "items"');
       a.items?.forEach((x, i) => (!x.palabra || x.palabra.length < 2 || x.palabra.length > 10) && err(`${donde} › ítem ${i + 1}`, '"palabra" debe tener entre 2 y 10 letras'));
       break;
+    case 'laberinto-sensor':
+      if (!a.rondas?.length) err(donde, 'necesita "rondas"');
+      validarPreguntas(a.rondas || [], donde);
+      (a.rondas || []).forEach((r, i) => {
+        if ((r.opciones?.length || 0) > 4) err(`${donde} › ronda ${i + 1}`, 'máximo 4 opciones (no caben más bloques en el tablero)');
+        if (r.opciones?.some((o) => [...o].length > 14)) aviso(`${donde} › ronda ${i + 1}`, 'opciones de más de 14 letras no caben bien en un bloque');
+      });
+      break;
     case 'unir':
       if ((a.pares?.length || 0) < 2) err(donde, 'necesita al menos 2 "pares"');
       if ((a.pares?.length || 0) > 6) aviso(donde, 'más de 6 pares es mucho para una pantalla de celular');
