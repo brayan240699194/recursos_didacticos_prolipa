@@ -1,0 +1,208 @@
+{
+  "grado": "g4",
+  "materias": {
+    "comunicacion": {
+      "tema": "Verbos, adjetivos y texto informativo",
+      "preguntas": [
+        { "pregunta": "¿Cuál es un verbo?", "opciones": ["Azul", "Saltar", "Casa"], "correcta": 1 },
+        { "pregunta": "En «El perro grande ladra», ¿cuál es el adjetivo?", "opciones": ["grande", "perro", "ladra"], "correcta": 0 },
+        { "pregunta": "Un texto informativo sirve para…", "opciones": ["Contar un cuento de hadas", "Hacer rimas", "Dar datos reales"], "correcta": 2 },
+        { "pregunta": "¿Cuál es un adjetivo?", "opciones": ["Comer", "Valiente", "Árbol"], "correcta": 1 },
+        { "pregunta": "En «Los niños juegan en el parque», el verbo es…", "opciones": ["juegan", "niños", "parque"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Los verbos expresan acciones.", "verdadero": true },
+        { "texto": "«Hermoso» es un adjetivo.", "verdadero": true },
+        { "texto": "Un texto informativo inventa personajes mágicos.", "verdadero": false, "explicacion": "El texto informativo da datos reales sobre un tema." },
+        { "texto": "«Mesa» es un verbo.", "verdadero": false, "explicacion": "«Mesa» es un sustantivo: nombra una cosa." },
+        { "texto": "Los adjetivos dicen cómo son los sustantivos.", "verdadero": true }
+      ],
+      "pares": [
+        ["Verbo", "Expresa una acción"],
+        ["Adjetivo", "Dice cómo es algo"],
+        ["Sustantivo", "Nombra seres o cosas"],
+        ["Título", "Dice de qué trata"],
+        ["Dato", "Información real"]
+      ],
+      "palabras": ["VERBO", "ADJETIVO", "ACCIÓN", "TEXTO", "DATO", "TÍTULO"]
+    },
+    "ortografia": {
+      "tema": "Agudas con y sin tilde; g y j",
+      "palabras": [
+        { "correcta": "avión", "incorrecta": "avion", "pista": "✈️" },
+        { "correcta": "limón", "incorrecta": "limon", "pista": "🍋" },
+        { "correcta": "colibrí", "incorrecta": "colibri", "pista": "🐦" },
+        { "correcta": "feliz", "incorrecta": "felíz", "pista": "😊" },
+        { "correcta": "pared", "incorrecta": "paréd", "pista": "🧱" },
+        { "correcta": "girasol", "incorrecta": "jirasol", "pista": "🌻" },
+        { "correcta": "mensaje", "incorrecta": "mensage", "pista": "✉️" },
+        { "correcta": "gigante", "incorrecta": "jigante", "pista": "🧌" }
+      ]
+    },
+    "ingles": {
+      "tema": "Jobs and places in town",
+      "categoria": "Atrapa trabajos y lugares (jobs and places)",
+      "vocabulario": [
+        ["teacher", "docente"],
+        ["doctor", "médico"],
+        ["nurse", "enfermero(a)"],
+        ["farmer", "agricultor"],
+        ["hospital", "hospital"],
+        ["bank", "banco"],
+        ["library", "biblioteca"],
+        ["bakery", "panadería"]
+      ],
+      "distractores": ["apple", "blue", "dog", "run", "shirt"],
+      "preguntas": [
+        { "pregunta": "¿Dónde trabaja un doctor?", "opciones": ["park", "hospital", "bakery"], "correcta": 1 },
+        { "pregunta": "«Library» significa…", "opciones": ["Biblioteca", "Librería", "Laboratorio"], "correcta": 0, "explicacion": "«Library» es biblioteca. Librería (tienda de libros) es «bookstore»." },
+        { "pregunta": "Who teaches at school?", "opciones": ["farmer", "nurse", "teacher"], "correcta": 2 },
+        { "pregunta": "Completa: She ___ a nurse.", "opciones": ["am", "is", "are"], "correcta": 1, "explicacion": "Con «she» usamos «is»." },
+        { "pregunta": "¿Dónde compras pan?", "opciones": ["bakery", "bank", "library"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Un «farmer» trabaja en el campo.", "verdadero": true },
+        { "texto": "«Bank» significa parque.", "verdadero": false, "explicacion": "«Bank» es banco. Parque es «park»." },
+        { "texto": "«Nurse» significa enfermera o enfermero.", "verdadero": true },
+        { "texto": "«Bakery» significa biblioteca.", "verdadero": false, "explicacion": "«Bakery» es panadería. Biblioteca es «library»." }
+      ]
+    },
+    "ciencia": {
+      "tema": "Ecosistemas y cadenas alimenticias",
+      "preguntas": [
+        { "pregunta": "En una cadena alimenticia, las plantas son…", "opciones": ["Productores", "Consumidores", "Descomponedores"], "correcta": 0 },
+        { "pregunta": "¿Qué es un ecosistema?", "opciones": ["Solo las rocas", "Seres vivos y su ambiente", "Un tipo de animal"], "correcta": 1 },
+        { "pregunta": "Los hongos y bacterias que deshacen restos de seres vivos son…", "opciones": ["Productores", "Herbívoros", "Descomponedores"], "correcta": 2 },
+        { "pregunta": "Un animal que come solo plantas es…", "opciones": ["Carnívoro", "Herbívoro", "Omnívoro"], "correcta": 1 },
+        { "pregunta": "En «hierba → saltamontes → rana», ¿quién es el productor?", "opciones": ["La hierba", "La rana", "El saltamontes"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Las plantas fabrican su propio alimento con la luz del sol.", "verdadero": true },
+        { "texto": "El páramo es un ecosistema del Ecuador.", "verdadero": true },
+        { "texto": "Los carnívoros comen solo plantas.", "verdadero": false, "explicacion": "Los carnívoros comen otros animales." },
+        { "texto": "Si desaparecen las plantas, los herbívoros se quedan sin alimento.", "verdadero": true },
+        { "texto": "Una cadena alimenticia empieza con un carnívoro.", "verdadero": false, "explicacion": "Empieza con un productor, como una planta." }
+      ],
+      "pares": [
+        ["Productor", "Fabrica su alimento"],
+        ["Herbívoro", "Come plantas"],
+        ["Carnívoro", "Come otros animales"],
+        ["Descomponedor", "Deshace restos"],
+        ["Ecosistema", "Seres vivos y ambiente"]
+      ],
+      "palabras": ["PÁRAMO", "MANGLAR", "SELVA", "HIERBA", "HONGO", "CADENA"],
+      "secuencia": {
+        "titulo": "Una cadena alimenticia",
+        "instruccion": "Ordena la cadena: ¿quién es alimento de quién?",
+        "inicio": "Productor",
+        "fin": "Último consumidor",
+        "items": [
+          { "texto": "La hierba crece con la luz del sol" },
+          { "texto": "El saltamontes come hierba" },
+          { "texto": "La rana come al saltamontes" },
+          { "texto": "La culebra come a la rana" }
+        ]
+      }
+    },
+    "sociales": {
+      "tema": "Provincias del Ecuador y Galápagos",
+      "preguntas": [
+        { "pregunta": "¿Cuántas provincias tiene el Ecuador?", "opciones": ["21", "24", "28"], "correcta": 1 },
+        { "pregunta": "¿Cuál es la capital de la provincia del Azuay?", "opciones": ["Cuenca", "Loja", "Ambato"], "correcta": 0 },
+        { "pregunta": "¿Cuál es la isla más grande de Galápagos?", "opciones": ["Santa Cruz", "San Cristóbal", "Isabela"], "correcta": 2 },
+        { "pregunta": "¿Cuál es la capital de la provincia de Galápagos?", "opciones": ["Puerto Ayora", "Puerto Baquerizo Moreno", "Quito"], "correcta": 1, "explicacion": "Puerto Baquerizo Moreno está en la isla San Cristóbal." },
+        { "pregunta": "Guayaquil es la capital de la provincia de…", "opciones": ["Guayas", "Manabí", "El Oro"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Quito es la capital de la provincia de Pichincha.", "verdadero": true },
+        { "texto": "Galápagos es una provincia del Ecuador.", "verdadero": true },
+        { "texto": "Las islas Galápagos están en el océano Atlántico.", "verdadero": false, "explicacion": "Están en el océano Pacífico." },
+        { "texto": "Las islas Galápagos son Patrimonio Natural de la Humanidad.", "verdadero": true },
+        { "texto": "Riobamba es la capital de la provincia de Loja.", "verdadero": false, "explicacion": "Riobamba es la capital de Chimborazo; la de Loja es Loja." }
+      ],
+      "pares": [
+        ["Pichincha", "Quito"],
+        ["Guayas", "Guayaquil"],
+        ["Tungurahua", "Ambato"],
+        ["Imbabura", "Ibarra"],
+        ["Manabí", "Portoviejo"]
+      ],
+      "palabras": ["PROVINCIA", "PICHINCHA", "GUAYAS", "AZUAY", "ISABELA", "LOJA"]
+    },
+    "emocional": {
+      "tema": "Trabajo en equipo",
+      "preguntas": [
+        { "pregunta": "En un equipo, todos deben…", "opciones": ["Aportar ideas", "Mandar a todos", "No hacer nada"], "correcta": 0 },
+        { "pregunta": "Tu compañero tiene una idea distinta. Tú…", "opciones": ["Te burlas", "La escuchas con respeto", "Lo ignoras"], "correcta": 1 },
+        { "pregunta": "¿Qué ayuda a un equipo a organizarse?", "opciones": ["Gritar", "Hacer todo solo", "Repartir tareas"], "correcta": 2 },
+        { "pregunta": "Si el equipo pierde un juego…", "opciones": ["Culpamos a uno", "Aprendemos juntos", "Abandonamos"], "correcta": 1 },
+        { "pregunta": "Un buen líder de equipo…", "opciones": ["Escucha a todos", "Decide todo solo", "Se queda con el premio"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "En un equipo, cada persona puede aportar algo diferente.", "verdadero": true },
+        { "texto": "Trabajar en equipo es dejar que otros hagan todo.", "verdadero": false, "explicacion": "Todos colaboran con una parte del trabajo." },
+        { "texto": "Escuchar las ideas de los demás ayuda al equipo.", "verdadero": true },
+        { "texto": "Para decidir, el equipo puede votar o llegar a un acuerdo.", "verdadero": true },
+        { "texto": "Si alguien se equivoca, el equipo debe burlarse.", "verdadero": false, "explicacion": "El equipo apoya y ayuda a corregir." }
+      ],
+      "pares": [
+        ["Cooperar", "Trabajar juntos"],
+        ["Respetar", "Escuchar otras ideas"],
+        ["Acuerdo", "Decisión de todos"],
+        ["Tarea", "Lo que hace cada uno"],
+        ["Meta", "Lo que queremos lograr"]
+      ],
+      "palabras": ["EQUIPO", "COOPERAR", "META", "ACUERDO", "AYUDA", "RESPETO"],
+      "secuencia": {
+        "titulo": "Pasos para trabajar en equipo",
+        "instruccion": "Ordena los pasos de un buen trabajo en equipo.",
+        "inicio": "Primero",
+        "fin": "Último",
+        "items": [
+          { "texto": "Elegimos la meta del equipo" },
+          { "texto": "Compartimos y escuchamos ideas" },
+          { "texto": "Repartimos las tareas" },
+          { "texto": "Trabajamos y nos ayudamos" },
+          { "texto": "Revisamos juntos el resultado" }
+        ]
+      }
+    },
+    "finanzas": {
+      "tema": "Presupuesto sencillo",
+      "preguntas": [
+        { "pregunta": "El dinero que recibes se llama…", "opciones": ["Gasto", "Ingreso", "Deuda"], "correcta": 1 },
+        { "pregunta": "Tienes $10. Gastas $4 en útiles y $3 en comida. ¿Cuánto te queda?", "opciones": ["$3", "$7", "$4"], "correcta": 0, "explicacion": "$4 + $3 = $7; $10 − $7 = $3" },
+        { "pregunta": "En un presupuesto, primero cubrimos…", "opciones": ["Los caprichos", "Los juguetes", "Las necesidades"], "correcta": 2 },
+        { "pregunta": "Recibes $8 y ahorras la mitad. ¿Cuánto ahorras?", "opciones": ["$2", "$4", "$6"], "correcta": 1 },
+        { "pregunta": "Comprar comida para la casa es un…", "opciones": ["Gasto", "Ingreso", "Ahorro"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Un presupuesto compara lo que recibo con lo que gasto.", "verdadero": true },
+        { "texto": "Si gasto menos de lo que recibo, me sobra dinero.", "verdadero": true },
+        { "texto": "Un presupuesto solo sirve para gastar más.", "verdadero": false, "explicacion": "Sirve para planear y no gastar de más." },
+        { "texto": "Anotar mis gastos me ayuda a controlarlos.", "verdadero": true },
+        { "texto": "Ahorrar significa gastar más de lo que tengo.", "verdadero": false }
+      ],
+      "pares": [
+        ["Ingreso", "Dinero que recibo"],
+        ["Gasto", "Dinero que uso"],
+        ["Ahorro", "Dinero que guardo"],
+        ["Presupuesto", "Plan para el dinero"],
+        ["Necesidad", "Algo indispensable"]
+      ],
+      "palabras": ["INGRESO", "GASTO", "AHORRO", "PLAN", "DINERO", "CUENTA"],
+      "secuencia": {
+        "titulo": "Cómo hacer mi presupuesto",
+        "instruccion": "Ordena los pasos para hacer un presupuesto.",
+        "inicio": "Primero",
+        "fin": "Último",
+        "items": [
+          { "texto": "Anoto cuánto dinero recibo" },
+          { "texto": "Escribo mis gastos necesarios" },
+          { "texto": "Separo una parte para ahorrar" },
+          { "texto": "Reviso si el dinero me alcanza" }
+        ]
+      }
+    }
+  }
+}

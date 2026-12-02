@@ -1,0 +1,259 @@
+{
+  "grado": "g7",
+  "materias": {
+    "comunicacion": {
+      "tema": "La noticia y el texto argumentativo",
+      "preguntas": [
+        { "pregunta": "¿Qué preguntas básicas responde una noticia?", "opciones": ["Solo qué opino yo", "Qué, quién, cuándo, dónde", "Ninguna pregunta"], "correcta": 1 },
+        { "pregunta": "El primer párrafo de una noticia, que resume lo más importante, se llama…", "opciones": ["Entrada (lead)", "Titular", "Cierre"], "correcta": 0 },
+        { "pregunta": "En un texto argumentativo, la tesis es…", "opciones": ["Un dato inventado", "El título del texto", "La opinión que se defiende"], "correcta": 2 },
+        { "pregunta": "¿Qué hace más fuerte un argumento?", "opciones": ["Datos y ejemplos reales", "Escribir en mayúsculas", "Repetir la opinión"], "correcta": 0 },
+        { "pregunta": "¿Cuál de estas frases es una opinión y no un hecho?", "opciones": ["Quito es la capital", "Las tareas son aburridas", "Ecuador está en América"], "correcta": 1, "explicacion": "Una opinión expresa lo que alguien piensa; un hecho se puede comprobar." }
+      ],
+      "afirmaciones": [
+        { "texto": "Una noticia debe presentar hechos reales y verificables.", "verdadero": true },
+        { "texto": "El titular es el último párrafo de la noticia.", "verdadero": false, "explicacion": "El titular es el título que va al inicio y llama la atención." },
+        { "texto": "La conclusión de un texto argumentativo retoma la tesis.", "verdadero": true },
+        { "texto": "En una noticia, el periodista debe dar su opinión en cada párrafo.", "verdadero": false, "explicacion": "La noticia informa con objetividad; las opiniones van en otros textos, como el artículo de opinión." },
+        { "texto": "Los conectores «porque» y «por lo tanto» ayudan a argumentar.", "verdadero": true }
+      ],
+      "pares": [
+        ["Titular", "Título de la noticia"],
+        ["Entrada", "Resume lo principal"],
+        ["Cuerpo", "Amplía los detalles"],
+        ["Tesis", "Idea que se defiende"],
+        ["Argumento", "Razón que apoya la tesis"]
+      ],
+      "palabras": ["NOTICIA", "TITULAR", "TESIS", "OPINIÓN", "HECHO", "FUENTE"],
+      "secuencia": {
+        "titulo": "Estructura del texto argumentativo",
+        "instruccion": "Ordena las partes de un texto argumentativo.",
+        "inicio": "Inicio",
+        "fin": "Final",
+        "items": [
+          { "texto": "Presentar el tema" },
+          { "texto": "Plantear la tesis (mi postura)" },
+          { "texto": "Dar argumentos con datos y ejemplos" },
+          { "texto": "Cerrar con una conclusión" }
+        ]
+      }
+    },
+    "ortografia": {
+      "tema": "Uso de ll, y y h",
+      "palabras": [
+        { "correcta": "gallina", "incorrecta": "gayina", "pista": "🐔" },
+        { "correcta": "ardilla", "incorrecta": "ardiya", "pista": "🐿️" },
+        { "correcta": "caballo", "incorrecta": "cabayo", "pista": "🐴" },
+        { "correcta": "yate", "incorrecta": "llate", "pista": "🛥️" },
+        { "correcta": "hormiga", "incorrecta": "ormiga", "pista": "🐜" },
+        { "correcta": "hoja", "incorrecta": "oja", "pista": "🍃" },
+        { "correcta": "huevo", "incorrecta": "uevo", "pista": "🥚" },
+        { "correcta": "hamaca", "incorrecta": "amaca", "pista": "🏝️" }
+      ]
+    },
+    "ingles": {
+      "tema": "Technology",
+      "categoria": "Atrapa las palabras de tecnología (technology)",
+      "vocabulario": [
+        ["keyboard", "teclado"],
+        ["screen", "pantalla"],
+        ["printer", "impresora"],
+        ["battery", "batería"],
+        ["password", "contraseña"],
+        ["download", "descargar"],
+        ["camera", "cámara"],
+        ["charger", "cargador"]
+      ],
+      "distractores": ["banana", "river", "horse", "happy", "jacket"],
+      "preguntas": [
+        { "pregunta": "I ___ a video yesterday.", "opciones": ["watch", "watched", "watching"], "correcta": 1, "explicacion": "«Yesterday» indica pasado: watched." },
+        { "pregunta": "Which device do you use to type?", "opciones": ["keyboard", "speaker", "printer"], "correcta": 0 },
+        { "pregunta": "My phone has no power. I need my ___.", "opciones": ["printer", "mouse", "charger"], "correcta": 2 },
+        { "pregunta": "«Turn on the computer» significa…", "opciones": ["Apaga la computadora", "Enciende la computadora", "Vende la computadora"], "correcta": 1 },
+        { "pregunta": "Never share your ___ with strangers.", "opciones": ["password", "screen", "battery"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "«Screen» significa «pantalla».", "verdadero": true },
+        { "texto": "«Download» significa «subir un archivo».", "verdadero": false, "explicacion": "«Download» es descargar; subir es «upload»." },
+        { "texto": "«Wireless» significa «inalámbrico».", "verdadero": true },
+        { "texto": "«Keyboard» significa «ratón».", "verdadero": false, "explicacion": "«Keyboard» es teclado; ratón es «mouse»." }
+      ]
+    },
+    "ciencia": {
+      "tema": "Energía y recursos naturales",
+      "preguntas": [
+        { "pregunta": "¿Cuál es una fuente de energía renovable?", "opciones": ["Petróleo", "Carbón", "Viento"], "correcta": 2 },
+        { "pregunta": "¿De dónde obtiene Ecuador la mayor parte de su electricidad?", "opciones": ["Centrales hidroeléctricas", "Carbón", "Energía nuclear"], "correcta": 0 },
+        { "pregunta": "Los paneles solares transforman la luz del Sol en…", "opciones": ["Agua", "Energía eléctrica", "Petróleo"], "correcta": 1 },
+        { "pregunta": "¿Por qué el petróleo es un recurso no renovable?", "opciones": ["Porque es líquido", "Tarda millones de años", "Porque es negro"], "correcta": 1, "explicacion": "Se formó durante millones de años y lo usamos mucho más rápido de lo que se forma." },
+        { "pregunta": "La energía geotérmica aprovecha…", "opciones": ["El calor de la Tierra", "Las olas del mar", "La fuerza del viento"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "La energía eólica aprovecha la fuerza del viento.", "verdadero": true },
+        { "texto": "El petróleo es un recurso natural renovable.", "verdadero": false },
+        { "texto": "Coca Codo Sinclair es una central hidroeléctrica del Ecuador.", "verdadero": true },
+        { "texto": "La energía no se crea ni se destruye, se transforma.", "verdadero": true },
+        { "texto": "Las energías renovables se agotan en pocos años.", "verdadero": false, "explicacion": "Vienen de fuentes que se renuevan, como el Sol, el viento o el agua." }
+      ],
+      "pares": [
+        ["Solar", "Luz del Sol"],
+        ["Eólica", "Fuerza del viento"],
+        ["Hidráulica", "Agua en movimiento"],
+        ["Geotérmica", "Calor de la Tierra"],
+        ["Biomasa", "Restos orgánicos"]
+      ],
+      "palabras": ["ENERGÍA", "SOLAR", "EÓLICA", "PETRÓLEO", "AGUA", "VIENTO"],
+      "secuencia": {
+        "titulo": "Así funciona una hidroeléctrica",
+        "instruccion": "Ordena cómo el agua se convierte en electricidad.",
+        "inicio": "Primero",
+        "fin": "Al final",
+        "items": [
+          { "texto": "El agua del río se acumula en una represa" },
+          { "texto": "El agua baja con fuerza por tuberías" },
+          { "texto": "El agua hace girar las turbinas" },
+          { "texto": "El generador produce electricidad" },
+          { "texto": "Los cables llevan la electricidad a las casas" }
+        ]
+      }
+    },
+    "sociales": {
+      "tema": "Democracia y funciones del Estado",
+      "preguntas": [
+        { "pregunta": "¿Cuántas funciones tiene el Estado ecuatoriano según la Constitución de 2008?", "opciones": ["Tres", "Cinco", "Siete"], "correcta": 1, "explicacion": "Ejecutiva, Legislativa, Judicial, Electoral y de Transparencia y Control Social." },
+        { "pregunta": "¿Qué función del Estado se encarga de hacer las leyes?", "opciones": ["Ejecutiva", "Judicial", "Legislativa"], "correcta": 2 },
+        { "pregunta": "¿Dónde se elaboró la Constitución de 2008?", "opciones": ["Montecristi", "Riobamba", "Cuenca"], "correcta": 0 },
+        { "pregunta": "¿Quién dirige la Función Ejecutiva?", "opciones": ["Un juez", "El presidente", "El alcalde"], "correcta": 1 },
+        { "pregunta": "¿Desde qué edad es obligatorio votar en Ecuador?", "opciones": ["Desde los 12 años", "Desde los 18 años", "Desde los 65 años"], "correcta": 1, "explicacion": "Es obligatorio de 18 a 65 años y facultativo a los 16 y 17 años y desde los 65." }
+      ],
+      "afirmaciones": [
+        { "texto": "Matilde Hidalgo de Procel fue pionera del voto femenino en Ecuador.", "verdadero": true },
+        { "texto": "En Ecuador, el voto es facultativo para los jóvenes de 16 y 17 años.", "verdadero": true },
+        { "texto": "La Constitución es la norma más importante del país.", "verdadero": true },
+        { "texto": "La Función Judicial se encarga de elaborar las leyes.", "verdadero": false, "explicacion": "Las leyes las hace la Asamblea Nacional (Función Legislativa); la Judicial administra justicia." },
+        { "texto": "En una democracia, el presidente decide todo sin rendir cuentas.", "verdadero": false }
+      ],
+      "pares": [
+        ["Ejecutiva", "Presidencia"],
+        ["Legislativa", "Asamblea Nacional"],
+        ["Judicial", "Jueces y tribunales"],
+        ["Electoral", "Organiza las elecciones"],
+        ["Transparencia", "Control de lo público"]
+      ],
+      "palabras": ["DEMOCRACIA", "VOTO", "ESTADO", "ASAMBLEA", "DERECHOS", "LEYES"],
+      "secuencia": {
+        "titulo": "Hitos de la democracia",
+        "instruccion": "Ordena estos hechos de la historia republicana del Ecuador.",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Primera Constitución, aprobada en Riobamba", "dato": "1830" },
+          { "texto": "Matilde Hidalgo vota en unas elecciones", "dato": "1924" },
+          { "texto": "La Constitución reconoce el voto de la mujer", "dato": "1929" },
+          { "texto": "Retorno a la democracia tras la dictadura", "dato": "1979" },
+          { "texto": "Se aprueba la Constitución de Montecristi", "dato": "2008" }
+        ]
+      }
+    },
+    "emocional": {
+      "tema": "Bienestar digital y autoestima",
+      "preguntas": [
+        { "pregunta": "¿Qué es la autoestima?", "opciones": ["Valorarte y respetarte", "Creerte mejor que otros", "Depender de los likes"], "correcta": 0 },
+        { "pregunta": "Ves fotos «perfectas» y empiezas a compararte. ¿Qué conviene recordar?", "opciones": ["Debo verme igual", "Mi vida es aburrida", "Muchas fotos están editadas"], "correcta": 2 },
+        { "pregunta": "¿Cuál es un límite saludable con las pantallas?", "opciones": ["Jugar toda la noche", "Sin pantallas al dormir", "Revisar redes en clase"], "correcta": 1 },
+        { "pregunta": "Recibes un comentario hiriente en redes. ¿Qué es mejor?", "opciones": ["Responder con insultos", "No responder y pedir ayuda", "Compartirlo con todos"], "correcta": 1 },
+        { "pregunta": "¿Qué fortalece tu autoestima?", "opciones": ["Reconocer tus logros", "Burlarte de otros", "Buscar aprobación siempre"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Los filtros pueden mostrar una imagen irreal de las personas.", "verdadero": true },
+        { "texto": "Dormir bien ayuda a tu ánimo y a tu concentración.", "verdadero": true },
+        { "texto": "Tu valor como persona depende de cuántos seguidores tienes.", "verdadero": false },
+        { "texto": "Hablarte con amabilidad cuando te equivocas fortalece tu autoestima.", "verdadero": true },
+        { "texto": "Revisar el celular cada minuto mejora la concentración.", "verdadero": false, "explicacion": "Las interrupciones constantes dificultan concentrarse." }
+      ],
+      "pares": [
+        ["Autoestima", "Valorarme a mí mismo"],
+        ["Filtro", "Imagen modificada"],
+        ["Desconexión", "Pausa de pantallas"],
+        ["Límite", "Regla que me cuida"],
+        ["Gratitud", "Agradecer lo bueno"]
+      ],
+      "palabras": ["AUTOESTIMA", "PANTALLA", "PAUSA", "FILTRO", "CALMA", "RESPETO"]
+    },
+    "finanzas": {
+      "tema": "Ahorro e interés",
+      "preguntas": [
+        { "pregunta": "Ahorras $3 cada semana. ¿Cuánto tendrás en 8 semanas?", "opciones": ["$24", "$11", "$38"], "correcta": 0 },
+        { "pregunta": "Depositas $200 al 3 % de interés simple anual. ¿Cuánto interés ganas en 2 años?", "opciones": ["$6", "$12", "$18"], "correcta": 1, "explicacion": "3 % de $200 = $6 por año; en 2 años, $12." },
+        { "pregunta": "Cuando pides un préstamo, el interés es…", "opciones": ["Un regalo del banco", "Un descuento", "Dinero extra que pagas"], "correcta": 2 },
+        { "pregunta": "¿Qué es un fondo de emergencia?", "opciones": ["Ahorro para imprevistos", "Dinero para golosinas", "Una deuda"], "correcta": 0 },
+        { "pregunta": "Una buena regla cuando recibes dinero es…", "opciones": ["Gastarlo todo hoy", "Ahorrar una parte primero", "Prestarlo todo"], "correcta": 1 }
+      ],
+      "afirmaciones": [
+        { "texto": "Con interés compuesto también ganas interés sobre los intereses anteriores.", "verdadero": true },
+        { "texto": "El dinero guardado en una alcancía genera intereses.", "verdadero": false, "explicacion": "Solo una cuenta o inversión paga intereses; la alcancía guarda la misma cantidad." },
+        { "texto": "Una meta de ahorro clara te ayuda a no gastar por impulso.", "verdadero": true },
+        { "texto": "El interés simple se calcula solo sobre el dinero inicial.", "verdadero": true },
+        { "texto": "Pedir dinero prestado nunca tiene costo.", "verdadero": false }
+      ],
+      "pares": [
+        ["Ahorro", "Guardar para después"],
+        ["Interés", "Pago por usar dinero"],
+        ["Capital", "Dinero inicial"],
+        ["Préstamo", "Dinero que se devuelve"],
+        ["Tasa", "Porcentaje de interés"]
+      ],
+      "palabras": ["AHORRO", "INTERÉS", "CAPITAL", "BANCO", "META", "PRÉSTAMO"],
+      "secuencia": {
+        "titulo": "El interés compuesto",
+        "instruccion": "Ordena cómo crecen $100 al 10 % de interés compuesto anual.",
+        "inicio": "Al depositar",
+        "fin": "Año 3",
+        "items": [
+          { "texto": "Depósito inicial: $100" },
+          { "texto": "Al final del año 1: $110" },
+          { "texto": "Al final del año 2: $121" },
+          { "texto": "Al final del año 3: $133,10" }
+        ]
+      }
+    },
+    "ia": {
+      "tema": "Datos, algoritmos y sesgos",
+      "preguntas": [
+        { "pregunta": "¿Qué es un algoritmo?", "opciones": ["Un tipo de robot", "Serie de pasos ordenados", "Una red social"], "correcta": 1 },
+        { "pregunta": "Una IA aprendió a reconocer perros solo con fotos de perros blancos. ¿Qué puede pasar?", "opciones": ["Reconocerá a todos", "Podría fallar con otros", "Aprenderá a pintar"], "correcta": 1, "explicacion": "Si los datos no son variados, la IA falla con casos que nunca vio." },
+        { "pregunta": "¿Qué es un sesgo en una IA?", "opciones": ["Un tipo de batería", "Un lenguaje de programación", "Un trato injusto o parcial"], "correcta": 2 },
+        { "pregunta": "¿Qué necesita una IA para aprender?", "opciones": ["Datos", "Gasolina", "Pintura"], "correcta": 0 },
+        { "pregunta": "¿Cómo se puede reducir un sesgo?", "opciones": ["Usar datos variados", "Usar menos datos", "Ignorar los errores"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Si los datos de entrenamiento son incompletos, la IA puede equivocarse.", "verdadero": true },
+        { "texto": "Un algoritmo de recomendación sugiere videos según lo que ya viste.", "verdadero": true },
+        { "texto": "Las IA siempre son neutrales porque son máquinas.", "verdadero": false, "explicacion": "Aprenden de datos hechos por personas y pueden copiar sus prejuicios." },
+        { "texto": "Una receta de cocina es un ejemplo de algoritmo.", "verdadero": true },
+        { "texto": "Los datos que das a una aplicación nunca se usan para nada.", "verdadero": false, "explicacion": "Muchas apps usan tus datos, por ejemplo para mostrarte publicidad." }
+      ],
+      "pares": [
+        ["Datos", "Información para aprender"],
+        ["Algoritmo", "Pasos para resolver"],
+        ["Sesgo", "Resultado injusto"],
+        ["Entrenar", "Enseñar con ejemplos"],
+        ["Privacidad", "Proteger mis datos"]
+      ],
+      "palabras": ["DATOS", "ALGORITMO", "SESGO", "PATRÓN", "MODELO", "EJEMPLO"],
+      "secuencia": {
+        "titulo": "Cómo se entrena una IA",
+        "instruccion": "Ordena los pasos para entrenar una inteligencia artificial.",
+        "inicio": "Primero",
+        "fin": "Al final",
+        "items": [
+          { "texto": "Reunir muchos datos variados" },
+          { "texto": "Etiquetar los ejemplos" },
+          { "texto": "Entrenar el modelo con esos datos" },
+          { "texto": "Probarlo con datos nuevos" },
+          { "texto": "Revisar errores y sesgos para mejorar" }
+        ]
+      }
+    }
+  }
+}

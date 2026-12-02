@@ -1,0 +1,250 @@
+{
+  "grado": "g6",
+  "materias": {
+    "comunicacion": {
+      "tema": "El poema: verso, estrofa, rima y figuras",
+      "preguntas": [
+        { "pregunta": "¿Cómo se llama cada línea de un poema?", "opciones": ["Estrofa", "Verso", "Párrafo"], "correcta": 1 },
+        { "pregunta": "Un grupo de versos forma una…", "opciones": ["Estrofa", "Oración", "Rima"], "correcta": 0 },
+        { "pregunta": "¿Qué pareja de palabras rima?", "opciones": ["sol – mar", "flor – amor", "casa – perro"], "correcta": 1 },
+        { "pregunta": "«Tus ojos son dos luceros» es un ejemplo de…", "opciones": ["Rima", "Estrofa", "Metáfora"], "correcta": 2, "explicacion": "La metáfora identifica una cosa con otra sin usar «como»." },
+        { "pregunta": "«El viento canta en la ventana» es un ejemplo de…", "opciones": ["Personificación", "Comparación", "Hipérbole"], "correcta": 0, "explicacion": "Se le da al viento una acción humana: cantar." }
+      ],
+      "afirmaciones": [
+        { "texto": "En «blanca como la nieve» hay una comparación o símil.", "verdadero": true },
+        { "texto": "En la rima consonante coinciden vocales y consonantes desde la última vocal tónica.", "verdadero": true },
+        { "texto": "Todos los poemas deben tener rima.", "verdadero": false, "explicacion": "También existe el verso libre, sin rima." },
+        { "texto": "Una estrofa es una sola palabra del poema.", "verdadero": false, "explicacion": "Una estrofa es un grupo de versos." },
+        { "texto": "«Te lo dije un millón de veces» es una hipérbole, porque exagera.", "verdadero": true }
+      ],
+      "pares": [
+        ["Verso", "Cada línea del poema"],
+        ["Estrofa", "Grupo de versos"],
+        ["Rima", "Sonidos finales iguales"],
+        ["Metáfora", "Comparación sin «como»"],
+        ["Personificación", "Dar acciones humanas"]
+      ],
+      "palabras": ["POEMA", "VERSO", "ESTROFA", "RIMA", "METÁFORA", "POETA"]
+    },
+    "ortografia": {
+      "tema": "Tildes en agudas y en hiatos",
+      "palabras": [
+        { "correcta": "colibrí", "incorrecta": "colibri", "pista": "🐦" },
+        { "correcta": "volcán", "incorrecta": "volcan", "pista": "🌋" },
+        { "correcta": "tiburón", "incorrecta": "tiburon", "pista": "🦈" },
+        { "correcta": "delfín", "incorrecta": "delfin", "pista": "🐬" },
+        { "correcta": "búho", "incorrecta": "buho", "pista": "🦉" },
+        { "correcta": "maíz", "incorrecta": "maiz", "pista": "🌽" },
+        { "correcta": "raíz", "incorrecta": "raiz", "pista": "🌱" },
+        { "correcta": "baúl", "incorrecta": "baul", "pista": "🧳" }
+      ]
+    },
+    "ingles": {
+      "tema": "Environment and nature",
+      "categoria": "Atrapa los lugares de la naturaleza (nature)",
+      "vocabulario": [
+        ["forest", "bosque"],
+        ["river", "río"],
+        ["ocean", "océano"],
+        ["mountain", "montaña"],
+        ["desert", "desierto"],
+        ["island", "isla"],
+        ["flower", "flor"],
+        ["lake", "lago"]
+      ],
+      "distractores": ["pencil", "chair", "pizza", "bus", "shirt"],
+      "preguntas": [
+        { "pregunta": "¿Cómo se dice «bosque» en inglés?", "opciones": ["river", "forest", "desert"], "correcta": 1 },
+        { "pregunta": "The Galápagos are ___ in the Pacific Ocean.", "opciones": ["islands", "mountains", "deserts"], "correcta": 0 },
+        { "pregunta": "Which one is a mountain in Ecuador?", "opciones": ["Amazon", "Pacific", "Chimborazo"], "correcta": 2 },
+        { "pregunta": "We must ___ the rainforest.", "opciones": ["destroy", "protect", "burn"], "correcta": 1 },
+        { "pregunta": "«Lake» significa…", "opciones": ["Lago", "Leche", "Lado"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "«River» significa «río».", "verdadero": true },
+        { "texto": "«Desert» significa «postre».", "verdadero": false, "explicacion": "«Desert» es desierto; postre es «dessert», con dos s." },
+        { "texto": "«Island» significa «isla».", "verdadero": true },
+        { "texto": "«Ocean» significa «montaña».", "verdadero": false, "explicacion": "«Ocean» es océano; montaña es «mountain»." }
+      ]
+    },
+    "ciencia": {
+      "tema": "El sistema solar y la materia",
+      "preguntas": [
+        { "pregunta": "¿Cuál es el planeta más cercano al Sol?", "opciones": ["Venus", "Mercurio", "Marte"], "correcta": 1 },
+        { "pregunta": "¿Cuál es el planeta más grande del sistema solar?", "opciones": ["Júpiter", "Saturno", "Tierra"], "correcta": 0 },
+        { "pregunta": "El agua con sal disuelta es una mezcla…", "opciones": ["Heterogénea", "Homogénea", "Imposible"], "correcta": 1, "explicacion": "No se distinguen sus componentes a simple vista." },
+        { "pregunta": "¿Cómo se llama el paso del estado líquido al gaseoso?", "opciones": ["Fusión", "Solidificación", "Evaporación"], "correcta": 2 },
+        { "pregunta": "¿Qué método usa un imán para separar limaduras de hierro de la arena?", "opciones": ["Filtración", "Evaporación", "Imantación"], "correcta": 2 }
+      ],
+      "afirmaciones": [
+        { "texto": "El Sol es una estrella.", "verdadero": true },
+        { "texto": "La Tierra es el tercer planeta desde el Sol.", "verdadero": true },
+        { "texto": "Hoy Plutón se considera uno de los ocho planetas del sistema solar.", "verdadero": false, "explicacion": "Desde 2006 Plutón se clasifica como planeta enano." },
+        { "texto": "En una mezcla heterogénea se distinguen sus componentes a simple vista.", "verdadero": true },
+        { "texto": "El hielo es agua en estado gaseoso.", "verdadero": false, "explicacion": "El hielo es agua en estado sólido." }
+      ],
+      "pares": [
+        ["Sólido", "Tiene forma propia"],
+        ["Líquido", "Toma la forma del envase"],
+        ["Gas", "Ocupa todo el espacio"],
+        ["Fusión", "De sólido a líquido"],
+        ["Condensación", "De gas a líquido"]
+      ],
+      "palabras": ["PLANETA", "SOL", "MEZCLA", "SÓLIDO", "LÍQUIDO", "GAS"],
+      "secuencia": {
+        "titulo": "Planetas desde el Sol",
+        "instruccion": "Ordena los planetas desde el más cercano al Sol.",
+        "inicio": "Más cerca del Sol",
+        "fin": "Más lejos",
+        "items": [
+          { "texto": "Mercurio" },
+          { "texto": "Venus" },
+          { "texto": "Tierra" },
+          { "texto": "Marte" },
+          { "texto": "Júpiter" },
+          { "texto": "Saturno" }
+        ]
+      }
+    },
+    "sociales": {
+      "tema": "Independencia y la Gran Colombia",
+      "preguntas": [
+        { "pregunta": "El 10 de agosto de 1809 se recuerda como el…", "opciones": ["Día de la Bandera", "Primer Grito", "Día de Tarqui"], "correcta": 1, "explicacion": "Ese día los patriotas de Quito formaron la Junta Soberana: el Primer Grito de Independencia." },
+        { "pregunta": "¿Quién dirigió al ejército patriota en la Batalla de Pichincha?", "opciones": ["Antonio José de Sucre", "Simón Bolívar", "Juan José Flores"], "correcta": 0 },
+        { "pregunta": "¿Qué médico y periodista quiteño fue precursor de la independencia?", "opciones": ["Vicente Rocafuerte", "Eugenio Espejo", "Juan Montalvo"], "correcta": 1 },
+        { "pregunta": "¿A quién se llamó «Libertadora del Libertador»?", "opciones": ["Manuela Cañizares", "Rosa Zárate", "Manuela Sáenz"], "correcta": 2, "explicacion": "Manuela Sáenz, quiteña, salvó la vida de Simón Bolívar en 1828." },
+        { "pregunta": "¿En qué año se separó Ecuador de la Gran Colombia?", "opciones": ["1809", "1822", "1830"], "correcta": 2 }
+      ],
+      "afirmaciones": [
+        { "texto": "La Batalla de Pichincha se libró el 24 de mayo de 1822.", "verdadero": true },
+        { "texto": "Guayaquil proclamó su independencia el 9 de octubre de 1820.", "verdadero": true },
+        { "texto": "Eugenio Espejo publicó el periódico «Primicias de la Cultura de Quito».", "verdadero": true },
+        { "texto": "Antonio José de Sucre nació en Quito.", "verdadero": false, "explicacion": "Sucre nació en Cumaná, Venezuela, en 1795." },
+        { "texto": "La Gran Colombia estaba formada solo por Ecuador y Perú.", "verdadero": false, "explicacion": "La formaban Venezuela, Nueva Granada (hoy Colombia y Panamá) y Ecuador." }
+      ],
+      "pares": [
+        ["Eugenio Espejo", "Precursor y periodista"],
+        ["Manuela Sáenz", "Salvó a Bolívar en 1828"],
+        ["Sucre", "Vencedor en Pichincha"],
+        ["Simón Bolívar", "Impulsó la Gran Colombia"],
+        ["Juan José Flores", "Primer presidente"]
+      ],
+      "palabras": ["ESPEJO", "SUCRE", "PICHINCHA", "BOLÍVAR", "MANUELA", "LIBERTAD"],
+      "secuencia": {
+        "titulo": "Camino a la República",
+        "instruccion": "Ordena los hechos de la independencia del Ecuador.",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Primer Grito de Independencia en Quito", "dato": "10 de agosto de 1809" },
+          { "texto": "Independencia de Guayaquil", "dato": "9 de octubre de 1820" },
+          { "texto": "Independencia de Cuenca", "dato": "3 de noviembre de 1820" },
+          { "texto": "Batalla de Pichincha", "dato": "24 de mayo de 1822" },
+          { "texto": "Ecuador se separa de la Gran Colombia", "dato": "1830" }
+        ]
+      }
+    },
+    "emocional": {
+      "tema": "Perseverancia y metas",
+      "preguntas": [
+        { "pregunta": "¿Cuál de estas es una meta clara y alcanzable?", "opciones": ["Ser el mejor en todo", "Leer un libro al mes", "Algún día cambiar"], "correcta": 1 },
+        { "pregunta": "Te fue mal en un examen. ¿Cuál es una respuesta perseverante?", "opciones": ["Rendirme", "Culpar al profesor", "Revisar errores y practicar"], "correcta": 2 },
+        { "pregunta": "¿Qué significa perseverar?", "opciones": ["Seguir pese a dificultades", "Hacer todo rápido", "Nunca pedir ayuda"], "correcta": 0 },
+        { "pregunta": "Para lograr una meta grande conviene…", "opciones": ["Esperar la suerte", "Dividirla en pasos", "Hacerla toda en un día"], "correcta": 1 },
+        { "pregunta": "Celebrar los pequeños avances te ayuda a…", "opciones": ["Mantener la motivación", "Olvidar tu meta", "Dejar de esforzarte"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Equivocarse es parte del aprendizaje.", "verdadero": true },
+        { "texto": "Las personas perseverantes nunca se sienten frustradas.", "verdadero": false, "explicacion": "Sí se frustran, pero aprenden a seguir adelante." },
+        { "texto": "Escribir tu meta y revisarla te ayuda a cumplirla.", "verdadero": true },
+        { "texto": "Si un plan no funciona, puedes ajustarlo sin abandonar tu meta.", "verdadero": true },
+        { "texto": "Una meta debe ser imposible para que valga la pena.", "verdadero": false, "explicacion": "Una buena meta es retadora, pero alcanzable." }
+      ],
+      "pares": [
+        ["Meta", "Lo que quiero lograr"],
+        ["Plan", "Pasos para llegar"],
+        ["Perseverancia", "No rendirse"],
+        ["Paciencia", "Saber esperar"],
+        ["Esfuerzo", "Trabajo constante"]
+      ],
+      "palabras": ["META", "PLAN", "ESFUERZO", "PACIENCIA", "LOGRO", "PRÁCTICA"],
+      "secuencia": {
+        "titulo": "Pasos para alcanzar una meta",
+        "instruccion": "Ordena los pasos para cumplir una meta.",
+        "inicio": "Primero",
+        "fin": "Al final",
+        "items": [
+          { "texto": "Elijo una meta clara" },
+          { "texto": "La divido en pasos pequeños" },
+          { "texto": "Practico un poco cada día" },
+          { "texto": "Reviso mi avance y ajusto el plan" },
+          { "texto": "Celebro el logro" }
+        ]
+      }
+    },
+    "finanzas": {
+      "tema": "Emprendimiento escolar",
+      "preguntas": [
+        { "pregunta": "Vendes pulseras a $2 y los materiales de cada una cuestan $0,75. ¿Cuánto ganas por pulsera?", "opciones": ["$1,25", "$2,75", "$0,75"], "correcta": 0, "explicacion": "$2 − $0,75 = $1,25." },
+        { "pregunta": "¿Qué es la inversión inicial?", "opciones": ["Lo que ganas al final", "Dinero para empezar", "Un regalo del cliente"], "correcta": 1 },
+        { "pregunta": "El precio de venta de tu producto debe…", "opciones": ["Ser menor que el costo", "Ser igual a cero", "Cubrir costos y algo más"], "correcta": 2 },
+        { "pregunta": "Vendes 10 limonadas a $0,50 cada una. ¿Cuánto dinero recibes?", "opciones": ["$10", "$5", "$0,50"], "correcta": 1, "explicacion": "10 × $0,50 = $5. Ese es tu ingreso." },
+        { "pregunta": "Un cliente se queja de tu producto. ¿Qué haces?", "opciones": ["Lo ignoro", "Escucho y mejoro", "Subo el precio"], "correcta": 1 }
+      ],
+      "afirmaciones": [
+        { "texto": "Un emprendimiento empieza con una idea que resuelve una necesidad.", "verdadero": true },
+        { "texto": "Si los costos son mayores que los ingresos, hay pérdida.", "verdadero": true },
+        { "texto": "Un buen emprendedor nunca escucha la opinión de sus clientes.", "verdadero": false },
+        { "texto": "Trabajar en equipo puede ayudar a un emprendimiento escolar.", "verdadero": true },
+        { "texto": "Los ingresos y la ganancia son exactamente lo mismo.", "verdadero": false, "explicacion": "La ganancia es lo que queda de los ingresos después de restar los costos." }
+      ],
+      "pares": [
+        ["Ingreso", "Dinero que recibes"],
+        ["Costo", "Dinero que gastas"],
+        ["Pérdida", "Recibes menos que gastas"],
+        ["Cliente", "Quien compra"],
+        ["Publicidad", "Dar a conocer el negocio"]
+      ],
+      "palabras": ["IDEA", "CLIENTE", "PRECIO", "COSTO", "VENTA", "EQUIPO"],
+      "secuencia": {
+        "titulo": "Pasos para emprender",
+        "instruccion": "Ordena los pasos de un emprendimiento escolar.",
+        "inicio": "Primero",
+        "fin": "Al final",
+        "items": [
+          { "texto": "Descubrir una necesidad" },
+          { "texto": "Tener una idea de producto" },
+          { "texto": "Calcular costos y precio" },
+          { "texto": "Elaborar el producto" },
+          { "texto": "Vender y anotar ingresos" },
+          { "texto": "Evaluar y mejorar" }
+        ]
+      }
+    },
+    "ecologia": {
+      "tema": "Biodiversidad y especies en peligro",
+      "preguntas": [
+        { "pregunta": "¿Qué parque amazónico es uno de los lugares más biodiversos del planeta?", "opciones": ["Yasuní", "Cotopaxi", "El Cajas"], "correcta": 0 },
+        { "pregunta": "¿Dónde vive principalmente el oso de anteojos?", "opciones": ["En las playas", "En bosques andinos", "En el desierto"], "correcta": 1 },
+        { "pregunta": "¿Cómo se llamaba la última tortuga gigante de la isla Pinta?", "opciones": ["Diego", "Tortuga Pinta", "Solitario George"], "correcta": 2, "explicacion": "Murió en 2012 y con él desapareció su especie." },
+        { "pregunta": "¿Qué significa que una especie esté en peligro de extinción?", "opciones": ["Que puede desaparecer", "Que es muy común", "Que es peligrosa"], "correcta": 0 },
+        { "pregunta": "¿Qué acción ayuda a proteger a las especies?", "opciones": ["Comprar animales silvestres", "No cazar ni traficar fauna", "Botar basura en los ríos"], "correcta": 1 }
+      ],
+      "afirmaciones": [
+        { "texto": "Ecuador es uno de los países megadiversos del mundo.", "verdadero": true },
+        { "texto": "La Constitución del Ecuador de 2008 reconoce derechos a la naturaleza.", "verdadero": true },
+        { "texto": "Las islas Galápagos están en la Amazonía ecuatoriana.", "verdadero": false, "explicacion": "Están en el océano Pacífico, a unos 1000 km de la costa." },
+        { "texto": "Tener un animal silvestre como mascota ayuda a protegerlo.", "verdadero": false, "explicacion": "Sacarlo de su hábitat lo daña y alimenta el tráfico de fauna." },
+        { "texto": "Varias especies de ranas arlequín del Ecuador están en peligro de extinción.", "verdadero": true }
+      ],
+      "pares": [
+        ["Galápagos", "Tortugas gigantes"],
+        ["Yasuní", "Selva amazónica"],
+        ["Oso de anteojos", "Bosques andinos"],
+        ["Biodiversidad", "Variedad de seres vivos"],
+        ["Extinción", "Desaparición de especie"]
+      ],
+      "palabras": ["ESPECIE", "TORTUGA", "JAGUAR", "YASUNÍ", "BOSQUE", "HÁBITAT"]
+    }
+  }
+}

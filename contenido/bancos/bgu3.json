@@ -1,0 +1,376 @@
+{
+  "grado": "bgu3",
+  "materias": {
+    "comunicacion": {
+      "tema": "Literatura contemporánea y el ensayo",
+      "preguntas": [
+        { "pregunta": "¿Quién escribió la novela indigenista «Huasipungo» (1934)?", "opciones": ["Jorge Icaza", "Pablo Palacio", "Juan Montalvo", "Jorge Enrique Adoum"], "correcta": 0 },
+        { "pregunta": "¿Qué libro de 1930 reunió cuentos de Gallegos Lara, Gil Gilbert y Aguilera Malta?", "opciones": ["Huasipungo", "Cumandá", "Los que se van", "Débora"], "correcta": 2 },
+        { "pregunta": "¿Quién es considerado el creador del ensayo como género literario?", "opciones": ["Franz Kafka", "Michel de Montaigne", "Albert Camus", "George Orwell"], "correcta": 1, "explicacion": "Sus «Ensayos» se publicaron en 1580." },
+        { "pregunta": "En «La metamorfosis» de Kafka, Gregorio Samsa despierta convertido en…", "opciones": ["Un perro", "Un árbol", "Una estatua", "Un insecto"], "correcta": 3 },
+        { "pregunta": "¿Qué rasgo caracteriza al ensayo?", "opciones": ["Narra hechos inventados", "Opinión personal argumentada", "Está escrito en verso", "Solo da datos sin opinar"], "correcta": 1 }
+      ],
+      "afirmaciones": [
+        { "texto": "Pablo Palacio escribió «Un hombre muerto a puntapiés»", "verdadero": true },
+        { "texto": "Juan Montalvo fue un ensayista ecuatoriano, autor de «Siete tratados»", "verdadero": true },
+        { "texto": "«Huasipungo» denuncia la explotación del pueblo indígena", "verdadero": true },
+        { "texto": "El ensayo es un género exclusivamente de ficción", "verdadero": false, "explicacion": "Es un texto de reflexión y argumentación sobre un tema real." },
+        { "texto": "«El extranjero» fue escrito por Gabriel García Márquez", "verdadero": false, "explicacion": "Su autor es Albert Camus (1942)." }
+      ],
+      "pares": [
+        ["Jorge Icaza", "Huasipungo"],
+        ["Pablo Palacio", "Débora"],
+        ["Franz Kafka", "La metamorfosis"],
+        ["Albert Camus", "El extranjero"],
+        ["George Orwell", "1984"]
+      ],
+      "palabras": ["ENSAYO", "TESIS", "ICAZA", "PALACIO", "MONTALVO", "KAFKA"],
+      "secuencia": {
+        "titulo": "Obras del siglo XX",
+        "instruccion": "Ordena estas obras según su año de publicación.",
+        "inicio": "Más antigua",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Kafka: «La metamorfosis»", "dato": "1915" },
+          { "texto": "Grupo de Guayaquil: «Los que se van»", "dato": "1930" },
+          { "texto": "Jorge Icaza: «Huasipungo»", "dato": "1934" },
+          { "texto": "Albert Camus: «El extranjero»", "dato": "1942" },
+          { "texto": "George Orwell: «1984»", "dato": "1949" }
+        ]
+      }
+    },
+    "ingles": {
+      "tema": "Reported speech and connectors",
+      "categoria": "Atrapa los conectores (linking words)",
+      "vocabulario": [
+        ["however", "sin embargo"],
+        ["therefore", "por lo tanto"],
+        ["moreover", "además"],
+        ["although", "aunque"],
+        ["because", "porque"],
+        ["meanwhile", "mientras tanto"],
+        ["finally", "finalmente"],
+        ["whereas", "mientras que"]
+      ],
+      "distractores": ["table", "river", "green", "happy", "sleep"],
+      "preguntas": [
+        { "pregunta": "She said, \"I am tired.\" → She said that she ___ tired.", "opciones": ["is", "was", "has been", "were"], "correcta": 1, "explicacion": "Present simple → past simple." },
+        { "pregunta": "He said, \"I will call you.\" → He said that he ___ call me.", "opciones": ["will", "shall", "would", "can"], "correcta": 2, "explicacion": "will → would." },
+        { "pregunta": "Tom said, \"I saw the movie.\" → Tom said that he ___ the movie.", "opciones": ["had seen", "has seen", "sees", "see"], "correcta": 0, "explicacion": "Past simple → past perfect." },
+        { "pregunta": "The project was expensive; ___, it produced great results.", "opciones": ["because", "however", "so that", "although"], "correcta": 1, "explicacion": "\"However\" introduces a contrast." },
+        { "pregunta": "It rained heavily; ___, the match was cancelled.", "opciones": ["although", "whereas", "despite", "therefore"], "correcta": 3, "explicacion": "\"Therefore\" introduces a result." }
+      ],
+      "afirmaciones": [
+        { "texto": "In reported speech, \"today\" usually changes to \"that day\"", "verdadero": true },
+        { "texto": "\"Although\" introduces a contrast", "verdadero": true },
+        { "texto": "\"Therefore\" introduces a contrast", "verdadero": false, "explicacion": "It introduces a result or consequence." },
+        { "texto": "In reported speech, \"can\" usually changes to \"will\"", "verdadero": false, "explicacion": "\"Can\" changes to \"could\"." }
+      ]
+    },
+    "fisica": {
+      "tema": "Electricidad y magnetismo",
+      "preguntas": [
+        { "pregunta": "Por una resistencia de 10 Ω circulan 2 A. ¿Cuál es su voltaje?", "opciones": ["5 V", "12 V", "20 V", "0,2 V"], "correcta": 2, "explicacion": "V = I·R = 2 A · 10 Ω = 20 V." },
+        { "pregunta": "Dos resistencias de 4 Ω conectadas en serie equivalen a…", "opciones": ["8 Ω", "2 Ω", "4 Ω", "16 Ω"], "correcta": 0, "explicacion": "En serie se suman: 4 + 4 = 8 Ω." },
+        { "pregunta": "Dos resistencias de 6 Ω conectadas en paralelo equivalen a…", "opciones": ["12 Ω", "3 Ω", "6 Ω", "36 Ω"], "correcta": 1, "explicacion": "1/R = 1/6 + 1/6 = 1/3, entonces R = 3 Ω." },
+        { "pregunta": "¿Cuál es la fórmula de la potencia eléctrica?", "opciones": ["P = V/I", "P = I/R", "P = m·g", "P = V·I"], "correcta": 3 },
+        { "pregunta": "¿Qué unidad mide la intensidad de corriente eléctrica?", "opciones": ["Voltio (V)", "Ohmio (Ω)", "Amperio (A)", "Vatio (W)"], "correcta": 2 }
+      ],
+      "afirmaciones": [
+        { "texto": "Los polos magnéticos iguales se atraen", "verdadero": false, "explicacion": "Polos iguales se repelen; polos opuestos se atraen." },
+        { "texto": "Una corriente eléctrica genera un campo magnético a su alrededor", "verdadero": true, "explicacion": "Lo demostró Oersted en 1820." },
+        { "texto": "En un circuito en paralelo, todas las ramas tienen el mismo voltaje", "verdadero": true },
+        { "texto": "En un circuito en serie, si un foco se funde los demás siguen encendidos", "verdadero": false, "explicacion": "El circuito se abre y se apagan todos." },
+        { "texto": "Un campo magnético variable puede inducir una corriente eléctrica", "verdadero": true, "explicacion": "Inducción electromagnética (Faraday, 1831)." }
+      ],
+      "pares": [
+        ["Ley de Ohm", "V = I·R"],
+        ["Potencia eléctrica", "P = V·I"],
+        ["Resistencia", "Se mide en ohmios"],
+        ["Conductor", "Deja pasar la corriente"],
+        ["Amperímetro", "Mide la corriente"]
+      ],
+      "palabras": ["VOLTAJE", "OHMIO", "AMPERIO", "CIRCUITO", "IMÁN", "BOBINA"],
+      "secuencia": {
+        "titulo": "Historia del electromagnetismo",
+        "instruccion": "Ordena estos descubrimientos.",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Volta inventa la pila eléctrica", "dato": "1800" },
+          { "texto": "Oersted descubre que la corriente desvía una brújula", "dato": "1820" },
+          { "texto": "Ohm publica la ley que lleva su nombre", "dato": "1827" },
+          { "texto": "Faraday descubre la inducción electromagnética", "dato": "1831" },
+          { "texto": "Maxwell unifica electricidad y magnetismo", "dato": "1865" }
+        ]
+      }
+    },
+    "quimica": {
+      "tema": "El carbono y los grupos funcionales",
+      "preguntas": [
+        { "pregunta": "¿Cuántos enlaces covalentes puede formar un átomo de carbono?", "opciones": ["4", "2", "3", "6"], "correcta": 0, "explicacion": "El carbono es tetravalente." },
+        { "pregunta": "¿Cuál es la fórmula molecular del metano?", "opciones": ["C₂H₆", "CO₂", "CH₄", "CH₃OH"], "correcta": 2 },
+        { "pregunta": "Los alquenos tienen al menos un enlace carbono-carbono…", "opciones": ["Simple", "Doble", "Triple", "Iónico"], "correcta": 1 },
+        { "pregunta": "El grupo funcional –OH unido a un carbono saturado caracteriza a los…", "opciones": ["Ácidos carboxílicos", "Aldehídos", "Éteres", "Alcoholes"], "correcta": 3 },
+        { "pregunta": "¿Qué grupo funcional tienen los ácidos carboxílicos?", "opciones": ["–COOH", "–OH", "–CHO", "–NH₂"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Los alcanos solo tienen enlaces simples entre carbonos", "verdadero": true },
+        { "texto": "El etanol es un alcohol", "verdadero": true },
+        { "texto": "El petróleo es una mezcla de hidrocarburos", "verdadero": true },
+        { "texto": "Los alquinos se caracterizan por tener enlaces dobles", "verdadero": false, "explicacion": "Tienen al menos un enlace triple." },
+        { "texto": "El propano tiene cinco átomos de carbono", "verdadero": false, "explicacion": "Tiene tres (C₃H₈); el de cinco es el pentano." }
+      ],
+      "pares": [
+        ["Metano", "CH₄"],
+        ["Etano", "C₂H₆"],
+        ["Propano", "C₃H₈"],
+        ["Alcohol", "Grupo –OH"],
+        ["Ácido carboxílico", "Grupo –COOH"]
+      ],
+      "palabras": ["CARBONO", "METANO", "ALCANO", "ALQUENO", "ETANOL", "BENCENO"],
+      "secuencia": {
+        "titulo": "La serie de los alcanos",
+        "instruccion": "Ordena los alcanos según su número de átomos de carbono.",
+        "inicio": "Menos carbonos",
+        "fin": "Más carbonos",
+        "items": [
+          { "texto": "Metano", "dato": "1 C" },
+          { "texto": "Etano", "dato": "2 C" },
+          { "texto": "Propano", "dato": "3 C" },
+          { "texto": "Butano", "dato": "4 C" },
+          { "texto": "Pentano", "dato": "5 C" }
+        ]
+      }
+    },
+    "biologia": {
+      "tema": "Evolución, ecología y salud",
+      "preguntas": [
+        { "pregunta": "¿Quién propuso la selección natural en «El origen de las especies» (1859)?", "opciones": ["Lamarck", "Mendel", "Charles Darwin", "Pasteur"], "correcta": 2 },
+        { "pregunta": "¿Qué islas ecuatorianas visitó Darwin en 1835 y aportaron a sus ideas?", "opciones": ["Galápagos", "Puná", "Isla de la Plata"], "correcta": 0 },
+        { "pregunta": "En una cadena trófica, las plantas son…", "opciones": ["Consumidores primarios", "Productores", "Descomponedores", "Carnívoros"], "correcta": 1 },
+        { "pregunta": "¿Contra qué tipo de microorganismo actúan los antibióticos?", "opciones": ["Virus", "Priones", "Bacterias"], "correcta": 2 },
+        { "pregunta": "Estructuras con el mismo origen evolutivo pero distinta función se llaman…", "opciones": ["Análogas", "Vestigiales", "Fósiles", "Homólogas"], "correcta": 3, "explicacion": "Ej.: el brazo humano y el ala de un murciélago." }
+      ],
+      "afirmaciones": [
+        { "texto": "Las vacunas preparan al sistema inmunitario para reconocer patógenos", "verdadero": true },
+        { "texto": "Los antibióticos curan las infecciones causadas por virus", "verdadero": false, "explicacion": "Solo actúan sobre bacterias; su mal uso genera resistencia." },
+        { "texto": "Lamarck propuso que los caracteres adquiridos se heredan", "verdadero": true },
+        { "texto": "En una cadena trófica, la energía aumenta en cada nivel", "verdadero": false, "explicacion": "Disminuye: solo pasa cerca del 10 % al siguiente nivel." },
+        { "texto": "La deforestación reduce la biodiversidad", "verdadero": true }
+      ],
+      "pares": [
+        ["Selección natural", "Darwin"],
+        ["Herencia de lo adquirido", "Lamarck"],
+        ["Productor", "Hace fotosíntesis"],
+        ["Descomponedor", "Recicla materia orgánica"],
+        ["Ecosistema", "Seres vivos y su medio"]
+      ],
+      "palabras": ["DARWIN", "ESPECIE", "FÓSIL", "VACUNA", "ECOSISTEMA", "BIOMA"],
+      "secuencia": {
+        "titulo": "Hitos de la biología",
+        "instruccion": "Ordena estos hechos de la historia de la biología.",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Lamarck publica «Filosofía zoológica»", "dato": "1809" },
+          { "texto": "Darwin visita las islas Galápagos", "dato": "1835" },
+          { "texto": "Darwin publica «El origen de las especies»", "dato": "1859" },
+          { "texto": "Fleming descubre la penicilina", "dato": "1928" }
+        ]
+      }
+    },
+    "historia": {
+      "tema": "Siglo XX: guerras y América Latina",
+      "preguntas": [
+        { "pregunta": "¿Qué hecho de 1914 desencadenó la Primera Guerra Mundial?", "opciones": ["Invasión de Polonia", "Asesinato del archiduque", "Caída del Muro de Berlín", "Ataque a Pearl Harbor"], "correcta": 1, "explicacion": "El archiduque Francisco Fernando fue asesinado en Sarajevo." },
+        { "pregunta": "¿Qué invasión inició la Segunda Guerra Mundial en 1939?", "opciones": ["Invasión de Polonia", "Invasión de Francia", "Invasión de Bélgica", "Invasión de Noruega"], "correcta": 0 },
+        { "pregunta": "La Guerra Fría enfrentó principalmente a…", "opciones": ["Alemania y Francia", "China y Japón", "EE. UU. y la URSS", "Reino Unido y España"], "correcta": 2 },
+        { "pregunta": "¿En qué año cayó el Muro de Berlín?", "opciones": ["1945", "1961", "1991", "1989"], "correcta": 3 },
+        { "pregunta": "¿Qué protocolo de 1942 fijó límites entre Ecuador y Perú?", "opciones": ["Tratado de Versalles", "Protocolo de Río de Janeiro", "Acta de Brasilia", "Pacto de Varsovia"], "correcta": 1, "explicacion": "El Acta de Brasilia (1998) selló después la paz definitiva." }
+      ],
+      "afirmaciones": [
+        { "texto": "La Revolución cubana triunfó en 1959", "verdadero": true },
+        { "texto": "La ONU se fundó en 1945, al terminar la Segunda Guerra Mundial", "verdadero": true },
+        { "texto": "La crisis de los misiles en Cuba ocurrió en 1962", "verdadero": true },
+        { "texto": "La Primera Guerra Mundial terminó en 1945", "verdadero": false, "explicacion": "Terminó en 1918; en 1945 terminó la Segunda." },
+        { "texto": "La URSS se disolvió en 1975", "verdadero": false, "explicacion": "Se disolvió en 1991." }
+      ],
+      "pares": [
+        ["Pearl Harbor", "Ataque de Japón, 1941"],
+        ["Muro de Berlín", "Cayó en 1989"],
+        ["Plan Marshall", "Ayuda a Europa"],
+        ["OTAN", "Alianza occidental"],
+        ["Pacto de Varsovia", "Alianza soviética"]
+      ],
+      "palabras": ["GUERRA", "MURO", "OTAN", "FASCISMO", "NAZISMO", "DICTADURA"],
+      "secuencia": {
+        "titulo": "Línea de tiempo del siglo XX",
+        "instruccion": "Ordena estos hechos del siglo XX.",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Comienza la Primera Guerra Mundial", "dato": "1914" },
+          { "texto": "Comienza la Segunda Guerra Mundial", "dato": "1939" },
+          { "texto": "Fin de la Segunda Guerra Mundial y fundación de la ONU", "dato": "1945" },
+          { "texto": "Crisis de los misiles en Cuba", "dato": "1962" },
+          { "texto": "Cae el Muro de Berlín", "dato": "1989" },
+          { "texto": "Se disuelve la URSS", "dato": "1991" }
+        ]
+      }
+    },
+    "civica": {
+      "tema": "Derechos humanos y ciudadanía global",
+      "preguntas": [
+        { "pregunta": "¿En qué año la ONU adoptó la Declaración Universal de Derechos Humanos?", "opciones": ["1945", "1948", "1968", "1989"], "correcta": 1, "explicacion": "El 10 de diciembre de 1948." },
+        { "pregunta": "¿Cuántos artículos tiene la Declaración Universal de Derechos Humanos?", "opciones": ["10", "20", "30", "50"], "correcta": 2 },
+        { "pregunta": "¿Cuántos Objetivos de Desarrollo Sostenible (ODS) tiene la Agenda 2030?", "opciones": ["17", "8", "12", "25"], "correcta": 0 },
+        { "pregunta": "¿Qué institución ecuatoriana protege y tutela los derechos de las personas?", "opciones": ["Contraloría", "CNE", "SRI", "Defensoría del Pueblo"], "correcta": 3 },
+        { "pregunta": "La globalización es, sobre todo, un proceso de…", "opciones": ["Aislamiento de los países", "Integración entre países", "Fin del comercio", "Desaparición de culturas"], "correcta": 1 }
+      ],
+      "afirmaciones": [
+        { "texto": "Los derechos humanos son universales, inalienables e indivisibles", "verdadero": true },
+        { "texto": "La Constitución del Ecuador de 2008 reconoce derechos a la naturaleza", "verdadero": true },
+        { "texto": "Los derechos humanos solo protegen a quienes tienen la nacionalidad del país", "verdadero": false, "explicacion": "Protegen a todas las personas, sin importar su nacionalidad." },
+        { "texto": "La globalización solo tiene efectos económicos", "verdadero": false, "explicacion": "También tiene efectos culturales, tecnológicos, políticos y ambientales." },
+        { "texto": "La Constitución define al Ecuador como un Estado intercultural y plurinacional", "verdadero": true, "explicacion": "Constitución, art. 1." }
+      ],
+      "pares": [
+        ["DUDH", "Aprobada en 1948"],
+        ["ODS", "Agenda 2030"],
+        ["ONU", "Fundada en 1945"],
+        ["Ciudadanía global", "Compromiso con el mundo"],
+        ["Pacha Mama", "Con derechos desde 2008"]
+      ],
+      "palabras": ["DIGNIDAD", "IGUALDAD", "LIBERTAD", "DERECHOS", "PAZ", "GLOBAL"],
+      "secuencia": {
+        "titulo": "Hitos de los derechos humanos",
+        "instruccion": "Ordena estos hitos.",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Se funda la ONU", "dato": "1945" },
+          { "texto": "Declaración Universal de Derechos Humanos", "dato": "1948" },
+          { "texto": "Convención sobre los Derechos del Niño", "dato": "1989" },
+          { "texto": "Constitución del Ecuador reconoce derechos a la naturaleza", "dato": "2008" },
+          { "texto": "La ONU aprueba los 17 ODS (Agenda 2030)", "dato": "2015" }
+        ]
+      }
+    },
+    "emprendimiento": {
+      "tema": "Plan de negocios, finanzas y tributos",
+      "preguntas": [
+        { "pregunta": "¿Qué institución emite el RUC en Ecuador?", "opciones": ["SRI", "IESS", "CNE", "Municipio"], "correcta": 0, "explicacion": "El Servicio de Rentas Internas administra los tributos internos." },
+        { "pregunta": "¿Cuántos dígitos tiene el RUC de una persona natural?", "opciones": ["10", "13", "12", "9"], "correcta": 1, "explicacion": "Los 10 dígitos de la cédula más 001." },
+        { "pregunta": "¿Qué herramienta financiera muestra las entradas y salidas de dinero en un periodo?", "opciones": ["Organigrama", "Análisis FODA", "Flujo de caja", "Misión"], "correcta": 2 },
+        { "pregunta": "¿Qué documento debes entregar al vender un bien o servicio, según el SRI?", "opciones": ["Cédula", "Pasaporte", "Contrato de arriendo", "Comprobante de venta"], "correcta": 3, "explicacion": "Por ejemplo, una factura o una nota de venta." },
+        { "pregunta": "El resumen ejecutivo de un plan de negocios…", "opciones": ["Detalla solo los gastos", "Sintetiza todo el plan", "Es un contrato legal"], "correcta": 1 }
+      ],
+      "afirmaciones": [
+        { "texto": "El IVA es un impuesto al consumo de bienes y servicios", "verdadero": true },
+        { "texto": "Solo las grandes empresas deben obtener el RUC", "verdadero": false, "explicacion": "Toda persona o empresa que realiza una actividad económica debe tenerlo." },
+        { "texto": "Los activos son los bienes y derechos que posee una empresa", "verdadero": true },
+        { "texto": "En el punto de equilibrio, los ingresos igualan a los costos totales", "verdadero": true },
+        { "texto": "Emitir comprobantes de venta es opcional en Ecuador", "verdadero": false, "explicacion": "Es una obligación tributaria." }
+      ],
+      "pares": [
+        ["SRI", "Administra impuestos"],
+        ["RUC", "Registro tributario"],
+        ["Activo", "Lo que la empresa posee"],
+        ["Pasivo", "Lo que la empresa debe"],
+        ["Patrimonio", "Activo menos pasivo"]
+      ],
+      "palabras": ["ACTIVO", "PASIVO", "FACTURA", "IMPUESTO", "INVERSIÓN", "RUC"],
+      "secuencia": {
+        "titulo": "Partes de un plan de negocios",
+        "instruccion": "Ordena las secciones de un plan de negocios.",
+        "inicio": "Inicio del documento",
+        "fin": "Final",
+        "items": [
+          { "texto": "Resumen ejecutivo" },
+          { "texto": "Descripción de la empresa" },
+          { "texto": "Estudio de mercado" },
+          { "texto": "Plan de marketing" },
+          { "texto": "Plan de operaciones" },
+          { "texto": "Plan financiero" }
+        ]
+      }
+    },
+    "ia": {
+      "tema": "IA y el futuro del trabajo",
+      "preguntas": [
+        { "pregunta": "¿Qué tipo de tareas son más fáciles de automatizar con IA?", "opciones": ["Repetitivas y rutinarias", "Creativas y únicas", "De cuidado emocional"], "correcta": 0 },
+        { "pregunta": "¿Qué significa «reskilling»?", "opciones": ["Perder el empleo", "Aprender habilidades nuevas", "Programar robots", "Trabajar menos horas"], "correcta": 1, "explicacion": "Recapacitarse para asumir un rol distinto." },
+        { "pregunta": "¿Cómo se llama cuando una IA genera información falsa con total seguridad?", "opciones": ["Sesgo", "Encriptación", "Alucinación", "Compilación"], "correcta": 2 },
+        { "pregunta": "¿Qué habilidad humana es más difícil de reemplazar con IA?", "opciones": ["Cálculo rápido", "Clasificar datos", "Transcribir audio", "Empatía"], "correcta": 3 },
+        { "pregunta": "Redactar instrucciones claras para una IA generativa se llama…", "opciones": ["Ingeniería de prompts", "Phishing", "Minería de datos"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "La IA puede crear nuevos empleos, además de transformar otros", "verdadero": true },
+        { "texto": "Entregar un trabajo hecho con IA sin revisarlo es una buena práctica", "verdadero": false, "explicacion": "La IA puede equivocarse: revisa y cita su uso." },
+        { "texto": "El pensamiento crítico es clave para trabajar junto a la IA", "verdadero": true },
+        { "texto": "Todas las profesiones desaparecerán por completo debido a la IA", "verdadero": false },
+        { "texto": "Verificar las fuentes ayuda a detectar errores de la IA", "verdadero": true }
+      ],
+      "pares": [
+        ["Automatización", "Máquinas hacen tareas"],
+        ["Alucinación", "Respuesta falsa de IA"],
+        ["Prompt", "Instrucción a una IA"],
+        ["Upskilling", "Mejorar habilidades"],
+        ["Teletrabajo", "Trabajo a distancia"]
+      ],
+      "palabras": ["ALGORITMO", "DATOS", "ROBOT", "EMPLEO", "PROMPT", "TALENTO"],
+      "secuencia": {
+        "titulo": "Breve historia de la IA",
+        "instruccion": "Ordena estos hitos de la inteligencia artificial.",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Alan Turing propone el «juego de la imitación»", "dato": "1950" },
+          { "texto": "Se acuña el término «inteligencia artificial» (Dartmouth)", "dato": "1956" },
+          { "texto": "Deep Blue vence al campeón de ajedrez Garri Kaspárov", "dato": "1997" },
+          { "texto": "AlphaGo vence al campeón de go Lee Sedol", "dato": "2016" },
+          { "texto": "Se lanza ChatGPT al público", "dato": "2022" }
+        ]
+      }
+    },
+    "emocional": {
+      "tema": "Vocación y proyecto de vida",
+      "preguntas": [
+        { "pregunta": "La orientación vocacional te ayuda a…", "opciones": ["Elegir según tus intereses", "Copiar la carrera de amigos", "Ganar dinero rápido"], "correcta": 0 },
+        { "pregunta": "En un FODA personal, una «fortaleza» es…", "opciones": ["Una amenaza externa", "Algo interno positivo", "Una oportunidad del entorno", "Un defecto"], "correcta": 1 },
+        { "pregunta": "¿Cuál es un ejemplo de habilidad blanda?", "opciones": ["Programar en Python", "Soldadura", "Comunicación asertiva", "Contabilidad"], "correcta": 2 },
+        { "pregunta": "Un buen proyecto de vida debe ser…", "opciones": ["Fijo e inmodificable", "Decidido por otros", "Solo sobre dinero", "Flexible y revisable"], "correcta": 3 },
+        { "pregunta": "¿Dónde puedes estudiar carreras técnicas y tecnológicas en Ecuador?", "opciones": ["Escuelas de educación básica", "Institutos superiores", "Colegios de bachillerato"], "correcta": 1 }
+      ],
+      "afirmaciones": [
+        { "texto": "Tus intereses, aptitudes y valores te ayudan a elegir una carrera", "verdadero": true },
+        { "texto": "Solo las carreras universitarias permiten tener éxito", "verdadero": false, "explicacion": "Las carreras técnicas, tecnológicas y el emprendimiento también abren caminos." },
+        { "texto": "Informarte sobre el campo laboral de una carrera te ayuda a decidir", "verdadero": true },
+        { "texto": "Es un error cambiar de planes si descubres otra vocación", "verdadero": false, "explicacion": "Ajustar el rumbo es parte de conocerte." },
+        { "texto": "Una meta a largo plazo puede dividirse en metas más pequeñas", "verdadero": true }
+      ],
+      "pares": [
+        ["Vocación", "Inclinación personal"],
+        ["Aptitud", "Capacidad para algo"],
+        ["Interés", "Lo que te atrae"],
+        ["Valores", "Lo que guía tus actos"],
+        ["Autoconocimiento", "Saber quién eres"]
+      ],
+      "palabras": ["VOCACIÓN", "METAS", "TALENTO", "VALORES", "CARRERA", "FUTURO"],
+      "secuencia": {
+        "titulo": "Construye tu proyecto de vida",
+        "instruccion": "Ordena los pasos para armar tu proyecto de vida.",
+        "inicio": "Primero",
+        "fin": "Último",
+        "items": [
+          { "texto": "Conocerte: intereses, aptitudes y valores" },
+          { "texto": "Explorar opciones de estudio y trabajo" },
+          { "texto": "Definir metas a corto, mediano y largo plazo" },
+          { "texto": "Elaborar un plan de acción" },
+          { "texto": "Evaluar tu avance y ajustar el plan" }
+        ]
+      }
+    }
+  }
+}

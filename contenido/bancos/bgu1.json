@@ -1,0 +1,300 @@
+{
+  "grado": "bgu1",
+  "materias": {
+    "comunicacion": {
+      "tema": "Géneros, figuras y textos académicos",
+      "preguntas": [
+        { "pregunta": "¿Cuáles son los tres grandes géneros literarios clásicos?", "opciones": ["Cuento, mito y fábula", "Lírico, narrativo, dramático", "Noticia, crónica y ensayo"], "correcta": 1 },
+        { "pregunta": "«La blanca nieve» es un ejemplo de…", "opciones": ["Epíteto", "Hipérbaton", "Anáfora"], "correcta": 0, "explicacion": "El epíteto es un adjetivo que destaca una cualidad propia del sustantivo." },
+        { "pregunta": "¿Qué figura repite una palabra al inicio de varios versos?", "opciones": ["Aliteración", "Anáfora", "Antítesis"], "correcta": 1 },
+        { "pregunta": "¿Qué género literario se escribe para ser representado con diálogos?", "opciones": ["Lírico", "Narrativo", "Dramático"], "correcta": 2 },
+        { "pregunta": "¿Qué norma se usa con frecuencia para citar fuentes en textos académicos?", "opciones": ["HTML", "APA", "GPS"], "correcta": 1, "explicacion": "Las normas APA indican cómo citar autores y armar la bibliografía." }
+      ],
+      "afirmaciones": [
+        { "texto": "La aliteración repite sonidos: «el ruido con que rueda la ronca tempestad»", "verdadero": true, "explicacion": "Verso de José Zorrilla que repite el sonido de la r." },
+        { "texto": "La antítesis contrapone ideas opuestas", "verdadero": true },
+        { "texto": "Un texto académico debe citar sus fuentes", "verdadero": true },
+        { "texto": "El género lírico se caracteriza por narrar hechos mediante diálogos", "verdadero": false, "explicacion": "La lírica expresa sentimientos y emociones, generalmente en verso." },
+        { "texto": "El hipérbaton consiste en exagerar la realidad", "verdadero": false, "explicacion": "Exagerar es la hipérbole; el hipérbaton altera el orden lógico de las palabras." }
+      ],
+      "pares": [
+        ["Anáfora", "Repetir al inicio"],
+        ["Aliteración", "Repetir sonidos"],
+        ["Antítesis", "Oponer ideas"],
+        ["Hipérbaton", "Alterar el orden"],
+        ["Epíteto", "Cualidad propia"]
+      ],
+      "palabras": ["LÍRICO", "DRAMA", "ANÁFORA", "EPÍTETO", "VERSO", "CITA"],
+      "secuencia": {
+        "titulo": "Escribir un texto académico",
+        "instruccion": "Ordena los pasos para redactar un texto académico",
+        "inicio": "Primer paso",
+        "fin": "Último paso",
+        "items": [
+          { "texto": "Delimitar el tema y la pregunta" },
+          { "texto": "Buscar y seleccionar fuentes confiables" },
+          { "texto": "Elaborar un esquema o plan" },
+          { "texto": "Redactar el borrador citando las fuentes" },
+          { "texto": "Revisar, corregir y armar la bibliografía" }
+        ]
+      }
+    },
+    "ingles": {
+      "tema": "B1: travel and culture",
+      "categoria": "Atrapa las palabras de viajes y cultura",
+      "vocabulario": [
+        ["journey", "viaje, trayecto"],
+        ["luggage", "equipaje"],
+        ["abroad", "en el extranjero"],
+        ["customs", "aduana"],
+        ["heritage", "patrimonio"],
+        ["tradition", "tradición"],
+        ["souvenir", "recuerdo"],
+        ["booking", "reserva"]
+      ],
+      "distractores": ["kitchen", "homework", "pencil", "keyboard", "broom"],
+      "preguntas": [
+        { "pregunta": "If I ___ more money, I would travel around the world.", "opciones": ["have", "had", "will have"], "correcta": 1, "explicacion": "Second conditional: If + past simple, would + verbo." },
+        { "pregunta": "Machu Picchu ___ by the Incas in the 15th century.", "opciones": ["was built", "built", "is build"], "correcta": 0, "explicacion": "Voz pasiva en pasado: was/were + participio." },
+        { "pregunta": "I'm used to ___ spicy food.", "opciones": ["eat", "eating", "ate"], "correcta": 1, "explicacion": "«Be used to» va seguido de verbo en -ing." },
+        { "pregunta": "Inti Raymi is a festival ___ celebrates the sun.", "opciones": ["who", "where", "that"], "correcta": 2, "explicacion": "«That/which» para cosas; «who» para personas." },
+        { "pregunta": "By the time we arrived, the bus ___.", "opciones": ["had left", "has left", "leaves"], "correcta": 0, "explicacion": "Past perfect: una acción anterior a otra en el pasado." }
+      ],
+      "afirmaciones": [
+        { "texto": "«Customs» is where officers check your luggage at the border", "verdadero": true },
+        { "texto": "«Abroad» means «in your own city»", "verdadero": false, "explicacion": "Abroad significa en otro país, en el extranjero." },
+        { "texto": "Inti Raymi is celebrated around the June solstice", "verdadero": true },
+        { "texto": "A «souvenir» is a type of passport", "verdadero": false, "explicacion": "Es un recuerdo que compras en un viaje." }
+      ]
+    },
+    "fisica": {
+      "tema": "Cinemática y leyes de Newton",
+      "preguntas": [
+        { "pregunta": "¿Cuál es la fórmula de la velocidad en el MRU?", "opciones": ["v = d/t", "v = d·t", "v = t/d"], "correcta": 0 },
+        { "pregunta": "En el MRUV, la velocidad final se calcula con…", "opciones": ["v = a/t", "v = v₀ + a·t", "v = d·t"], "correcta": 1 },
+        { "pregunta": "Un auto parte del reposo con a = 2 m/s². ¿Qué velocidad tiene a los 5 s?", "opciones": ["2,5 m/s", "7 m/s", "10 m/s"], "correcta": 2, "explicacion": "v = v₀ + a·t = 0 + 2 · 5 = 10 m/s." },
+        { "pregunta": "¿Qué fuerza neta se necesita para acelerar 10 kg a 3 m/s²?", "opciones": ["30 N", "13 N", "3,3 N"], "correcta": 0, "explicacion": "F = m·a = 10 · 3 = 30 N." },
+        { "pregunta": "Un objeto cae libremente desde el reposo durante 2 s (g ≈ 10 m/s²). ¿Cuánto desciende?", "opciones": ["10 m", "20 m", "40 m"], "correcta": 1, "explicacion": "d = ½·g·t² = ½ · 10 · 2² = 20 m." }
+      ],
+      "afirmaciones": [
+        { "texto": "La primera ley de Newton también se llama ley de la inercia", "verdadero": true },
+        { "texto": "En caída libre, sin aire, todos los cuerpos tienen la misma aceleración", "verdadero": true },
+        { "texto": "En el MRUV la aceleración cambia a cada instante", "verdadero": false, "explicacion": "En el MRUV la aceleración es constante; lo que cambia es la velocidad." },
+        { "texto": "Con la misma fuerza, a mayor masa se obtiene mayor aceleración", "verdadero": false, "explicacion": "a = F/m: a mayor masa, menor aceleración." },
+        { "texto": "El peso de un cuerpo se calcula con P = m·g", "verdadero": true }
+      ],
+      "pares": [
+        ["MRU", "Velocidad constante"],
+        ["MRUV", "Aceleración constante"],
+        ["Caída libre", "Aceleración g"],
+        ["1.ª ley de Newton", "Inercia"],
+        ["2.ª ley de Newton", "F = m·a"]
+      ],
+      "palabras": ["INERCIA", "VELOCIDAD", "FUERZA", "MASA", "NEWTON", "GRAVEDAD"],
+      "secuencia": {
+        "titulo": "Resolver un problema de cinemática",
+        "instruccion": "Ordena los pasos para resolver el problema",
+        "inicio": "Primer paso",
+        "fin": "Último paso",
+        "items": [
+          { "texto": "Leer el problema e identificar el tipo de movimiento" },
+          { "texto": "Anotar los datos y la incógnita con sus unidades" },
+          { "texto": "Elegir la fórmula adecuada" },
+          { "texto": "Reemplazar los datos y calcular" },
+          { "texto": "Escribir el resultado con su unidad" }
+        ]
+      }
+    },
+    "quimica": {
+      "tema": "Materia, átomo y enlaces químicos",
+      "preguntas": [
+        { "pregunta": "¿Qué enlace se forma cuando un átomo transfiere electrones a otro?", "opciones": ["Iónico", "Covalente", "Metálico"], "correcta": 0 },
+        { "pregunta": "En la molécula de agua (H₂O), los átomos se unen por enlace…", "opciones": ["Iónico", "Metálico", "Covalente"], "correcta": 2, "explicacion": "El hidrógeno y el oxígeno comparten electrones." },
+        { "pregunta": "¿Quién propuso en 1913 un modelo atómico con órbitas de energía?", "opciones": ["John Dalton", "Niels Bohr", "J. J. Thomson"], "correcta": 1 },
+        { "pregunta": "¿Cuál de estas es una mezcla homogénea?", "opciones": ["Agua y aceite", "Arena y piedras", "Agua con sal disuelta"], "correcta": 2 },
+        { "pregunta": "¿Cuántos electrones de valencia tienen los elementos del grupo 1?", "opciones": ["1", "2", "8"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Rutherford descubrió que el átomo tiene un núcleo pequeño y denso", "verdadero": true },
+        { "texto": "El cloruro de sodio (NaCl) se forma por enlace iónico", "verdadero": true },
+        { "texto": "En un período, la electronegatividad aumenta de izquierda a derecha", "verdadero": true },
+        { "texto": "Thomson propuso que los electrones giran en órbitas fijas", "verdadero": false, "explicacion": "Esa idea es de Bohr; Thomson propuso el modelo del «budín de pasas»." },
+        { "texto": "La masa es una propiedad intensiva de la materia", "verdadero": false, "explicacion": "Es extensiva: depende de la cantidad de materia." }
+      ],
+      "pares": [
+        ["Dalton", "Átomo indivisible"],
+        ["Thomson", "Budín de pasas"],
+        ["Rutherford", "Núcleo atómico"],
+        ["Bohr", "Órbitas de energía"],
+        ["Schrödinger", "Modelo cuántico"]
+      ],
+      "palabras": ["ENLACE", "IÓNICO", "COVALENTE", "NÚCLEO", "VALENCIA", "MEZCLA"],
+      "secuencia": {
+        "titulo": "Evolución del modelo atómico",
+        "instruccion": "Ordena los modelos del más antiguo al más reciente",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Dalton: el átomo es una esfera indivisible", "dato": "1808" },
+          { "texto": "Thomson: modelo del «budín de pasas»", "dato": "1904" },
+          { "texto": "Rutherford: núcleo con carga positiva", "dato": "1911" },
+          { "texto": "Bohr: electrones en órbitas de energía", "dato": "1913" },
+          { "texto": "Schrödinger: modelo mecánico-cuántico", "dato": "1926" }
+        ]
+      }
+    },
+    "biologia": {
+      "tema": "Biomoléculas, célula y origen de la vida",
+      "preguntas": [
+        { "pregunta": "¿Qué biomoléculas son la principal fuente de energía inmediata?", "opciones": ["Carbohidratos", "Ácidos nucleicos", "Minerales"], "correcta": 0, "explicacion": "La glucosa es el combustible principal de las células." },
+        { "pregunta": "¿Qué tipo de biomolécula forma la mayoría de las enzimas?", "opciones": ["Lípidos", "Proteínas", "Glúcidos"], "correcta": 1 },
+        { "pregunta": "¿Quién propuso en 1924 la teoría del origen químico de la vida?", "opciones": ["Louis Pasteur", "Robert Hooke", "Aleksandr Oparin"], "correcta": 2, "explicacion": "Oparin, y luego Haldane, propusieron que la vida surgió de moléculas en una «sopa primitiva»." },
+        { "pregunta": "¿Qué experimento de 1953 simuló las condiciones de la Tierra primitiva?", "opciones": ["El de Miller y Urey", "El de Mendel", "El de Redi"], "correcta": 0, "explicacion": "Obtuvieron aminoácidos a partir de gases y descargas eléctricas." },
+        { "pregunta": "¿Qué células NO tienen un núcleo definido?", "opciones": ["Eucariotas", "Procariotas", "Vegetales"], "correcta": 1 }
+      ],
+      "afirmaciones": [
+        { "texto": "El ADN y el ARN son ácidos nucleicos", "verdadero": true },
+        { "texto": "Pasteur demostró que la vida no surge por generación espontánea", "verdadero": true },
+        { "texto": "Los lípidos son las moléculas que guardan la información hereditaria", "verdadero": false, "explicacion": "La información hereditaria está en los ácidos nucleicos (ADN)." },
+        { "texto": "Las células procariotas son más complejas que las eucariotas", "verdadero": false },
+        { "texto": "La Tierra tiene aproximadamente 4500 millones de años", "verdadero": true }
+      ],
+      "pares": [
+        ["Carbohidratos", "Energía rápida"],
+        ["Lípidos", "Reserva de energía"],
+        ["Proteínas", "Formadas por aminoácidos"],
+        ["Ácidos nucleicos", "Información genética"],
+        ["Agua", "Disolvente universal"]
+      ],
+      "palabras": ["PROTEÍNA", "LÍPIDO", "GLUCOSA", "ENZIMA", "OPARIN", "AMINOÁCIDO"],
+      "secuencia": {
+        "titulo": "Origen de la vida según Oparin",
+        "instruccion": "Ordena las etapas del origen de la vida",
+        "inicio": "Primero",
+        "fin": "Último",
+        "items": [
+          { "texto": "Se forma la Tierra", "dato": "hace c. 4500 millones de años" },
+          { "texto": "Se forman moléculas orgánicas simples" },
+          { "texto": "Se unen en biomoléculas complejas" },
+          { "texto": "Surgen las primeras células procariotas" },
+          { "texto": "Aparecen las células eucariotas" }
+        ]
+      }
+    },
+    "historia": {
+      "tema": "Civilizaciones antiguas",
+      "preguntas": [
+        { "pregunta": "¿Qué famoso código de leyes se creó en Babilonia?", "opciones": ["Código de Hammurabi", "Ley de las Doce Tablas", "Código de Napoleón"], "correcta": 0, "explicacion": "La Ley de las Doce Tablas es romana y el Código de Napoleón, francés." },
+        { "pregunta": "¿Cómo se llamaba la escritura sagrada del antiguo Egipto?", "opciones": ["Cuneiforme", "Jeroglífica", "Alfabeto latino"], "correcta": 1 },
+        { "pregunta": "¿En qué ciudad griega nació la democracia?", "opciones": ["Esparta", "Troya", "Atenas"], "correcta": 2 },
+        { "pregunta": "Según la tradición, ¿en qué año se fundó Roma?", "opciones": ["753 a. C.", "476 d. C.", "1492 d. C."], "correcta": 0 },
+        { "pregunta": "¿Cómo se llamaba el gobernante del antiguo Egipto?", "opciones": ["Cónsul", "Faraón", "Emperador"], "correcta": 1 }
+      ],
+      "afirmaciones": [
+        { "texto": "La escritura cuneiforme surgió en Mesopotamia", "verdadero": true },
+        { "texto": "Las pirámides de Guiza se construyeron en Grecia", "verdadero": false, "explicacion": "Están en Egipto, junto al río Nilo." },
+        { "texto": "Julio César fue el primer emperador romano", "verdadero": false, "explicacion": "El primer emperador fue Augusto (27 a. C.)." },
+        { "texto": "Los Juegos Olímpicos se originaron en la antigua Grecia", "verdadero": true },
+        { "texto": "Roma fue monarquía, luego república y después imperio", "verdadero": true }
+      ],
+      "pares": [
+        ["Mesopotamia", "Escritura cuneiforme"],
+        ["Egipto", "Jeroglíficos"],
+        ["Atenas", "Democracia"],
+        ["Roma", "Derecho romano"],
+        ["Augusto", "Primer emperador"]
+      ],
+      "palabras": ["FARAÓN", "ZIGURAT", "ATENAS", "ROMA", "PIRÁMIDE", "SENADO"],
+      "secuencia": {
+        "titulo": "Línea de tiempo de la Antigüedad",
+        "instruccion": "Ordena los hechos del más antiguo al más reciente",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Se construye la Gran Pirámide de Guiza", "dato": "c. 2560 a. C." },
+          { "texto": "Código de Hammurabi en Babilonia", "dato": "c. 1750 a. C." },
+          { "texto": "Primeros Juegos Olímpicos registrados", "dato": "776 a. C." },
+          { "texto": "Fundación legendaria de Roma", "dato": "753 a. C." },
+          { "texto": "Reformas de Clístenes: democracia en Atenas", "dato": "508 a. C." },
+          { "texto": "Augusto se convierte en el primer emperador", "dato": "27 a. C." }
+        ]
+      }
+    },
+    "civica": {
+      "tema": "Constitución de 2008 y democracia",
+      "preguntas": [
+        { "pregunta": "¿En qué ciudad sesionó la Asamblea Constituyente que redactó la Constitución de 2008?", "opciones": ["Montecristi", "Quito", "Cuenca"], "correcta": 0 },
+        { "pregunta": "Según la Constitución, el voto es facultativo desde los…", "opciones": ["14 años", "16 años", "21 años"], "correcta": 1, "explicacion": "Es facultativo de 16 a 18 años y para mayores de 65; obligatorio de 18 a 65." },
+        { "pregunta": "La Constitución de 2008 fue pionera al reconocer derechos a…", "opciones": ["Las empresas", "Los partidos", "La naturaleza"], "correcta": 2, "explicacion": "Reconoce los derechos de la naturaleza o Pacha Mama." },
+        { "pregunta": "¿Qué función del Estado ejerce la Asamblea Nacional?", "opciones": ["Legislativa", "Ejecutiva", "Judicial"], "correcta": 0 },
+        { "pregunta": "Según el artículo 1, el Ecuador es un Estado…", "opciones": ["Monárquico", "Plurinacional", "Federal"], "correcta": 1, "explicacion": "Es un Estado constitucional de derechos y justicia, intercultural, plurinacional y laico, entre otros." }
+      ],
+      "afirmaciones": [
+        { "texto": "La Constitución de 2008 fue aprobada mediante referéndum", "verdadero": true, "explicacion": "El referéndum se realizó el 28 de septiembre de 2008." },
+        { "texto": "El sumak kawsay o buen vivir es un principio de la Constitución", "verdadero": true },
+        { "texto": "En Ecuador, las personas extranjeras nunca pueden votar", "verdadero": false, "explicacion": "Pueden votar si han residido legalmente al menos cinco años en el país." },
+        { "texto": "En una democracia todo el poder se concentra en una sola persona", "verdadero": false, "explicacion": "La democracia se basa en la soberanía popular y la división de funciones." },
+        { "texto": "El kichwa y el shuar son idiomas oficiales de relación intercultural", "verdadero": true }
+      ],
+      "pares": [
+        ["Asamblea Nacional", "Función Legislativa"],
+        ["Presidencia", "Función Ejecutiva"],
+        ["Corte Nacional", "Función Judicial"],
+        ["CNE", "Función Electoral"],
+        ["CPCCS", "Transparencia y Control"]
+      ],
+      "palabras": ["DEMOCRACIA", "DERECHOS", "VOTO", "ASAMBLEA", "CIUDADANO", "SUFRAGIO"],
+      "secuencia": {
+        "titulo": "Algunas constituciones del Ecuador",
+        "instruccion": "Ordena de la más antigua a la más reciente",
+        "inicio": "Más antigua",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Primera Constitución, aprobada en Riobamba", "dato": "1830" },
+          { "texto": "Constitución liberal y laica de Alfaro", "dato": "1906" },
+          { "texto": "Constitución del retorno a la democracia (vigencia)", "dato": "1979" },
+          { "texto": "Constitución de 1998", "dato": "1998" },
+          { "texto": "Constitución de Montecristi", "dato": "2008" }
+        ]
+      }
+    },
+    "filosofia": {
+      "tema": "Origen de la filosofía y lógica",
+      "preguntas": [
+        { "pregunta": "¿Qué significa «filosofía» según su origen griego?", "opciones": ["Amor a la sabiduría", "Estudio de la Tierra", "Ciencia del alma"], "correcta": 0 },
+        { "pregunta": "Para Tales de Mileto, el principio (arjé) de todas las cosas es…", "opciones": ["El fuego", "El agua", "El aire"], "correcta": 1, "explicacion": "Para Anaxímenes era el aire y para Heráclito, el fuego." },
+        { "pregunta": "¿Cómo se llama el método de preguntas que usaba Sócrates?", "opciones": ["Experimento", "Meditación", "Mayéutica"], "correcta": 2, "explicacion": "Mayéutica significa «arte de ayudar a dar a luz»: hacer nacer ideas con preguntas." },
+        { "pregunta": "¿En qué obra de Platón aparece el mito de la caverna?", "opciones": ["La República", "Metafísica", "El Príncipe"], "correcta": 0, "explicacion": "La Metafísica es de Aristóteles y El Príncipe, de Maquiavelo." },
+        { "pregunta": "Todos los humanos son mortales; Sócrates es humano. Por lo tanto…", "opciones": ["Sócrates es inmortal", "Sócrates es mortal", "Nadie es mortal"], "correcta": 1, "explicacion": "Es un silogismo: dos premisas y una conclusión." }
+      ],
+      "afirmaciones": [
+        { "texto": "Heráclito sostuvo que todo fluye y está en cambio constante", "verdadero": true },
+        { "texto": "Sócrates escribió muchos libros con sus ideas", "verdadero": false, "explicacion": "No escribió nada; conocemos su pensamiento sobre todo por Platón." },
+        { "texto": "Aristóteles fue discípulo de Platón", "verdadero": true },
+        { "texto": "Platón fue el maestro de Sócrates", "verdadero": false, "explicacion": "Es al revés: Sócrates fue maestro de Platón." },
+        { "texto": "Un silogismo tiene dos premisas y una conclusión", "verdadero": true }
+      ],
+      "pares": [
+        ["Tales", "El agua es el arjé"],
+        ["Heráclito", "Todo fluye"],
+        ["Sócrates", "Mayéutica"],
+        ["Platón", "Mundo de las ideas"],
+        ["Aristóteles", "Padre de la lógica"]
+      ],
+      "palabras": ["LOGOS", "ARJÉ", "ÉTICA", "PREMISA", "SÓCRATES", "PLATÓN"],
+      "secuencia": {
+        "titulo": "De los presocráticos a Aristóteles",
+        "instruccion": "Ordena a los filósofos del más antiguo al más reciente",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Tales de Mileto propone el agua como arjé", "dato": "siglo VI a. C." },
+          { "texto": "Heráclito: «todo fluye»", "dato": "c. 500 a. C." },
+          { "texto": "Nace Sócrates en Atenas", "dato": "c. 470 a. C." },
+          { "texto": "Nace Platón", "dato": "c. 427 a. C." },
+          { "texto": "Nace Aristóteles en Estagira", "dato": "384 a. C." }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "grado": "g10",
+  "materias": {
+    "comunicacion": {
+      "tema": "Ensayo y literatura ecuatoriana",
+      "preguntas": [
+        { "pregunta": "¿Quién escribió la novela «Huasipungo» (1934)?", "opciones": ["Jorge Icaza", "Juan Montalvo", "Jorge Carrera Andrade"], "correcta": 0, "explicacion": "Huasipungo es la gran novela indigenista del ecuatoriano Jorge Icaza." },
+        { "pregunta": "¿Qué obra escribió el ambateño Juan Montalvo?", "opciones": ["Cumandá", "Siete tratados", "Huasipungo"], "correcta": 1, "explicacion": "Montalvo también escribió «Las Catilinarias» y «Capítulos que se le olvidaron a Cervantes»." },
+        { "pregunta": "Medardo Ángel Silva fue un poeta guayaquileño del…", "opciones": ["Realismo social", "Romanticismo", "Modernismo"], "correcta": 2, "explicacion": "Formó parte de la llamada «Generación decapitada»." },
+        { "pregunta": "¿En qué parte del ensayo se suele presentar la tesis?", "opciones": ["Introducción", "Conclusión", "Bibliografía"], "correcta": 0 },
+        { "pregunta": "Un argumento de autoridad se basa en…", "opciones": ["Una anécdota graciosa", "La opinión de un experto", "Un rumor"], "correcta": 1 }
+      ],
+      "afirmaciones": [
+        { "texto": "La tesis es la idea principal que defiende un ensayo", "verdadero": true },
+        { "texto": "«Huasipungo» denuncia la explotación de los indígenas", "verdadero": true },
+        { "texto": "Juan Montalvo nació en Ambato", "verdadero": true, "explicacion": "Nació en Ambato en 1832; por eso se la llama «tierra de Montalvo»." },
+        { "texto": "Medardo Ángel Silva murió anciano, con más de 80 años", "verdadero": false, "explicacion": "Murió muy joven, en 1919, con solo 20 años." },
+        { "texto": "Un ensayo no necesita argumentos, solo opiniones", "verdadero": false, "explicacion": "El ensayo defiende su tesis con argumentos y evidencias." }
+      ],
+      "pares": [
+        ["Huasipungo", "Jorge Icaza"],
+        ["Siete tratados", "Juan Montalvo"],
+        ["Medardo Ángel Silva", "Generación decapitada"],
+        ["Tesis", "Idea que se defiende"],
+        ["Contraargumento", "Idea opuesta a la tesis"]
+      ],
+      "palabras": ["ENSAYO", "TESIS", "ARGUMENTO", "MONTALVO", "ICAZA", "SILVA"],
+      "secuencia": {
+        "titulo": "Hitos de la literatura ecuatoriana",
+        "instruccion": "Ordena los hechos del más antiguo al más reciente",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Nace Juan Montalvo en Ambato", "dato": "1832" },
+          { "texto": "Montalvo publica «Siete tratados»", "dato": "1882" },
+          { "texto": "Silva publica «El árbol del bien y del mal»", "dato": "1918" },
+          { "texto": "Jorge Icaza publica «Huasipungo»", "dato": "1934" }
+        ]
+      }
+    },
+    "ingles": {
+      "tema": "Future forms and plans",
+      "categoria": "Atrapa las palabras del futuro y los planes",
+      "vocabulario": [
+        ["tomorrow", "mañana"],
+        ["tonight", "esta noche"],
+        ["weekend", "fin de semana"],
+        ["next", "próximo"],
+        ["soon", "pronto"],
+        ["plan", "plan"],
+        ["career", "carrera"],
+        ["future", "futuro"]
+      ],
+      "distractores": ["yesterday", "ago", "last", "banana", "chair"],
+      "preguntas": [
+        { "pregunta": "Look at those dark clouds! It ___ rain.", "opciones": ["will", "is going to", "goes to"], "correcta": 1, "explicacion": "«Going to» para predicciones con evidencia presente." },
+        { "pregunta": "I think robots ___ do many jobs in the future.", "opciones": ["will", "are", "going"], "correcta": 0, "explicacion": "«Will» para predicciones u opiniones sobre el futuro." },
+        { "pregunta": "The phone is ringing. I ___ answer it!", "opciones": ["going", "will", "am"], "correcta": 1, "explicacion": "«Will» para decisiones tomadas en el momento." },
+        { "pregunta": "What ___ you going to study at university?", "opciones": ["do", "will", "are"], "correcta": 2 },
+        { "pregunta": "She ___ not going to travel this year.", "opciones": ["is", "does", "will"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "We use «going to» for plans we have already decided", "verdadero": true },
+        { "texto": "«Will» is followed by the base verb: «will travel»", "verdadero": true },
+        { "texto": "«I will to study medicine» is correct", "verdadero": false, "explicacion": "Después de «will» no va «to»: «I will study medicine»." },
+        { "texto": "«Next week» is a past time expression", "verdadero": false, "explicacion": "Se refiere al futuro; «last week» es pasado." }
+      ]
+    },
+    "ciencia": {
+      "tema": "Fuerzas, energía y genética básica",
+      "preguntas": [
+        { "pregunta": "¿En qué unidad se mide la fuerza en el Sistema Internacional?", "opciones": ["Newton (N)", "Joule (J)", "Vatio (W)"], "correcta": 0, "explicacion": "El joule mide energía y el vatio, potencia." },
+        { "pregunta": "¿Qué energía tiene un cuerpo por estar en movimiento?", "opciones": ["Potencial", "Cinética", "Química"], "correcta": 1 },
+        { "pregunta": "¿Quién es considerado el padre de la genética?", "opciones": ["Charles Darwin", "Isaac Newton", "Gregor Mendel"], "correcta": 2, "explicacion": "Mendel descubrió las leyes de la herencia cruzando plantas de arveja." },
+        { "pregunta": "¿En qué molécula está la información genética?", "opciones": ["En la glucosa", "En el ADN", "En el agua"], "correcta": 1 },
+        { "pregunta": "Si cruzas Aa × Aa, ¿qué proporción de la descendencia será aa?", "opciones": ["1/4", "1/2", "3/4", "0"], "correcta": 0, "explicacion": "El cuadro de Punnett da AA, Aa, Aa y aa: 1 de 4." }
+      ],
+      "afirmaciones": [
+        { "texto": "Los alelos dominantes se escriben con letra mayúscula", "verdadero": true },
+        { "texto": "La fuerza de rozamiento se opone al movimiento", "verdadero": true },
+        { "texto": "Las células del cuerpo humano tienen 46 cromosomas", "verdadero": true, "explicacion": "Son 23 pares; los óvulos y espermatozoides tienen 23." },
+        { "texto": "La energía potencial gravitatoria no depende de la altura", "verdadero": false, "explicacion": "Ep = m·g·h: a mayor altura, mayor energía potencial." },
+        { "texto": "Un alelo recesivo se manifiesta aunque haya uno dominante", "verdadero": false, "explicacion": "El recesivo solo se manifiesta si hay dos copias (aa)." }
+      ],
+      "pares": [
+        ["Alelo", "Variante de un gen"],
+        ["Fenotipo", "Rasgo observable"],
+        ["Genotipo", "Combinación de alelos"],
+        ["Energía cinética", "Energía del movimiento"],
+        ["Rozamiento", "Se opone al movimiento"]
+      ],
+      "palabras": ["FUERZA", "ENERGÍA", "NEWTON", "ALELO", "MENDEL", "HERENCIA"],
+      "secuencia": {
+        "titulo": "Energía en una hidroeléctrica",
+        "instruccion": "Ordena cómo se transforma la energía",
+        "inicio": "Inicio",
+        "fin": "Final",
+        "items": [
+          { "texto": "El agua se almacena en altura (energía potencial)" },
+          { "texto": "El agua baja por tuberías (energía cinética)" },
+          { "texto": "El agua hace girar la turbina (energía mecánica)" },
+          { "texto": "El generador produce energía eléctrica" },
+          { "texto": "La electricidad llega a los hogares" }
+        ]
+      }
+    },
+    "sociales": {
+      "tema": "Mundo contemporáneo y derechos humanos",
+      "preguntas": [
+        { "pregunta": "¿En qué año se aprobó la Declaración Universal de Derechos Humanos?", "opciones": ["1948", "1945", "1989", "1918"], "correcta": 0, "explicacion": "La aprobó la Asamblea General de la ONU el 10 de diciembre de 1948." },
+        { "pregunta": "¿Qué es la globalización?", "opciones": ["Aislamiento de los países", "Interconexión mundial", "Una guerra mundial"], "correcta": 1 },
+        { "pregunta": "¿En qué año cayó el Muro de Berlín?", "opciones": ["1945", "1961", "1989"], "correcta": 2, "explicacion": "Se construyó en 1961 y cayó el 9 de noviembre de 1989." },
+        { "pregunta": "¿Cómo se llamó el enfrentamiento entre EE. UU. y la URSS sin guerra directa?", "opciones": ["Guerra Fría", "Primera Guerra Mundial", "Guerra de los Cien Años"], "correcta": 0 },
+        { "pregunta": "¿Qué organismo de la ONU protege los derechos de la niñez?", "opciones": ["FIFA", "UNICEF", "OPEP"], "correcta": 1 }
+      ],
+      "afirmaciones": [
+        { "texto": "Internet aceleró la globalización", "verdadero": true },
+        { "texto": "Los derechos humanos son solo para ciudadanos de países ricos", "verdadero": false, "explicacion": "Son universales: pertenecen a todas las personas." },
+        { "texto": "La Segunda Guerra Mundial terminó en 1945", "verdadero": true },
+        { "texto": "La Unión Soviética se disolvió en 1991", "verdadero": true },
+        { "texto": "La globalización solo tiene efectos económicos", "verdadero": false, "explicacion": "También es cultural, tecnológica, política y ambiental." }
+      ],
+      "pares": [
+        ["DUDH", "Aprobada en 1948"],
+        ["Guerra Fría", "EE. UU. contra URSS"],
+        ["Muro de Berlín", "Cayó en 1989"],
+        ["UNICEF", "Protege a la niñez"],
+        ["Globalización", "Integración mundial"]
+      ],
+      "palabras": ["GLOBAL", "DERECHOS", "PAZ", "IGUALDAD", "ONU", "INTERNET"],
+      "secuencia": {
+        "titulo": "El siglo XX en cinco hechos",
+        "instruccion": "Ordena los hechos del más antiguo al más reciente",
+        "inicio": "Más antiguo",
+        "fin": "Más reciente",
+        "items": [
+          { "texto": "Comienza la Primera Guerra Mundial", "dato": "1914" },
+          { "texto": "Termina la Segunda Guerra Mundial", "dato": "1945" },
+          { "texto": "Se aprueba la Declaración Universal de DD. HH.", "dato": "1948" },
+          { "texto": "Cae el Muro de Berlín", "dato": "1989" },
+          { "texto": "Se disuelve la Unión Soviética", "dato": "1991" }
+        ]
+      }
+    },
+    "ia": {
+      "tema": "IA generativa: usos, límites y ética",
+      "preguntas": [
+        { "pregunta": "¿Cómo se llama cuando una IA genera información falsa como si fuera cierta?", "opciones": ["Alucinación", "Compilación", "Encriptación"], "correcta": 0 },
+        { "pregunta": "¿Qué es un «prompt»?", "opciones": ["Un virus", "Instrucción que das a la IA", "Un tipo de pantalla"], "correcta": 1 },
+        { "pregunta": "¿Qué es un deepfake?", "opciones": ["Un juego en línea", "Un antivirus", "Video o audio falso con IA"], "correcta": 2, "explicacion": "Imita la cara o la voz de una persona real; puede usarse para engañar." },
+        { "pregunta": "¿Cuál es un uso responsable de la IA en tus tareas?", "opciones": ["Pedir ideas y luego revisar", "Copiar y entregar sin leer", "Inventar fuentes"], "correcta": 0 },
+        { "pregunta": "Hay sesgo en una IA cuando…", "opciones": ["Se apaga la computadora", "Repite prejuicios de datos", "Tiene buena conexión"], "correcta": 1, "explicacion": "Si los datos de entrenamiento tienen prejuicios, la IA puede reproducirlos." }
+      ],
+      "afirmaciones": [
+        { "texto": "Las IA generativas pueden crear textos, imágenes y música", "verdadero": true },
+        { "texto": "Una IA generativa siente y entiende igual que un humano", "verdadero": false, "explicacion": "Procesa patrones de datos; no tiene emociones ni conciencia." },
+        { "texto": "Es ético avisar o citar cuando usas IA en un trabajo", "verdadero": true },
+        { "texto": "Una imagen hecha con IA siempre es fácil de distinguir", "verdadero": false, "explicacion": "Muchas son muy realistas; por eso hay que verificar la fuente." },
+        { "texto": "Los modelos de lenguaje generan texto prediciendo palabras probables", "verdadero": true }
+      ],
+      "pares": [
+        ["Prompt", "Instrucción a la IA"],
+        ["Alucinación", "Respuesta inventada"],
+        ["Deepfake", "Video falso con IA"],
+        ["Sesgo", "Prejuicio en los datos"],
+        ["Chatbot", "Programa que conversa"]
+      ],
+      "palabras": ["PROMPT", "SESGO", "DATOS", "ÉTICA", "ALGORITMO", "CHATBOT"],
+      "secuencia": {
+        "titulo": "Usa la IA con responsabilidad",
+        "instruccion": "Ordena los pasos para usar una IA en una tarea",
+        "inicio": "Primer paso",
+        "fin": "Último paso",
+        "items": [
+          { "texto": "Define qué necesitas aprender o hacer" },
+          { "texto": "Escribe un prompt claro, sin datos personales" },
+          { "texto": "Lee la respuesta con sentido crítico" },
+          { "texto": "Verifica la información en fuentes confiables" },
+          { "texto": "Indica en tu trabajo que usaste IA" }
+        ]
+      }
+    }
+  }
+}

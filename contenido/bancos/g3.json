@@ -1,0 +1,220 @@
+{
+  "grado": "g3",
+  "materias": {
+    "comunicacion": {
+      "tema": "Sinónimos, antónimos y descripción",
+      "preguntas": [
+        { "pregunta": "¿Cuál es sinónimo de «feliz»?", "opciones": ["Triste", "Contento", "Enojado"], "correcta": 1 },
+        { "pregunta": "¿Cuál es antónimo de «alto»?", "opciones": ["Bajo", "Grande", "Largo"], "correcta": 0 },
+        { "pregunta": "¿Cuál es sinónimo de «rápido»?", "opciones": ["Lento", "Quieto", "Veloz"], "correcta": 2 },
+        { "pregunta": "Al describir un animal, decimos…", "opciones": ["Solo su precio", "Cómo es y qué hace", "Solo la hora"], "correcta": 1 },
+        { "pregunta": "¿Qué palabra sirve para describir cómo es algo?", "opciones": ["Suave", "Correr", "Mesa"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "«Frío» es antónimo de «caliente».", "verdadero": true },
+        { "texto": "«Bonito» y «hermoso» son sinónimos.", "verdadero": true },
+        { "texto": "«Día» es sinónimo de «noche».", "verdadero": false, "explicacion": "Son antónimos: significan lo contrario." },
+        { "texto": "Una descripción cuenta cómo es algo o alguien.", "verdadero": true },
+        { "texto": "Los antónimos significan lo mismo.", "verdadero": false, "explicacion": "Los antónimos significan lo contrario; los sinónimos, lo mismo." }
+      ],
+      "pares": [
+        ["Grande", "Pequeño"],
+        ["Abrir", "Cerrar"],
+        ["Subir", "Bajar"],
+        ["Lleno", "Vacío"],
+        ["Limpio", "Sucio"]
+      ],
+      "palabras": ["SINÓNIMO", "ANTÓNIMO", "DESCRIBIR", "TAMAÑO", "COLOR", "FORMA"]
+    },
+    "ortografia": {
+      "tema": "c, s, z y r, rr",
+      "palabras": [
+        { "correcta": "cereza", "incorrecta": "sereza", "pista": "🍒" },
+        { "correcta": "zanahoria", "incorrecta": "sanahoria", "pista": "🥕" },
+        { "correcta": "peces", "incorrecta": "pezes", "pista": "🐟🐟" },
+        { "correcta": "cocina", "incorrecta": "cosina", "pista": "🍳" },
+        { "correcta": "guitarra", "incorrecta": "guitara", "pista": "🎸" },
+        { "correcta": "tierra", "incorrecta": "tiera", "pista": "🌍" },
+        { "correcta": "arroz", "incorrecta": "aroz", "pista": "🍚" },
+        { "correcta": "ropa", "incorrecta": "rropa", "pista": "👕" }
+      ]
+    },
+    "ingles": {
+      "tema": "Food",
+      "categoria": "Atrapa las comidas y bebidas (food)",
+      "vocabulario": [
+        ["bread", "pan"],
+        ["rice", "arroz"],
+        ["egg", "huevo"],
+        ["milk", "leche"],
+        ["cheese", "queso"],
+        ["chicken", "pollo"],
+        ["soup", "sopa"],
+        ["juice", "jugo"]
+      ],
+      "distractores": ["chair", "dog", "pencil", "red", "car"],
+      "preguntas": [
+        { "pregunta": "¿Cómo se dice «pan» en inglés?", "opciones": ["rice", "bread", "egg"], "correcta": 1 },
+        { "pregunta": "«Cheese» significa…", "opciones": ["queso", "leche", "pollo"], "correcta": 0 },
+        { "pregunta": "Completa: I ___ rice. (me gusta)", "opciones": ["likes", "is", "like"], "correcta": 2, "explicacion": "Con «I» usamos «like»: I like rice." },
+        { "pregunta": "¿Qué se toma en un vaso? 🥛", "opciones": ["chicken", "milk", "bread"], "correcta": 1 },
+        { "pregunta": "«I am hungry» significa…", "opciones": ["Tengo hambre", "Tengo sueño", "Tengo frío"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "«Egg» significa huevo.", "verdadero": true },
+        { "texto": "«Soup» significa jugo.", "verdadero": false, "explicacion": "«Soup» es sopa. Jugo es «juice»." },
+        { "texto": "«Chicken» significa pollo.", "verdadero": true },
+        { "texto": "«Rice» significa pan.", "verdadero": false, "explicacion": "«Rice» es arroz. Pan es «bread»." }
+      ]
+    },
+    "ciencia": {
+      "tema": "Ciclo de vida de plantas y animales",
+      "preguntas": [
+        { "pregunta": "¿De dónde nace una planta de fréjol?", "opciones": ["De una piedra", "De una semilla", "De una hoja seca"], "correcta": 1 },
+        { "pregunta": "La oruga, al crecer, se convierte en…", "opciones": ["Mariposa", "Abeja", "Araña"], "correcta": 0 },
+        { "pregunta": "¿Qué sale del huevo de una rana?", "opciones": ["Un pollito", "Un pez", "Un renacuajo"], "correcta": 2 },
+        { "pregunta": "Los seres vivos nacen, crecen, se reproducen y…", "opciones": ["Vuelan", "Mueren", "Nadan"], "correcta": 1 },
+        { "pregunta": "¿Qué necesita una semilla para germinar?", "opciones": ["Agua, aire y calor", "Sal y hielo", "Pintura"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Los pollitos nacen de huevos que pone la gallina.", "verdadero": true },
+        { "texto": "El renacuajo vive en el agua.", "verdadero": true },
+        { "texto": "Una mariposa nace ya con alas.", "verdadero": false, "explicacion": "Primero es huevo, luego oruga y crisálida, y al final mariposa." },
+        { "texto": "Las plantas no tienen ciclo de vida.", "verdadero": false, "explicacion": "Las plantas también nacen, crecen, se reproducen y mueren." },
+        { "texto": "Los perritos crecen en el vientre de su madre antes de nacer.", "verdadero": true }
+      ],
+      "pares": [
+        ["Semilla", "Inicio de la planta"],
+        ["Oruga", "Larva de mariposa"],
+        ["Crisálida", "Etapa antes de mariposa"],
+        ["Renacuajo", "Cría de la rana"],
+        ["Pollito", "Cría de la gallina"]
+      ],
+      "palabras": ["SEMILLA", "BROTE", "ORUGA", "CRISÁLIDA", "RENACUAJO", "HUEVO"],
+      "secuencia": {
+        "titulo": "Ciclo de vida de la mariposa",
+        "instruccion": "Ordena las etapas de la vida de la mariposa.",
+        "inicio": "Primero",
+        "fin": "Último",
+        "items": [
+          { "texto": "Un huevo pequeño está pegado a una hoja" },
+          { "texto": "Del huevo sale una oruga que come hojas" },
+          { "texto": "La oruga se encierra y forma una crisálida" },
+          { "texto": "De la crisálida sale una mariposa adulta" }
+        ]
+      }
+    },
+    "sociales": {
+      "tema": "Regiones, mapa y puntos cardinales",
+      "preguntas": [
+        { "pregunta": "¿Cuántas regiones naturales tiene el Ecuador?", "opciones": ["Dos", "Cuatro", "Seis"], "correcta": 1, "explicacion": "Costa, Sierra, Amazonía y región Insular." },
+        { "pregunta": "¿Qué región forman las islas Galápagos?", "opciones": ["Insular", "Sierra", "Costa"], "correcta": 0 },
+        { "pregunta": "¿Por qué punto cardinal sale el sol?", "opciones": ["Oeste", "Sur", "Este"], "correcta": 2 },
+        { "pregunta": "¿Qué país está al norte del Ecuador?", "opciones": ["Perú", "Colombia", "Chile"], "correcta": 1 },
+        { "pregunta": "¿Qué región atraviesa la cordillera de los Andes?", "opciones": ["Sierra", "Amazonía", "Insular"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "El océano Pacífico está al oeste del Ecuador.", "verdadero": true },
+        { "texto": "En la Amazonía hay selva tropical.", "verdadero": true },
+        { "texto": "Perú está al norte del Ecuador.", "verdadero": false, "explicacion": "Perú está al sur y al este; Colombia está al norte." },
+        { "texto": "La Costa está junto al océano Pacífico.", "verdadero": true },
+        { "texto": "Un mapa sirve para medir la temperatura.", "verdadero": false, "explicacion": "Un mapa representa un lugar visto desde arriba." }
+      ],
+      "pares": [
+        ["Costa", "Junto al océano"],
+        ["Sierra", "Montañas andinas"],
+        ["Amazonía", "Selva tropical"],
+        ["Insular", "Islas Galápagos"],
+        ["Rosa de los vientos", "Puntos cardinales"]
+      ],
+      "palabras": ["COSTA", "SIERRA", "AMAZONÍA", "INSULAR", "NORTE", "MAPA"]
+    },
+    "emocional": {
+      "tema": "Manejo del enojo",
+      "preguntas": [
+        { "pregunta": "Cuando siento enojo, mi cuerpo puede…", "opciones": ["Ponerse tenso y caliente", "Volverse azul", "Dormirse"], "correcta": 0 },
+        { "pregunta": "Un compañero rompe tu dibujo sin querer. Lo mejor es…", "opciones": ["Romper el suyo", "Respirar y hablar con calma", "Gritarle"], "correcta": 1 },
+        { "pregunta": "En el semáforo de las emociones, el rojo significa…", "opciones": ["Sigue", "Habla rápido", "Detente"], "correcta": 2 },
+        { "pregunta": "Sentir enojo es…", "opciones": ["Algo prohibido", "Una emoción normal", "Siempre malo"], "correcta": 1, "explicacion": "El enojo es normal; lo importante es cómo lo expresamos." },
+        { "pregunta": "¿Qué frase ayuda cuando estás enojado?", "opciones": ["«Me siento enojado porque…»", "«¡Te odio!»", "«¡No me hables nunca!»"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Sentir enojo es normal.", "verdadero": true },
+        { "texto": "Puedo alejarme un momento para calmarme.", "verdadero": true },
+        { "texto": "Pegar es una buena forma de mostrar enojo.", "verdadero": false, "explicacion": "Pegar lastima. Mejor respira y habla." },
+        { "texto": "Contar hasta diez puede ayudarme a calmarme.", "verdadero": true },
+        { "texto": "Si estoy enojado, puedo romper las cosas de otros.", "verdadero": false }
+      ],
+      "pares": [
+        ["Semáforo rojo", "Me detengo"],
+        ["Semáforo amarillo", "Pienso"],
+        ["Semáforo verde", "Actúo con calma"],
+        ["Respirar", "Calma el cuerpo"],
+        ["Hablar", "Decir lo que siento"]
+      ],
+      "palabras": ["ENOJO", "CALMA", "RESPIRAR", "PAUSA", "EMOCIÓN", "HABLAR"],
+      "secuencia": {
+        "titulo": "Pasos para calmar el enojo",
+        "instruccion": "Ordena los pasos para manejar el enojo.",
+        "inicio": "Primero",
+        "fin": "Último",
+        "items": [
+          { "texto": "Me doy cuenta de que me estoy enojando" },
+          { "texto": "Me detengo y respiro profundo" },
+          { "texto": "Pienso en una buena solución" },
+          { "texto": "Hablo con calma y digo cómo me siento" }
+        ]
+      }
+    },
+    "finanzas": {
+      "tema": "Precios y comparar",
+      "preguntas": [
+        { "pregunta": "Un lápiz cuesta 30¢ y un borrador 20¢. ¿Cuál es más barato?", "opciones": ["El lápiz", "El borrador", "Cuestan igual"], "correcta": 1 },
+        { "pregunta": "¿Cuánto pagas por 2 jugos de 40¢ cada uno?", "opciones": ["40¢", "60¢", "80¢"], "correcta": 2, "explicacion": "40¢ + 40¢ = 80¢" },
+        { "pregunta": "El mismo cuaderno cuesta $1,50 en la tienda A y $1,20 en la tienda B. ¿Dónde conviene?", "opciones": ["Tienda B", "Tienda A", "Es igual"], "correcta": 0 },
+        { "pregunta": "Pagas con $1 un pan de 35¢. ¿Cuánto vuelto recibes?", "opciones": ["75¢", "65¢", "55¢"], "correcta": 1, "explicacion": "100¢ − 35¢ = 65¢" },
+        { "pregunta": "Antes de comprar, es bueno…", "opciones": ["Comparar precios", "Comprar lo primero", "Gastar todo"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "El precio dice cuánto cuesta algo.", "verdadero": true },
+        { "texto": "Si algo cuesta 50¢ y pago con $1, recibo 50¢ de vuelto.", "verdadero": true },
+        { "texto": "Lo más caro siempre es lo mejor.", "verdadero": false, "explicacion": "A veces algo más barato sirve igual de bien." },
+        { "texto": "Comparar precios nos ayuda a ahorrar.", "verdadero": true },
+        { "texto": "25¢ es más que 50¢.", "verdadero": false }
+      ],
+      "pares": [
+        ["Precio", "Cuánto cuesta"],
+        ["Vuelto", "Dinero que me regresan"],
+        ["Barato", "Cuesta poco"],
+        ["Caro", "Cuesta mucho"],
+        ["Comparar", "Ver cuál conviene"]
+      ],
+      "palabras": ["PRECIO", "VUELTO", "BARATO", "CARO", "COMPARAR", "TIENDA"]
+    },
+    "ia": {
+      "tema": "¿Qué es un robot y qué es una IA?",
+      "preguntas": [
+        { "pregunta": "Un robot es…", "opciones": ["Un animal", "Máquina que sigue órdenes", "Una planta"], "correcta": 1 },
+        { "pregunta": "¿Cómo aprende una IA?", "opciones": ["Con muchos ejemplos", "Comiendo", "Durmiendo"], "correcta": 0 },
+        { "pregunta": "¿Cuál de estos usa IA?", "opciones": ["Una cuchara", "Un lápiz", "Un asistente de voz"], "correcta": 2 },
+        { "pregunta": "¿Una IA tiene sentimientos como tú?", "opciones": ["Sí, siempre", "No, es un programa", "Solo los lunes"], "correcta": 1 },
+        { "pregunta": "Un robot aspiradora sirve para…", "opciones": ["Limpiar el piso", "Cocinar", "Ir a la escuela"], "correcta": 0 }
+      ],
+      "afirmaciones": [
+        { "texto": "Todos los robots tienen forma de persona.", "verdadero": false, "explicacion": "Hay robots con forma de brazo, de carro o de disco." },
+        { "texto": "Una IA puede equivocarse.", "verdadero": true },
+        { "texto": "Las personas crean y programan los robots.", "verdadero": true },
+        { "texto": "Una IA aprende de los datos y ejemplos que le damos.", "verdadero": true },
+        { "texto": "Una IA siempre sabe todo y nunca falla.", "verdadero": false, "explicacion": "Si aprende con malos ejemplos, se equivoca." }
+      ],
+      "pares": [
+        ["Robot", "Máquina que actúa"],
+        ["IA", "Programa que aprende"],
+        ["Sensor", "Detecta luz o sonido"],
+        ["Programa", "Lista de instrucciones"],
+        ["Datos", "Ejemplos para aprender"]
+      ],
+      "palabras": ["ROBOT", "SENSOR", "DATOS", "PROGRAMA", "MÁQUINA", "APRENDER"]
+    }
+  }
+}
