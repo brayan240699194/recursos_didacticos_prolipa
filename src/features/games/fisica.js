@@ -112,9 +112,27 @@ export function inclinacionAEntrada({ beta, gamma }, base = { beta: 0, gamma: 0 
 }
 
 /** ¿La lectura del acelerómetro es una sacudida? (aceleración sin gravedad en m/s²) */
-export function esSacudida(a, umbral = 14) {
-  if (!a) return false;
+export function esSacudida(a, umbral = 10) {
+  if (!a || a.x == null) return false;
   return Math.hypot(a.x || 0, a.y || 0, a.z || 0) > umbral;
+}
+
+/**
+ * Detector de sacudidas para eventos devicemotion. Funciona aunque el equipo no entregue
+ * `acceleration` (muchos Android la envían en null o en ceros): en ese caso usa el cambio brusco
+ * de `accelerationIncludingGravity` entre dos lecturas seguidas.
+ * Devuelve (evento) => boolean.
+ */
+export function crearDetectorSacudida({ umbral = 10, umbralCambio = 13 } = {}) {
+  let previo = null;
+  return ({ acceleration: a, accelerationIncludingGravity: g } = {}) => {
+    if (esSacudida(a, umbral)) return true;
+    if (!g || g.x == null) return false;
+    const actual = { x: g.x || 0, y: g.y || 0, z: g.z || 0 };
+    const cambio = previo ? Math.hypot(actual.x - previo.x, actual.y - previo.y, actual.z - previo.z) : 0;
+    previo = actual;
+    return cambio > umbralCambio;
+  };
 }
 
 /** Zonas de respuesta repartidas en la franja superior del tablero. */

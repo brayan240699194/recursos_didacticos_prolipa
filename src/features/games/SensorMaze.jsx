@@ -5,7 +5,7 @@ import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
 import { mezclar } from '../../utils/text.js';
 import { sonar } from '../../utils/sound.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { MAPAS, TABLERO, esSacudida, inclinacionAEntrada, paso, zonaTocada, zonasRespuesta } from './fisica.js';
+import { MAPAS, TABLERO, crearDetectorSacudida, inclinacionAEntrada, paso, zonaTocada, zonasRespuesta } from './fisica.js';
 
 // Laberinto sensorial (programación, 1.º de Básica)
 // Guía la esfera inclinando el dispositivo (giroscopio · deviceorientation) hasta el bloque correcto.
@@ -200,8 +200,9 @@ export default function SensorMaze({ actividad, onComplete }) {
       if (!base.current) base.current = { beta: e.beta, gamma: e.gamma }; // calibra con la postura inicial
       entradaTilt.current = inclinacionAEntrada(e, base.current, anguloPantalla());
     };
+    const sacudida = crearDetectorSacudida();
     const mover = (e) => {
-      if (esSacudida(e.acceleration)) agitar();
+      if (sacudida(e)) agitar();
     };
     window.addEventListener('deviceorientation', orientar);
     window.addEventListener('devicemotion', mover);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAPAS, TABLERO, VEL_MAX, esSacudida, inclinacionAEntrada, paso, zonaTocada, zonasRespuesta } from '../src/features/games/fisica.js';
+import { MAPAS, TABLERO, VEL_MAX, crearDetectorSacudida, esSacudida, inclinacionAEntrada, paso, zonaTocada, zonasRespuesta } from '../src/features/games/fisica.js';
 
 const quieto = (x, y) => ({ pos: { x, y }, vel: { x: 0, y: 0 } });
 
@@ -62,6 +62,20 @@ test('reconoce una sacudida solo por encima del umbral', () => {
   assert.equal(esSacudida({ x: 1, y: 2, z: 1 }), false);
   assert.equal(esSacudida({ x: 15, y: 6, z: 2 }), true);
   assert.equal(esSacudida(null), false);
+  assert.equal(esSacudida({ x: null, y: null, z: null }), false);
+});
+
+test('detector de sacudidas: usa la gravedad si el equipo no da acceleration', () => {
+  const det = crearDetectorSacudida();
+  const quieto = { acceleration: { x: null, y: null, z: null }, accelerationIncludingGravity: { x: 0, y: 9.8, z: 0.5 } };
+  assert.equal(det(quieto), false);
+  assert.equal(det(quieto), false);
+  // Movimiento leve: no mezcla
+  assert.equal(det({ acceleration: null, accelerationIncludingGravity: { x: 3, y: 9, z: 1 } }), false);
+  // Sacudida: cambio brusco entre lecturas
+  assert.equal(det({ acceleration: null, accelerationIncludingGravity: { x: 14, y: 2, z: 3 } }), true);
+  // Con acceleration disponible basta un pico
+  assert.equal(crearDetectorSacudida()({ acceleration: { x: 9, y: 5, z: 1 } }), true);
 });
 
 test('los mapas dejan libre la salida y la franja de respuestas', () => {
