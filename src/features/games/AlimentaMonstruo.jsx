@@ -60,6 +60,10 @@ const ESTILOS = `
 .alm-flota { transform-box: fill-box; transform-origin: center; animation: alm-flota 1.6s ease-out forwards; animation-delay: var(--r, 0s); opacity: 0 }
 .alm-pop { transform-box: fill-box; transform-origin: center; animation: alm-pop 1.4s ease-out forwards }
 .alm-babas { transform-box: fill-box; transform-origin: 50% 0%; animation: alm-babas 2.4s ease-in-out infinite }
+.globo-zona { --globo-fondo: #ffffff; --globo-borde: #0f766e; --globo-texto: #0f172a; --globo-titulo: #0f766e; }
+:root.oscuro .globo-zona { --globo-fondo: #10233a; --globo-borde: #2dd4bf; --globo-texto: #f8fafc; --globo-titulo: #5eead4; }
+.globo-monstruo { background-color: var(--globo-fondo); border-color: var(--globo-borde); color: var(--globo-texto); }
+.globo-monstruo-titulo { color: var(--globo-titulo); }
 @media (prefers-reduced-motion: reduce) {
   .alm-respira, .alm-parpadeo, .alm-mastica, .alm-salta, .alm-tiembla, .alm-babas { animation: none }
   .alm-flota, .alm-pop { animation: none; opacity: 1 }
@@ -474,17 +478,19 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
       <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />
 
       {/* Globo de diálogo: el monstruo pide la respuesta */}
-      <div className="relative mx-auto mb-1 max-w-sm">
-        <div className="flex items-start gap-2 rounded-3xl border-[3px] border-teal-700 bg-[#ffffff] p-3 text-slate-900 shadow-md">
+      <div className="globo-zona relative mx-auto mb-1 max-w-sm">
+        {/* Colores con variables CSS (claro: globo blanco y texto casi negro · oscuro: globo azul noche y texto blanco).
+            Contraste del texto ≥ 12:1 en ambos temas. */}
+        <div className="globo-monstruo flex items-start gap-2 rounded-3xl border-[3px] p-3 shadow-md">
           <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
           <div className="flex-1">
-            <p className="text-xs font-extrabold tracking-wide text-teal-700 uppercase">¡Tengo hambre!</p>
+            <p className="globo-monstruo-titulo text-xs font-extrabold tracking-wide uppercase">¡Tengo hambre!</p>
             <h2 className="text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
           </div>
         </div>
         <svg className="absolute -bottom-[13px] left-1/2 -translate-x-1/2" width="30" height="16" viewBox="0 0 30 16" aria-hidden="true">
-          <path d="M0 0 L15 15 L30 0" fill="#ffffff" stroke="#0f766e" strokeWidth="3" />
-          <rect x="2" y="-2" width="26" height="3" fill="#ffffff" />
+          <path d="M0 0 L15 15 L30 0" style={{ fill: 'var(--globo-fondo)', stroke: 'var(--globo-borde)' }} strokeWidth="3" />
+          <rect x="2" y="-2" width="26" height="3" style={{ fill: 'var(--globo-fondo)' }} />
         </svg>
       </div>
 
