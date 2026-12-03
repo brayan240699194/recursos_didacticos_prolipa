@@ -32,7 +32,42 @@ function nota(frecuencia, inicio, duracion, tipo = 'sine', volumen = 0.15) {
   osc.stop(t + duracion + 0.05);
 }
 
+/** Ruido filtrado (público, golpes): un buffer corto de ruido blanco por un filtro pasa banda. */
+function ruido(inicio, duracion, volumen = 0.12, frecuencia = 1200, q = 0.8) {
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime + inicio;
+  const buffer = ac.createBuffer(1, Math.ceil(ac.sampleRate * duracion), ac.sampleRate);
+  const datos = buffer.getChannelData(0);
+  for (let i = 0; i < datos.length; i++) datos[i] = Math.random() * 2 - 1;
+  const fuente = ac.createBufferSource();
+  fuente.buffer = buffer;
+  const filtro = ac.createBiquadFilter();
+  filtro.type = 'bandpass';
+  filtro.frequency.value = frecuencia;
+  filtro.Q.value = q;
+  const gain = ac.createGain();
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(volumen, t + duracion * 0.25);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duracion);
+  fuente.connect(filtro).connect(gain).connect(ac.destination);
+  fuente.start(t);
+  fuente.stop(t + duracion + 0.05);
+}
+
 const SONIDOS = {
+  silbato: () => {
+    nota(2600, 0, 0.12, 'sine', 0.07);
+    nota(2750, 0.14, 0.28, 'sine', 0.07);
+  },
+  patada: () => {
+    nota(140, 0, 0.09, 'sine', 0.2);
+    ruido(0, 0.06, 0.08, 400, 1);
+  },
+  gol: () => {
+    ruido(0, 1.4, 0.16, 900, 0.5); // ¡el público!
+    [523, 659, 784, 1047, 784, 1047].forEach((f, i) => nota(f, 0.05 + i * 0.1, 0.22, 'triangle', 0.12));
+  },
   click: () => nota(660, 0, 0.06, 'triangle', 0.08),
   correcto: () => {
     nota(523, 0, 0.12);

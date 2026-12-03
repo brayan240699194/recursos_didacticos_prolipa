@@ -244,3 +244,26 @@
 .bienvenida-escaneo { animation: bienvenida-escaneo 2.6s ease-in-out infinite; }
 .bienvenida-saluda { animation: bienvenida-saluda 2.4s ease-in-out infinite; transform-origin: 70% 80%; }
 @media (prefers-reduced-motion: reduce) { .bienvenida-flota, .bienvenida-escaneo, .bienvenida-saluda { animation: none } }
+
+/* ---------- Fútbol del saber: celebración del gol ---------- */
+@keyframes gol-red {
+  0% { transform: scale(1, 1) }
+  25% { transform: scale(1.04, 1.18) }
+  50% { transform: scale(.98, .94) }
+  75% { transform: scale(1.02, 1.06) }
+  100% { transform: scale(1, 1) }
+}
+@keyframes gol-texto {
+  0% { transform: scale(.2) rotate(-12deg); opacity: 0 }
+  45% { transform: scale(1.18) rotate(3deg); opacity: 1 }
+  70% { transform: scale(.95) rotate(-1deg) }
+  100% { transform: scale(1) rotate(0); opacity: 1 }
+}
+.gol-red { transform-box: fill-box; transform-origin: center bottom; animation: gol-red .8s ease-out 2; }
+.gol-texto {
+  animation: gol-texto .6s cubic-bezier(.2,.9,.3,1.3) both;
+  -webkit-text-stroke: 2px #0f172a;
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 #0f172a, 0 8px 18px rgb(0 0 0 / .35);
+}
+@media (prefers-reduced-motion: reduce) { .gol-red { animation: none } .gol-texto { animation: none } }

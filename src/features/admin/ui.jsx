@@ -122,7 +122,7 @@ const CATEGORIAS = [
   { id: 'otros', nombre: 'Otros', icono: '🧩', tipos: ['respiracion', 'robot', 'senas', 'entrenar-ia', 'simulador'] },
 ];
 const ICONO_TIPO = {
-  'camara-dedos': '🖐️', 'camara-globos': '🎈', 'camara-clasificar': '🤏', 'opcion-multiple': '🔘', desliza: '✅', tildes: 'á', 'completar-letra': '🔤', 'calculo-rapido': '🧮', 'laberinto-sensor': '🌀',
+  'camara-dedos': '🖐️', 'camara-globos': '🎈', 'camara-clasificar': '🤏', 'opcion-multiple': '🔘', desliza: '✅', tildes: 'á', 'completar-letra': '🔤', 'calculo-rapido': '🧮', 'laberinto-sensor': '⚽',
   globos: '🎈', carrera: '🏁', atrapar: '🧺', 'sopa-letras': '🔍', unir: '🔗', memoria: '🃏', clasificar: '🗂️', ordenar: '↕️', 'ordenar-palabras': '🧱', 'construir-palabra': '🔡', patron: '🔁',
   'lectura-karaoke': '🎤', pronunciacion: '🗣️', escucha: '👂', dictado: '✍️', respiracion: '🌬️', robot: '🤖', senas: '🤟', 'entrenar-ia': '🧠', simulador: '🔬',
 };

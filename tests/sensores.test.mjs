@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAPAS, TABLERO, VEL_MAX, crearDetectorSacudida, esSacudida, inclinacionAEntrada, suavizarLectura, paso, zonaTocada, zonasRespuesta } from '../src/features/games/fisica.js';
+import { GROSOR_POSTE, MAPAS, TABLERO, VEL_MAX, golEn, postesDeArcos, puntosGol, crearDetectorSacudida, esSacudida, inclinacionAEntrada, suavizarLectura, paso, zonaTocada, zonasRespuesta } from '../src/features/games/fisica.js';
 
 const quieto = (x, y) => ({ pos: { x, y }, vel: { x: 0, y: 0 } });
 
@@ -106,4 +106,31 @@ test('los mapas dejan libre la salida y la franja de respuestas', () => {
       assert.ok(!dentro, 'la pared tapa la salida');
     }
   }
+});
+
+test('los postes obligan a entrar al arco de frente', () => {
+  const zonas = zonasRespuesta(2);
+  const postes = postesDeArcos(zonas);
+  assert.equal(postes.length, 4);
+  // el balón no atraviesa los postes de lado (no pasa de un arco al otro)
+  let s = { pos: { x: zonas[0].x + zonas[0].w / 2, y: 50 }, vel: { x: 500, y: 0 } };
+  for (let i = 0; i < 60; i++) s = paso(s, { ax: 1, ay: 0 }, 0.016, postes);
+  assert.equal(golEn(s.pos, zonas), 0);
+  assert.ok(s.pos.x <= zonas[0].x + zonas[0].w - GROSOR_POSTE - TABLERO.radio + 0.01);
+  // de frente sí entra
+  const z = zonas[1];
+  s = { pos: { x: z.x + z.w / 2, y: 200 }, vel: { x: 0, y: -300 } };
+  for (let i = 0; i < 60; i++) s = paso(s, { ax: 0, ay: -1 }, 0.016, postes);
+  assert.equal(golEn(s.pos, zonas), 1);
+  // la boca del arco deja pasar el balón aun con 4 respuestas
+  const z4 = zonasRespuesta(4)[0];
+  assert.ok(z4.w - 2 * GROSOR_POSTE > TABLERO.radio * 2 + 8);
+});
+
+test('los puntos premian precisión, rapidez y racha', () => {
+  const base = puntosGol({ toques: 5, segundos: 20, racha: 1 });
+  assert.equal(base, 100);
+  assert.ok(puntosGol({ toques: 0, segundos: 3, racha: 1 }) > base + 60);
+  assert.equal(puntosGol({ toques: 5, segundos: 20, racha: 3 }), 200);
+  assert.equal(puntosGol({ toques: 5, segundos: 20, racha: 10 }), 300); // tope ×3
 });

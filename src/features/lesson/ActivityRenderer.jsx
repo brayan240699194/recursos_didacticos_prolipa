@@ -72,7 +72,7 @@ export const NOMBRES_TIPO = {
   desliza: '¿Verdadero o falso?',
   ordenar: 'Ordena la secuencia',
   'calculo-rapido': 'Cálculo relámpago',
-  'laberinto-sensor': 'Laberinto mágico (inclina y agita)',
+  'laberinto-sensor': 'Fútbol del saber (inclina y agita)',
 };
 
 export default function ActivityRenderer({ actividad, onComplete }) {

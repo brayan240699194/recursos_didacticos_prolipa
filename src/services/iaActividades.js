@@ -129,9 +129,9 @@ export const GENERADORES = {
   globos: { grupo: 'Juegos', icono: '🎈', nombre: 'Globos', sub: 'Las respuestas flotan en globos', unidad: 'preguntas', ...juegoPreguntas('globos', { maxLargo: 24 }) },
   carrera: { grupo: 'Juegos', icono: '🏁', nombre: 'Carrera', sub: 'Responde rápido contra un robot', unidad: 'preguntas', ...juegoPreguntas('carrera', { maxLargo: 40 }) },
   'laberinto-sensor': {
-    grupo: 'Juegos', icono: '🌀', nombre: 'Laberinto sensorial', sub: 'Inclina la tablet hacia la respuesta', unidad: 'rondas',
+    grupo: 'Juegos', icono: '⚽', nombre: 'Fútbol del saber', sub: 'Inclina la tablet y mete gol en la respuesta', unidad: 'rondas',
     ...juegoPreguntas('laberinto-sensor', { maxLargo: 14, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden ser emojis.' }),
-    armar: (j, ctx) => ({ ...juegoPreguntas('laberinto-sensor', { maxLargo: 14, campo: 'rondas' }).armar(j, ctx), instruccion: 'Inclina la tablet para llevar la esfera al bloque correcto. ¡Agítala para mezclar!' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('laberinto-sensor', { maxLargo: 14, campo: 'rondas' }).armar(j, ctx), instruccion: 'Inclina la tablet para llevar el balón al arco correcto. ¡Agítala para mezclar los arcos!' }),
   },
   unir: {
     grupo: 'Juegos', icono: '🔗', nombre: 'Unir parejas', sub: 'Une cada elemento con su pareja', unidad: 'parejas', maxCantidad: 6,

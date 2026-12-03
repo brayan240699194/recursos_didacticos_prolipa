@@ -170,6 +170,33 @@ export function zonasRespuesta(n, tablero = TABLERO) {
   return Array.from({ length: n }, (_, i) => ({ x: margen + i * (w + sep), y: 14, w, h: 78 }));
 }
 
+/** Grosor de los postes de cada arco (px del tablero). */
+export const GROSOR_POSTE = 6;
+
+/**
+ * Postes sólidos de los arcos: van desde el borde superior hasta la línea de gol, así el balón
+ * solo puede entrar por la boca del arco (de frente), como un gol de verdad.
+ */
+export function postesDeArcos(zonas, g = GROSOR_POSTE) {
+  return zonas.flatMap((z) => [
+    { x: z.x, y: 0, w: g, h: z.y + z.h },
+    { x: z.x + z.w - g, y: 0, w: g, h: z.y + z.h },
+  ]);
+}
+
+/** Índice del arco donde el balón cruzó la línea de gol (centro dentro de la red), o -1. */
+export function golEn(pos, zonas, g = GROSOR_POSTE, margen = 8) {
+  return zonas.findIndex((z) => pos.x > z.x + g && pos.x < z.x + z.w - g && pos.y < z.y + z.h - margen);
+}
+
+/** Puntos de un gol: base + precisión (pocos choques) + rapidez, multiplicado por la racha. */
+export function puntosGol({ toques = 0, segundos = 10, racha = 1 } = {}) {
+  const precision = Math.max(0, 50 - toques * 10);
+  const rapidez = Math.round(Math.max(0, Math.min(50, (12 - segundos) * 6)));
+  const multi = Math.min(3, 1 + (Math.max(1, racha) - 1) * 0.5);
+  return Math.round((100 + precision + rapidez) * multi);
+}
+
 /** Laberintos predefinidos (las paredes empiezan debajo de la franja de respuestas). */
 export const MAPAS = [
   [

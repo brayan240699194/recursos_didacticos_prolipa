@@ -1064,16 +1064,16 @@
             },
             {
               "id": "g1-demo-robotica-sensor",
-              "titulo": "Laberinto mágico del robot",
-              "icono": "🌀",
+              "titulo": "Fútbol del robot: ¡mete gol!",
+              "icono": "⚽",
               "modulo": "robotica",
               "xp": 25,
               "monedas": 6,
               "actividades": [
                 {
                   "tipo": "laberinto-sensor",
-                  "titulo": "Laberinto mágico del robot",
-                  "instruccion": "Agita la tablet para mezclar los bloques de código. Luego inclínala para llevar la esfera al bloque correcto.",
+                  "titulo": "Fútbol del robot",
+                  "instruccion": "Agita la tablet para mezclar los arcos. Luego inclínala para llevar el balón al arco del bloque de código correcto. ¡Esquiva a los defensas!",
                   "rondas": [
                     {
                       "pregunta": "¿Qué bloque hace que el robot camine hacia adelante?",
