@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Dices, Keyboard, Orbit, Smartphone } from 'lucide-react';
+import { Dices, Hand, Keyboard, Orbit, ShieldAlert, Smartphone } from 'lucide-react';
 import Boton from '../../components/ui/Boton.jsx';
 import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
 import { mezclar } from '../../utils/text.js';
@@ -31,35 +31,52 @@ function vibrar(patron) {
   }
 }
 
-/** iOS 13+ exige pedir permiso a los sensores dentro de un gesto del usuario. */
+/** ¿Es un celular o tablet? (pantalla táctil como entrada principal o disponible). */
+const esTactil = () =>
+  typeof window !== 'undefined' &&
+  (window.matchMedia?.('(any-pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0);
+
+/**
+ * iOS 13+ exige pedir permiso a los sensores dentro de un gesto del usuario.
+ * Se llama sin ningún await previo para no perder el gesto del clic en «¡Jugar!».
+ * Devuelve 'ok' | 'denegado' | 'inseguro' (http:// en la red local: el navegador bloquea los sensores).
+ */
 async function pedirPermisoSensores() {
-  const pedir = async (C) => (C && typeof C.requestPermission === 'function' ? (await C.requestPermission()) === 'granted' : true);
-  try {
-    // En paralelo: ambas solicitudes deben salir dentro del mismo gesto (clic en «¡Jugar!»).
-    const [orientacion, movimiento] = await Promise.all([pedir(window.DeviceOrientationEvent), pedir(window.DeviceMotionEvent)]);
-    return orientacion && movimiento;
-  } catch {
-    return false;
-  }
+  if (typeof window === 'undefined') return 'denegado';
+  if (window.isSecureContext === false) return 'inseguro';
+  const pedir = (C) => (C && typeof C.requestPermission === 'function' ? C.requestPermission().catch(() => 'denied') : Promise.resolve('granted'));
+  // Ambas solicitudes salen en el mismo gesto; basta con la orientación para jugar (agitar es opcional).
+  const [orientacion] = await Promise.all([pedir(window.DeviceOrientationEvent), pedir(window.DeviceMotionEvent)]);
+  return orientacion === 'granted' ? 'ok' : 'denegado';
 }
 
-/** Detecta si hay giroscopio real: en PC (puntero fino) o si no llega ninguna lectura, usa teclado/arrastre. */
-function detectarSensores(espera = 1200) {
+/** Comprueba que el giroscopio envía lecturas reales (algunos equipos tardan en emitir la primera). */
+function detectarSensores(espera = 2500) {
   return new Promise((resolver) => {
-    const tactil = window.matchMedia?.('(pointer: coarse)').matches;
-    if (!tactil || !('DeviceOrientationEvent' in window)) return resolver(false);
+    if (!esTactil() || !('DeviceOrientationEvent' in window)) return resolver(false);
     let listo = false;
     const fin = (v) => {
       if (listo) return;
       listo = true;
       window.removeEventListener('deviceorientation', oir);
+      window.removeEventListener('devicemotion', oirMov);
       resolver(v);
     };
     const oir = (e) => e.beta != null && e.gamma != null && fin(true);
+    // Si llega el acelerómetro pero aún no la orientación, se espera un poco más a esta.
+    const oirMov = (e) => e.accelerationIncludingGravity?.x != null && setTimeout(() => fin(false), 1500);
     window.addEventListener('deviceorientation', oir);
+    window.addEventListener('devicemotion', oirMov);
     setTimeout(() => fin(false), espera);
   });
 }
+
+/** Explica por qué no se usan los sensores en un celular/tablet. */
+const MOTIVOS = {
+  inseguro: 'Tu navegador bloquea el giroscopio porque la página no es segura (http). Ábrela con https para inclinar.',
+  denegado: 'No se dio permiso para usar los sensores de movimiento.',
+  sinsensor: 'No se recibieron lecturas del giroscopio en este equipo.',
+};
 
 const anguloPantalla = () => (typeof screen !== 'undefined' && screen.orientation ? screen.orientation.angle : Number(window.orientation) || 0);
 
@@ -67,6 +84,8 @@ export default function SensorMaze({ actividad, onComplete }) {
   const rondas = actividad.rondas || actividad.preguntas || [];
   const [fase, setFase] = useState('inicio'); // inicio | detectando | juego | fin
   const [modo, setModo] = useState('teclado'); // sensor | teclado
+  const [motivo, setMotivo] = useState(null); // por qué no hay sensores (solo en táctil)
+  const tactil = useMemo(esTactil, []);
   const [i, setI] = useState(0);
   const [estado, setEstado] = useState('mezclar'); // mezclar | mover | pausa
   const [vidas, setVidas] = useState(3);
@@ -267,12 +286,21 @@ export default function SensorMaze({ actividad, onComplete }) {
     arrastre.current = null;
   };
 
-  const empezar = async () => {
-    setFase('detectando');
-    const permiso = await pedirPermisoSensores();
-    const hay = permiso && (await detectarSensores());
+  /** Pide permiso y detecta el giroscopio. Debe llamarse directamente desde un clic. */
+  const activarSensores = async () => {
+    const permiso = pedirPermisoSensores(); // primero, para no perder el gesto del usuario
+    setFase((f) => (f === 'inicio' ? 'detectando' : f));
+    const r = await permiso;
+    const hay = r === 'ok' && (await detectarSensores());
     base.current = null;
+    entradaTilt.current = { ax: 0, ay: 0 };
+    setMotivo(hay ? null : r === 'ok' ? 'sinsensor' : r);
     setModo(hay ? 'sensor' : 'teclado');
+    return hay;
+  };
+
+  const empezar = async () => {
+    await activarSensores();
     reiniciarBola();
     setFase('juego');
   };
@@ -332,6 +360,10 @@ export default function SensorMaze({ actividad, onComplete }) {
           <span className="chip bg-sky-100 text-sky-800">
             <Smartphone className="size-4" aria-hidden="true" /> Inclina el dispositivo · agítalo para mezclar
           </span>
+        ) : tactil ? (
+          <span className="chip bg-violet-100 text-violet-800">
+            <Hand className="size-4" aria-hidden="true" /> Arrastra la esfera con el dedo · toca «Mezclar»
+          </span>
         ) : (
           <span className="chip bg-violet-100 text-violet-800">
             <Keyboard className="size-4" aria-hidden="true" /> Flechas o WASD · Espacio para agitar · o arrastra la esfera
@@ -339,10 +371,33 @@ export default function SensorMaze({ actividad, onComplete }) {
         )}
         {modo === 'sensor' && (
           <button type="button" className="font-extrabold text-marca-700 underline" onClick={() => setModo('teclado')}>
-            Usar controles táctiles
+            Usar el dedo
+          </button>
+        )}
+        {modo === 'sensor' && (
+          <button
+            type="button"
+            className="font-extrabold text-marca-700 underline"
+            onClick={() => {
+              base.current = null; // la próxima lectura será la nueva posición "plana"
+            }}
+          >
+            Recalibrar
+          </button>
+        )}
+        {modo !== 'sensor' && tactil && motivo !== 'inseguro' && (
+          <button type="button" className="font-extrabold text-marca-700 underline" onClick={activarSensores}>
+            Activar giroscopio
           </button>
         )}
       </div>
+
+      {modo !== 'sensor' && tactil && motivo && (
+        <p className="mb-3 flex items-start gap-2 rounded-2xl bg-amber-50 p-3 text-sm font-bold text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-800">
+          <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{MOTIVOS[motivo]} Mientras tanto, puedes jugar arrastrando la esfera.</span>
+        </p>
+      )}
 
       <div className="relative mx-auto w-full max-w-sm">
         <svg
@@ -396,7 +451,7 @@ export default function SensorMaze({ actividad, onComplete }) {
           <div className="pointer-events-none absolute inset-x-0 bottom-20 flex justify-center">
             <span className="pointer-events-auto animate-pop">
               <Boton variante="cta" onClick={agitar}>
-                <Dices className="size-5" aria-hidden="true" /> {modo === 'sensor' ? '¡Agita para mezclar!' : 'Mezclar (Espacio)'}
+                <Dices className="size-5" aria-hidden="true" /> {modo === 'sensor' ? '¡Agita o toca para mezclar!' : tactil ? 'Mezclar' : 'Mezclar (Espacio)'}
               </Boton>
             </span>
           </div>

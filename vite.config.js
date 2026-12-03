@@ -2,11 +2,15 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import basicSsl from '@vitejs/plugin-basic-ssl';
 
 // base './' permite servir la app desde cualquier subcarpeta (servidor escolar, USB + servidor local, GitHub Pages…)
-export default defineConfig({
+// npm run dev:movil / serve:movil (--mode movil) sirve por HTTPS en la red local: los navegadores
+// de celulares y tablets bloquean giroscopio, acelerómetro y cámara si la página es http://IP.
+export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [
+    mode === 'movil' && basicSsl({ name: 'prolipa-local' }),
     react(),
     tailwindcss(),
     VitePWA({
@@ -74,4 +78,4 @@ export default defineConfig({
     target: 'es2020', // firebase usa BigInt (es2020)
     chunkSizeWarningLimit: 600,
   },
-});
+}));
