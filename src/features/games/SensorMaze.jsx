@@ -6,6 +6,7 @@ import Confetti from '../../components/ui/Confetti.jsx';
 import { mezclar } from '../../utils/text.js';
 import { sonar } from '../../utils/sound.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { ajustarEtiqueta } from './etiquetas.js';
 import { GROSOR_POSTE, MAPAS, TABLERO, crearDetectorSacudida, golEn, inclinacionAEntrada, paso, postesDeArcos, puntosGol, suavizarLectura, zonasRespuesta } from './fisica.js';
 
 // Fútbol del saber (laberinto sensorial, 1.º de Básica)
@@ -542,7 +543,11 @@ export default function SensorMaze({ actividad, onComplete }) {
           {/* Arcos: red, postes y franja con la respuesta */}
           {zonas.map((z, n) => {
             const texto = etiqueta(n);
-            const largo = [...texto].length;
+            const anchoCaja = z.w - 2 * GROSOR_POSTE - 6;
+            const ajuste = oculto ? { lineas: ['❓'], tam: 24, alto: 27 } : ajustarEtiqueta(texto, anchoCaja - 8, { altoMax: 52, min: 9 });
+            const altoCaja = Math.min(64, Math.max(40, ajuste.alto + 12));
+            const centroY = z.y + 6 + altoCaja / 2;
+            const interlinea = ajuste.tam * 1.12;
             const fondo = oculto ? '#475569' : COLORES[n % COLORES.length];
             const linea = z.y + z.h;
             return (
@@ -556,18 +561,22 @@ export default function SensorMaze({ actividad, onComplete }) {
                 <circle cx={z.x + GROSOR_POSTE / 2} cy={linea} r="5" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
                 <circle cx={z.x + z.w - GROSOR_POSTE / 2} cy={linea} r="5" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
                 {/* respuesta */}
-                <rect x={z.x + GROSOR_POSTE + 3} y={z.y + 8} width={z.w - 2 * GROSOR_POSTE - 6} height="40" rx="10" fill={fondo} stroke="#ffffff" strokeWidth="2" />
+                <rect x={z.x + GROSOR_POSTE + 3} y={z.y + 6} width={anchoCaja} height={altoCaja} rx="10" fill={fondo} stroke="#ffffff" strokeWidth="2" />
                 <text
                   x={z.x + z.w / 2}
-                  y={z.y + 28}
+                  y={centroY - ((ajuste.lineas.length - 1) * interlinea) / 2}
                   textAnchor="middle"
                   dominantBaseline="central"
                   fill="#fff"
                   fontWeight="900"
-                  fontSize={oculto ? 24 : largo <= 3 ? 24 : largo <= 8 ? 17 : largo <= 11 ? 14 : 11}
+                  fontSize={ajuste.tam}
                   style={{ pointerEvents: 'none' }}
                 >
-                  {texto}
+                  {ajuste.lineas.map((l, k) => (
+                    <tspan key={k} x={z.x + z.w / 2} dy={k ? interlinea : 0}>
+                      {l}
+                    </tspan>
+                  ))}
                 </text>
               </g>
             );
