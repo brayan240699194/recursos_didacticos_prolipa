@@ -168,6 +168,26 @@ export const GENERADORES = {
     ...juegoPreguntas('carrera-carriles', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
     armar: (j, ctx) => ({ ...juegoPreguntas('carrera-carriles', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Desliza el dedo para cambiar de carril y cruza el portal con la respuesta correcta. ¡Ganarás velocidad!' }),
   },
+  'zona-segura': {
+    grupo: 'Juegos', icono: '🪂', nombre: 'Zona segura', sub: 'Corre al refugio correcto antes de la tormenta', unidad: 'rondas',
+    ...juegoPreguntas('zona-segura', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('zona-segura', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Mueve al personaje hasta el refugio con la respuesta correcta antes de que llegue la tormenta.' }),
+  },
+  kart: {
+    grupo: 'Juegos', icono: '🏎️', nombre: 'Kart de respuestas', sub: 'Cambia de carril y recoge la respuesta correcta', unidad: 'rondas',
+    ...juegoPreguntas('kart', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('kart', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Cambia de carril y recoge la cápsula con la respuesta correcta. ¡Esquiva las demás!' }),
+  },
+  'dj-mezclas': {
+    grupo: 'Juegos', icono: '🎧', nombre: 'DJ de mezclas', sub: 'Arrastra la carátula correcta para limpiar la música', unidad: 'rondas',
+    ...juegoPreguntas('dj-mezclas', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('dj-mezclas', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'La canción suena rara: arrastra al reproductor la carátula con la respuesta correcta para arreglarla.' }),
+  },
+  'oferta-relampago': {
+    grupo: 'Juegos', icono: '🛒', nombre: 'Oferta relámpago', sub: 'Compra la respuesta correcta antes de que se agote', unidad: 'rondas',
+    ...juegoPreguntas('oferta-relampago', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('oferta-relampago', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Añade al carrito la respuesta correcta y pulsa «Comprar ahora» antes de que se agote la oferta.' }),
+  },
   'stream-chat': {
     grupo: 'Juegos', icono: '📺', nombre: 'Moderador del directo', sub: 'Fija en el chat el comentario correcto', unidad: 'rondas',
     ...juegoPreguntas('stream-chat', { maxLargo: 30, campo: 'rondas', extra: 'Para adolescentes (12-17 años): preguntas de programación o tecnología claras; opciones breves, sin emojis.' }),

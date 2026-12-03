@@ -2051,6 +2051,233 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "g1-demo-prog-oferta",
+              "titulo": "Oferta relámpago",
+              "icono": "🛒",
+              "modulo": "programacion",
+              "xp": 30,
+              "monedas": 8,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "oferta-relampago",
+                  "titulo": "Oferta relámpago",
+                  "instruccion": "Añade al carrito la respuesta correcta y pulsa «Comprar ahora» antes de que se agote la oferta.",
+                  "rondas": [
+                    {
+                      "pregunta": "¿Qué necesita el robot para tener energía?",
+                      "opciones": [
+                        "🔋 Batería",
+                        "🍌 Plátano",
+                        "🧦 Media"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "La batería le da energía al robot."
+                    },
+                    {
+                      "pregunta": "¿Con qué escribimos letras en la computadora?",
+                      "opciones": [
+                        "⌨️ Teclado",
+                        "🥄 Cuchara",
+                        "🎈 Globo"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Con el teclado escribimos."
+                    },
+                    {
+                      "pregunta": "¿Cuánto es 2 + 1?",
+                      "opciones": [
+                        "3",
+                        "4",
+                        "1"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "¿Qué fruta es amarilla?",
+                      "opciones": [
+                        "🍌 Plátano",
+                        "🍓 Fresa",
+                        "🍇 Uvas"
+                      ],
+                      "correcta": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g1-demo-prog-dj",
+              "titulo": "DJ de mezclas",
+              "icono": "🎧",
+              "modulo": "programacion",
+              "xp": 30,
+              "monedas": 8,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "dj-mezclas",
+                  "titulo": "DJ de mezclas",
+                  "instruccion": "La canción suena rara: arrastra al reproductor la carátula con la respuesta correcta para arreglarla.",
+                  "rondas": [
+                    {
+                      "pregunta": "¿Qué animal dice «guau»?",
+                      "opciones": [
+                        "🐶 Perro",
+                        "🐱 Gato",
+                        "🐮 Vaca"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "El perro ladra: ¡guau!"
+                    },
+                    {
+                      "pregunta": "¿Qué usamos para escuchar música?",
+                      "opciones": [
+                        "🎧 Audífonos",
+                        "🧤 Guantes",
+                        "🕶️ Lentes"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "¿Cuántas ruedas tiene una bicicleta?",
+                      "opciones": [
+                        "2",
+                        "4",
+                        "3"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "¿Qué orden hace que el robot gire?",
+                      "opciones": [
+                        "🔄 Girar",
+                        "⏹️ Parar",
+                        "⬆️ Avanzar"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Girar cambia la dirección del robot."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g1-demo-prog-kart",
+              "titulo": "Kart de respuestas",
+              "icono": "🏎️",
+              "modulo": "programacion",
+              "xp": 30,
+              "monedas": 8,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "kart",
+                  "titulo": "Kart de respuestas",
+                  "instruccion": "Cambia de carril y recoge la cápsula con la respuesta correcta. ¡Esquiva las demás!",
+                  "rondas": [
+                    {
+                      "pregunta": "¿Cuánto es 1 + 2?",
+                      "opciones": [
+                        "3",
+                        "2",
+                        "5"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Uno más dos es tres."
+                    },
+                    {
+                      "pregunta": "¿Qué color significa «avanzar» en el semáforo?",
+                      "opciones": [
+                        "🟢 Verde",
+                        "🔴 Rojo",
+                        "🟡 Amarillo"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "¿Qué animal vuela?",
+                      "opciones": [
+                        "🐦 Pájaro",
+                        "🐟 Pez",
+                        "🐢 Tortuga"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "¿Qué orden detiene al robot?",
+                      "opciones": [
+                        "⏹️ Parar",
+                        "⬆️ Avanzar",
+                        "🔄 Girar"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Parar detiene al robot."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g1-demo-prog-zona",
+              "titulo": "Zona segura",
+              "icono": "🪂",
+              "modulo": "programacion",
+              "xp": 30,
+              "monedas": 8,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "zona-segura",
+                  "titulo": "Zona segura",
+                  "instruccion": "Mueve al personaje hasta el refugio con la respuesta correcta antes de que llegue la tormenta.",
+                  "rondas": [
+                    {
+                      "pregunta": "¿Cuántos ojos tenemos?",
+                      "opciones": [
+                        "2",
+                        "3",
+                        "1",
+                        "4"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Tenemos dos ojos."
+                    },
+                    {
+                      "pregunta": "¿Qué usamos cuando llueve?",
+                      "opciones": [
+                        "☂️ Paraguas",
+                        "🕶️ Lentes",
+                        "🩴 Sandalias",
+                        "🧢 Gorra"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "¿Qué número es más grande?",
+                      "opciones": [
+                        "9",
+                        "2",
+                        "5",
+                        "1"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "¿Qué le das al robot para que se mueva?",
+                      "opciones": [
+                        "📋 Órdenes",
+                        "🍪 Galletas",
+                        "💤 Sueño"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "El robot sigue las órdenes que le damos."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
