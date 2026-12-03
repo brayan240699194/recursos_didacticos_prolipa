@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useDrag } from '@use-gesture/react';
 import { Flame, Hand, Keyboard, Rocket, ShieldAlert, Smartphone } from 'lucide-react';
 import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
 import Confetti from '../../components/ui/Confetti.jsx';
@@ -410,25 +411,23 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
   }, [fase]);
 
   // ---------- Arrastre con el dedo / ratón: el cohete sigue al dedo en x ----------
-  const puntoSvg = (e) => {
+  const puntoSvg = (clientX, clientY) => {
     const s = svg.current;
     const m = s?.getScreenCTM();
     if (!m) return null;
     const pt = s.createSVGPoint();
-    pt.x = e.clientX;
-    pt.y = e.clientY;
+    pt.x = clientX;
+    pt.y = clientY;
     return pt.matrixTransform(m.inverse()).x;
   };
-  const tocarInicio = (e) => {
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    dedo.current = puntoSvg(e);
-  };
-  const tocarMover = (e) => {
-    if (dedo.current != null) dedo.current = puntoSvg(e) ?? dedo.current;
-  };
-  const tocarFin = () => {
-    dedo.current = null;
-  };
+  // use-gesture: sin umbral, el cohete reacciona desde el primer contacto; al soltar (o cancelar) se suelta el dedo.
+  const bindArrastre = useDrag(
+    ({ active, first, xy: [x, y] }) => {
+      if (!active) dedo.current = null;
+      else dedo.current = first ? puntoSvg(x, y) : (puntoSvg(x, y) ?? dedo.current);
+    },
+    { enabled: fase === 'juego', pointer: { capture: true } },
+  );
 
   /** Pide permiso y detecta el giroscopio. Debe llamarse directamente desde un clic. */
   const activarSensores = async () => {
@@ -574,10 +573,7 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
           className="block w-full touch-none rounded-3xl shadow-inner ring-4 ring-indigo-950/30 select-none dark:ring-indigo-300/20"
           role="img"
           aria-label={`Espacio con tu cohete. Pregunta: ${ronda.pregunta}. Opciones: ${ronda.opciones.join(', ')}.`}
-          onPointerDown={tocarInicio}
-          onPointerMove={tocarMover}
-          onPointerUp={tocarFin}
-          onPointerCancel={tocarFin}
+          {...bindArrastre()}
         >
           <defs>
             <linearGradient id={`${uid}-cielo`} x1="0" y1="0" x2="0" y2="1">

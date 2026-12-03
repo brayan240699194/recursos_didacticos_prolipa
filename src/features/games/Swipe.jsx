@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDrag } from '@use-gesture/react';
 import { Check, Hand, X } from 'lucide-react';
 import { mezclar } from '../../utils/text.js';
 import { sonar } from '../../utils/sound.js';
@@ -20,7 +21,7 @@ export default function Swipe({ actividad, onComplete }) {
   const [aciertos, setAciertos] = useState(0);
   const [puntos, setPuntos] = useState(0);
   const [combo, setCombo] = useState(0);
-  const inicioRef = useRef(null);
+  const arrastrando = useRef(false); // mientras el dedo arrastra, la tarjeta sigue al dedo sin transición
   const carta = cartas[i];
 
   const decidir = (verdadero) => {
@@ -57,6 +58,28 @@ export default function Swipe({ actividad, onComplete }) {
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
   });
+
+  // Arrastre horizontal de la tarjeta (use-gesture): pasa el umbral o lánzala con un golpe rápido (swipe).
+  const bindCarta = useDrag(
+    ({ event, active, xy: [x], initial: [x0], swipe: [sx] }) => {
+      // Distancia real desde el punto de contacto (movement de use-gesture descuenta el umbral de toque)
+      const d = x - x0;
+      arrastrando.current = active;
+      if (active) return setDx(d);
+      if (event.type === 'pointercancel') return setDx(0); // gesto interrumpido: la tarjeta vuelve
+      if (sx) decidir(sx > 0);
+      else if (d > UMBRAL) decidir(true);
+      else if (d < -UMBRAL) decidir(false);
+      else setDx(0);
+    },
+    {
+      enabled: fase === 'juego',
+      axis: 'x', // solo horizontal: un arrastre vertical no mueve la tarjeta
+      filterTaps: true, // un toque o clic no mueve la tarjeta
+      pointer: { capture: true },
+      swipe: { distance: 40, velocity: 0.5 }, // golpe rápido de al menos 40 px aunque no llegue al umbral
+    },
+  );
 
   if (fase === 'inicio')
     return (
@@ -117,24 +140,8 @@ export default function Swipe({ actividad, onComplete }) {
           carta && (
             <div
               className="relative z-10 flex h-56 w-full max-w-md cursor-grab touch-none items-center justify-center rounded-3xl border border-borde bg-white p-6 text-center shadow-elevada select-none active:cursor-grabbing"
-              style={{ transform: `translateX(${giro}px) rotate(${giro / 18}deg)`, transition: inicioRef.current ? 'none' : 'transform .28s ease-out' }}
-              onPointerDown={(e) => {
-                e.currentTarget.setPointerCapture?.(e.pointerId);
-                inicioRef.current = e.clientX;
-              }}
-              onPointerMove={(e) => inicioRef.current != null && setDx(e.clientX - inicioRef.current)}
-              onPointerUp={(e) => {
-                // La distancia se calcula del propio evento: en un deslizamiento rápido el estado aún no se actualizó.
-                const d = inicioRef.current != null ? e.clientX - inicioRef.current : 0;
-                inicioRef.current = null;
-                if (d > UMBRAL) decidir(true);
-                else if (d < -UMBRAL) decidir(false);
-                else setDx(0);
-              }}
-              onPointerCancel={() => {
-                inicioRef.current = null;
-                setDx(0);
-              }}
+              style={{ transform: `translateX(${giro}px) rotate(${giro / 18}deg)`, transition: arrastrando.current ? 'none' : 'transform .28s ease-out' }}
+              {...bindCarta()}
             >
               <span className="absolute top-4 left-4 rotate-[-12deg] rounded-lg border-4 border-rose-500 px-2 text-lg font-black text-rose-500 transition" style={{ opacity: Math.min(1, -dx / UMBRAL) }} aria-hidden="true">
                 FALSO

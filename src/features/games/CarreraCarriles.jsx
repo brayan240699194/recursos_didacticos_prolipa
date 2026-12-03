@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDrag } from '@use-gesture/react';
 import { ChevronLeft, ChevronRight, Coins, Flame, Footprints, Hand, Keyboard, Zap } from 'lucide-react';
 import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
 import Confetti from '../../components/ui/Confetti.jsx';
@@ -88,7 +89,6 @@ export default function CarreraCarriles({ actividad, onComplete }) {
   const monedaViva = useRef([]);
   const carrilMonedas = useRef(1);
   const metros = useRef(null);
-  const gesto = useRef(null);
   const svg = useRef(null);
   const timers = useRef(new Set());
 
@@ -316,40 +316,48 @@ export default function CarreraCarriles({ actividad, onComplete }) {
     return () => window.removeEventListener('keydown', abajo);
   });
 
-  // ---------- Deslizar / tocar ----------
-  const aSvg = (e) => {
+  // ---------- Deslizar / tocar (use-gesture) ----------
+  const aSvg = (clientX, clientY) => {
     const s = svg.current;
     const m = s?.getScreenCTM();
     if (!m) return null;
     const pt = s.createSVGPoint();
-    pt.x = e.clientX;
-    pt.y = e.clientY;
+    pt.x = clientX;
+    pt.y = clientY;
     return pt.matrixTransform(m.inverse());
   };
-  const tocarInicio = (e) => {
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    gesto.current = { x: e.clientX, y: e.clientY, usado: false };
-  };
-  const tocarMover = (e) => {
-    const g = gesto.current;
-    if (!g || g.usado) return;
-    const dir = direccionDeslizamiento(e.clientX - g.x, e.clientY - g.y, 28);
-    if (dir) {
-      g.usado = true; // un carril por gesto: respuesta inmediata sin esperar a soltar
-      cambiarCarril(dir);
-    }
-  };
-  const tocarFin = (e) => {
-    const g = gesto.current;
-    gesto.current = null;
-    if (!g || g.usado) return;
-    if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > 12) return;
-    // Toque simple: hacia el lado tocado respecto al corredor
-    const p = aSvg(e);
-    if (!p) return;
-    const xc = proyectar(0, carrilObj.current).x;
-    if (Math.abs(p.x - xc) > 30) cambiarCarril(p.x < xc ? -1 : 1);
-  };
+  // Un carril por gesto: cambia en cuanto el dedo recorre 28 px en horizontal (sin esperar a soltar)
+  // o, si el gesto fue un «golpe» corto y rápido, al soltar (swipe). Un toque va hacia el lado tocado.
+  const bindGesto = useDrag(
+    ({ event, tap, last, xy: [x, y], initial: [x0, y0], swipe: [sx], memo = { usado: false } }) => {
+      if (event.type === 'pointercancel') return memo; // gesto interrumpido por el sistema: no cuenta
+      if (tap) {
+        // Toque simple: hacia el lado tocado respecto al corredor
+        const p = aSvg(x, y);
+        if (!p) return memo;
+        const xc = proyectar(0, carrilObj.current).x;
+        if (Math.abs(p.x - xc) > 30) cambiarCarril(p.x < xc ? -1 : 1);
+        return memo;
+      }
+      if (memo.usado) return memo;
+      // Desplazamiento real desde el punto de contacto (movement de use-gesture descuenta el umbral de toque)
+      const dx = x - x0;
+      const dy = y - y0;
+      const dir = direccionDeslizamiento(dx, dy, 28) || (last && sx && Math.abs(dx) > Math.abs(dy) ? sx : 0);
+      if (dir) {
+        memo.usado = true;
+        cambiarCarril(dir);
+      }
+      return memo;
+    },
+    {
+      enabled: fase === 'juego',
+      filterTaps: true,
+      tapsThreshold: 12, // hasta 12 px de temblor del dedo sigue contando como toque
+      pointer: { capture: true },
+      swipe: { distance: 16, velocity: 0.3, duration: 300 }, // golpe rápido aunque no llegue a 28 px
+    },
+  );
 
   const empezar = () => {
     vel.current = VEL_BASE;
@@ -446,10 +454,7 @@ export default function CarreraCarriles({ actividad, onComplete }) {
           className="block w-full touch-none rounded-3xl shadow-inner ring-4 ring-violet-900/20 select-none"
           role="img"
           aria-label={`Pista de 3 carriles. Portales: ${items.map((it, k) => `${NOMBRE_CARRIL[k]}: ${it.tipo === 'valla' ? 'valla' : ronda.opciones[it.indice]}`).join('; ')}.`}
-          onPointerDown={tocarInicio}
-          onPointerMove={tocarMover}
-          onPointerUp={tocarFin}
-          onPointerCancel={() => (gesto.current = null)}
+          {...bindGesto()}
         >
           <defs>
             <linearGradient id="cc-cielo" x1="0" y1="0" x2="0" y2="1">
