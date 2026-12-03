@@ -81,11 +81,16 @@ function detectarSensores(espera = 2500) {
   });
 }
 
+/** Brave bloquea los sensores de movimiento con sus escudos (protección anti-rastreo). */
+const esBrave = () => typeof navigator !== 'undefined' && !!navigator.brave;
+
 /** Explica por qué no se usan los sensores en un celular/tablet. */
 const MOTIVOS = {
   inseguro: 'Tu navegador bloquea el giroscopio porque la página no es segura (http). Ábrela con https para inclinar.',
   denegado:
     'El navegador no dio permiso para los sensores de movimiento. En iPhone/iPad: cierra Safari por completo (desliza la app hacia arriba en el selector), vuelve a abrir la página y toca «Activar giroscopio» → «Permitir». Si no aparece el aviso: Ajustes › Apps › Safari › Avanzado › Datos de sitios web, borra este sitio y vuelve a intentar.',
+  brave:
+    'Brave bloquea el giroscopio con sus escudos. Toca el ícono del león (Shields) junto a la dirección, desactiva los escudos para este sitio, recarga la página y toca «Activar giroscopio». En Android también puedes ir a Configuración › Configuración de sitios › Sensores de movimiento › Permitir. O abre la página en Chrome o Safari.',
   gesto: 'El navegador no mostró el aviso de permiso. Toca «Activar giroscopio» y elige «Permitir».',
   sinsensor: 'No se recibieron lecturas del giroscopio en este equipo.',
 };
@@ -307,7 +312,7 @@ export default function SensorMaze({ actividad, onComplete }) {
     const hay = r === 'ok' && (await detectarSensores());
     base.current = null;
     entradaTilt.current = { ax: 0, ay: 0 };
-    setMotivo(hay ? null : r === 'ok' ? 'sinsensor' : r);
+    setMotivo(hay ? null : r === 'inseguro' ? r : esBrave() ? 'brave' : r === 'ok' ? 'sinsensor' : r);
     setDetalle(hay ? null : d || null);
     setModo(hay ? 'sensor' : 'teclado');
     return hay;
