@@ -97,6 +97,7 @@ function validarActividad(a, donde) {
     case 'catapulta':
     case 'pesca':
     case 'alimenta':
+    case 'carrera-carriles':
       if (!a.rondas?.length) err(donde, 'necesita "rondas"');
       validarPreguntas(a.rondas || [], donde);
       (a.rondas || []).forEach((r, i) => {

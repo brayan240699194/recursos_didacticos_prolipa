@@ -163,6 +163,11 @@ export const GENERADORES = {
     ...juegoPreguntas('alimenta', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
     armar: (j, ctx) => ({ ...juegoPreguntas('alimenta', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Arrastra hasta la boca del monstruo la comida con la respuesta correcta.' }),
   },
+  'carrera-carriles': {
+    grupo: 'Juegos', icono: '🏃', nombre: 'Carrera de obstáculos', sub: 'Desliza de carril y cruza el portal correcto', unidad: 'rondas',
+    ...juegoPreguntas('carrera-carriles', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('carrera-carriles', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Desliza el dedo para cambiar de carril y cruza el portal con la respuesta correcta. ¡Ganarás velocidad!' }),
+  },
   unir: {
     grupo: 'Juegos', icono: '🔗', nombre: 'Unir parejas', sub: 'Une cada elemento con su pareja', unidad: 'parejas', maxCantidad: 6,
     consigna: (n) => `Genera exactamente ${Math.min(n, 6)} parejas para unir (cada elemento de la izquierda va con UNO de la derecha). Textos muy cortos (1 a 3 palabras o un emoji). Sin repetidos.`,

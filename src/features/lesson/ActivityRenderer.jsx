@@ -46,6 +46,7 @@ const TIPOS = {
   catapulta: lazy(() => import('../games/Catapulta.jsx')),
   pesca: lazy(() => import('../games/Pesca.jsx')),
   alimenta: lazy(() => import('../games/AlimentaMonstruo.jsx')),
+  'carrera-carriles': lazy(() => import('../games/CarreraCarriles.jsx')),
 };
 
 export const TIPOS_SOPORTADOS = Object.keys(TIPOS);
@@ -86,6 +87,7 @@ export const NOMBRES_TIPO = {
   catapulta: 'Lanza y acierta (resortera)',
   pesca: 'Pesca submarina',
   alimenta: 'Alimenta al monstruo',
+  'carrera-carriles': 'Carrera de obstáculos (carriles)',
 };
 
 export default function ActivityRenderer({ actividad, onComplete }) {

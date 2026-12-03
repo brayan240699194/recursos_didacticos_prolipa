@@ -1649,41 +1649,52 @@
               ]
             },
             {
-              "id": "g1-demo-prog-monstruo",
-              "titulo": "Alimenta al monstruo programador",
-              "icono": "👾",
+              "id": "g1-demo-prog-carrera",
+              "titulo": "Carrera de obstáculos del código",
+              "icono": "🏃",
               "modulo": "programacion",
               "xp": 25,
               "monedas": 6,
               "desbloqueada": true,
               "actividades": [
                 {
-                  "tipo": "alimenta",
-                  "titulo": "Alimenta al monstruo",
-                  "instruccion": "Arrastra hasta la boca del monstruo la comida con la respuesta correcta.",
+                  "tipo": "carrera-carriles",
+                  "titulo": "Carrera de obstáculos",
+                  "instruccion": "Desliza el dedo para cambiar de carril y cruza el portal con la respuesta correcta. ¡Ganarás velocidad!",
                   "rondas": [
                     {
-                      "pregunta": "Tengo hambre de… ¡la orden que hace avanzar!",
+                      "pregunta": "¿Qué orden hace que el robot avance?",
                       "opciones": [
                         "⬆️ Avanzar",
                         "🔄 Girar",
                         "⏹️ Parar"
                       ],
-                      "correcta": 0
+                      "correcta": 0,
+                      "explicacion": "Avanzar mueve al robot hacia adelante."
                     },
                     {
-                      "pregunta": "¡Quiero el número que sigue a 2!",
+                      "pregunta": "¿Qué número sigue? 1, 2, 3…",
                       "opciones": [
-                        "3",
-                        "5",
+                        "4",
+                        "6",
                         "1"
                       ],
                       "correcta": 0
                     },
                     {
-                      "pregunta": "¡Dame la figura que repite el patrón 🔴🔵🔴…!",
+                      "pregunta": "¿Qué bloque repite una acción?",
                       "opciones": [
-                        "🔵",
+                        "🔁 Repetir",
+                        "💡 Luz",
+                        "⏹️ Parar"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Repetir hace lo mismo varias veces."
+                    },
+                    {
+                      "pregunta": "¿Qué figura sigue? 🔴🔵🔴🔵…",
+                      "opciones": [
+                        "🔴",
                         "🟢",
                         "🟡"
                       ],
@@ -1691,11 +1702,10 @@
                       "explicacion": "El patrón es rojo, azul, rojo, azul…"
                     },
                     {
-                      "pregunta": "¡Quiero lo que usamos para programar!",
+                      "pregunta": "Para encender el programa tocamos…",
                       "opciones": [
-                        "💻 Computadora",
-                        "🥄 Cuchara",
-                        "🧸 Peluche"
+                        "▶️ Iniciar",
+                        "⏸️ Pausa"
                       ],
                       "correcta": 0
                     }
