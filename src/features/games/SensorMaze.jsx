@@ -37,17 +37,27 @@ const esTactil = () =>
   (window.matchMedia?.('(any-pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0);
 
 /**
- * iOS 13+ exige pedir permiso a los sensores dentro de un gesto del usuario.
- * Se llama sin ningún await previo para no perder el gesto del clic en «¡Jugar!».
- * Devuelve 'ok' | 'denegado' | 'inseguro' (http:// en la red local: el navegador bloquea los sensores).
+ * iOS 13+ exige pedir permiso a los sensores dentro de un gesto del usuario (clic).
+ * Se llama UNA sola vez y sin ningún await previo: en iOS orientación y movimiento son el mismo
+ * permiso («Movimiento y orientación»), y una segunda solicitud puede anular la primera.
+ * Devuelve { estado: 'ok' | 'denegado' | 'gesto' | 'inseguro', detalle? }.
  */
-async function pedirPermisoSensores() {
-  if (typeof window === 'undefined') return 'denegado';
-  if (window.isSecureContext === false) return 'inseguro';
-  const pedir = (C) => (C && typeof C.requestPermission === 'function' ? C.requestPermission().catch(() => 'denied') : Promise.resolve('granted'));
-  // Ambas solicitudes salen en el mismo gesto; basta con la orientación para jugar (agitar es opcional).
-  const [orientacion] = await Promise.all([pedir(window.DeviceOrientationEvent), pedir(window.DeviceMotionEvent)]);
-  return orientacion === 'granted' ? 'ok' : 'denegado';
+function pedirPermisoSensores() {
+  if (typeof window === 'undefined') return Promise.resolve({ estado: 'denegado' });
+  if (window.isSecureContext === false) return Promise.resolve({ estado: 'inseguro' });
+  const O = window.DeviceOrientationEvent;
+  const M = window.DeviceMotionEvent;
+  const C = O && typeof O.requestPermission === 'function' ? O : M && typeof M.requestPermission === 'function' ? M : null;
+  if (!C) return Promise.resolve({ estado: 'ok' }); // Android y otros: no piden permiso
+  try {
+    return C.requestPermission().then(
+      (r) => ({ estado: r === 'granted' ? 'ok' : 'denegado' }),
+      // NotAllowedError: Safari no consideró el toque como gesto del usuario
+      (e) => ({ estado: 'gesto', detalle: e?.message || String(e) }),
+    );
+  } catch (e) {
+    return Promise.resolve({ estado: 'gesto', detalle: e?.message || String(e) });
+  }
 }
 
 /** Comprueba que el giroscopio envía lecturas reales (algunos equipos tardan en emitir la primera). */
@@ -74,7 +84,9 @@ function detectarSensores(espera = 2500) {
 /** Explica por qué no se usan los sensores en un celular/tablet. */
 const MOTIVOS = {
   inseguro: 'Tu navegador bloquea el giroscopio porque la página no es segura (http). Ábrela con https para inclinar.',
-  denegado: 'No se dio permiso para usar los sensores de movimiento.',
+  denegado:
+    'El navegador no dio permiso para los sensores de movimiento. En iPhone/iPad: cierra Safari por completo (desliza la app hacia arriba en el selector), vuelve a abrir la página y toca «Activar giroscopio» → «Permitir». Si no aparece el aviso: Ajustes › Apps › Safari › Avanzado › Datos de sitios web, borra este sitio y vuelve a intentar.',
+  gesto: 'El navegador no mostró el aviso de permiso. Toca «Activar giroscopio» y elige «Permitir».',
   sinsensor: 'No se recibieron lecturas del giroscopio en este equipo.',
 };
 
@@ -85,6 +97,7 @@ export default function SensorMaze({ actividad, onComplete }) {
   const [fase, setFase] = useState('inicio'); // inicio | detectando | juego | fin
   const [modo, setModo] = useState('teclado'); // sensor | teclado
   const [motivo, setMotivo] = useState(null); // por qué no hay sensores (solo en táctil)
+  const [detalle, setDetalle] = useState(null); // mensaje técnico del navegador (diagnóstico)
   const tactil = useMemo(esTactil, []);
   const [i, setI] = useState(0);
   const [estado, setEstado] = useState('mezclar'); // mezclar | mover | pausa
@@ -290,11 +303,12 @@ export default function SensorMaze({ actividad, onComplete }) {
   const activarSensores = async () => {
     const permiso = pedirPermisoSensores(); // primero, para no perder el gesto del usuario
     setFase((f) => (f === 'inicio' ? 'detectando' : f));
-    const r = await permiso;
+    const { estado: r, detalle: d } = await permiso;
     const hay = r === 'ok' && (await detectarSensores());
     base.current = null;
     entradaTilt.current = { ax: 0, ay: 0 };
     setMotivo(hay ? null : r === 'ok' ? 'sinsensor' : r);
+    setDetalle(hay ? null : d || null);
     setModo(hay ? 'sensor' : 'teclado');
     return hay;
   };
@@ -395,7 +409,10 @@ export default function SensorMaze({ actividad, onComplete }) {
       {modo !== 'sensor' && tactil && motivo && (
         <p className="mb-3 flex items-start gap-2 rounded-2xl bg-amber-50 p-3 text-sm font-bold text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-800">
           <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span>{MOTIVOS[motivo]} Mientras tanto, puedes jugar arrastrando la esfera.</span>
+          <span>
+            {MOTIVOS[motivo]} Mientras tanto, puedes jugar arrastrando la esfera.
+            {detalle && <span className="mt-1 block text-xs font-semibold opacity-70">Detalle: {detalle}</span>}
+          </span>
         </p>
       )}
 
