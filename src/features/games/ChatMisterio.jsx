@@ -204,7 +204,7 @@ export default function ChatMisterio({ actividad, onComplete }) {
       setVidas(v);
       sonar('incorrecto');
       vibrar([100, 50, 100]);
-      setAviso({ tipo: 'mal', texto: v <= 0 ? '¡Se acabaron las vidas!' : 'Esa no era. −1 vida' });
+      setAviso({ tipo: 'mal', texto: v <= 0 ? '¡Se acabaron las vidas!' : '¡Casi! Sigue intentando 💪' });
       esperar(
         () =>
           decir(['Mmm… eso no funcionó 😬', v <= 0 ? 'Creo que mejor le pregunto al profe… ¡nos vemos! 👋' : '¿Se te ocurre otra cosa? ¡Rápido! 🙏'], () => {

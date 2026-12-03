@@ -8,6 +8,7 @@ import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import { ajustarEtiqueta } from './etiquetas.js';
 import { CARRILES, ESCENA_RUNNER, VEL_BASE, VEL_MAX, VEL_MIN, direccionDeslizamiento, moverCarril, nuevaVelocidad, proyectar, puntosPortal } from './runner.js';
 import { carrilMonedas, distanciaParaRepetir, normalizarRondas, pasadaQuitaVida, planificarOla, resolverFila, trazarOla } from './kartLogica.js';
+import TextoSvg from './TextoSvg.jsx';
 
 // Kart de respuestas
 // Un kart avanza solo por una pista de carreras de 3 carriles. Por la pista vienen cápsulas brillantes
@@ -63,6 +64,12 @@ export default function KartRespuestas({ actividad, onComplete }) {
   const [fallos, setFallos] = useState(0);
   const [pasadas, setPasadas] = useState(0);
   const [monedas, setMonedas] = useState(0);
+  // Monedas recogidas en la ola actual: se cuentan en refs y se pasan a React al resolver la fila
+  const monedasPend = useRef(0);
+  const chipMonedas = useRef(null);
+  useEffect(() => {
+    if (chipMonedas.current) chipMonedas.current.textContent = String(monedas + monedasPend.current);
+  });
   const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal' | 'info', texto, extra? }
   const [confeti, setConfeti] = useState(0);
   const [carril, setCarril] = useState(1);
@@ -159,6 +166,12 @@ export default function KartRespuestas({ actividad, onComplete }) {
   /** El kart cruzó una fila que decide la ronda. */
   const resolver = useRef(() => {});
   resolver.current = (resultado, fila) => {
+    if (monedasPend.current) {
+      const n = monedasPend.current;
+      monedasPend.current = 0;
+      setMonedas((m) => m + n);
+      setPuntos((p) => p + n * 10);
+    }
     setEstado('pausa');
     estadoRef.current = 'pausa';
     if (resultado === 'acierto') {
@@ -178,7 +191,7 @@ export default function KartRespuestas({ actividad, onComplete }) {
       esperar(() => sonar('correcto'), 120);
       vibrar([40, 30, 80]);
       const ultima = i + 1 >= rondas.length;
-      if (ultima) metaPos.current = recorrido.current * 1.6 + 1.1; // ¡la meta se acerca!
+      if (ultima) metaPos.current = recorrido.current * 2.1 + 1.1; // ¡la meta se acerca!
       setAviso({ tipo: 'ok', texto: `¡Correcto! +${pts}${nuevaRacha > 1 ? ` · ${nuevaRacha} seguidos` : ''}`, extra: ronda.explicacion });
       esperar(
         () => {
@@ -206,7 +219,7 @@ export default function KartRespuestas({ actividad, onComplete }) {
       vibrar([100, 50, 100]);
       const v = vidas - 1;
       setVidas(v);
-      setAviso({ tipo: 'mal', texto: v <= 0 ? '¡Se acabaron las vidas!' : '¡Esa no era! ¡Derrapaste! Prueba otra vez.' });
+      setAviso({ tipo: 'mal', texto: v <= 0 ? '¡Se acabaron las vidas!' : '¡Casi! Derrapaste, ¡prueba otra vez! 💪' });
       esperar(() => {
         if (v <= 0) return setFase('fin');
         setAviso(null);
@@ -304,7 +317,7 @@ export default function KartRespuestas({ actividad, onComplete }) {
       trama.current?.setAttribute('patternTransform', `translate(0 ${((recorrido.current * 260) % 8).toFixed(2)})`);
       if (llamas.current) llamas.current.style.opacity = enTurbo ? String(Math.min(1, (turboHasta.current - t) / 500)) : '0';
 
-      const total = recorrido.current * 1.6;
+      const total = recorrido.current * 2.1;
       // Decorado a los lados: árboles, banderas y gradas que se reciclan (identidad estable por índice)
       for (const [lado, carrilLado, desf] of [['izq', -1.55, 0], ['der', 3.55, 1]]) {
         lados.current[lado].forEach((nodo, k) => {
@@ -314,7 +327,10 @@ export default function KartRespuestas({ actividad, onComplete }) {
           const pb = proyectar(zb, carrilLado);
           nodo.setAttribute('transform', `translate(${pb.x.toFixed(1)} ${pb.y.toFixed(1)}) scale(${pb.escala.toFixed(3)})`);
           const tipo = (idx + desf) % 3;
-          for (let n = 0; n < 3; n++) nodo.children[n].style.display = n === tipo ? '' : 'none';
+          if (nodo.dataset.tipo !== String(tipo)) {
+            nodo.dataset.tipo = String(tipo);
+            for (let n = 0; n < 3; n++) nodo.children[n].style.display = n === tipo ? '' : 'none';
+          }
           nodo.style.opacity = String(Math.min(1, (1 - zb) * 3));
         });
       }
@@ -364,8 +380,8 @@ export default function KartRespuestas({ actividad, onComplete }) {
         const viva = monedaViva.current[k] && estadoRef.current !== 'pausa';
         if (viva && zm <= 0.02 && carrilObj.current === carrilMon.current && Math.abs(carrilX.current - carrilMon.current) < 0.5) {
           monedaViva.current[k] = false;
-          setMonedas((m) => m + 1);
-          setPuntos((pt) => pt + 10);
+          monedasPend.current += 1;
+          if (chipMonedas.current) chipMonedas.current.textContent = String(Number(chipMonedas.current.textContent || 0) + 1);
           sonar('moneda');
         }
         if (!viva || zm < 0 || zm > 1) {
@@ -469,115 +485,18 @@ export default function KartRespuestas({ actividad, onComplete }) {
     setFallos(0);
     setPasadas(0);
     setMonedas(0);
+    monedasPend.current = 0;
     setAviso(null);
     setGanado(null);
     setPartida((n) => n + 1);
     empezar();
   };
 
-  if (!rondas.length) return <p className="tarjeta text-center font-bold">Esta actividad no tiene rondas configuradas.</p>;
-
-  if (fase === 'inicio')
-    return (
-      <InicioJuego
-        icono={CarFront}
-        titulo={actividad.titulo || 'Kart de respuestas'}
-        instruccion={actividad.instruccion || 'Maneja tu kart: cambia de carril y recoge la cápsula con la respuesta correcta. ¡Esquiva las demás!'}
-        color="#0d9488"
-        reglas={['3 vidas', '3 carriles', 'Correcta = ¡turbo!']}
-        onJugar={empezar}
-      />
-    );
-
-  if (fase === 'fin')
-    return (
-      <FinJuego
-        aciertos={aciertos}
-        total={rondas.length}
-        puntos={puntos}
-        mensaje={vidas <= 0 ? '¡Se acabaron las vidas!' : `¡Cruzaste la meta!${mejorRacha > 1 ? ` Mejor racha: ${mejorRacha} seguidas.` : ''}`}
-        onRepetir={reiniciar}
-        onContinuar={() =>
-          onComplete({
-            aciertos,
-            total: rondas.length,
-            detalle: { puntos, monedas, fallos, pasadas, mejorRacha, vidas: Math.max(0, vidas), terminado: vidas > 0 },
-          })
-        }
-      />
-    );
-
-  const pctVel = Math.round(((velVista - VEL_MIN) / (VEL_MAX - VEL_MIN)) * 100);
-  const filaVista = ola[Math.min(filaActual, ola.length - 1)] || [];
-  const casilla = filaVista[carril];
-  const textoCarril = casilla ? (casilla.tipo === 'opcion' ? `«${ronda.opciones[casilla.indice]}»` : casilla.tipo === 'cono' ? 'un cono' : 'carril libre') : '';
-  const describir = (it) => (it.tipo === 'opcion' ? ronda.opciones[it.indice] : it.tipo === 'cono' ? 'cono' : 'libre');
-
-  return (
-    <div className="tarjeta overflow-hidden" key={partida}>
-      <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />
-
-      <div className="mb-3 flex items-start gap-2">
-        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
-        <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
-      </div>
-
-      {/* Lo que viene por cada carril, en grande (mismo color que la cápsula) */}
-      <div className="mx-auto mb-2 max-w-sm">
-        {ola.length > 1 && (
-          <p className="mb-1 text-center text-xs font-extrabold text-suave">
-            Fila {Math.min(filaActual, ola.length - 1) + 1} de {ola.length}
-          </p>
-        )}
-        <ul className="grid grid-cols-3 gap-1.5" aria-label="Lo que viene por cada carril">
-          {filaVista.map((it, k) => (
-            <li
-              key={`${i}-${filaActual}-${k}`}
-              className={`flex min-h-12 items-center justify-center rounded-xl border-2 bg-white px-1 py-1 text-center text-sm leading-tight font-black text-tinta transition ${
-                k === carril ? 'ring-2 ring-slate-500' : ''
-              }`}
-              style={{ borderColor: it.tipo === 'opcion' ? COLORES[k] : '#94a3b8' }}
-            >
-              <span className="sr-only">{NOMBRE_CORTO[k]}: </span>
-              {it.tipo === 'opcion' ? ronda.opciones[it.indice] : it.tipo === 'cono' ? '🚧 Cono' : <span className="text-suave">Libre</span>}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="mb-2 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
-        <span className="chip bg-teal-100 text-teal-800" aria-label={`Velocidad ${pctVel} por ciento`}>
-          <Gauge className="size-4" aria-hidden="true" /> Velocidad
-          <span className="ml-1 inline-block h-2 w-12 overflow-hidden rounded-full bg-teal-200">
-            <span className="block h-full rounded-full bg-teal-600 transition-all duration-500" style={{ width: `${Math.max(8, pctVel)}%` }} />
-          </span>
-        </span>
-        {racha > 1 && (
-          <span key={racha} className="chip animate-pop bg-orange-100 text-orange-800">
-            <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidas!
-          </span>
-        )}
-        <span className="chip bg-amber-100 text-amber-800 tabular-nums" aria-label={`${monedas} monedas`}>
-          <Coins className="size-4" aria-hidden="true" /> {monedas}
-        </span>
-        <span className="chip bg-sky-100 text-sky-800">
-          {tactil ? <Hand className="size-4" aria-hidden="true" /> : <Keyboard className="size-4" aria-hidden="true" />}
-          {tactil ? 'Desliza ← →' : 'Flechas ← → o A / D'}
-        </span>
-      </div>
-
-      <div className="escenario relative [--ratio:0.75] [--reservado:24rem]">
-        <svg
-          ref={svg}
-          viewBox={`0 0 ${W} ${H}`}
-          className="block w-full touch-none rounded-3xl shadow-inner ring-4 ring-teal-900/20 select-none"
-          role="img"
-          aria-label={`Pista de carreras de 3 carriles. Tu kart va por el carril ${NOMBRE_CARRIL[carril]}. Vienen: ${filaVista
-            .map((it, k) => `${NOMBRE_CARRIL[k]}: ${describir(it)}`)
-            .join('; ')}.`}
-          {...bindGesto()}
-        >
+  // Partes fijas de la escena memorizadas: cambiar de carril, sumar puntos o mostrar avisos
+  // no vuelve a dibujar cientos de nodos SVG (eso causaba tirones en celulares).
+  const fondo = useMemo(
+    () => (
+      <>
           <defs>
             <linearGradient id={`${uid}-cielo`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="#60a5fa" className="krt-cielo-a" />
@@ -666,28 +585,20 @@ export default function KartRespuestas({ actividad, onComplete }) {
             return <polygon points={`${a.x},${a.y} ${b.x},${b.y} ${c.x},${c.y} ${d.x},${d.y}`} fill={`url(#${uid}-asfalto)`} />;
           })()}
           <path ref={rayas} stroke="#ffffff" strokeOpacity=".85" strokeWidth="4" strokeLinecap="round" fill="none" />
-
-          {/* Pancarta de salida / meta con línea a cuadros */}
-          <g ref={meta} style={{ opacity: 0 }} aria-hidden="true">
-            <rect x="-168" y="-7" width="336" height="14" fill={`url(#${uid}-cuadros)`} />
-            <rect x="-196" y="-190" width="10" height="190" fill="#e2e8f0" stroke="#334155" strokeWidth="2" />
-            <rect x="186" y="-190" width="10" height="190" fill="#e2e8f0" stroke="#334155" strokeWidth="2" />
-            <rect x="-196" y="-214" width="392" height="44" rx="8" fill="#0f172a" />
-            <rect x="-190" y="-208" width="40" height="32" fill={`url(#${uid}-cuadros)`} />
-            <rect x="150" y="-208" width="40" height="32" fill={`url(#${uid}-cuadros)`} />
-            <text y="-191" textAnchor="middle" dominantBaseline="central" fill="#facc15" fontSize="30" fontWeight="900">
-              {i + 1 >= rondas.length && estado === 'pausa' && aviso?.tipo === 'ok' ? '¡META!' : 'SALIDA'}
-            </text>
-          </g>
-
+      </>
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [uid],
+  );
+  const capsulas = useMemo(
+    () => (
+      <>
           {/* Monedas */}
           {Array.from({ length: 4 }, (_, n) => 3 - n).map((k) => (
             <g key={`m-${k}`} ref={(nodo) => (nodosMoneda.current[k] = nodo)} style={{ opacity: 0 }} aria-hidden="true">
               <circle r="15" fill="#facc15" stroke="#b45309" strokeWidth="3" />
               <circle r="9" fill="none" stroke="#fde68a" strokeWidth="2.5" />
-              <text y="1" textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight="900" fill="#92400e">
-                ★
-              </text>
+              <path d="M0 -7 L2 -2.2 L7 -2.2 L3 0.9 L4.5 6 L0 3 L-4.5 6 L-3 0.9 L-7 -2.2 L-2 -2.2 Z" fill="#92400e" />
             </g>
           ))}
 
@@ -707,7 +618,7 @@ export default function KartRespuestas({ actividad, onComplete }) {
                     <path d="M-18 -30 L18 -30 L15 -44 L-15 -44 Z M-11 -56 L11 -56 L9 -64 L-9 -64 Z" fill="#ffffff" />
                   </g>
                 );
-              const texto = ronda.opciones[it.indice];
+              const texto = ronda?.opciones[it.indice];
               const aj = ajustarEtiqueta(texto, CAPSULA.w - 22, { altoMax: CAPSULA.h - 16, max: 21, min: 10 });
               const inter = aj.tam * 1.12;
               const cy = -CAPSULA.alto - CAPSULA.h / 2;
@@ -718,27 +629,135 @@ export default function KartRespuestas({ actividad, onComplete }) {
                   <rect x={-CAPSULA.w / 2} y={cy - CAPSULA.h / 2} width={CAPSULA.w} height={CAPSULA.h} rx={CAPSULA.h / 2} fill="#ffffff" stroke={COLORES[k]} strokeWidth="6" />
                   <ellipse cx={-CAPSULA.w / 4} cy={cy - CAPSULA.h / 2 + 10} rx="20" ry="5" fill={`url(#${uid}-brillo)`} />
                   <path d={`M${CAPSULA.w / 2 - 12} ${cy - CAPSULA.h / 2 - 10} l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 Z`} fill="#facc15" stroke="#ffffff" strokeWidth="1" />
-                  <text
-                    x="0"
-                    y={cy - ((aj.lineas.length - 1) * inter) / 2}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fill="#0f172a"
-                    fontWeight="900"
-                    fontSize={aj.tam}
-                    style={{ pointerEvents: 'none' }}
-                  >
-                    {aj.lineas.map((l, n) => (
-                      <tspan key={n} x="0" dy={n ? inter : 0}>
-                        {l}
-                      </tspan>
-                    ))}
-                  </text>
+                  <TextoSvg lineas={aj.lineas} tam={aj.tam} inter={inter} cy={cy} fill="#0f172a" />
                 </g>
               );
             }),
           )}
 
+      </>
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [uid, ola, i, ronda],
+  );
+
+  if (!rondas.length) return <p className="tarjeta text-center font-bold">Esta actividad no tiene rondas configuradas.</p>;
+
+  if (fase === 'inicio')
+    return (
+      <InicioJuego
+        icono={CarFront}
+        titulo={actividad.titulo || 'Kart de respuestas'}
+        instruccion={actividad.instruccion || 'Maneja tu kart: cambia de carril y recoge la cápsula con la respuesta correcta. ¡Esquiva las demás!'}
+        color="#0d9488"
+        reglas={['3 vidas', '3 carriles', 'Correcta = ¡turbo!']}
+        onJugar={empezar}
+      />
+    );
+
+  if (fase === 'fin')
+    return (
+      <FinJuego
+        aciertos={aciertos}
+        total={rondas.length}
+        puntos={puntos}
+        mensaje={vidas <= 0 ? '¡Se acabaron las vidas!' : `¡Cruzaste la meta!${mejorRacha > 1 ? ` Mejor racha: ${mejorRacha} seguidas.` : ''}`}
+        onRepetir={reiniciar}
+        onContinuar={() =>
+          onComplete({
+            aciertos,
+            total: rondas.length,
+            detalle: { puntos, monedas, fallos, pasadas, mejorRacha, vidas: Math.max(0, vidas), terminado: vidas > 0 },
+          })
+        }
+      />
+    );
+
+  const pctVel = Math.round(((velVista - VEL_MIN) / (VEL_MAX - VEL_MIN)) * 100);
+  const filaVista = ola[Math.min(filaActual, ola.length - 1)] || [];
+  const casilla = filaVista[carril];
+  const textoCarril = casilla ? (casilla.tipo === 'opcion' ? `«${ronda.opciones[casilla.indice]}»` : casilla.tipo === 'cono' ? 'un cono' : 'carril libre') : '';
+  const describir = (it) => (it.tipo === 'opcion' ? ronda.opciones[it.indice] : it.tipo === 'cono' ? 'cono' : 'libre');
+
+  return (
+    <div className="tarjeta overflow-hidden" key={partida}>
+      <Confetti key={confeti} activo={confeti > 0} />
+      <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />
+
+      <div className="mb-3 flex items-start gap-2">
+        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
+        <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
+      </div>
+
+      {/* Lo que viene por cada carril, en grande (mismo color que la cápsula) */}
+      <div className="mx-auto mb-2 max-w-sm">
+        {ola.length > 1 && (
+          <p className="mb-1 text-center text-xs font-extrabold text-suave">
+            Fila {Math.min(filaActual, ola.length - 1) + 1} de {ola.length}
+          </p>
+        )}
+        <ul className="grid grid-cols-3 gap-1.5" aria-label="Lo que viene por cada carril">
+          {filaVista.map((it, k) => (
+            <li
+              key={`${i}-${filaActual}-${k}`}
+              className={`flex min-h-12 items-center justify-center rounded-xl border-2 bg-white px-1 py-1 text-center text-sm leading-tight font-black text-tinta transition ${
+                k === carril ? 'ring-2 ring-slate-500' : ''
+              }`}
+              style={{ borderColor: it.tipo === 'opcion' ? COLORES[k] : '#94a3b8' }}
+            >
+              <span className="sr-only">{NOMBRE_CORTO[k]}: </span>
+              {it.tipo === 'opcion' ? ronda.opciones[it.indice] : it.tipo === 'cono' ? '🚧 Cono' : <span className="text-suave">Libre</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="mb-2 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
+        <span className="chip bg-teal-100 text-teal-800" aria-label={`Velocidad ${pctVel} por ciento`}>
+          <Gauge className="size-4" aria-hidden="true" /> Velocidad
+          <span className="ml-1 inline-block h-2 w-12 overflow-hidden rounded-full bg-teal-200">
+            <span className="block h-full rounded-full bg-teal-600 transition-all duration-500" style={{ width: `${Math.max(8, pctVel)}%` }} />
+          </span>
+        </span>
+        {racha > 1 && (
+          <span key={racha} className="chip animate-pop bg-orange-100 text-orange-800">
+            <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidas!
+          </span>
+        )}
+        <span className="chip bg-amber-100 text-amber-800 tabular-nums" aria-label={`${monedas} monedas`}>
+          <Coins className="size-4" aria-hidden="true" /> <span ref={chipMonedas} />
+        </span>
+        <span className="chip bg-sky-100 text-sky-800">
+          {tactil ? <Hand className="size-4" aria-hidden="true" /> : <Keyboard className="size-4" aria-hidden="true" />}
+          {tactil ? 'Desliza ← →' : 'Flechas ← → o A / D'}
+        </span>
+      </div>
+
+      <div className="escenario relative [--ratio:0.75] [--reservado:24rem]">
+        <svg
+          ref={svg}
+          viewBox={`0 0 ${W} ${H}`}
+          className="block w-full touch-none rounded-3xl shadow-inner ring-4 ring-teal-900/20 select-none"
+          role="img"
+          aria-label={`Pista de carreras de 3 carriles. Tu kart va por el carril ${NOMBRE_CARRIL[carril]}. Vienen: ${filaVista
+            .map((it, k) => `${NOMBRE_CARRIL[k]}: ${describir(it)}`)
+            .join('; ')}.`}
+          {...bindGesto()}
+        >
+          {fondo}
+
+          {/* Pancarta de salida / meta con línea a cuadros */}
+          <g ref={meta} style={{ opacity: 0 }} aria-hidden="true">
+            <rect x="-168" y="-7" width="336" height="14" fill={`url(#${uid}-cuadros)`} />
+            <rect x="-196" y="-190" width="10" height="190" fill="#e2e8f0" stroke="#334155" strokeWidth="2" />
+            <rect x="186" y="-190" width="10" height="190" fill="#e2e8f0" stroke="#334155" strokeWidth="2" />
+            <rect x="-196" y="-214" width="392" height="44" rx="8" fill="#0f172a" />
+            <rect x="-190" y="-208" width="40" height="32" fill={`url(#${uid}-cuadros)`} />
+            <rect x="150" y="-208" width="40" height="32" fill={`url(#${uid}-cuadros)`} />
+            <TextoSvg lineas={[i + 1 >= rondas.length && estado === 'pausa' && aviso?.tipo === 'ok' ? '¡META!' : 'SALIDA']} tam={30} cy={-191} fill="#facc15" />
+          </g>
+
+          {capsulas}
           {/* Líneas de velocidad (turbo) */}
           {turbo > 0 && !quieto && (
             <g key={`turbo-${turbo}`} className="krt-veloz" aria-hidden="true">

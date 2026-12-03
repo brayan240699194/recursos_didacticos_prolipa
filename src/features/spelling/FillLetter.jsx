@@ -67,7 +67,7 @@ export default function FillLetter({ actividad, onComplete }) {
       setPuntos((p) => p + pts);
       setGanados(pts);
       if (nueva % 3 === 0) setConfeti((c) => c + 1);
-      sonar(nueva > 2 ? 'moneda' : 'correcto');
+      sonar(nueva > 2 ? 'racha' : 'correcto');
       vibrar([30, 30, 60]);
       setAviso({ tipo: 'ok', texto: `¡Correcto! +${pts}${nueva > 1 ? ` · racha de ${nueva}` : ''}` });
     } else {

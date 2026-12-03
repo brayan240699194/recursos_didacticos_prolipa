@@ -6,6 +6,7 @@ import Confetti from '../../components/ui/Confetti.jsx';
 import { sonar } from '../../utils/sound.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import { ajustarEtiqueta } from './etiquetas.js';
+import TextoSvg from './TextoSvg.jsx';
 import {
   ESCENA_LINTERNA,
   RADIO_LUZ,
@@ -637,22 +638,7 @@ export default function Linterna({ actividad, onComplete }) {
                   <ObjetoDibujo tipo={o.tipo} />
                 </g>
                 <rect x="-66" y="8" width="132" height="46" rx="11" fill="#fef3c7" stroke="#92400e" strokeWidth="2.5" />
-                <text
-                  x="0"
-                  y={31 - ((ajuste.lineas.length - 1) * interlinea) / 2}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="#3b2508"
-                  fontWeight="900"
-                  fontSize={ajuste.tam}
-                  style={{ pointerEvents: 'none' }}
-                >
-                  {ajuste.lineas.map((l, n) => (
-                    <tspan key={n} x="0" dy={n ? interlinea : 0}>
-                      {l}
-                    </tspan>
-                  ))}
-                </text>
+                <TextoSvg lineas={ajuste.lineas} tam={ajuste.tam} inter={interlinea} cy={31} fill="#3b2508" />
               </g>
             );
           })}

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ListChecks } from 'lucide-react';
 import Boton from '../../../components/ui/Boton.jsx';
 import { BotonEscuchar, Retroalimentacion } from '../../../components/ui/Comunes.jsx';
@@ -34,6 +34,14 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
   const [aviso, setAviso] = useState(null);
   const [confeti, setConfeti] = useState(0);
   const [conTutor, setConTutor] = useTutorActivo();
+  // Con el tutor flotante (abajo a la derecha), lleva la retroalimentación al centro para que
+  // su globo no tape el botón «Continuar» en celulares.
+  const zonaRespuesta = useRef(null);
+  useEffect(() => {
+    if (!verificado || !conTutor) return;
+    const t = setTimeout(() => zonaRespuesta.current?.scrollIntoView({ block: 'center', behavior: prefiereReducido() ? 'auto' : 'smooth' }), 80);
+    return () => clearTimeout(t);
+  }, [verificado, conTutor]);
   const inicio = useRef(performance.now());
   const tiempos = useRef([]);
   const p = preguntas[i];
@@ -57,7 +65,7 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
       setPuntos((x) => x + pts);
       setGanados(pts);
       if (nueva % 3 === 0 || i + 1 === preguntas.length) setConfeti((c) => c + 1);
-      sonar(nueva > 2 ? 'moneda' : 'correcto');
+      sonar(nueva > 2 ? 'racha' : 'correcto');
       vibrar([30, 30, 60]);
       setAviso({ tipo: 'ok', texto: `¡Correcto! +${pts}${nueva > 1 ? ` · racha de ${nueva}` : ''}` });
     } else {
@@ -68,8 +76,8 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
       if (conVidas) {
         const v = vidas - 1;
         setVidas(v);
-        setAviso({ tipo: 'mal', texto: v <= 0 ? '¡Se acabaron las vidas!' : 'Esa no era. −1 vida' });
-      } else setAviso({ tipo: 'mal', texto: 'Esa no era. ¡La próxima sale!' });
+        setAviso({ tipo: 'mal', texto: v <= 0 ? '¡Se acabaron las vidas!' : '¡Casi! Sigue intentando 💪' });
+      } else setAviso({ tipo: 'mal', texto: '¡Casi! ¡La próxima sale! 💪' });
     }
   };
 
@@ -174,6 +182,7 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
         })}
       </div>
 
+      <div ref={zonaRespuesta} className="scroll-mb-56">
       {verificado ? (
         <Retroalimentacion
           tipo={correcta ? 'ok' : 'error'}
@@ -190,6 +199,7 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
       ) : (
         <AvisoJuego aviso={null} porDefecto={tactil ? 'Toca la respuesta correcta.' : 'Haz clic en la respuesta o usa las teclas.'} />
       )}
+      </div>
       <AyudasJuego racha={racha} tactil={tactil} teclas={verificado ? 'Enter para continuar' : `Teclas 1-${maxTeclas} o A-${letraOpcion(maxTeclas - 1)}`} />
 
       {conTutor && <TutorAyuda pregunta={p} eleccion={eleccion} verificado={verificado} lang={lang} />}

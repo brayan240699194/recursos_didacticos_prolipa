@@ -8,6 +8,7 @@ import { sonar } from '../../utils/sound.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import { ajustarEtiqueta } from './etiquetas.js';
 import { ESCENA, anzueloY, crearPeces, pezEnAnzuelo, posicionPez, puntosPesca, suave } from './pesca.js';
+import TextoSvg from './TextoSvg.jsx';
 
 // Pesca submarina (1.º de Básica)
 // El anzuelo baja y sube solo; los peces nadan de lado a lado con una respuesta cada uno.
@@ -533,22 +534,7 @@ export default function Pesca({ actividad, onComplete }) {
                 </g>
                 {/* cartel con la respuesta (no se voltea: siempre legible) */}
                 <rect x={-ANCHO_CARTEL / 2} y={-alto / 2} width={ANCHO_CARTEL} height={alto} rx="10" fill="#ffffff" stroke={c2} strokeWidth="2.5" />
-                <text
-                  x="0"
-                  y={-((ajuste.lineas.length - 1) * inter) / 2}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="#0f172a"
-                  fontWeight="900"
-                  fontSize={ajuste.tam}
-                  style={{ pointerEvents: 'none' }}
-                >
-                  {ajuste.lineas.map((l, m) => (
-                    <tspan key={m} x="0" dy={m ? inter : 0}>
-                      {l}
-                    </tspan>
-                  ))}
-                </text>
+                <TextoSvg lineas={ajuste.lineas} tam={ajuste.tam} inter={inter} cy={0} fill="#0f172a" />
               </g>
             );
           })}

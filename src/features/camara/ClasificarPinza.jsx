@@ -113,7 +113,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             const r = s.racha;
             const ganados = puntosAcierto({ base: 100, rapidez: rapidezDe((t - s.tUltimo) / 1000, SEG_REFERENCIA), racha: r });
             s.tUltimo = t;
-            sonar(r >= 3 ? 'moneda' : 'correcto');
+            sonar(r >= 3 ? 'racha' : 'correcto');
             vibrar([40, 30, 80]);
             s.puestos = { ...s.puestos, [e.id]: caja.id };
             setPuestos(s.puestos);

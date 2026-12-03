@@ -104,7 +104,7 @@ export default function Dictation({ actividad, onComplete }) {
       setPuntos((p) => p + pts);
       setGanados(pts);
       if (primero && (nueva % 3 === 0 || i + 1 === items.length)) setConfeti((c) => c + 1);
-      sonar(primero && nueva > 2 ? 'moneda' : 'correcto');
+      sonar(primero && nueva > 2 ? 'racha' : 'correcto');
       vibrar([30, 30, 60]);
       setResultado({ correcto: true, final: true, pts, primero });
       setDetalle((d) => [...d, { esperado: item.texto, escrito: texto, intentos: n, correcto: true }]);

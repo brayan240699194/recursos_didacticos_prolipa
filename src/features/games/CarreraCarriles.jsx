@@ -7,6 +7,7 @@ import { sonar } from '../../utils/sound.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import { ajustarEtiqueta } from './etiquetas.js';
 import { CARRILES, ESCENA_RUNNER, VEL_BASE, VEL_MAX, VEL_MIN, direccionDeslizamiento, moverCarril, nuevaVelocidad, proyectar, puntosPortal, repartirCarriles } from './runner.js';
+import TextoSvg from './TextoSvg.jsx';
 
 // Carrera de obstáculos (runner de carriles)
 // El corredor avanza solo por una pista de 3 carriles. En cada ronda se acercan 3 portales, cada uno
@@ -60,6 +61,12 @@ export default function CarreraCarriles({ actividad, onComplete }) {
   const [velVista, setVelVista] = useState(VEL_BASE);
   const [partida, setPartida] = useState(0);
   const [monedas, setMonedas] = useState(0);
+  // Monedas de la ronda: se cuentan en refs (sin redibujar la escena) y se pasan a React al resolver
+  const monedasPend = useRef(0);
+  const chipMonedas = useRef(null);
+  useEffect(() => {
+    if (chipMonedas.current) chipMonedas.current.textContent = String(monedas + monedasPend.current);
+  });
   const tactil = useMemo(esTactil, []);
 
   const ronda = rondas[i];
@@ -131,6 +138,12 @@ export default function CarreraCarriles({ actividad, onComplete }) {
   /** El corredor cruzó la línea de los portales. */
   const resolver = useRef(() => {});
   resolver.current = () => {
+    if (monedasPend.current) {
+      const n = monedasPend.current;
+      monedasPend.current = 0;
+      setMonedas((m) => m + n);
+      setPuntos((p) => p + n * 10);
+    }
     setEstado('pausa');
     estadoRef.current = 'pausa';
     const item = items[carrilObj.current];
@@ -232,15 +245,19 @@ export default function CarreraCarriles({ actividad, onComplete }) {
           const pb = proyectar(zb, carrilLado);
           const alto = ALTO_EDIF[(idx * 7 + (signo > 0 ? 3 : 0)) % ALTO_EDIF.length];
           nodo.setAttribute('transform', `translate(${pb.x.toFixed(1)} ${pb.y.toFixed(1)}) scale(${pb.escala.toFixed(3)})`);
-          const [fachada, ventanas, techo] = nodo.children;
-          const color = COLOR_EDIF[(idx + (signo > 0 ? 2 : 0)) % COLOR_EDIF.length];
-          for (const el of [fachada, ventanas]) {
-            el.setAttribute('y', String(-alto));
-            el.setAttribute('height', String(alto));
+          // Forma y color solo cambian al reciclar el edificio (no en cada cuadro).
+          if (nodo.dataset.idx !== String(idx)) {
+            nodo.dataset.idx = String(idx);
+            const [fachada, ventanas, techo] = nodo.children;
+            fachada.setAttribute('y', String(-alto));
+            fachada.setAttribute('height', String(alto));
+            fachada.setAttribute('fill', COLOR_EDIF[(idx + (signo > 0 ? 2 : 0)) % COLOR_EDIF.length]);
+            ventanas.setAttribute('d', `M-18 ${5 - alto}V-6M0 ${5 - alto}V-6M18 ${5 - alto}V-6`);
+            techo.setAttribute('y', String(-alto - 8));
           }
-          fachada.setAttribute('fill', color);
-          techo.setAttribute('y', String(-alto - 8));
-          nodo.style.opacity = String(Math.min(1, (1 - zb) * 3));
+          const op = Math.min(1, (1 - zb) * 3);
+          const opTxt = op >= 1 ? '1' : op.toFixed(2);
+          if (nodo.style.opacity !== opTxt) nodo.style.opacity = opTxt;
         });
       }
       // Baldosas de la pista
@@ -279,8 +296,8 @@ export default function CarreraCarriles({ actividad, onComplete }) {
         const viva = monedaViva.current[k] && estadoRef.current !== 'pausa';
         if (viva && zm <= 0.02 && carrilObj.current === carrilMonedas.current && Math.abs(carrilX.current - carrilMonedas.current) < 0.5) {
           monedaViva.current[k] = false;
-          setMonedas((m) => m + 1);
-          setPuntos((pt) => pt + 10);
+          monedasPend.current += 1;
+          if (chipMonedas.current) chipMonedas.current.textContent = String(Number(chipMonedas.current.textContent || 0) + 1);
           sonar('moneda');
         }
         if (!viva || zm < 0 || zm > 1) {
@@ -381,6 +398,7 @@ export default function CarreraCarriles({ actividad, onComplete }) {
     setMejorRacha(0);
     setFallos(0);
     setMonedas(0);
+    monedasPend.current = 0;
     setAviso(null);
     setPartida((n) => n + 1);
     empezar();
@@ -439,7 +457,7 @@ export default function CarreraCarriles({ actividad, onComplete }) {
           </span>
         )}
         <span className="chip bg-amber-100 text-amber-800 tabular-nums" aria-label={`${monedas} monedas`}>
-          <Coins className="size-4" aria-hidden="true" /> {monedas}
+          <Coins className="size-4" aria-hidden="true" /> <span ref={chipMonedas} />
         </span>
         <span className="chip bg-sky-100 text-sky-800">
           {tactil ? <Hand className="size-4" aria-hidden="true" /> : <Keyboard className="size-4" aria-hidden="true" />}
@@ -478,17 +496,12 @@ export default function CarreraCarriles({ actividad, onComplete }) {
           <path d={`M0 ${HZ} L40 96 L92 ${HZ} L210 94 L270 ${HZ} L330 92 L360 ${HZ} Z`} fill="#22c55e" />
           {/* Césped a los lados */}
           <rect y={HZ} width={W} height={H - HZ} fill="#16a34a" />
-          <defs>
-            <pattern id="cc-ventanas" width="16" height="20" patternUnits="userSpaceOnUse" x="-28">
-              <rect x="4" y="5" width="8" height="10" rx="1.5" fill="#fef9c3" opacity=".85" />
-            </pattern>
-          </defs>
           {/* Ciudad (los más lejanos primero) */}
           {['izq', 'der'].map((lado) =>
             Array.from({ length: EDIFICIOS }, (_, n) => EDIFICIOS - 1 - n).map((k) => (
               <g key={`${lado}-${k}`} ref={(nodo) => (edificios.current[lado][k] = nodo)} style={{ opacity: 0 }} aria-hidden="true">
                 <rect x="-34" y="-150" width="68" height="150" rx="4" fill="#60a5fa" stroke="#0f172a" strokeOpacity=".25" strokeWidth="2" />
-                <rect x="-28" y="-150" width="56" height="150" fill="url(#cc-ventanas)" />
+                <path d="M-18 -145V-6M0 -145V-6M18 -145V-6" stroke="#fef9c3" strokeOpacity=".85" strokeWidth="8" strokeDasharray="10 10" fill="none" />
                 <rect x="-38" y="-158" width="76" height="10" rx="3" fill="#334155" />
               </g>
             )),
@@ -525,7 +538,7 @@ export default function CarreraCarriles({ actividad, onComplete }) {
                     ))}
                     <rect x="-40" y="-22" width="8" height="22" fill="#78350f" />
                     <rect x="32" y="-22" width="8" height="22" fill="#78350f" />
-                    <text y="-66" textAnchor="middle" fontSize="26">🚧</text>
+                    <TextoSvg lineas={['🚧']} tam={26} cy={-75} peso={400} />
                   </g>
                 ) : (
                   <g>
@@ -533,22 +546,7 @@ export default function CarreraCarriles({ actividad, onComplete }) {
                     <path d={`M${-PORTAL.w / 2} 0 V${-PORTAL.h + 40} A${PORTAL.w / 2} 40 0 0 1 ${PORTAL.w / 2} ${-PORTAL.h + 40} V0`} fill="url(#cc-portal)" stroke={COLORES[k]} strokeWidth="9" />
                     <path d={`M${-PORTAL.w / 2 + 9} -4 V${-PORTAL.h + 42} A${PORTAL.w / 2 - 9} 33 0 0 1 ${PORTAL.w / 2 - 9} ${-PORTAL.h + 42} V-4`} fill="none" stroke="#ffffff" strokeOpacity=".7" strokeWidth="2" strokeDasharray="6 6" />
                     <rect x="-42" y={-PORTAL.h / 2 - 30} width="84" height="58" rx="10" fill="#ffffff" stroke={COLORES[k]} strokeWidth="3" />
-                    <text
-                      x="0"
-                      y={-PORTAL.h / 2 - 1 - ((aj.lineas.length - 1) * inter) / 2}
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      fill="#0f172a"
-                      fontWeight="900"
-                      fontSize={aj.tam}
-                      style={{ pointerEvents: 'none' }}
-                    >
-                      {aj.lineas.map((l, n) => (
-                        <tspan key={n} x="0" dy={n ? inter : 0}>
-                          {l}
-                        </tspan>
-                      ))}
-                    </text>
+                    <TextoSvg lineas={aj.lineas} tam={aj.tam} inter={inter} cy={-PORTAL.h / 2 - 1} fill="#0f172a" />
                   </g>
                 )}
               </g>

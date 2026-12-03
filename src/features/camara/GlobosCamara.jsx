@@ -113,7 +113,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
           const ganados = puntosAcierto({ base: 50, rapidez: rapidezDe((t - st.tUltimo) / 1000, SEG_REFERENCIA), racha: st.racha });
           st.tUltimo = t;
           const rachaAhora = st.racha;
-          sonar(rachaAhora >= 3 ? 'moneda' : 'correcto');
+          sonar(rachaAhora >= 3 ? 'racha' : 'correcto');
           vibrar(40);
           setBuenos((b) => b + 1);
           setPuntos((p) => p + ganados);

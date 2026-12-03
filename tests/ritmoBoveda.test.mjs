@@ -51,8 +51,8 @@ test('el golpe cae en un inicio de compás y deja tiempo para leer', () => {
     const g = instanteGolpe(ahora, 104);
     const compases = g / (4 * b);
     assert.ok(Math.abs(compases - Math.round(compases)) < 1e-9, 'alineado al compás');
-    assert.ok(g - ahora >= 7 * b - 1e-9, 'al menos 7 tiempos de margen');
-    assert.ok(g - ahora < 11 * b + 1e-9);
+    assert.ok(g - ahora >= 12 * b - 1e-9, 'al menos 12 tiempos de margen (lectura + caída lenta)');
+    assert.ok(g - ahora < 16 * b + 1e-9);
   }
   assert.equal(siguienteCompas(0, 120), 0);
   assert.equal(siguienteCompas(0.1, 120), 2);
@@ -61,8 +61,8 @@ test('el golpe cae en un inicio de compás y deja tiempo para leer', () => {
 test('posición de la fila: aparece arriba, cruza la línea en el golpe', () => {
   const b = duracionTiempo(104);
   const g = 10;
-  assert.equal(posicionFila(g - 4 * b - 0.01, g, 104), null);
-  assert.ok(Math.abs(posicionFila(g - 4 * b, g, 104)) < 1e-9);
+  assert.equal(posicionFila(g - 8 * b - 0.01, g, 104), null);
+  assert.ok(Math.abs(posicionFila(g - 8 * b, g, 104)) < 1e-9);
   assert.ok(Math.abs(posicionFila(g, g, 104) - LINEA_IMPACTO) < 1e-9);
   assert.ok(posicionFila(g + 0.5, g, 104) > LINEA_IMPACTO);
 });
@@ -71,9 +71,9 @@ test('evaluarToque: ventanas de precisión y castigos', () => {
   assert.equal(evaluarToque({ carril: 1, correcto: 1, dt: 0.05 }), 'perfecto');
   assert.equal(evaluarToque({ carril: 1, correcto: 1, dt: -0.1 }), 'perfecto');
   assert.equal(evaluarToque({ carril: 1, correcto: 1, dt: 0.2 }), 'bien');
-  assert.equal(evaluarToque({ carril: 1, correcto: 1, dt: -0.3 }), 'pronto');
+  assert.equal(evaluarToque({ carril: 1, correcto: 1, dt: -0.4 }), 'pronto');
   assert.equal(evaluarToque({ carril: 1, correcto: 1, dt: -2 }), 'ignorar');
-  assert.equal(evaluarToque({ carril: 0, correcto: 1, dt: -0.3 }), 'error');
+  assert.equal(evaluarToque({ carril: 0, correcto: 1, dt: -0.4 }), 'error');
   assert.equal(evaluarToque({ carril: 0, correcto: 1, dt: 0.1 }), 'error');
   assert.equal(evaluarToque({ carril: 0, correcto: 1, dt: -1.5 }), 'ignorar');
   assert.equal(evaluarToque({ carril: 1, correcto: 1, dt: VENTANA_BIEN + 0.01 }), 'ignorar');

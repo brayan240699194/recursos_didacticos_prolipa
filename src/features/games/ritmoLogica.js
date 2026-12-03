@@ -10,15 +10,15 @@
 //    La ronda queda resuelta en ese instante: nunca se pierden dos vidas por el mismo error.
 //  · Toques muy anticipados (la fila aún lejos) no castigan: solo muestran «Espera la línea».
 
-export const BPM_BASE = 104;
+export const BPM_BASE = 96;
 export const BPM_MIN = 88;
 export const BPM_MAX = 124;
-export const TIEMPOS_CAIDA = 4; // la fila tarda 4 tiempos (un compás) en bajar hasta la línea
-export const TIEMPOS_LECTURA = 3; // tiempos mínimos para leer la pregunta antes de que aparezca la fila
+export const TIEMPOS_CAIDA = 8; // la fila tarda 8 tiempos (2 compases, ~5 s a 96 BPM) en bajar: da tiempo a leer las opciones
+export const TIEMPOS_LECTURA = 4; // tiempos mínimos para leer la pregunta antes de que aparezca la fila
 export const TIEMPOS_TRAS_RONDA = 3; // pausa (en tiempos) entre el golpe y la siguiente pregunta
-export const VENTANA_PERFECTO = 0.11; // s
-export const VENTANA_BIEN = 0.25; // s
-export const VENTANA_ERROR = 0.45; // s antes del golpe a partir de los cuales un toque cuenta como respuesta
+export const VENTANA_PERFECTO = 0.13; // s
+export const VENTANA_BIEN = 0.3; // s
+export const VENTANA_ERROR = 0.5; // s antes del golpe a partir de los cuales un toque cuenta como respuesta
 export const LINEA_IMPACTO = 0.8; // fracción de la altura de la pista donde está la línea
 
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));

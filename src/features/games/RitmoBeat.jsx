@@ -25,7 +25,7 @@ import {
 } from './ritmoLogica.js';
 
 // Beat del saber (juego de ritmo)
-// Suena una pista electrónica sintetizada (bombo, palmas, hi-hat y bajo a ~104 BPM). En cada ronda
+// Suena una pista electrónica sintetizada (bombo, palmas, hi-hat y bajo a ~96 BPM). En cada ronda
 // aparece la pregunta y, tras un compás de lectura, baja UNA FILA de notas: una por carril (A-D), cada
 // una con su opción escrita. La fila cruza la línea brillante justo en el primer tiempo de un compás:
 // en ese momento se toca SOLO el carril correcto; las demás notas se dejan pasar.
@@ -36,7 +36,7 @@ import {
 // Controles: tocar el carril (toda la columna, con un botón grande abajo), teclas A S D F o D F J K
 // (se elige el esquema automáticamente al pulsar J/K o A/S) y 1-4. Espacio/Esc/P = pausa.
 //
-// { tipo: "ritmo", titulo?, instruccion?, bpm? (88-124, por defecto 104),
+// { tipo: "ritmo", titulo?, instruccion?, bpm? (88-124, por defecto 96),
 //   rondas: [{ pregunta, opciones: [2..4], correcta, explicacion? }] }
 
 const COLORES = ['#22d3ee', '#f472b6', '#a3e635', '#fbbf24'];
@@ -284,7 +284,7 @@ export default function RitmoBeat({ actividad, onComplete }) {
       setJuicio({ id, tipo, carril, texto: `${tipo === 'perfecto' ? '¡Perfecto!' : '¡Bien!'} +${ganados}` });
       efecto(carril, COLORES[carril]);
       if (nuevoCombo >= 3 && nuevoCombo % 3 === 0) setConfeti((c) => c + 1);
-      sonar(tipo === 'perfecto' ? 'moneda' : 'luz');
+      sonar(tipo === 'perfecto' ? 'racha' : 'luz');
       vibrar(tipo === 'perfecto' ? [25, 20, 45] : 30);
       setAviso({ tipo: 'ok', texto: `${nuevoCombo > 1 ? `Combo ×${nuevoCombo}. ` : ''}${ronda.explicacion || '¡Respuesta correcta!'}` });
       r.siguienteEn = Math.max(t, r.golpe) + TIEMPOS_TRAS_RONDA * tiempo;
@@ -294,7 +294,7 @@ export default function RitmoBeat({ actividad, onComplete }) {
       setVidas(v);
       setConteo((c) => ({ ...c, fallos: c.fallos + 1 }));
       setResultado({ tipo: 'mal', carril, correcto: r.correcto });
-      setJuicio({ id, tipo: 'mal', carril: carril ?? r.correcto, texto: tipo === 'perdida' ? 'Se te pasó' : 'Fallaste' });
+      setJuicio({ id, tipo: 'mal', carril: carril ?? r.correcto, texto: tipo === 'perdida' ? '¡Casi! Se pasó' : '¡Casi! 💪' });
       sonar('incorrecto');
       vibrar([90, 50, 90]);
       const correctaTxt = `${LETRAS[r.correcto]}: «${ronda.opciones[ronda.correcta]}»`;
@@ -583,7 +583,7 @@ export default function RitmoBeat({ actividad, onComplete }) {
           <Chispas key={c.id} x={`${((c.carril + 0.5) / n) * 100}%`} y={`${LINEA_IMPACTO * 100}%`} color={c.color} />
         ))}
 
-        {/* Juicio («¡Perfecto!», «Fallaste»…) */}
+        {/* Juicio («¡Perfecto!», «¡Casi!»…) */}
         {juicio && (
           <span
             key={juicio.id}
@@ -649,7 +649,7 @@ export default function RitmoBeat({ actividad, onComplete }) {
         aria-live="polite"
         className={`mt-2 min-h-7 text-center text-base font-black sm:text-lg ${aviso?.tipo === 'ok' ? 'text-emerald-700' : aviso?.tipo === 'mal' ? 'text-rose-700' : 'text-suave'}`}
       >
-        {aviso?.texto || (pausado ? 'Juego en pausa.' : 'Lee la pregunta… la fila cae en el próximo compás.')}
+        {aviso?.texto || (pausado ? 'Juego en pausa.' : 'Lee la pregunta… la fila bajará despacio: toca su carril cuando cruce la línea.')}
       </p>
 
       <style>{`

@@ -8,6 +8,7 @@ import { sonar } from '../../utils/sound.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import { ajustarEtiqueta } from './etiquetas.js';
 import { ESCENA_MONSTRUO, acercar, anchoEtiqueta, aperturaBoca, dentroDeBoca, enArco, esToque, lugaresComida, mirada, puntosComida } from './alimenta.js';
+import TextoSvg from './TextoSvg.jsx';
 
 // Alimenta al monstruo (1.º de Básica)
 // Un monstruo hambriento hace la pregunta; abajo hay comidas con las respuestas.
@@ -779,22 +780,7 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
                 )}
                 <Arte />
                 <rect x={-anchoCartel / 2 + 3} y={yCartel} width={anchoCartel - 6} height={alto} rx="10" fill="#ffffff" stroke="#9a3412" strokeWidth="2.5" />
-                <text
-                  x="0"
-                  y={yCartel + alto / 2 - ((ajuste.lineas.length - 1) * inter) / 2}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="#0f172a"
-                  fontWeight="900"
-                  fontSize={ajuste.tam}
-                  style={{ pointerEvents: 'none' }}
-                >
-                  {ajuste.lineas.map((l, m) => (
-                    <tspan key={m} x="0" dy={m ? inter : 0}>
-                      {l}
-                    </tspan>
-                  ))}
-                </text>
+                <TextoSvg lineas={ajuste.lineas} tam={ajuste.tam} inter={inter} cy={yCartel + alto / 2} fill="#0f172a" />
                 {usada && (
                   <g transform={`translate(${anchoCartel / 2 - 14} -26)`}>
                     <circle r="11" fill="#e11d48" stroke="#ffffff" strokeWidth="2" />

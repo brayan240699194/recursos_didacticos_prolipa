@@ -89,9 +89,24 @@ const SONIDOS = {
     nota(988, 0, 0.08, 'square', 0.06);
     nota(1319, 0.08, 0.2, 'square', 0.06);
   },
+  // Acierto en racha: suena como la moneda y vibra.
+  racha: () => SONIDOS.moneda(),
 };
 
+// Aciertos: además del sonido, el celular vibra (aunque el sonido esté apagado).
+// En iPhone/iPad Safari no existe la vibración web: ahí simplemente no pasa nada.
+const VIBRA = { correcto: 40, gol: [40, 30, 60], victoria: [30, 40, 30, 40, 80], racha: [30, 25, 50] };
+
+export function vibrar(patron = 40) {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(patron);
+  } catch {
+    /* sin vibración */
+  }
+}
+
 export function sonar(nombre) {
+  if (VIBRA[nombre]) vibrar(VIBRA[nombre]);
   if (!habilitado) return;
   try {
     SONIDOS[nombre]?.();
