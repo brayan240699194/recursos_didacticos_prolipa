@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAPAS, TABLERO, VEL_MAX, crearDetectorSacudida, esSacudida, inclinacionAEntrada, paso, zonaTocada, zonasRespuesta } from '../src/features/games/fisica.js';
+import { MAPAS, TABLERO, VEL_MAX, crearDetectorSacudida, esSacudida, inclinacionAEntrada, suavizarLectura, paso, zonaTocada, zonasRespuesta } from '../src/features/games/fisica.js';
 
 const quieto = (x, y) => ({ pos: { x, y }, vel: { x: 0, y: 0 } });
 
@@ -54,8 +54,27 @@ test('la inclinación se convierte en entrada calibrada y limitada', () => {
   assert.equal(e.ax, -1);
   assert.equal(e.ay, 1);
   // en horizontal (90°) los ejes se rotan
-  const h = inclinacionAEntrada({ beta: 0, gamma: 25 }, { beta: 0, gamma: 0 }, 90);
+  const h = inclinacionAEntrada({ beta: 0, gamma: 40 }, { beta: 0, gamma: 0 }, 90);
   assert.equal(h.ay, -1);
+});
+
+test('la inclinación ignora el temblor y responde de forma progresiva', () => {
+  const base = { beta: 30, gamma: 0 };
+  // temblor de 2°: la esfera no se mueve
+  assert.deepEqual(inclinacionAEntrada({ beta: 32, gamma: -2 }, base), { ax: 0, ay: 0 });
+  // inclinación leve = movimiento suave; fuerte = rápido
+  const leve = inclinacionAEntrada({ beta: 30, gamma: 10 }, base).ax;
+  const fuerte = inclinacionAEntrada({ beta: 30, gamma: 25 }, base).ax;
+  assert.ok(leve > 0 && leve < 0.2, `leve=${leve}`);
+  assert.ok(fuerte > leve * 3, `fuerte=${fuerte}`);
+  // cruzar ±180 en beta no produce un salto
+  assert.ok(Math.abs(inclinacionAEntrada({ beta: -178, gamma: 0 }, { beta: 178, gamma: 0 }).ay) < 0.05);
+});
+
+test('el filtro suaviza lecturas bruscas', () => {
+  const s1 = suavizarLectura({ beta: 0, gamma: 0 }, { beta: 0, gamma: 40 });
+  assert.ok(s1.gamma > 0 && s1.gamma < 15);
+  assert.deepEqual(suavizarLectura(null, { beta: 5, gamma: 6 }), { beta: 5, gamma: 6 });
 });
 
 test('reconoce una sacudida solo por encima del umbral', () => {

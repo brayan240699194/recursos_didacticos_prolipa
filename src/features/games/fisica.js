@@ -91,24 +91,51 @@ export function zonaTocada(pos, zonas) {
   return zonas.findIndex((z) => pos.x >= z.x && pos.x <= z.x + z.w && pos.y >= z.y && pos.y <= z.y + z.h);
 }
 
+/** Diferencia de ángulos en grados, normalizada a -180..180 (evita saltos al cruzar ±180). */
+const difAngulo = (a, b) => ((((a - b) % 360) + 540) % 360) - 180;
+
+/**
+ * Curva de respuesta: zona muerta (ignora el temblor de la mano) y progresiva
+ * (inclinaciones pequeñas = movimiento fino, inclinaciones grandes = rápido).
+ */
+function curva(v, zonaMuerta) {
+  const a = Math.abs(v);
+  if (a <= zonaMuerta) return 0;
+  const n = Math.min(1, (a - zonaMuerta) / (1 - zonaMuerta));
+  return Math.sign(v) * n ** 1.6;
+}
+
 /**
  * Convierte la inclinación del dispositivo en entrada -1..1.
  * gamma: izquierda/derecha · beta: adelante/atrás (respecto a la posición de calibración).
  * anguloPantalla: 0, 90, 180 o 270 (screen.orientation.angle) para que "abajo" sea siempre abajo.
+ * sensibilidad: grados de inclinación para llegar al máximo · zonaMuerta: fracción ignorada.
  */
-export function inclinacionAEntrada({ beta, gamma }, base = { beta: 0, gamma: 0 }, anguloPantalla = 0, sensibilidad = 25) {
-  const ax0 = limitar((gamma - base.gamma) / sensibilidad, -1, 1);
-  const ay0 = limitar((beta - base.beta) / sensibilidad, -1, 1);
-  switch (((anguloPantalla % 360) + 360) % 360) {
-    case 90:
-      return { ax: ay0, ay: -ax0 };
-    case 180:
-      return { ax: -ax0, ay: -ay0 };
-    case 270:
-      return { ax: -ay0, ay: ax0 };
-    default:
-      return { ax: ax0, ay: ay0 };
-  }
+export function inclinacionAEntrada({ beta, gamma }, base = { beta: 0, gamma: 0 }, anguloPantalla = 0, sensibilidad = 35, zonaMuerta = 0.1) {
+  const ax0 = curva(limitar(difAngulo(gamma, base.gamma) / sensibilidad, -1, 1), zonaMuerta);
+  const ay0 = curva(limitar(difAngulo(beta, base.beta) / sensibilidad, -1, 1), zonaMuerta);
+  const r = (() => {
+    switch (((anguloPantalla % 360) + 360) % 360) {
+      case 90:
+        return { ax: ay0, ay: -ax0 };
+      case 180:
+        return { ax: -ax0, ay: -ay0 };
+      case 270:
+        return { ax: -ay0, ay: ax0 };
+      default:
+        return { ax: ax0, ay: ay0 };
+    }
+  })();
+  return { ax: r.ax || 0, ay: r.ay || 0 }; // sin -0
+}
+
+/** Filtro paso bajo para lecturas del giroscopio: alfa pequeño = más suave. */
+export function suavizarLectura(prev, actual, alfa = 0.25) {
+  if (!prev) return { beta: actual.beta, gamma: actual.gamma };
+  return {
+    beta: prev.beta + difAngulo(actual.beta, prev.beta) * alfa,
+    gamma: prev.gamma + difAngulo(actual.gamma, prev.gamma) * alfa,
+  };
 }
 
 /** ¿La lectura del acelerómetro es una sacudida? (aceleración sin gravedad en m/s²) */
