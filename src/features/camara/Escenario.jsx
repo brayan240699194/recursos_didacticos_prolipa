@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Camera, Hand, LoaderCircle, RotateCcw } from 'lucide-react';
 import Boton from '../../components/ui/Boton.jsx';
+import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
+import { sonar } from '../../utils/sound.js';
 import Encabezado from '../lesson/activities/Encabezado.jsx';
 import { estadoDedos } from '../signs/handShape.js';
 import { useHandTracking } from '../signs/useHandTracking.js';
@@ -34,8 +37,11 @@ const zona = (v) => Math.min(1, Math.max(0, (v - MARGEN) / ZONA));
 /**
  * Escenario 4:3 con la cámara (espejada) de fondo y un cursor.
  * children: (cursorRef) => nodos. Los juegos leen cursorRef.current cuando quieren.
+ * Opcionales (los usuarios antiguos no los necesitan):
+ *  - claseEscena: clases de tamaño del área 4:3 (por defecto `max-w-2xl`; p. ej. la clase global `escenario`).
+ *  - onEstado(estado): avisa 'inactivo' | 'cargando' | 'activo' | 'error' (para pausar relojes mientras carga).
  */
-export function Escenario({ camara, onSinCamara, children, className = '' }) {
+export function Escenario({ camara, onSinCamara, children, className = '', claseEscena = 'max-w-2xl', onEstado }) {
   const cursor = useRef({ visible: false, x: 0.5, y: 0.5, pinch: false, dedos: 0 });
   const escenaRef = useRef(null);
   const punteroRef = useRef(null);
@@ -60,6 +66,12 @@ export function Escenario({ camara, onSinCamara, children, className = '' }) {
   }, []);
 
   const { videoRef, estado, error, iniciar, detener } = useHandTracking(alPuntos);
+
+  const estadoRef = useRef(onEstado);
+  estadoRef.current = onEstado;
+  useEffect(() => {
+    estadoRef.current?.(camara ? estado : 'inactivo');
+  }, [camara, estado]);
 
   useEffect(() => {
     if (camara) iniciar();
@@ -112,7 +124,7 @@ export function Escenario({ camara, onSinCamara, children, className = '' }) {
     <div className={className}>
       <div
         ref={escenaRef}
-        className="relative mx-auto aspect-[4/3] w-full max-w-2xl touch-none overflow-hidden rounded-3xl bg-slate-900 select-none"
+        className={`relative mx-auto aspect-[4/3] w-full ${claseEscena} touch-none overflow-hidden rounded-3xl bg-slate-900 select-none`}
         onPointerDown={(e) => {
           try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* puntero sintético */ }
           punteroEvento(e, true);
@@ -132,7 +144,11 @@ export function Escenario({ camara, onSinCamara, children, className = '' }) {
         {children(cursor)}
         <div ref={punteroRef} className="pointer-events-none absolute z-30 size-12 rounded-full shadow ring-4 ring-white transition-[opacity] duration-150" style={{ opacity: 0 }} />
         {camara && estado === 'cargando' && (
-          <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-900/70 text-lg font-extrabold text-white">Preparando la cámara…</div>
+          <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-[#0f172a]/80 text-center text-lg font-extrabold text-[#ffffff]" role="status">
+            <LoaderCircle className="size-10 animate-girar" aria-hidden="true" />
+            Preparando la cámara…
+            <span className="text-sm font-bold text-[#cbd5e1]">Si el navegador pregunta, elige «Permitir».</span>
+          </div>
         )}
       </div>
       {camara && estado === 'activo' && (
@@ -141,21 +157,86 @@ export function Escenario({ camara, onSinCamara, children, className = '' }) {
         </p>
       )}
       {camara && estado === 'error' && (
-        <p role="alert" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900">
-          {error}{' '}
-          <button type="button" className="underline" onClick={onSinCamara}>Jugar tocando la pantalla</button>
-        </p>
+        <div role="alert" className="mt-3 rounded-2xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-bold text-amber-900">
+          <p className="flex items-start gap-2">
+            <Camera className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+            <span>
+              {error}
+              <span className="mt-1 block font-semibold">
+                Si negaste el permiso: toca el candado o el ícono de la cámara junto a la dirección de la página, elige «Permitir» y pulsa «Reintentar». También puedes seguir jugando sin cámara.
+              </span>
+            </span>
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Boton variante="secundario" onClick={() => iniciar()}>
+              <RotateCcw className="size-4" aria-hidden="true" /> Reintentar
+            </Boton>
+            <Boton onClick={onSinCamara}>
+              <Hand className="size-4" aria-hidden="true" /> Jugar tocando la pantalla
+            </Boton>
+          </div>
+        </div>
       )}
     </div>
   );
 }
 
-/** Pantalla de inicio: elegir cámara o pantalla táctil. `soloCamara`: sin alternativa táctil. */
-export default function ModoCamara({ actividad, etiqueta, instruccion, soloCamara = false, children }) {
+/**
+ * Pantalla de inicio: elegir cámara o pantalla táctil. `soloCamara`: sin alternativa táctil.
+ * Opcionales: `icono` + `color` + `reglas` muestran la portada estilo minijuego (como InicioJuego);
+ * `sinTarjeta`: el juego dibuja su propia `tarjeta` (para usar FinJuego sin tarjetas anidadas).
+ */
+export default function ModoCamara({ actividad, etiqueta, instruccion, soloCamara = false, icono, color = 'var(--color-marca-600)', reglas = [], sinTarjeta = false, children }) {
   const [modo, setModo] = useState(null); // null | 'camara' | 'toque'
   const hayCamara = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
 
-  if (modo) return <div className="tarjeta">{children({ camara: modo === 'camara', volver: () => setModo(null), pasarATocar: () => setModo('toque') })}</div>;
+  if (modo) {
+    const contenido = children({ camara: modo === 'camara', volver: () => setModo(null), pasarATocar: () => setModo('toque') });
+    return sinTarjeta ? contenido : <div className="tarjeta">{contenido}</div>;
+  }
+
+  if (icono) {
+    const Icono = icono;
+    return (
+      <div className="tarjeta text-center">
+        <span className="mx-auto flex size-20 animate-[rebote_.5s_ease-out] items-center justify-center rounded-3xl text-white shadow-lg" style={{ background: color }}>
+          <Icono className="size-10" aria-hidden="true" />
+        </span>
+        <p className="etiqueta mt-4">{etiqueta}</p>
+        <h2 className="mt-1 text-3xl font-black">{actividad.titulo || etiqueta}</h2>
+        <div className="mx-auto mt-3 flex max-w-md items-center justify-center gap-2">
+          <BotonEscuchar texto={instruccion} etiqueta="Escuchar instrucciones" />
+          <p className="text-lg font-bold text-suave">{instruccion}</p>
+        </div>
+        {reglas.length > 0 && (
+          <ul className="mx-auto mt-4 flex max-w-md flex-wrap justify-center gap-2">
+            {reglas.map((r) => (
+              <li key={r} className="chip bg-slate-100 text-suave">{r}</li>
+            ))}
+          </ul>
+        )}
+        <ul className="mx-auto mt-5 max-w-md space-y-1.5 rounded-2xl bg-sky-50 p-4 text-left text-sm font-semibold text-sky-900">
+          <li>📷 Apoya el equipo en un lugar firme, a unos 50 cm, con buena luz.</li>
+          <li>🔒 La cámara se usa solo en tu dispositivo: no se guarda ni se envía nada.</li>
+        </ul>
+        <div className="mx-auto mt-6 grid max-w-md gap-3 sm:grid-cols-2">
+          <Boton tamano="lg" onClick={() => { sonar('correcto'); setModo('camara'); }} disabled={!hayCamara} autoFocus={hayCamara}>
+            <Camera className="size-5" aria-hidden="true" /> Con la cámara
+          </Boton>
+          {!soloCamara && (
+            <Boton tamano="lg" variante="secundario" onClick={() => { sonar('correcto'); setModo('toque'); }} autoFocus={!hayCamara}>
+              <Hand className="size-5" aria-hidden="true" /> Tocando la pantalla
+            </Boton>
+          )}
+        </div>
+        {!hayCamara && (
+          <p role="status" className="mx-auto mt-3 max-w-md rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900">
+            No encuentro una cámara disponible en este equipo o navegador (se necesita HTTPS o localhost). Puedes jugar tocando la pantalla.
+          </p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="tarjeta">

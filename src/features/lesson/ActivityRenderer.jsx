@@ -110,6 +110,7 @@ const JUEGOS = new Set([
   'carrera', 'desliza', 'ordenar', 'calculo-rapido', 'laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa',
   'catapulta', 'pesca', 'alimenta', 'carrera-carriles', 'linterna', 'zona-segura', 'kart', 'dj-mezclas',
   'oferta-relampago', 'stream-chat', 'emergencias', 'caja-fuerte', 'ritmo', 'chat-misterio', 'robot',
+  'opcion-multiple', 'clasificar', 'ordenar-palabras', 'patron', 'memoria', 'completar-letra', 'dictado', 'escucha',
 ]);
 export const esJuego = (tipo) => JUEGOS.has(tipo);
 

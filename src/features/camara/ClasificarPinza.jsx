@@ -1,19 +1,34 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Trophy } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
+import { Camera, Flame, Grab, Hand, PackageCheck, Repeat } from 'lucide-react';
+import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
+import Confetti from '../../components/ui/Confetti.jsx';
 import { mezclar } from '../../utils/text.js';
 import { sonar } from '../../utils/sound.js';
-import Encabezado from '../lesson/activities/Encabezado.jsx';
+import { Chispas, FinJuego, Marcador } from '../games/comun.jsx';
 import ModoCamara, { Escenario } from './Escenario.jsx';
+import { aciertosNetos, puntosAcierto, rapidezDe, vibrar } from './puntuacion.js';
+
+// Clasifica con la pinza
+// Junta pulgar e índice sobre una tarjeta (o mantenla presionada), llévala a su caja y suéltala.
+//
+// { tipo: "camara-clasificar", titulo, instruccion?, categorias: [{ id, nombre, icono }], elementos: [{ texto, icono, categoria }] }
+//
+// Vidas: 3. Soltar una tarjeta en la caja equivocada quita una vida (soltarla fuera de las cajas no
+// cuenta: solo vuelve a su sitio). Con 0 vidas termina la partida.
+// aciertos = tarjetas bien clasificadas − intentos equivocados (si se completa todo es lo mismo que
+// antes: n − errores); total = número de elementos.
 
 const AGARRE = 0.18; // distancia máxima (fracción del ancho) para agarrar una tarjeta
+const SEG_REFERENCIA = 8; // clasificar antes de esto (desde la anterior) da bonus por rapidez
+const COLOR = '#0d9488';
+const COLOR_CAJA = ['#7c3aed', '#0891b2', '#ea580c', '#db2777', '#16a34a', '#2563eb'];
 
-function Juego({ actividad, camara, pasarATocar, onComplete }) {
-  const cats = actividad.categorias;
-  const elementos = useMemo(() => mezclar(actividad.elementos.map((e, id) => ({ ...e, id }))), [actividad]);
+function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }) {
+  const cats = actividad.categorias || [];
+  const elementos = useMemo(() => mezclar((actividad.elementos || []).map((e, id) => ({ ...e, id }))), [actividad]);
   const n = elementos.length;
   // posiciones base: cajas arriba, tarjetas abajo
-  const cajas = cats.map((c, k) => ({ ...c, x: (k + 0.5) / cats.length, y: 0.26 }));
+  const cajas = cats.map((c, k) => ({ ...c, x: (k + 0.5) / cats.length, y: 0.26, color: COLOR_CAJA[k % COLOR_CAJA.length] }));
   const inicial = [];
   elementos.forEach((e, k) => {
     const fila = n > 4 ? k % 2 : 0;
@@ -21,23 +36,42 @@ function Juego({ actividad, camara, pasarATocar, onComplete }) {
     const col = n > 4 ? Math.floor(k / 2) : k;
     inicial[e.id] = { x: (col + 0.5) / porFila, y: n > 4 ? 0.66 + fila * 0.18 : 0.78 }; // indexado por id
   });
+  const [fase, setFase] = useState('juego'); // juego | fin
   const [pos, setPos] = useState(inicial);
   const [puestos, setPuestos] = useState({}); // id -> categoria
   const [agarrado, setAgarrado] = useState(null);
+  const [sobre, setSobre] = useState(null); // caja bajo la tarjeta agarrada
+  const [vidas, setVidas] = useState(3);
+  const [puntos, setPuntos] = useState(0);
+  const [racha, setRacha] = useState(0);
+  const [mejorRacha, setMejorRacha] = useState(0);
   const [errores, setErrores] = useState(0);
-  const [aviso, setAviso] = useState('');
+  const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal', texto }
+  const [efecto, setEfecto] = useState(null); // { id, caja, ok, texto }
+  const [rebota, setRebota] = useState(null); // { id: elemento, n }
+  const [confeti, setConfeti] = useState(0);
   const cursorRef = useRef(null);
-  const st = useRef({ agarrado: null, pinchAntes: false, puestos: {}, pos: inicial });
-  const [fin, setFin] = useState(false);
+  const camEstado = useRef('inactivo');
+  const st = useRef({ agarrado: null, pinchAntes: false, puestos: {}, pos: inicial, sobre: null, vidas: 3, racha: 0, tUltimo: null, fin: false });
+
+  const colocados = Object.keys(puestos).length;
 
   useEffect(() => {
-    if (fin) return undefined;
+    if (fase !== 'juego') return undefined;
     let id;
-    const bucle = () => {
+    const cajaBajo = (cx, cy) => cajas.find((b) => Math.abs(b.x - cx) < 0.5 / cats.length && cy < 0.5);
+    const volverASitio = (eid) => {
+      const s = st.current;
+      s.pos = s.pos.map((p, k) => (k === eid ? inicial[k] : p));
+      setPos(s.pos);
+    };
+    const bucle = (t) => {
       id = requestAnimationFrame(bucle);
       const c = cursorRef.current?.current;
       const s = st.current;
-      if (!c) return;
+      if (!c || s.fin) return;
+      // Mientras la cámara se prepara, el reloj de rapidez no corre
+      if (s.tUltimo == null || (camara && camEstado.current !== 'activo')) s.tUltimo = t;
       const cx = c.sx ?? c.x;
       const cy = c.sy ?? c.y;
       const pinza = c.visible && c.pinch;
@@ -57,93 +91,249 @@ function Juego({ actividad, camara, pasarATocar, onComplete }) {
           s.agarrado = mejor;
           setAgarrado(mejor);
           sonar('click');
+          vibrar(20);
         }
       }
       if (s.agarrado != null && pinza) {
         s.pos = s.pos.map((p, k) => (k === s.agarrado ? { x: cx, y: cy } : p));
         setPos(s.pos);
+        const b = cajaBajo(cx, cy)?.id ?? null;
+        if (b !== s.sobre) {
+          s.sobre = b;
+          setSobre(b);
+        }
       }
       if (s.agarrado != null && !pinza) {
         // soltar: ¿sobre una caja?
         const e = elementos.find((x) => x.id === s.agarrado);
-        const caja = cajas.find((b) => Math.abs(b.x - cx) < 0.5 / cats.length && cy < 0.5);
+        const caja = cajaBajo(cx, cy);
         if (caja) {
           if (caja.id === e.categoria) {
-            sonar('correcto');
+            s.racha += 1;
+            const r = s.racha;
+            const ganados = puntosAcierto({ base: 100, rapidez: rapidezDe((t - s.tUltimo) / 1000, SEG_REFERENCIA), racha: r });
+            s.tUltimo = t;
+            sonar(r >= 3 ? 'moneda' : 'correcto');
+            vibrar([40, 30, 80]);
             s.puestos = { ...s.puestos, [e.id]: caja.id };
             setPuestos(s.puestos);
-            setAviso('');
-            if (Object.keys(s.puestos).length === n) setTimeout(() => setFin(true), 700);
+            setPuntos((p) => p + ganados);
+            setRacha(r);
+            setMejorRacha((m) => Math.max(m, r));
+            setEfecto({ id: t, caja: caja.id, ok: true, texto: `+${ganados}` });
+            setAviso({ tipo: 'ok', texto: `¡«${e.texto}» va en «${caja.nombre}»! +${ganados}${r > 1 ? ` · racha ×${r}` : ''}` });
+            if (Object.keys(s.puestos).length === n) {
+              s.fin = true;
+              setConfeti((x) => x + 1);
+              setTimeout(() => setFase('fin'), 1000);
+            } else if (r % 3 === 0) setConfeti((x) => x + 1);
           } else {
+            s.racha = 0;
+            s.vidas -= 1;
+            const v = s.vidas;
             sonar('incorrecto');
+            vibrar([100, 50, 100]);
             setErrores((x) => x + 1);
-            setAviso(`«${e.texto}» no va en «${caja.nombre}». ¡Inténtalo otra vez!`);
-            s.pos = s.pos.map((p, k) => (k === e.id ? inicial[k] : p));
-            setPos(s.pos);
+            setVidas(v);
+            setRacha(0);
+            setEfecto({ id: t, caja: caja.id, ok: false });
+            setRebota({ id: e.id, n: t });
+            setAviso({
+              tipo: 'mal',
+              texto: v > 0 ? `«${e.texto}» no va en «${caja.nombre}». ¡Inténtalo otra vez! Te ${v === 1 ? 'queda 1 vida' : `quedan ${v} vidas`}.` : `«${e.texto}» no va en «${caja.nombre}». ¡Se acabaron las vidas!`,
+            });
+            volverASitio(e.id);
+            if (v <= 0) {
+              s.fin = true;
+              setTimeout(() => setFase('fin'), 1200);
+            }
           }
         } else {
-          s.pos = s.pos.map((p, k) => (k === e.id ? inicial[k] : p));
-          setPos(s.pos);
+          volverASitio(e.id);
         }
         s.agarrado = null;
+        s.sobre = null;
         setAgarrado(null);
+        setSobre(null);
       }
       s.pinchAntes = pinza;
     };
     id = requestAnimationFrame(bucle);
     return () => cancelAnimationFrame(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fin]);
+  }, [fase]);
 
-  if (fin)
+  if (cats.length < 2 || !n) return <p className="tarjeta text-center font-bold">Esta actividad no tiene categorías o elementos configurados.</p>;
+
+  if (fase === 'fin') {
+    const aciertos = aciertosNetos(colocados, errores);
     return (
-      <div className="text-center">
-        <Trophy className="mx-auto size-16 text-amber-500" aria-hidden="true" />
-        <p className="mt-2 text-2xl font-black">¡Todo clasificado!</p>
-        <p className="mt-1 font-semibold text-suave">{errores === 0 ? 'Sin ningún error' : `${errores} intento(s) equivocado(s)`}</p>
-        <Boton className="mt-5" tamano="lg" variante="exito" onClick={() => onComplete({ aciertos: Math.max(0, n - errores), total: n })}>Continuar</Boton>
-      </div>
+      <FinJuego
+        aciertos={aciertos}
+        total={n}
+        puntos={puntos}
+        mensaje={
+          vidas <= 0
+            ? '¡Se acabaron las vidas!'
+            : errores === 0
+              ? '¡Todo clasificado y sin errores!'
+              : `¡Todo clasificado! ${errores === 1 ? '1 intento equivocado' : `${errores} intentos equivocados`}.`
+        }
+        onRepetir={onRepetir}
+        onContinuar={() =>
+          onComplete({ aciertos, total: n, detalle: { puntos, mejorRacha, errores, clasificados: colocados, vidas, modo: camara ? 'camara' : 'toque' } })
+        }
+      />
     );
+  }
+
+  const instruccion = actividad.instruccion || 'Agarra cada objeto y suéltalo en su caja.';
 
   return (
-    <div>
-      <Encabezado tipo="Clasifica con la pinza" titulo={actividad.titulo} />
-      <Escenario camara={camara} onSinCamara={pasarATocar}>
+    <div className="tarjeta overflow-hidden">
+      <Confetti key={confeti} activo={confeti > 0} />
+      <Marcador puntos={puntos} vidas={vidas} combo={racha} progreso={`${colocados}/${n}`} />
+
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
+        <span className="chip bg-teal-100 text-teal-800" aria-label={`${colocados} de ${n} clasificados`}>
+          <PackageCheck className="size-4" aria-hidden="true" /> {colocados} de {n}
+        </span>
+        {racha > 1 && (
+          <span key={racha} className="chip animate-pop bg-orange-100 text-orange-800">
+            <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidos!
+          </span>
+        )}
+        <span className="chip bg-sky-100 text-sky-800">
+          {camara ? <Camera className="size-4" aria-hidden="true" /> : <Hand className="size-4" aria-hidden="true" />}
+          {camara ? 'Pinza para agarrar, abre para soltar' : 'Arrastra cada tarjeta a su caja'}
+        </span>
+        <span className="flex-1" />
+        <button type="button" onClick={volver} className="chip min-h-12 bg-slate-100 text-suave hover:bg-slate-200">
+          <Repeat className="size-4" aria-hidden="true" /> Cambiar modo
+        </button>
+      </div>
+
+      <div className="mb-3 flex items-center gap-2">
+        <BotonEscuchar texto={instruccion} etiqueta="Escuchar instrucciones" />
+        <h2 className="flex-1 text-lg leading-snug font-black sm:text-xl">{instruccion}</h2>
+      </div>
+
+      <Escenario
+        camara={camara}
+        onSinCamara={pasarATocar}
+        onEstado={(e) => (camEstado.current = e)}
+        claseEscena="escenario [--ratio:1.333] [--max:42rem] [--reservado:21rem]"
+      >
         {(c) => {
           cursorRef.current = c;
           return (
-          <>
-            {cajas.map((b) => (
-              <div key={b.id} className="pointer-events-none absolute flex flex-col items-center justify-center rounded-2xl border-4 border-dashed border-white/90 bg-white/60 p-1 text-center font-black text-slate-800" style={{ left: `${(b.x - 0.45 / cats.length) * 100}%`, top: '4%', width: `${(0.9 / cats.length) * 100}%`, height: '40%' }}>
-                <span className="text-3xl sm:text-5xl">{b.icono}</span>
-                <span className="text-xs sm:text-base">{b.nombre}</span>
-              </div>
-            ))}
-            {elementos.map((e) => {
-              const colocado = puestos[e.id];
-              const caja = colocado && cajas.find((b) => b.id === colocado);
-              const p = caja ? { x: caja.x, y: 0.4 } : pos[e.id];
-              return (
-                <div key={e.id} className={`pointer-events-none absolute flex items-center gap-1 rounded-xl bg-white px-2 py-1 text-sm font-extrabold shadow-lg sm:text-lg ${agarrado === e.id ? 'z-20 scale-110 ring-4 ring-emerald-400' : ''} ${caja ? 'scale-75 opacity-90 ring-2 ring-emerald-400' : ''}`} style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: `translate(-50%,-50%)${agarrado === e.id ? ' scale(1.1)' : ''}` }}>
-                  <span>{e.icono}</span>
-                  <span>{e.texto}</span>
-                </div>
-              );
-            })}
-          </>
+            <>
+              {cajas.map((b) => {
+                const dentro = elementos.filter((e) => puestos[e.id] === b.id);
+                const fx = efecto?.caja === b.id ? efecto : null;
+                const activa = sobre === b.id;
+                return (
+                  <div
+                    key={b.id}
+                    className="pointer-events-none absolute"
+                    style={{ left: `${(b.x - 0.45 / cats.length) * 100}%`, top: '4%', width: `${(0.9 / cats.length) * 100}%`, height: '40%' }}
+                  >
+                    <div
+                      key={fx?.id}
+                      className={`flex size-full flex-col items-center justify-center rounded-2xl border-4 border-dashed p-1 text-center font-black text-[#1e293b] transition-[background-color,transform] duration-150 ${
+                        fx ? (fx.ok ? 'cp-bien' : 'cp-mal') : ''
+                      } ${activa ? 'scale-105' : ''}`}
+                      style={{
+                        borderColor: fx && !fx.ok ? '#dc2626' : b.color,
+                        background: activa ? `color-mix(in srgb, ${b.color} 28%, #ffffff)` : 'rgba(255,255,255,.78)',
+                        boxShadow: activa ? `0 0 0 4px ${b.color}55, 0 8px 18px ${b.color}55` : 'none',
+                      }}
+                    >
+                      <span className="text-3xl sm:text-5xl">{b.icono}</span>
+                      <span className="text-xs sm:text-base">{b.nombre}</span>
+                      {dentro.length > 0 && (
+                        <span className="mt-1 flex max-w-full flex-wrap justify-center gap-0.5 text-base leading-none sm:text-2xl" aria-label={`${dentro.length} dentro`}>
+                          {dentro.map((e) => (
+                            <span key={e.id} className="cp-cae" title={e.texto}>
+                              {e.icono || '✔'}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </div>
+                    {fx?.ok && <Chispas key={fx.id} x="50%" y="55%" color={b.color} texto={fx.texto} />}
+                  </div>
+                );
+              })}
+              {elementos.map((e) => {
+                if (puestos[e.id]) return null;
+                const p = pos[e.id];
+                const enMano = agarrado === e.id;
+                return (
+                  <div
+                    key={e.id}
+                    className={`pointer-events-none absolute w-max max-w-[46%] ${enMano ? 'z-20' : 'z-10'}`}
+                    style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: 'translate(-50%,-50%)' }}
+                  >
+                    <div
+                      key={rebota?.id === e.id ? rebota.n : 'q'}
+                      className={`flex min-h-12 items-center gap-1 rounded-xl border-2 bg-[#ffffff] px-3 py-1 text-sm leading-tight font-extrabold text-[#1e293b] shadow-lg transition-transform sm:text-lg ${
+                        enMano ? 'scale-110 rotate-[-3deg] border-emerald-500 shadow-2xl ring-4 ring-emerald-400' : 'border-[#cbd5e1]'
+                      } ${rebota?.id === e.id ? 'cp-sacude' : ''}`}
+                    >
+                      {e.icono && <span aria-hidden="true">{e.icono}</span>}
+                      <span>{e.texto}</span>
+                      {!enMano && <Grab className="size-4 text-[#64748b]" aria-hidden="true" />}
+                    </div>
+                  </div>
+                );
+              })}
+            </>
           );
         }}
       </Escenario>
-      <p className="mt-2 min-h-6 text-sm font-bold text-rose-600" aria-live="polite">{aviso}</p>
-      <p className="text-sm font-semibold text-suave">{camara ? 'Junta pulgar e índice sobre una tarjeta, muévela a su caja y abre los dedos para soltarla.' : 'Mantén presionada una tarjeta, arrástrala a su caja y suéltala.'}</p>
+
+      <p
+        role="status"
+        aria-live="assertive"
+        className={`mt-3 min-h-7 text-center text-lg font-black ${aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave'}`}
+      >
+        {aviso?.texto ||
+          (camara
+            ? 'Junta pulgar e índice sobre una tarjeta, muévela a su caja y abre los dedos para soltarla.'
+            : 'Mantén presionada una tarjeta, arrástrala a su caja y suéltala.')}
+      </p>
+      <p className="sr-only">
+        Cajas: {cats.map((b) => b.nombre).join(', ')}. Tarjetas por clasificar: {elementos.filter((e) => !puestos[e.id]).map((e) => e.texto).join(', ') || 'ninguna'}.
+      </p>
+
+      <style>{`
+        @keyframes cp-bien { 0% { transform: scale(1) } 40% { transform: scale(1.08) } 100% { transform: scale(1) } }
+        .cp-bien { animation: cp-bien .4s cubic-bezier(.34,1.56,.64,1) }
+        @keyframes cp-mal { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-6px) } 45% { transform: translateX(5px) } 70% { transform: translateX(-3px) } }
+        .cp-mal { animation: cp-mal .45s ease-in-out }
+        .cp-sacude { animation: cp-mal .45s ease-in-out }
+        @keyframes cp-cae { from { transform: translateY(-14px) scale(.4); opacity: 0 } to { transform: none; opacity: 1 } }
+        .cp-cae { display: inline-block; animation: cp-cae .35s ease-out both }
+        @media (prefers-reduced-motion: reduce) { .cp-bien, .cp-mal, .cp-sacude, .cp-cae { animation: none } }
+      `}</style>
     </div>
   );
 }
 
 export default function ClasificarPinza({ actividad, onComplete }) {
+  const [partida, setPartida] = useState(0);
   return (
-    <ModoCamara actividad={actividad} etiqueta="Clasifica con la pinza" instruccion={actividad.instruccion || 'Agarra cada objeto y suéltalo en su caja.'}>
-      {(p) => <Juego actividad={actividad} onComplete={onComplete} {...p} />}
+    <ModoCamara
+      actividad={actividad}
+      etiqueta="Clasifica con la pinza"
+      instruccion={actividad.instruccion || 'Agarra cada objeto y suéltalo en su caja.'}
+      icono={Grab}
+      color={COLOR}
+      reglas={['3 vidas', 'Rapidez = más puntos', 'Racha = combo']}
+      sinTarjeta
+    >
+      {(p) => <Juego key={partida} actividad={actividad} onComplete={onComplete} onRepetir={() => setPartida((n) => n + 1)} {...p} />}
     </ModoCamara>
   );
 }

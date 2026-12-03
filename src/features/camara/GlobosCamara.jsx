@@ -1,14 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
-import { Trophy } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
+import { Camera, Flame, Hand, PartyPopper, Repeat, Target } from 'lucide-react';
+import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
+import Confetti from '../../components/ui/Confetti.jsx';
 import { mezclar } from '../../utils/text.js';
 import { sonar } from '../../utils/sound.js';
-import Encabezado from '../lesson/activities/Encabezado.jsx';
+import { Chispas, FinJuego, Marcador } from '../games/comun.jsx';
 import ModoCamara, { Escenario } from './Escenario.jsx';
+import { aciertosNetos, puntosAcierto, rapidezDe, vibrar } from './puntuacion.js';
 
-const COLORES = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#ec4899'];
+// Revienta los globos
+// Los globos suben por el escenario con una palabra. Revienta solo los que cumplen la consigna:
+// con cámara, apunta con el índice un instante (o junta pulgar e índice); sin cámara, tócalos.
+//
+// { tipo: "camara-globos", titulo, rondas: [{ consigna, correctos: [...], incorrectos: [...] }] }
+//
+// Vidas: 3. Cada globo equivocado quita una vida (antes solo restaba aciertos y se podía reventar
+// todo al azar sin consecuencia). Con 0 vidas termina la partida.
+// aciertos = globos correctos reventados − globos equivocados (si se completa todo, es lo mismo que
+// antes: total de correctos − errores); total = número de globos correctos de todas las rondas.
+
+// Colores oscuros para que el texto blanco tenga contraste ≥ 4.5:1
+const COLORES = ['#dc2626', '#b45309', '#047857', '#2563eb', '#7e22ce', '#be185d'];
 const RADIO = 0.13; // fracción del ancho del escenario
 const DWELL_MS = 800; // apuntar un instante con el dedo = reventar
+const SEG_REFERENCIA = 5; // reventar un correcto antes de esto da bonus por rapidez
+const COLOR = '#e11d48';
 
 const crearGlobos = (ronda) =>
   mezclar([...ronda.correctos.map((t) => ({ t, ok: true })), ...ronda.incorrectos.map((t) => ({ t, ok: false }))]).map((g, k, arr) => ({
@@ -21,32 +37,51 @@ const crearGlobos = (ronda) =>
     vivo: true,
   }));
 
-function Juego({ actividad, camara, pasarATocar, onComplete }) {
-  const rondas = actividad.rondas;
+function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }) {
+  const rondas = actividad.rondas || [];
+  const [fase, setFase] = useState('juego'); // juego | fin
   const [r, setR] = useState(0);
-  const [globos, setGlobos] = useState(() => crearGlobos(rondas[0]));
+  const [globos, setGlobos] = useState(() => (rondas[0] ? crearGlobos(rondas[0]) : []));
+  const [vidas, setVidas] = useState(3);
+  const [puntos, setPuntos] = useState(0);
+  const [racha, setRacha] = useState(0);
+  const [mejorRacha, setMejorRacha] = useState(0);
   const [errores, setErrores] = useState(0);
-  const [mensaje, setMensaje] = useState('');
-  const [fin, setFin] = useState(false);
+  const [buenos, setBuenos] = useState(0);
+  const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal', texto }
+  const [explosiones, setExplosiones] = useState([]);
+  const [confeti, setConfeti] = useState(0);
+  const [sacude, setSacude] = useState(0);
   const cursorRef = useRef(null);
-  const estado = useRef({ globos, dwell: {}, pausa: false });
+  const camEstado = useRef('inactivo');
+  const estado = useRef({ globos, dwell: {}, pausa: false, vidas: 3, racha: 0, tUltimo: null });
   estado.current.globos = globos;
 
   const totalCorrectos = rondas.reduce((n, x) => n + x.correctos.length, 0);
+  const quedan = globos.filter((g) => g.vivo && g.ok).length;
+
+  const explotar = (g, texto) => {
+    const id = `${Date.now()}-${g.id}`;
+    setExplosiones((l) => [...l, { id, x: g.x, y: g.y, color: g.color, texto }]);
+    setTimeout(() => setExplosiones((l) => l.filter((e) => e.id !== id)), 900);
+  };
 
   useEffect(() => {
-    if (fin) return undefined;
+    if (fase !== 'juego' || !rondas[r]) return undefined;
     let id;
     let t0 = performance.now();
+    const st = estado.current;
+    st.tUltimo = null;
     const bucle = (t) => {
       id = requestAnimationFrame(bucle);
       const dt = Math.min(0.05, (t - t0) / 1000);
       t0 = t;
       const c = cursorRef.current?.current;
-      const st = estado.current;
       if (st.pausa) return;
+      // Mientras la cámara se prepara, el reloj de rapidez no corre
+      if (st.tUltimo == null || (camara && camEstado.current !== 'activo')) st.tUltimo = t;
       let cambio = false;
-      let hits = 0;
+      const reventados = [];
       let mayor = 0;
       const sig = st.globos.map((g) => {
         if (!g.vivo) return g;
@@ -62,8 +97,7 @@ function Juego({ actividad, camara, pasarATocar, onComplete }) {
             mayor = Math.max(mayor, Math.min(1, (t - st.dwell[g.id]) / DWELL_MS));
             if (c.pinch || t - st.dwell[g.id] > DWELL_MS) {
               vivo = false;
-              hits++;
-              st.reventado = g;
+              reventados.push({ ...g, y });
             }
           } else delete st.dwell[g.id];
         }
@@ -72,82 +106,225 @@ function Juego({ actividad, camara, pasarATocar, onComplete }) {
       });
       if (c) c.dwell = c.pinch ? 0 : mayor;
       if (!cambio) return;
-      if (hits) {
-        const g = st.reventado;
+      for (const g of reventados) {
+        delete st.dwell[g.id];
         if (g.ok) {
-          sonar('correcto');
+          st.racha += 1;
+          const ganados = puntosAcierto({ base: 50, rapidez: rapidezDe((t - st.tUltimo) / 1000, SEG_REFERENCIA), racha: st.racha });
+          st.tUltimo = t;
+          const rachaAhora = st.racha;
+          sonar(rachaAhora >= 3 ? 'moneda' : 'correcto');
+          vibrar(40);
+          setBuenos((b) => b + 1);
+          setPuntos((p) => p + ganados);
+          setRacha(rachaAhora);
+          setMejorRacha((m) => Math.max(m, rachaAhora));
+          setAviso({ tipo: 'ok', texto: rachaAhora > 1 ? `¡«${g.t}» sí! +${ganados} · racha ×${rachaAhora}` : `¡«${g.t}» sí! +${ganados}` });
+          if (rachaAhora % 5 === 0) setConfeti((n) => n + 1);
+          explotar(g, `+${ganados}`);
         } else {
+          st.racha = 0;
+          st.vidas -= 1;
+          const v = st.vidas;
           sonar('incorrecto');
+          vibrar([100, 50, 100]);
           setErrores((e) => e + 1);
-          setMensaje(`«${g.t}» no era. ¡Sigue buscando!`);
+          setVidas(v);
+          setRacha(0);
+          setSacude((n) => n + 1);
+          setAviso({ tipo: 'mal', texto: v > 0 ? `«${g.t}» no era. ¡Cuidado! Te ${v === 1 ? 'queda 1 vida' : `quedan ${v} vidas`}.` : `«${g.t}» no era. ¡Se acabaron las vidas!` });
+          explotar(g, null);
         }
-        if (g.ok) setMensaje('');
       }
       st.globos = sig;
       setGlobos(sig);
+      if (st.vidas <= 0) {
+        st.pausa = true;
+        setTimeout(() => setFase('fin'), 1100);
+        return;
+      }
       if (!sig.some((g) => g.vivo && g.ok)) {
         st.pausa = true;
+        const ultima = r + 1 >= rondas.length;
+        setConfeti((n) => n + 1);
+        setAviso({ tipo: 'ok', texto: ultima ? '¡Reventaste todos los globos correctos!' : `¡Ronda ${r + 1} completada! Prepárate…` });
         setTimeout(() => {
-          if (r + 1 < rondas.length) {
+          if (!ultima) {
             const n = crearGlobos(rondas[r + 1]);
             st.globos = n;
             st.dwell = {};
             st.pausa = false;
             setR(r + 1);
             setGlobos(n);
-            setMensaje('');
-          } else setFin(true);
-        }, 900);
+            setAviso(null);
+          } else setFase('fin');
+        }, 1300);
       }
     };
     id = requestAnimationFrame(bucle);
     return () => cancelAnimationFrame(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [r, fin]);
+  }, [r, fase]);
 
-  if (fin) {
-    const aciertos = Math.max(0, totalCorrectos - errores);
+  if (!rondas.length) return <p className="tarjeta text-center font-bold">Esta actividad no tiene rondas configuradas.</p>;
+
+  if (fase === 'fin') {
+    const aciertos = aciertosNetos(buenos, errores);
     return (
-      <div className="text-center">
-        <Trophy className="mx-auto size-16 text-amber-500" aria-hidden="true" />
-        <p className="mt-2 text-2xl font-black">¡Todos los globos correctos!</p>
-        <p className="mt-1 font-semibold text-suave">{errores === 0 ? 'Sin ningún error' : `${errores} globo(s) equivocado(s)`}</p>
-        <Boton className="mt-5" tamano="lg" variante="exito" onClick={() => onComplete({ aciertos, total: totalCorrectos })}>Continuar</Boton>
-      </div>
+      <FinJuego
+        aciertos={aciertos}
+        total={totalCorrectos}
+        puntos={puntos}
+        mensaje={
+          vidas <= 0
+            ? '¡Se acabaron las vidas!'
+            : errores === 0
+              ? '¡Todos los globos correctos y sin errores!'
+              : `¡Todos los globos correctos! ${errores === 1 ? '1 globo equivocado' : `${errores} globos equivocados`}.`
+        }
+        onRepetir={onRepetir}
+        onContinuar={() =>
+          onComplete({
+            aciertos,
+            total: totalCorrectos,
+            detalle: { puntos, mejorRacha, errores, reventados: buenos, vidas, rondas: vidas > 0 ? rondas.length : r, modo: camara ? 'camara' : 'toque' },
+          })
+        }
+      />
     );
   }
 
   return (
-    <div>
-      <Encabezado tipo="Revienta los globos" titulo={actividad.titulo} />
-      <p className="mb-1 text-sm font-bold text-suave">Ronda {r + 1} de {rondas.length}</p>
-      <p className="mb-3 rounded-2xl bg-amber-50 p-3 text-center text-2xl font-black">{rondas[r].consigna}</p>
-      <Escenario camara={camara} onSinCamara={pasarATocar}>
+    <div className="tarjeta overflow-hidden">
+      <Confetti key={confeti} activo={confeti > 0} />
+      <Marcador puntos={puntos} vidas={vidas} combo={racha} progreso={`Ronda ${r + 1}/${rondas.length}`} />
+
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
+        <span className="chip bg-rose-100 text-rose-800" aria-label={`Quedan ${quedan} globos correctos`}>
+          <Target className="size-4" aria-hidden="true" /> Quedan {quedan}
+        </span>
+        {racha > 1 && (
+          <span key={racha} className="chip animate-pop bg-orange-100 text-orange-800">
+            <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidos!
+          </span>
+        )}
+        <span className="chip bg-sky-100 text-sky-800">
+          {camara ? <Camera className="size-4" aria-hidden="true" /> : <Hand className="size-4" aria-hidden="true" />}
+          {camara ? 'Apunta con el índice o haz pinza' : 'Toca el globo'}
+        </span>
+        <span className="flex-1" />
+        <button type="button" onClick={volver} className="chip min-h-12 bg-slate-100 text-suave hover:bg-slate-200">
+          <Repeat className="size-4" aria-hidden="true" /> Cambiar modo
+        </button>
+      </div>
+
+      <div key={`c${r}`} className="gc-entra mb-3">
+        <div key={sacude} className={`flex items-center gap-2 rounded-2xl bg-amber-50 p-3 ${sacude ? 'gc-sacude' : ''}`}>
+          <BotonEscuchar texto={rondas[r].consigna} etiqueta="Escuchar la consigna" />
+          <h2 className="flex-1 text-center text-xl leading-snug font-black text-amber-950 sm:text-2xl">
+            <PartyPopper className="mr-1 inline size-6 align-[-4px] text-rose-600" aria-hidden="true" />
+            {rondas[r].consigna}
+          </h2>
+        </div>
+      </div>
+
+      <Escenario
+        camara={camara}
+        onSinCamara={pasarATocar}
+        onEstado={(e) => (camEstado.current = e)}
+        claseEscena="escenario [--ratio:1.333] [--max:42rem] [--reservado:21rem]"
+      >
         {(c) => {
           cursorRef.current = c;
-          return globos.map((g) =>
-            g.vivo ? (
-              <div
-                key={`${r}-${g.id}`}
-                className="pointer-events-none absolute flex items-center justify-center rounded-[50%_50%_50%_50%/60%_60%_40%_40%] px-2 text-center text-base leading-tight font-black text-white shadow-lg sm:text-xl"
-                style={{ left: `${g.x * 100}%`, top: `${g.y * 100}%`, width: '19%', aspectRatio: '0.85', background: g.color, transform: 'translate(-50%,-50%)' }}
-              >
-                {g.t}
-              </div>
-            ) : null,
+          return (
+            <>
+              {/* nubes decorativas */}
+              <span className="gc-nube pointer-events-none absolute top-[8%] left-[6%] h-[9%] w-[22%] rounded-full bg-[#ffffff]/70" aria-hidden="true" />
+              <span className="gc-nube pointer-events-none absolute top-[22%] right-[8%] h-[7%] w-[16%] rounded-full bg-[#ffffff]/60 [animation-delay:-3s]" aria-hidden="true" />
+              {globos.map((g) =>
+                g.vivo ? (
+                  <div
+                    key={`${r}-${g.id}`}
+                    className="pointer-events-none absolute"
+                    style={{ left: `${g.x * 100}%`, top: `${g.y * 100}%`, width: '19%', transform: 'translate(-50%,-50%)' }}
+                  >
+                    <div className="gc-globo relative" style={{ animationDelay: `${-(g.id % 4) * 0.4}s` }}>
+                      <div
+                        className="flex aspect-[0.85] w-full items-center justify-center rounded-[50%_50%_50%_50%/60%_60%_40%_40%] px-1.5 text-center text-sm leading-tight font-black break-words text-[#ffffff] shadow-lg sm:text-xl"
+                        style={{
+                          background: `radial-gradient(circle at 30% 25%, rgba(255,255,255,.45), rgba(255,255,255,0) 32%), ${g.color}`,
+                          textShadow: '0 1px 2px rgba(0,0,0,.45)',
+                        }}
+                      >
+                        {g.t}
+                      </div>
+                      <svg viewBox="0 0 20 30" className="mx-auto -mt-0.5 h-[1.6em] w-[1em] sm:h-[2.2em]" aria-hidden="true">
+                        <path d="M7 0 L13 0 L10 5 Z" fill={g.color} />
+                        <path d="M10 5 Q6 12 10 18 T10 30" stroke="#475569" strokeWidth="1.2" fill="none" />
+                      </svg>
+                    </div>
+                  </div>
+                ) : null,
+              )}
+              {explosiones.map((e) => (
+                <span key={e.id} className="pointer-events-none absolute" style={{ left: `${e.x * 100}%`, top: `${e.y * 100}%` }} aria-hidden="true">
+                  <span
+                    className="gc-pum absolute size-16 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 sm:size-24"
+                    style={{ borderColor: e.color }}
+                  />
+                  <Chispas x={0} y={0} color={e.texto ? e.color : '#64748b'} texto={e.texto} />
+                  {!e.texto && <span className="gc-x absolute -translate-x-1/2 -translate-y-1/2 text-4xl font-black text-[#dc2626]">✗</span>}
+                </span>
+              ))}
+            </>
           );
         }}
       </Escenario>
-      <p className="mt-2 min-h-6 text-sm font-bold text-rose-600" aria-live="polite">{mensaje}</p>
-      <p className="text-sm font-semibold text-suave">{camara ? 'Apunta con el dedo índice (o junta pulgar e índice) para reventar.' : 'Toca el globo correcto para reventarlo.'}</p>
+
+      <p
+        role="status"
+        aria-live="assertive"
+        className={`mt-3 min-h-7 text-center text-lg font-black ${aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave'}`}
+      >
+        {aviso?.texto || (camara ? 'Apunta con el dedo índice (o junta pulgar e índice) para reventar.' : 'Toca el globo correcto para reventarlo.')}
+      </p>
+      <p className="sr-only">Globos en pantalla: {globos.filter((g) => g.vivo).map((g) => g.t).join(', ')}.</p>
+
+      <style>{`
+        @keyframes gc-entra { from { opacity: 0; transform: translateY(-8px) scale(.97) } to { opacity: 1; transform: none } }
+        .gc-entra { animation: gc-entra .35s ease-out both }
+        @keyframes gc-sacude { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-8px) } 45% { transform: translateX(7px) } 70% { transform: translateX(-4px) } }
+        .gc-sacude { animation: gc-sacude .45s ease-in-out }
+        @keyframes gc-globo { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
+        .gc-globo { transform-origin: 50% 100%; animation: gc-globo 2.4s ease-in-out infinite }
+        @keyframes gc-nube { 0%,100% { transform: translateX(0) } 50% { transform: translateX(14px) } }
+        .gc-nube { animation: gc-nube 8s ease-in-out infinite }
+        @keyframes gc-pum { from { transform: translate(-50%,-50%) scale(.4); opacity: 1 } to { transform: translate(-50%,-50%) scale(1.5); opacity: 0 } }
+        .gc-pum { animation: gc-pum .5s ease-out forwards }
+        @keyframes gc-x { 0% { transform: translate(-50%,-50%) scale(.3); opacity: 0 } 30% { transform: translate(-50%,-50%) scale(1.2); opacity: 1 } 100% { transform: translate(-50%,-80%) scale(1); opacity: 0 } }
+        .gc-x { animation: gc-x .85s ease-out forwards }
+        @media (prefers-reduced-motion: reduce) {
+          .gc-entra, .gc-sacude, .gc-globo, .gc-nube, .gc-pum { animation: none }
+          .gc-pum { opacity: 0 }
+        }
+      `}</style>
     </div>
   );
 }
 
 export default function GlobosCamara({ actividad, onComplete }) {
+  const [partida, setPartida] = useState(0);
   return (
-    <ModoCamara actividad={actividad} etiqueta="Revienta los globos" instruccion="Revienta solo los globos que cumplen la consigna.">
-      {(p) => <Juego actividad={actividad} onComplete={onComplete} {...p} />}
+    <ModoCamara
+      actividad={actividad}
+      etiqueta="Revienta los globos"
+      instruccion="Revienta solo los globos que cumplen la consigna."
+      icono={PartyPopper}
+      color={COLOR}
+      reglas={['3 vidas', 'Rapidez = más puntos', 'Racha = combo']}
+      sinTarjeta
+    >
+      {(p) => <Juego key={partida} actividad={actividad} onComplete={onComplete} onRepetir={() => setPartida((n) => n + 1)} {...p} />}
     </ModoCamara>
   );
 }
