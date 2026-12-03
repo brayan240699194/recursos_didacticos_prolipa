@@ -506,7 +506,7 @@ export default function SensorMaze({ actividad, onComplete }) {
         </p>
       )}
 
-      <div className="relative mx-auto w-full max-w-sm">
+      <div className="escenario relative [--ratio:0.783] [--reservado:18rem]">
         <svg
           ref={svg}
           viewBox={`0 0 ${W} ${H}`}

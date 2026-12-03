@@ -6,7 +6,7 @@ import { useProgress } from '../../context/ProgressContext.jsx';
 import Boton from '../../components/ui/Boton.jsx';
 import Confetti from '../../components/ui/Confetti.jsx';
 import { IconoMateria, tinte } from '../../components/ui/Iconos.jsx';
-import ActivityRenderer from './ActivityRenderer.jsx';
+import ActivityRenderer, { esJuego } from './ActivityRenderer.jsx';
 
 // Práctica libre de un solo recurso (desde la pestaña "Recursos" de una asignatura). Da 5 XP.
 const XP_PRACTICA = 5;
@@ -47,7 +47,7 @@ function Practica({ leccionId, indice }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-4 py-6">
+      <main className={`mx-auto max-w-4xl ${!hecho && esJuego(actividad?.tipo) ? 'px-2 py-3 sm:px-4 sm:py-5' : 'px-4 py-6'}`}>
         {hecho ? (
           <div className="tarjeta mx-auto mt-8 max-w-sm animate-pop text-center shadow-elevada">
             <Confetti activo />

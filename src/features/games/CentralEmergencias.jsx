@@ -531,7 +531,7 @@ export default function CentralEmergencias({ actividad, onComplete }) {
           <section className="md:col-start-1 md:row-start-2" aria-label="Mapa de la zona">
             <svg
               viewBox={`0 0 ${MAPA.ancho} ${MAPA.alto}`}
-              className="block max-h-56 w-full rounded-2xl border border-[#1e293b] bg-[#0a1628]"
+              className="block max-h-56 w-full [@media(max-height:820px)]:max-h-36 rounded-2xl border border-[#1e293b] bg-[#0a1628]"
               role="img"
               aria-label={`Mapa: base de unidades e incidente en ${llamada.ubicacion}${etapa === 'despachada' ? '. Unidad en camino.' : '.'}`}
             >

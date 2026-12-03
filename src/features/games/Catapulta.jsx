@@ -483,7 +483,7 @@ export default function Catapulta({ actividad, onComplete }) {
         )}
       </div>
 
-      <div className="relative mx-auto w-full max-w-xl touch-none select-none">
+      <div className="escenario relative touch-none select-none [--ratio:1.235] [--reservado:25rem]">
         <svg
           ref={svg}
           viewBox={`0 0 ${W} ${H}`}

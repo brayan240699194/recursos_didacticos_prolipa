@@ -556,7 +556,7 @@ export default function SoplaAvanza({ actividad, onComplete }) {
         </p>
       )}
 
-      <div className="relative mx-auto w-full max-w-xl">
+      <div className="escenario relative [--ratio:1.33] [--reservado:23rem]">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="block w-full touch-none rounded-3xl shadow-inner ring-4 ring-sky-900/15 select-none"

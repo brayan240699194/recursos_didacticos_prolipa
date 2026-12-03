@@ -528,7 +528,7 @@ export default function ZonaSegura({ actividad, onComplete }) {
         </span>
       </div>
 
-      <div className="relative mx-auto w-full max-w-md">
+      <div className="escenario relative [--ratio:1] [--reservado:18rem] pointer-coarse:[--reservado:27rem]">
         <svg
           ref={svg}
           viewBox={`0 0 ${LADO} ${LADO}`}
@@ -756,7 +756,7 @@ export default function ZonaSegura({ actividad, onComplete }) {
       </div>
 
       {/* Cruceta: mantener pulsado para caminar (alternativa al arrastre y al teclado) */}
-      <div className="mx-auto mt-3 grid w-fit grid-cols-3 gap-1.5" role="group" aria-label="Mover al personaje">
+      <div className="mx-auto mt-3 grid w-fit grid-cols-3 gap-1.5 pointer-fine:hidden" role="group" aria-label="Mover al personaje">
         <span />
         <button type="button" className={botonDir} aria-label="Arriba" onPointerDown={pulsar('u')} onPointerUp={soltarBoton('u')} onPointerCancel={soltarBoton('u')} onLostPointerCapture={soltarBoton('u')} onContextMenu={(e) => e.preventDefault()}>
           <ArrowUp className="size-7" aria-hidden="true" />

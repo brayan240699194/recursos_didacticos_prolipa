@@ -578,7 +578,7 @@ export default function Linterna({ actividad, onComplete }) {
         {sensorActivo && <span className="chip bg-sky-100 text-sky-800">🌙 Sensor de luz activo</span>}
       </div>
 
-      <div className="relative mx-auto w-full max-w-sm">
+      <div className="escenario relative [--ratio:0.818] [--reservado:18rem]">
         <svg
           ref={svg}
           viewBox={`0 0 ${W} ${H}`}

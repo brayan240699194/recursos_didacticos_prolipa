@@ -558,7 +558,7 @@ export default function KartRespuestas({ actividad, onComplete }) {
         </span>
       </div>
 
-      <div className="relative mx-auto w-full max-w-sm">
+      <div className="escenario relative [--ratio:0.75] [--reservado:24rem]">
         <svg
           ref={svg}
           viewBox={`0 0 ${W} ${H}`}

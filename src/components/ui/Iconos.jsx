@@ -1,5 +1,5 @@
 import {
-  BookOpen, BookOpenText, Bot, Brain, Cpu, FlaskConical, Hand, HeartHandshake, Languages, Leaf, PiggyBank,
+  BookOpen, BookOpenText, Bot, Brain, FlaskConical, Hand, HeartHandshake, Languages, Leaf, PiggyBank,
   Puzzle, ShieldCheck, Sparkles, SpellCheck, Mic, Headphones, ListChecks, Shapes, Blocks, Microscope, Wind,
   LayoutGrid, Layers, Coins, GraduationCap, PartyPopper, CloudRain, Grid3x3, Cable, Rocket, Hand as Mano, ListOrdered, Calculator, Sigma, Landmark,
 } from 'lucide-react';
@@ -33,7 +33,6 @@ const POR_ACTIVIDAD = {
   'opcion-multiple': ListChecks,
   clasificar: LayoutGrid,
   'ordenar-palabras': Blocks,
-  'entrenar-ia': Cpu,
   robot: Bot,
   simulador: Microscope,
   senas: Hand,
@@ -42,12 +41,10 @@ const POR_ACTIVIDAD = {
   respiracion: Wind,
   dictado: SpellCheck,
   'completar-letra': SpellCheck,
-  tildes: SpellCheck,
   monedas: Coins,
   globos: PartyPopper,
   atrapar: CloudRain,
   'sopa-letras': Grid3x3,
-  'construir-palabra': Blocks,
   unir: Cable,
   carrera: Rocket,
   desliza: Mano,

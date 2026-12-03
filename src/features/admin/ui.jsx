@@ -116,15 +116,15 @@ export function EmojiInput({ value, onChange, className = '', placeholder }) {
 /* ---------------- Selector visual de actividades ---------------- */
 const CATEGORIAS = [
   { id: 'camara', nombre: 'Cámara', icono: '📷', tipos: ['camara-dedos', 'camara-globos', 'camara-clasificar'] },
-  { id: 'preguntas', nombre: 'Preguntas', icono: '❓', tipos: ['opcion-multiple', 'desliza', 'tildes', 'completar-letra', 'calculo-rapido'] },
-  { id: 'juegos', nombre: 'Juegos', icono: '🎮', tipos: ['laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa', 'catapulta', 'pesca', 'alimenta', 'carrera-carriles', 'linterna', 'chat-misterio', 'ritmo', 'caja-fuerte', 'emergencias', 'stream-chat', 'oferta-relampago', 'dj-mezclas', 'kart', 'zona-segura', 'globos', 'carrera', 'atrapar', 'sopa-letras', 'unir', 'memoria', 'clasificar', 'ordenar', 'ordenar-palabras', 'construir-palabra', 'patron'] },
+  { id: 'preguntas', nombre: 'Preguntas', icono: '❓', tipos: ['opcion-multiple', 'desliza', 'completar-letra', 'calculo-rapido'] },
+  { id: 'juegos', nombre: 'Juegos', icono: '🎮', tipos: ['laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa', 'catapulta', 'pesca', 'alimenta', 'carrera-carriles', 'linterna', 'chat-misterio', 'ritmo', 'caja-fuerte', 'emergencias', 'stream-chat', 'oferta-relampago', 'dj-mezclas', 'kart', 'zona-segura', 'globos', 'carrera', 'atrapar', 'sopa-letras', 'unir', 'memoria', 'clasificar', 'ordenar', 'ordenar-palabras', 'patron'] },
   { id: 'lectura', nombre: 'Lectura y voz', icono: '📖', tipos: ['lectura-karaoke', 'pronunciacion', 'escucha', 'dictado'] },
-  { id: 'otros', nombre: 'Otros', icono: '🧩', tipos: ['respiracion', 'robot', 'senas', 'entrenar-ia', 'simulador'] },
+  { id: 'otros', nombre: 'Otros', icono: '🧩', tipos: ['respiracion', 'robot', 'senas', 'simulador'] },
 ];
 const ICONO_TIPO = {
-  'camara-dedos': '🖐️', 'camara-globos': '🎈', 'camara-clasificar': '🤏', 'opcion-multiple': '🔘', desliza: '✅', tildes: 'á', 'completar-letra': '🔤', 'calculo-rapido': '🧮', 'laberinto-sensor': '⚽', 'sopla': '🌬️', 'sintonizador': '📻', 'esquiva-atrapa': '🚀', 'catapulta': '🎯', 'pesca': '🎣', 'alimenta': '👾', 'carrera-carriles': '🏃', linterna: '🔦', 'zona-segura': '🪂', kart: '🏎️', 'dj-mezclas': '🎧', 'oferta-relampago': '🛒', 'stream-chat': '📺', emergencias: '🚨', 'caja-fuerte': '🔐', ritmo: '🎵', 'chat-misterio': '💬',
-  globos: '🎈', carrera: '🏁', atrapar: '🧺', 'sopa-letras': '🔍', unir: '🔗', memoria: '🃏', clasificar: '🗂️', ordenar: '↕️', 'ordenar-palabras': '🧱', 'construir-palabra': '🔡', patron: '🔁',
-  'lectura-karaoke': '🎤', pronunciacion: '🗣️', escucha: '👂', dictado: '✍️', respiracion: '🌬️', robot: '🤖', senas: '🤟', 'entrenar-ia': '🧠', simulador: '🔬',
+  'camara-dedos': '🖐️', 'camara-globos': '🎈', 'camara-clasificar': '🤏', 'opcion-multiple': '🔘', desliza: '✅', 'completar-letra': '🔤', 'calculo-rapido': '🧮', 'laberinto-sensor': '⚽', 'sopla': '🌬️', 'sintonizador': '📻', 'esquiva-atrapa': '🚀', 'catapulta': '🎯', 'pesca': '🎣', 'alimenta': '👾', 'carrera-carriles': '🏃', linterna: '🔦', 'zona-segura': '🪂', kart: '🏎️', 'dj-mezclas': '🎧', 'oferta-relampago': '🛒', 'stream-chat': '📺', emergencias: '🚨', 'caja-fuerte': '🔐', ritmo: '🎵', 'chat-misterio': '💬',
+  globos: '🎈', carrera: '🏁', atrapar: '🧺', 'sopa-letras': '🔍', unir: '🔗', memoria: '🃏', clasificar: '🗂️', ordenar: '↕️', 'ordenar-palabras': '🧱', patron: '🔁',
+  'lectura-karaoke': '🎤', pronunciacion: '🗣️', escucha: '👂', dictado: '✍️', respiracion: '🌬️', robot: '🤖', senas: '🤟', simulador: '🔬',
 };
 
 /** Botón que abre un panel con las actividades por categorías, iconos y buscador. */

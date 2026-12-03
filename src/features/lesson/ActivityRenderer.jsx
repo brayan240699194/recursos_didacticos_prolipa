@@ -12,7 +12,6 @@ const TIPOS = {
   'opcion-multiple': lazy(() => import('./activities/MultipleChoice.jsx')),
   clasificar: lazy(() => import('./activities/Classify.jsx')),
   'ordenar-palabras': lazy(() => import('./activities/WordOrder.jsx')),
-  'entrenar-ia': lazy(() => import('../topics/TrainAI.jsx')),
   robot: lazy(() => import('../robotics/LogicGame.jsx')),
   simulador: lazy(() => import('../science/Simulator.jsx')),
   senas: lazy(() => import('../signs/SignLanguage.jsx')),
@@ -21,12 +20,10 @@ const TIPOS = {
   respiracion: lazy(() => import('../topics/Breathing.jsx')),
   dictado: lazy(() => import('../spelling/Dictation.jsx')),
   'completar-letra': lazy(() => import('../spelling/FillLetter.jsx')),
-  tildes: lazy(() => import('../spelling/Accents.jsx')),
   // Minijuegos dinámicos
   globos: lazy(() => import('../games/BalloonPop.jsx')),
   atrapar: lazy(() => import('../games/WordRain.jsx')),
   'sopa-letras': lazy(() => import('../games/WordSearch.jsx')),
-  'construir-palabra': lazy(() => import('../games/BuildWord.jsx')),
   unir: lazy(() => import('../games/ConnectPairs.jsx')),
   // Visión artificial: juegos con cámara (manos) con alternativa táctil
   'camara-dedos': lazy(() => import('../camara/CuentaDedos.jsx')),
@@ -68,7 +65,6 @@ export const NOMBRES_TIPO = {
   'opcion-multiple': 'Preguntas',
   clasificar: 'Clasificar',
   'ordenar-palabras': 'Ordenar palabras',
-  'entrenar-ia': 'Entrena una IA',
   robot: 'Programa al robot',
   simulador: 'Simulador',
   senas: 'Señas con cámara',
@@ -77,11 +73,9 @@ export const NOMBRES_TIPO = {
   respiracion: 'Respiración guiada',
   dictado: 'Dictado',
   'completar-letra': 'Completa la letra',
-  tildes: 'Coloca la tilde',
   globos: 'Explota el globo',
   atrapar: 'Lluvia de palabras',
   'sopa-letras': 'Sopa de letras',
-  'construir-palabra': 'Arma la palabra',
   unir: 'Conecta parejas',
   'camara-dedos': 'Cámara: cuenta con tus dedos',
   'camara-globos': 'Cámara: revienta los globos',
@@ -110,6 +104,15 @@ export const NOMBRES_TIPO = {
   'chat-misterio': 'Chat de misterio',
 };
 
+// Juegos que ocupan la pantalla en «modo juego» (menos márgenes alrededor).
+const JUEGOS = new Set([
+  'globos', 'atrapar', 'sopa-letras', 'unir', 'camara-dedos', 'camara-globos', 'camara-clasificar',
+  'carrera', 'desliza', 'ordenar', 'calculo-rapido', 'laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa',
+  'catapulta', 'pesca', 'alimenta', 'carrera-carriles', 'linterna', 'zona-segura', 'kart', 'dj-mezclas',
+  'oferta-relampago', 'stream-chat', 'emergencias', 'caja-fuerte', 'ritmo', 'chat-misterio', 'robot',
+]);
+export const esJuego = (tipo) => JUEGOS.has(tipo);
+
 export default function ActivityRenderer({ actividad, onComplete }) {
   const Componente = TIPOS[actividad.tipo];
   if (!Componente)
@@ -123,7 +126,9 @@ export default function ActivityRenderer({ actividad, onComplete }) {
     );
   return (
     <Suspense fallback={<Cargando texto="Preparando actividad…" />}>
-      <Componente actividad={actividad} onComplete={onComplete} />
+      <div className={esJuego(actividad.tipo) ? 'modo-juego' : undefined}>
+        <Componente actividad={actividad} onComplete={onComplete} />
+      </div>
     </Suspense>
   );
 }

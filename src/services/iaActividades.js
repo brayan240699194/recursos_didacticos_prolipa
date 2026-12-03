@@ -107,23 +107,6 @@ export const GENERADORES = {
       ),
     }),
   },
-  tildes: {
-    grupo: 'Preguntas', icono: 'á', nombre: '¿Lleva tilde?', sub: 'Colocar la tilde que falta', unidad: 'palabras', soloEspanol: true,
-    consigna: (n) => `Genera exactamente ${n} palabras en español que llevan UNA tilde (agudas, graves, esdrújulas o con hiato). "palabra" va sin tilde, "correcta" con la tilde y "regla" explica en una frase por qué la lleva.`,
-    esquema: obj({ items: arr(obj({ palabra: S, correcta: S, regla: S })) }),
-    armar: (j, { titulo, cantidad }) => ({
-      tipo: 'tildes',
-      titulo,
-      instruccion: 'Toca la vocal que lleva tilde.',
-      items: minimo(
-        (j.items || []).map((x) => ({ correcta: txt(x?.correcta), regla: txt(x?.regla) }))
-          .filter((x) => (x.correcta.match(/[áéíóú]/gi) || []).length === 1 && !/\s/.test(x.correcta))
-          .map((x) => ({ palabra: sinTilde(x.correcta), correcta: x.correcta, ...(x.regla ? { regla: x.regla } : {}) }))
-          .slice(0, cantidad),
-        1, 'palabras',
-      ),
-    }),
-  },
 
   // ---------- Juegos ----------
   globos: { grupo: 'Juegos', icono: '🎈', nombre: 'Globos', sub: 'Las respuestas flotan en globos', unidad: 'preguntas', ...juegoPreguntas('globos', { maxLargo: 24 }) },
@@ -284,17 +267,6 @@ export const GENERADORES = {
           .map((r) => ({ secuencia: r.pregunta.split(' '), opciones: r.opciones, correcta: r.correcta })),
         1, 'retos',
       ),
-    }),
-  },
-  'construir-palabra': {
-    grupo: 'Juegos', icono: '🔡', nombre: 'Construir la palabra', sub: 'Armar con letras desordenadas', unidad: 'palabras',
-    consigna: (n, { idioma }) => `Genera exactamente ${n} palabras del tema${idioma === 'en-US' ? ' en INGLÉS' : ''}, de 3 a 10 letras, sin espacios, cada una con un emoji que sirva de pista.`,
-    esquema: obj({ items: arr(obj({ palabra: S, pista: d(S, 'Un emoji.') })) }),
-    armar: (j, { titulo, cantidad, idioma }) => ({
-      tipo: 'construir-palabra',
-      titulo,
-      idioma,
-      items: minimo((j.items || []).map((x) => ({ palabra: txt(x?.palabra).toLowerCase(), pista: txt(x?.pista) })).filter((x) => /^\p{L}{2,10}$/u.test(x.palabra)).slice(0, cantidad), 1, 'palabras'),
     }),
   },
   'ordenar-palabras': {

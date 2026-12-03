@@ -7,7 +7,7 @@ import { estrellasDesdePuntaje } from '../../services/gamification.js';
 import { BarraProgreso, Modal } from '../../components/ui/Comunes.jsx';
 import { IconoMateria, tinte } from '../../components/ui/Iconos.jsx';
 import Boton from '../../components/ui/Boton.jsx';
-import ActivityRenderer from './ActivityRenderer.jsx';
+import ActivityRenderer, { esJuego } from './ActivityRenderer.jsx';
 import LessonComplete from './LessonComplete.jsx';
 
 // La clave por lección obliga a React a reiniciar todo el estado al cambiar de lección.
@@ -87,7 +87,7 @@ function Reproductor({ leccionId }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-4 py-6">
+      <main className={`mx-auto max-w-4xl ${esJuego(actividades[indice]?.tipo) ? 'px-2 py-3 sm:px-4 sm:py-5' : 'px-4 py-6'}`}>
         <div key={indice} className="animate-entrar">
           <ActivityRenderer actividad={actividades[indice]} onComplete={alCompletar} />
         </div>

@@ -3,7 +3,6 @@
 // Pensado para el equipo editorial: mensajes claros indicando DÓNDE está el error.
 import { readFileSync } from 'node:fs';
 import { parsearNivel, ejecutar, desdeCompacto, contarBloques } from '../src/features/robotics/engine.js';
-import { quitarTildes } from '../src/features/spelling/ortografia.js';
 import { generarSopa } from '../src/features/games/sopa.js';
 import { MODOS as MODOS_CALCULO } from '../src/features/games/calculo.js';
 
@@ -87,10 +86,6 @@ function validarActividad(a, donde) {
       a.palabras?.forEach((p) => p.replace(/s/g, '').length > 12 && err(donde, `"${p}" es demasiado larga (máximo 12 letras)`));
       try { generarSopa(a.palabras || [], { nivel: a.nivel }); } catch { err(donde, 'no se pudo generar la sopa con esas palabras'); }
       break;
-    case 'construir-palabra':
-      if (!a.items?.length) err(donde, 'necesita "items"');
-      a.items?.forEach((x, i) => (!x.palabra || x.palabra.length < 2 || x.palabra.length > 10) && err(`${donde} › ítem ${i + 1}`, '"palabra" debe tener entre 2 y 10 letras'));
-      break;
     case 'sopla':
     case 'sintonizador':
     case 'esquiva-atrapa':
@@ -150,16 +145,6 @@ function validarActividad(a, donde) {
     case 'ordenar-palabras':
       if (!a.frase || a.frase.trim().split(/\s+/).length < 2) err(donde, '"frase" debe tener al menos 2 palabras');
       break;
-    case 'entrenar-ia': {
-      const cats = new Set((a.categorias || []).map((c) => c.id));
-      if (cats.size !== 2) err(donde, 'necesita exactamente 2 categorías');
-      const dims = new Set([...(a.ejemplos || []), ...(a.pruebas || [])].map((e) => e.rasgos?.length));
-      if (dims.size !== 1) err(donde, 'todos los "rasgos" deben tener la misma cantidad de números');
-      [...(a.ejemplos || []), ...(a.pruebas || [])].forEach((e) => {
-        if (!cats.has(e.categoria)) err(donde, `"${e.nombre}" usa la categoría inexistente "${e.categoria}"`);
-      });
-      break;
-    }
     case 'robot': {
       if (!Array.isArray(a.mapa) || !a.mapa.length) return err(donde, 'falta "mapa"');
       if (a.mapa.some((f) => /[^.*#]/.test(f))) err(donde, 'el mapa solo admite los caracteres . * #');
@@ -242,15 +227,6 @@ function validarActividad(a, donde) {
         if (!x.plantilla?.includes('_')) err(d, 'la "plantilla" debe tener un _ donde va la letra');
         if (!x.opciones?.includes(x.respuesta)) err(d, `"respuesta" (${x.respuesta}) debe estar dentro de "opciones"`);
         if (new Set(x.opciones || []).size !== (x.opciones || []).length) err(d, 'hay opciones repetidas');
-      });
-      break;
-    case 'tildes':
-      if (!a.items?.length) err(donde, 'necesita "items"');
-      (a.items || []).forEach((x, i) => {
-        const d = `${donde} › ítem ${i + 1} (${x.palabra})`;
-        if (quitarTildes(x.palabra || '') !== quitarTildes(x.correcta || '')) err(d, '"palabra" y "correcta" deben ser la misma palabra (solo cambia la tilde)');
-        if ((x.correcta?.match(/[áéíóúÁÉÍÓÚ]/g) || []).length > 1) err(d, '"correcta" tiene más de una tilde');
-        if (/[áéíóú]/i.test(x.palabra || '')) aviso(d, '"palabra" ya trae tilde; se mostrará sin ella');
       });
       break;
     case 'respiracion':

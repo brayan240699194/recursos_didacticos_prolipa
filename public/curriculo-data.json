@@ -677,16 +677,6 @@
                     { "plantilla": "_ano", "respuesta": "m", "opciones": ["m", "p", "s"], "pista": "✋" },
                     { "plantilla": "_elota", "respuesta": "p", "opciones": ["m", "p", "s"], "pista": "⚽" }
                   ]
-                },
-                {
-                  "tipo": "construir-palabra",
-                  "titulo": "Arma la palabra",
-                  "items": [
-                    { "palabra": "sol", "pista": "☀️" },
-                    { "palabra": "mesa", "pista": "🪑" },
-                    { "palabra": "pato", "pista": "🦆" },
-                    { "palabra": "mano", "pista": "✋" }
-                  ]
                 }
               ]
             },
@@ -2320,11 +2310,6 @@
                     { "pregunta": "¿Qué toma el colibrí de las flores?", "opciones": ["Agua", "Néctar", "Hojas"], "correcta": 1 },
                     { "pregunta": "¿Cómo es el colibrí?", "opciones": ["Grande y lento", "Pequeño y rápido", "Alto y gris"], "correcta": 1 }
                   ]
-                },
-                {
-                  "tipo": "construir-palabra",
-                  "titulo": "Palabras del jardín",
-                  "items": [{ "palabra": "flor", "pista": "🌺" }, { "palabra": "nido", "pista": "🪺" }, { "palabra": "alas", "pista": "🪽" }]
                 }
               ]
             },
@@ -3047,37 +3032,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "id": "g3-u1-l4",
-              "titulo": "Enseña a una IA",
-              "icono": "🧠",
-              "modulo": "ia",
-              "xp": 25,
-              "monedas": 8,
-              "actividades": [
-                {
-                  "tipo": "entrenar-ia",
-                  "titulo": "¿Fruta o juguete?",
-                  "instruccion": "Una IA aprende con ejemplos. Dile qué es cada cosa para entrenarla.",
-                  "categorias": [{ "id": "fruta", "nombre": "Fruta", "icono": "🍎" }, { "id": "juguete", "nombre": "Juguete", "icono": "🧸" }],
-                  "ejemplos": [
-                    { "nombre": "Manzana", "icono": "🍎", "rasgos": [1, 1, 0.8], "categoria": "fruta" },
-                    { "nombre": "Pelota", "icono": "⚽", "rasgos": [0, 0, 0.9], "categoria": "juguete" },
-                    { "nombre": "Banano", "icono": "🍌", "rasgos": [1, 1, 0.1], "categoria": "fruta" },
-                    { "nombre": "Carrito", "icono": "🚗", "rasgos": [0, 0, 0.2], "categoria": "juguete" },
-                    { "nombre": "Uvas", "icono": "🍇", "rasgos": [1, 1, 0.6], "categoria": "fruta" },
-                    { "nombre": "Muñeca", "icono": "🪆", "rasgos": [0, 0, 0.4], "categoria": "juguete" }
-                  ],
-                  "pruebas": [
-                    { "nombre": "Pera", "icono": "🍐", "rasgos": [1, 1, 0.5], "categoria": "fruta" },
-                    { "nombre": "Yo-yo", "icono": "🪀", "rasgos": [0, 0, 0.7], "categoria": "juguete" },
-                    { "nombre": "Fresa", "icono": "🍓", "rasgos": [1, 1, 0.3], "categoria": "fruta" },
-                    { "nombre": "Cometa", "icono": "🪁", "rasgos": [0, 0.1, 0.1], "categoria": "juguete" }
-                  ],
-                  "explicacion": "La IA no 'sabe' qué es una fruta: aprende de los ejemplos que tú le das. ¡Si le enseñas mal, aprende mal!"
-                }
-              ]
             }
           ]
         },
@@ -3303,16 +3257,6 @@
                   "titulo": "Dictado con r y rr",
                   "instruccion": "Escucha con atención y escribe lo que oyes. Cuidado con las tildes y las mayúsculas.",
                   "items": [{ "texto": "El perro corre." }, { "texto": "La rosa es roja." }]
-                },
-                {
-                  "tipo": "construir-palabra",
-                  "titulo": "Arma la palabra",
-                  "items": [
-                    { "palabra": "perro", "pista": "🐕" },
-                    { "palabra": "carro", "pista": "🚗" },
-                    { "palabra": "ratón", "pista": "🐭" },
-                    { "palabra": "torre", "pista": "🗼" }
-                  ]
                 }
               ]
             }
@@ -3701,17 +3645,6 @@
                   "instruccion": "Ordena la frase.",
                   "frase": "She goes to school by bus",
                   "traduccion": "Ella va a la escuela en bus"
-                },
-                {
-                  "tipo": "construir-palabra",
-                  "titulo": "Spell it!",
-                  "idioma": "en-US",
-                  "items": [
-                    { "palabra": "bus", "pista": "🚌" },
-                    { "palabra": "school", "pista": "🏫" },
-                    { "palabra": "teeth", "pista": "🦷" },
-                    { "palabra": "seven", "pista": "7️⃣" }
-                  ]
                 }
               ]
             }
@@ -3887,18 +3820,6 @@
               "xp": 25,
               "monedas": 6,
               "actividades": [
-                {
-                  "tipo": "tildes",
-                  "titulo": "¿Lleva tilde?",
-                  "items": [
-                    { "palabra": "cafe", "correcta": "café", "regla": "Las palabras agudas llevan tilde cuando terminan en n, s o vocal." },
-                    { "palabra": "raton", "correcta": "ratón", "regla": "Las palabras agudas llevan tilde cuando terminan en n, s o vocal." },
-                    { "palabra": "reloj", "correcta": "reloj", "regla": "Es aguda pero termina en j: no lleva tilde." },
-                    { "palabra": "sofa", "correcta": "sofá", "regla": "Las palabras agudas llevan tilde cuando terminan en n, s o vocal." },
-                    { "palabra": "papel", "correcta": "papel", "regla": "Es aguda pero termina en l: no lleva tilde." },
-                    { "palabra": "cancion", "correcta": "canción", "regla": "Las palabras agudas llevan tilde cuando terminan en n, s o vocal." }
-                  ]
-                },
                 {
                   "tipo": "atrapar",
                   "titulo": "Lluvia de agudas",
@@ -4545,33 +4466,11 @@
               "monedas": 6,
               "actividades": [
                 {
-                  "tipo": "tildes",
-                  "titulo": "Coloca la tilde",
-                  "items": [
-                    { "palabra": "arbol", "correcta": "árbol", "regla": "Las palabras llanas llevan tilde cuando NO terminan en n, s o vocal." },
-                    { "palabra": "musica", "correcta": "música", "regla": "Las palabras esdrújulas siempre llevan tilde." },
-                    { "palabra": "lapiz", "correcta": "lápiz", "regla": "Las palabras llanas llevan tilde cuando NO terminan en n, s o vocal." },
-                    { "palabra": "examen", "correcta": "examen", "regla": "Es llana y termina en n: no lleva tilde." },
-                    { "palabra": "murcielago", "correcta": "murciélago", "regla": "Las palabras esdrújulas siempre llevan tilde." },
-                    { "palabra": "facil", "correcta": "fácil", "regla": "Las palabras llanas llevan tilde cuando NO terminan en n, s o vocal." }
-                  ]
-                },
-                {
                   "tipo": "dictado",
                   "idioma": "es-EC",
                   "titulo": "Dictado con tildes",
                   "instruccion": "Escucha con atención y escribe lo que oyes. Cuidado con las tildes y las mayúsculas.",
                   "items": [{ "texto": "El pájaro canta en el árbol." }, { "texto": "Me gusta la música." }]
-                },
-                {
-                  "tipo": "construir-palabra",
-                  "titulo": "Arma la palabra con tilde",
-                  "items": [
-                    { "palabra": "árbol", "pista": "🌳" },
-                    { "palabra": "música", "pista": "🎵" },
-                    { "palabra": "fácil", "pista": "👍" },
-                    { "palabra": "lápiz", "pista": "✏️" }
-                  ]
                 }
               ]
             }
@@ -5234,11 +5133,6 @@
                   "titulo": "Preguntas y exclamaciones",
                   "instruccion": "Escucha con atención y escribe lo que oyes. Cuidado con las tildes y las mayúsculas.",
                   "items": [{ "texto": "¿Dónde está mi lápiz?" }, { "texto": "Él estudia música." }, { "texto": "¡Qué día tan bonito!" }]
-                },
-                {
-                  "tipo": "construir-palabra",
-                  "titulo": "Arma la palabra",
-                  "items": [{ "palabra": "cóndor", "pista": "🦅" }, { "palabra": "océano", "pista": "🌊" }, { "palabra": "brújula", "pista": "🧭" }]
                 }
               ]
             }
@@ -5562,24 +5456,6 @@
                       "correcta": 1
                     }
                   ]
-                },
-                {
-                  "tipo": "entrenar-ia",
-                  "titulo": "Detector de mensajes engañosos",
-                  "instruccion": "Entrena una IA para que detecte mensajes engañosos (spam). Clasifica cada ejemplo.",
-                  "categorias": [{ "id": "real", "nombre": "Mensaje confiable", "icono": "✅" }, { "id": "spam", "nombre": "Engañoso", "icono": "🚫" }],
-                  "ejemplos": [
-                    { "nombre": "«¡GANASTE un celular! Envía tu clave»", "icono": "📱", "rasgos": [1, 1, 0], "categoria": "spam" },
-                    { "nombre": "«Mañana hay reunión de padres» (escuela)", "icono": "🏫", "rasgos": [0, 0, 1], "categoria": "real" },
-                    { "nombre": "«Premio gratis, haz clic YA»", "icono": "🎁", "rasgos": [1, 1, 0], "categoria": "spam" },
-                    { "nombre": "«Te espero en casa a las 6» (mamá)", "icono": "🏠", "rasgos": [0, 0, 1], "categoria": "real" }
-                  ],
-                  "pruebas": [
-                    { "nombre": "«Tu cuenta será borrada, escribe tu contraseña»", "icono": "⚠️", "rasgos": [0.6, 1, 0], "categoria": "spam" },
-                    { "nombre": "«No olvides el deber de ciencias» (profe)", "icono": "📘", "rasgos": [0, 0, 1], "categoria": "real" },
-                    { "nombre": "«Gana monedas infinitas para tu juego»", "icono": "🪙", "rasgos": [1, 0.7, 0], "categoria": "spam" }
-                  ],
-                  "explicacion": "Los filtros de spam reales aprenden de millones de ejemplos clasificados por personas. ¡Tus datos de entrenamiento importan!"
                 }
               ]
             },
@@ -6772,18 +6648,6 @@
               "monedas": 6,
               "desbloqueada": true,
               "actividades": [
-                {
-                  "tipo": "construir-palabra",
-                  "titulo": "Spell it!",
-                  "idioma": "en-US",
-                  "items": [
-                    { "palabra": "ticket", "pista": "boleto" },
-                    { "palabra": "airport", "pista": "aeropuerto" },
-                    { "palabra": "hotel", "pista": "hotel" },
-                    { "palabra": "map", "pista": "mapa" },
-                    { "palabra": "camera", "pista": "cámara" }
-                  ]
-                },
                 {
                   "tipo": "sopa-letras",
                   "titulo": "Word search: Past simple: travel and holidays",

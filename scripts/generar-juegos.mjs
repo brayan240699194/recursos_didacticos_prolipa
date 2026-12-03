@@ -373,7 +373,6 @@ function juegosBanco(id, b, n, r) {
     const ps = b.palabras;
     return [
       { tipo: 'atrapar', titulo: `Lluvia: ${b.tema}`, objetivo: 'Atrapa las palabras bien escritas', correctos: ps.map((p) => p.correcta), incorrectos: ps.map((p) => p.incorrecta), meta: 6 },
-      { tipo: 'construir-palabra', titulo: `Arma la palabra: ${b.tema}`, items: barajar(ps, r).slice(0, 5).map((p) => ({ palabra: p.correcta, pista: p.pista })) },
       { tipo: 'globos', titulo: '¿Cuál está bien escrita?', preguntas: barajar(ps, r).slice(0, 5).map((p) => pregunta(`¿Cuál está bien escrita? ${p.pista}`, p.correcta, [p.incorrecta], r)) },
       { tipo: 'sopa-letras', titulo: `Sopa de letras: ${b.tema}`, palabras: ps.slice(0, 6).map((p) => p.correcta), nivel: n <= 3 ? 'facil' : 'medio' },
       { tipo: 'memoria', titulo: 'Memoria de palabras', pares: ps.slice(0, 5).map((p) => [p.pista, p.correcta]) },
@@ -385,7 +384,6 @@ function juegosBanco(id, b, n, r) {
       { tipo: 'atrapar', titulo: `Catch: ${b.tema}`, objetivo: b.categoria, correctos: v.map(([en]) => en), incorrectos: b.distractores, meta: 6 },
       { tipo: 'unir', titulo: `Match: ${b.tema}`, idioma: 'en-US', pares: v.slice(0, 5) },
       joven ? { tipo: 'carrera', titulo: `${b.tema} race`, idioma: 'en-US', preguntas: b.preguntas } : { tipo: 'globos', titulo: `${b.tema} quiz`, idioma: 'en-US', preguntas: b.preguntas },
-      { tipo: 'construir-palabra', titulo: 'Spell it!', idioma: 'en-US', items: v.slice(3, 8).map(([en, es]) => ({ palabra: en.toLowerCase(), pista: es })) },
       { tipo: 'sopa-letras', titulo: `Word search: ${b.tema}`, idioma: 'en-US', palabras: v.slice(0, 6).map(([en]) => en), nivel: joven ? 'dificil' : 'medio' },
       { tipo: 'desliza', titulo: 'True or false?', afirmaciones: b.afirmaciones },
       { tipo: 'memoria', titulo: 'Memory', idioma: 'en-US', pares: v.slice(2, 7) },

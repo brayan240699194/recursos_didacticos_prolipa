@@ -60,8 +60,18 @@ async function desdeFirestore() {
  * Las lecciones de demostración (id con "-demo-") viven en el JSON base. Si el contenido
  * publicado en Firestore es anterior y no las tiene, se agregan para que siempre se vean.
  */
+// Tipos de actividad retirados de la app: si el contenido publicado aún los tiene, se ocultan
+// (y la lección desaparece si se queda sin actividades).
+const TIPOS_RETIRADOS = new Set(['tildes', 'construir-palabra', 'entrenar-ia']);
+const sinRetirados = (lecciones) =>
+  lecciones.flatMap((l) => {
+    if (!l.actividades?.some((a) => TIPOS_RETIRADOS.has(a.tipo))) return [l];
+    const actividades = l.actividades.filter((a) => !TIPOS_RETIRADOS.has(a.tipo));
+    return actividades.length ? [{ ...l, actividades }] : [];
+  });
+
 function conDemos(d, base) {
-  const out = { ...d, grados: d.grados.map((g) => ({ ...g, unidades: g.unidades.map((u) => ({ ...u, lecciones: [...u.lecciones] })) })) };
+  const out = { ...d, grados: d.grados.map((g) => ({ ...g, unidades: g.unidades.map((u) => ({ ...u, lecciones: sinRetirados(u.lecciones) })) })) };
   const existentes = new Set(out.grados.flatMap((g) => g.unidades.flatMap((u) => u.lecciones.map((l) => l.id))));
   for (const gb of base.grados) {
     const g = out.grados.find((x) => x.id === gb.id);

@@ -369,7 +369,7 @@ export default function CajaFuerte({ actividad, onComplete }) {
       )}
 
       {/* Bóveda */}
-      <div className={`relative mx-auto aspect-square w-full max-w-[22rem] ${alarma ? 'caj-sacudir' : ''}`}>
+      <div className={`escenario relative aspect-square [--ratio:1] [--reservado:30rem] [--max:22rem] ${alarma ? 'caj-sacudir' : ''}`}>
         {/* Interior que aparece al abrir */}
         <div
           className={`absolute inset-[4%] flex flex-col items-center justify-center rounded-full text-center transition-opacity duration-300 ${abierta ? 'opacity-100' : 'opacity-0'}`}

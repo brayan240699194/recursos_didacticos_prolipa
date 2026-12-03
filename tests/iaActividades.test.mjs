@@ -34,9 +34,7 @@ test('clasificar asocia tarjetas por nombre de categoría', () => {
   assert.ok(a.elementos.every((e) => a.categorias.some((c) => c.id === e.categoria)));
 });
 
-test('tildes, sopa y completar-letra cumplen las reglas del validador', () => {
-  const t = GENERADORES.tildes.armar({ items: [{ palabra: 'arbol', correcta: 'árbol', regla: 'grave' }, { palabra: 'x', correcta: 'compañía', regla: 'hiato' }, { correcta: 'sin tilde' }] }, ctx);
-  assert.deepEqual(t.items.map((x) => x.palabra), ['arbol', 'compañia']);
+test('sopa y completar-letra cumplen las reglas del validador', () => {
   const s = GENERADORES['sopa-letras'].armar({ palabras: ['Ratón', 'niño', 'dos palabras', 'ab', 'ratón'] }, ctx);
   assert.deepEqual(s.palabras, ['RATON', 'NIÑO']);
   const c = GENERADORES['completar-letra'].armar({ items: [{ plantilla: '_aca', respuesta: 'V', opciones: ['b', 'v', 'v'] }, { plantilla: 'sin', respuesta: 'a', opciones: ['a', 'b'] }] }, ctx);

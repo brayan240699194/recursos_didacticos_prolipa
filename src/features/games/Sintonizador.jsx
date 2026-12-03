@@ -477,7 +477,7 @@ export default function Sintonizador({ actividad, onComplete }) {
       </div>
 
       {/* Radio retro */}
-      <div className="mx-auto w-full max-w-md rounded-[2rem] bg-linear-to-b from-[#c2410c] to-[#7c2d12] p-3 shadow-lg ring-4 ring-[#431407]/30 sm:p-4">
+      <div className="escenario [--ratio:0.62] [--reservado:16rem] [--max:28rem] rounded-[2rem] bg-linear-to-b from-[#c2410c] to-[#7c2d12] p-3 shadow-lg ring-4 ring-[#431407]/30 sm:p-4">
         {/* Asa y parlante decorativo */}
         <div className="mb-2 flex items-center justify-between px-2" aria-hidden="true">
           <div className="grid grid-cols-6 gap-1">

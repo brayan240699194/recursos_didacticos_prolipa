@@ -514,7 +514,7 @@ export default function RitmoBeat({ actividad, onComplete }) {
       <div
         ref={pistaRef}
         className="rit-pista relative mx-auto w-full max-w-lg touch-none overflow-hidden rounded-3xl bg-[#070a16] select-none"
-        style={{ height: 'clamp(320px, 58vh, 470px)', '--rit-pulso': 0 }}
+        style={{ height: 'clamp(260px, calc(100dvh - 24rem), 470px)', '--rit-pulso': 0 }}
       >
         {/* Rejilla de fondo */}
         <div className="rit-rejilla pointer-events-none absolute inset-0" aria-hidden="true" />

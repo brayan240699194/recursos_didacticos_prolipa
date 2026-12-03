@@ -118,6 +118,18 @@
     @apply rounded-xl bg-linear-to-r from-marca-600 to-marca-500 text-white shadow-azul;
   }
   /* Tarjeta con encabezado tipo "Certificados" de la plataforma */
+  /* Modo juego: el juego aprovecha la pantalla (menos márgenes en celulares). */
+  .modo-juego > .tarjeta {
+    @apply max-sm:rounded-2xl max-sm:p-3;
+  }
+  /* Escenario de un juego: llena el ancho disponible sin pasar del alto de la pantalla.
+     Cada juego indica su proporción (--ratio = ancho/alto) y lo que ocupa el resto de la
+     interfaz arriba y abajo (--reservado), así el escenario cabe entero sin hacer scroll. */
+  .escenario {
+    width: 100%;
+    margin-inline: auto;
+    max-width: max(17rem, min(var(--max, 36rem), calc((100dvh - var(--reservado, 17rem)) * var(--ratio, 0.75))));
+  }
   .tarjeta-titulo {
     @apply border-b border-violet-200 bg-violet-100/70 px-4 py-2.5 text-center text-sm font-bold text-tinta;
   }

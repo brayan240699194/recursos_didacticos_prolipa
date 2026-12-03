@@ -567,7 +567,7 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
         </p>
       )}
 
-      <div className="relative mx-auto w-full max-w-sm touch-none select-none">
+      <div className="escenario relative touch-none select-none [--ratio:0.72] [--reservado:18rem]">
         <svg
           ref={svg}
           viewBox={`0 0 ${W} ${H}`}
