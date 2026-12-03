@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useGesture } from '@use-gesture/react';
 import { Flame, Flashlight, Hand, Keyboard } from 'lucide-react';
 import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
 import Confetti from '../../components/ui/Confetti.jsx';
@@ -454,18 +455,23 @@ export default function Linterna({ actividad, onComplete }) {
     objetivo.current = limitarLuz({ x: p.x, y: enDedo ? p.y - DEDO_Y : p.y });
     movida.current = true;
   };
-  const tocarInicio = (e) => {
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    terminarTutorial();
-    apuntar(e);
-  };
-  const tocarMover = (e) => {
-    // El ratón mueve la luz sin pulsar; el dedo, mientras toca.
-    if (e.pointerType === 'mouse' || e.buttons || e.pressure > 0) {
-      if (e.pointerType === 'mouse') terminarTutorial();
-      apuntar(e);
-    }
-  };
+  // useGesture: onDrag (dedo, lápiz o ratón pulsado; umbral 0 → se apunta ya al tocar) y onMove
+  // (solo ratón, sin pulsar: mouseOnly por defecto). El haz se mueve en el bucle rAF con refs.
+  const bindLuz = useGesture(
+    {
+      onDrag: ({ event, first, last }) => {
+        if (last) return;
+        if (first) terminarTutorial();
+        apuntar(event);
+      },
+      onMove: ({ event, last }) => {
+        if (last) return; // fin por pausa del ratón o al salir: la luz se queda donde estaba
+        terminarTutorial();
+        apuntar(event);
+      },
+    },
+    { drag: { pointer: { capture: true, keys: false } } },
+  );
 
   const empezar = () => {
     setFase('juego');
@@ -582,13 +588,12 @@ export default function Linterna({ actividad, onComplete }) {
         <svg
           ref={svg}
           viewBox={`0 0 ${W} ${H}`}
-          className="block w-full cursor-none touch-none rounded-3xl bg-[#060814] shadow-inner ring-4 ring-amber-900/30 select-none"
+          className="block w-full cursor-none touch-none rounded-3xl bg-[#060814] shadow-inner ring-4 ring-amber-900/30 select-none [&_*]:pointer-events-none"
           role="img"
           aria-label={`Habitación oscura con ${objetos.length} objetos escondidos. ${
             textoIluminado ? `La luz alumbra «${textoIluminado}».` : 'La luz no alumbra ningún objeto.'
           }`}
-          onPointerDown={tocarInicio}
-          onPointerMove={tocarMover}
+          {...bindLuz()}
         >
           <defs>
             <radialGradient id={`${uid}-hueco`}>

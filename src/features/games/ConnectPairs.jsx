@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useDrag } from '@use-gesture/react';
 import { Cable } from 'lucide-react';
 import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis.js';
 import { mezclar } from '../../utils/text.js';
@@ -61,24 +62,37 @@ export default function ConnectPairs({ actividad, onComplete }) {
     setSeleccion(null);
   };
 
-  const local = (e) => {
+  const local = (x, y) => {
     const caja = cajaRef.current.getBoundingClientRect();
-    return { x: e.clientX - caja.left, y: e.clientY - caja.top };
+    return { x: x - caja.left, y: y - caja.top };
   };
 
-  const abajo = (e, k) => {
-    if (unidos.includes(k)) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    setArrastre({ k, ...local(e), movio: false });
-  };
-  const mover = (e) => arrastre && setArrastre({ ...arrastre, ...local(e), movio: true });
-  const soltar = (e) => {
-    if (!arrastre) return;
-    const destino = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-derecha]');
-    if (destino && !unidos.includes(Number(destino.dataset.derecha))) conectar(arrastre.k, Number(destino.dataset.derecha));
-    else if (!arrastre.movio) setSeleccion((s) => (s === arrastre.k ? null : arrastre.k)); // fue un toque: modo clic a clic
-    setArrastre(null);
-  };
+  // Arrastre desde una tarjeta de la izquierda (bind(k)). filterTaps: un toque (≤ 3 px) no dibuja línea y
+  // activa el modo clic a clic; el arrastre empieza al superar ese umbral.
+  const bind = useDrag(
+    ({ args: [k], first, last, tap, xy: [x, y], event, memo }) => {
+      if (unidos.includes(k)) return undefined;
+      const cancelado = event?.type === 'pointercancel';
+      if (tap) {
+        if (!cancelado) setSeleccion((s) => (s === k ? null : k)); // fue un toque: modo clic a clic
+        return undefined;
+      }
+      // memo = k de la tarjeta arrastrada (vive en el gesto, no depende de cuándo se re-renderiza)
+      const origen = first ? k : memo;
+      if (origen == null) return memo;
+      if (last) {
+        if (!cancelado) {
+          const destino = document.elementFromPoint(x, y)?.closest('[data-derecha]');
+          if (destino && !unidos.includes(Number(destino.dataset.derecha))) conectar(origen, Number(destino.dataset.derecha));
+        }
+        setArrastre(null);
+        return origen;
+      }
+      setArrastre({ k: origen, ...local(x, y), movio: true });
+      return origen;
+    },
+    { filterTaps: true, pointer: { capture: true, keys: false } },
+  );
 
   if (fase === 'inicio')
     return (
@@ -121,7 +135,7 @@ export default function ConnectPairs({ actividad, onComplete }) {
       <p className={`mb-3 rounded-xl px-3 py-2 text-center text-sm font-extrabold ${seleccion != null ? 'bg-marca-50 text-marca-700' : 'bg-slate-100 text-suave'}`} aria-live="polite">
         {seleccion != null ? '👉 Ahora toca su pareja en la otra columna' : 'Arrastra la línea, o toca un elemento y luego su pareja'}
       </p>
-      <div ref={cajaRef} className="relative grid touch-none grid-cols-2 gap-x-16 gap-y-3 select-none sm:gap-x-28" onPointerMove={mover} onPointerUp={soltar} onPointerCancel={() => setArrastre(null)}>
+      <div ref={cajaRef} className="relative grid touch-none grid-cols-2 gap-x-16 gap-y-3 select-none sm:gap-x-28">
         <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full" aria-hidden="true">
           {unidos.map((k) => linea(pos[`i${k}`], pos[`d${k}`], COLORES[k % COLORES.length], { key: k }))}
           {errorLinea && linea(pos[`i${errorLinea.a}`], pos[`d${errorLinea.b}`], '#ef4444', { strokeDasharray: '8 6' })}
@@ -135,7 +149,7 @@ export default function ConnectPairs({ actividad, onComplete }) {
               <li key={k} className="relative">
                 <button
                   type="button"
-                  onPointerDown={(e) => abajo(e, k)}
+                  {...bind(k)}
                   onKeyDown={(e) => {
                     if ((e.key === 'Enter' || e.key === ' ') && !hecho) {
                       e.preventDefault();
@@ -143,7 +157,7 @@ export default function ConnectPairs({ actividad, onComplete }) {
                     }
                   }}
                   aria-pressed={seleccion === k}
-                  className={`${tarjeta} ${[...t].length <= 3 ? 'text-3xl' : 'text-lg'} ${hecho ? 'border-transparent bg-slate-100 text-slate-400' : seleccion === k ? 'border-marca-500 bg-marca-50' : 'border-borde bg-white hover:border-marca-300'}`}
+                  className={`${tarjeta} touch-none ${[...t].length <= 3 ? 'text-3xl' : 'text-lg'} ${hecho ? 'border-transparent bg-slate-100 text-slate-400' : seleccion === k ? 'border-marca-500 bg-marca-50' : 'border-borde bg-white hover:border-marca-300'}`}
                 >
                   {t}
                 </button>

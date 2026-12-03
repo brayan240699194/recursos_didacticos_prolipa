@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useDrag } from '@use-gesture/react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CloudRain, Flame, Hand, House, Keyboard } from 'lucide-react';
 import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
 import Confetti from '../../components/ui/Confetti.jsx';
@@ -426,26 +427,15 @@ export default function ZonaSegura({ actividad, onComplete }) {
     const q = pt.matrixTransform(m.inverse());
     return dentroDelMapa({ x: q.x, y: q.y });
   };
-  const arrastrando = useRef(false);
-  const tocarInicio = (e) => {
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    arrastrando.current = true;
-    objetivo.current = puntoSvg(e);
-  };
-  const tocarMover = (e) => {
-    if (arrastrando.current) objetivo.current = puntoSvg(e);
-  };
-  // Al soltar, el personaje sigue hasta el último punto tocado (tocar = «ir allí»).
-  const tocarFin = () => {
-    arrastrando.current = false;
-  };
-
-  const pulsar = (d) => (e) => {
-    e.preventDefault();
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    botones.current.add(d);
-  };
-  const soltarBoton = (d) => () => botones.current.delete(d);
+  // useDrag con umbral 0: el handler se llama ya en pointerdown, así que tocar y arrastrar hacen lo
+  // mismo («ir allí»). No usamos filterTaps porque un toque no debe esperar a levantar el dedo.
+  // Al soltar (last), el personaje sigue hasta el último punto tocado.
+  const bindMapa = useDrag(
+    ({ event, last }) => {
+      if (!last) objetivo.current = puntoSvg(event);
+    },
+    { pointer: { capture: true, keys: false } },
+  );
 
   const empezar = () => {
     tiempos.current = [];
@@ -501,7 +491,7 @@ export default function ZonaSegura({ actividad, onComplete }) {
     .map((o, k) => (o == null ? null : `${NOMBRE_ESQUINA[k]}: ${ronda.opciones[o]}${cerrados.includes(k) ? ' (cerrado)' : ''}`))
     .filter(Boolean)
     .join('; ');
-  const botonDir = 'flex size-14 items-center justify-center rounded-2xl bg-violet-600 text-white shadow-[0_4px_0_0_#4c1d95] transition select-none active:translate-y-1 active:shadow-none touch-none';
+  const botonDir = 'flex size-14 items-center justify-center rounded-2xl bg-violet-600 text-white shadow-[0_4px_0_0_#4c1d95] transition select-none active:translate-y-1 active:shadow-none touch-none [&_*]:pointer-events-none';
 
   return (
     <div className="tarjeta overflow-hidden" key={partida}>
@@ -532,13 +522,10 @@ export default function ZonaSegura({ actividad, onComplete }) {
         <svg
           ref={svg}
           viewBox={`0 0 ${LADO} ${LADO}`}
-          className="block w-full touch-none rounded-3xl shadow-inner ring-4 ring-violet-900/20 select-none"
+          className="block w-full touch-none rounded-3xl shadow-inner ring-4 ring-violet-900/20 select-none [&_*]:pointer-events-none"
           role="img"
           aria-label={`Isla vista desde arriba con refugios: ${descripcion}. La tormenta se cierra desde el borde.`}
-          onPointerDown={tocarInicio}
-          onPointerMove={tocarMover}
-          onPointerUp={tocarFin}
-          onPointerCancel={tocarFin}
+          {...bindMapa()}
         >
           <defs>
             <clipPath id={`${uid}-isla`}>
@@ -758,23 +745,15 @@ export default function ZonaSegura({ actividad, onComplete }) {
       {/* Cruceta: mantener pulsado para caminar (alternativa al arrastre y al teclado) */}
       <div className="mx-auto mt-3 grid w-fit grid-cols-3 gap-1.5 pointer-fine:hidden" role="group" aria-label="Mover al personaje">
         <span />
-        <button type="button" className={botonDir} aria-label="Arriba" onPointerDown={pulsar('u')} onPointerUp={soltarBoton('u')} onPointerCancel={soltarBoton('u')} onLostPointerCapture={soltarBoton('u')} onContextMenu={(e) => e.preventDefault()}>
-          <ArrowUp className="size-7" aria-hidden="true" />
-        </button>
+        <BotonCruceta d="u" etiqueta="Arriba" Icono={ArrowUp} botones={botones} className={botonDir} />
         <span />
-        <button type="button" className={botonDir} aria-label="Izquierda" onPointerDown={pulsar('l')} onPointerUp={soltarBoton('l')} onPointerCancel={soltarBoton('l')} onLostPointerCapture={soltarBoton('l')} onContextMenu={(e) => e.preventDefault()}>
-          <ArrowLeft className="size-7" aria-hidden="true" />
-        </button>
+        <BotonCruceta d="l" etiqueta="Izquierda" Icono={ArrowLeft} botones={botones} className={botonDir} />
         <span className="flex size-14 items-center justify-center rounded-2xl bg-violet-100 text-violet-800" aria-hidden="true">
           <House className="size-6" />
         </span>
-        <button type="button" className={botonDir} aria-label="Derecha" onPointerDown={pulsar('r')} onPointerUp={soltarBoton('r')} onPointerCancel={soltarBoton('r')} onLostPointerCapture={soltarBoton('r')} onContextMenu={(e) => e.preventDefault()}>
-          <ArrowRight className="size-7" aria-hidden="true" />
-        </button>
+        <BotonCruceta d="r" etiqueta="Derecha" Icono={ArrowRight} botones={botones} className={botonDir} />
         <span />
-        <button type="button" className={botonDir} aria-label="Abajo" onPointerDown={pulsar('d')} onPointerUp={soltarBoton('d')} onPointerCancel={soltarBoton('d')} onLostPointerCapture={soltarBoton('d')} onContextMenu={(e) => e.preventDefault()}>
-          <ArrowDown className="size-7" aria-hidden="true" />
-        </button>
+        <BotonCruceta d="d" etiqueta="Abajo" Icono={ArrowDown} botones={botones} className={botonDir} />
         <span />
       </div>
 
@@ -814,6 +793,26 @@ export default function ZonaSegura({ actividad, onComplete }) {
 }
 
 /** Árbol visto desde arriba: copa redonda con brillo. */
+/**
+ * Botón de la cruceta: mantener pulsado = caminar. Cada botón tiene su propio controlador useDrag
+ * para que se puedan pulsar dos a la vez (diagonal) con dos dedos.
+ */
+function BotonCruceta({ d, etiqueta, Icono, botones, className }) {
+  const bind = useDrag(
+    ({ first, active, event }) => {
+      if (first) event.preventDefault();
+      if (active) botones.current.add(d);
+      else botones.current.delete(d); // soltar, cancelar o perder la captura
+    },
+    { pointer: { capture: true, keys: false } },
+  );
+  return (
+    <button type="button" className={className} aria-label={etiqueta} {...bind()} onContextMenu={(e) => e.preventDefault()}>
+      <Icono className="size-7" aria-hidden="true" />
+    </button>
+  );
+}
+
 function Arbol({ x, y, r }) {
   return (
     <g aria-hidden="true">

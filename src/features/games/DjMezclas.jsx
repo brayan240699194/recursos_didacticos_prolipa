@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDrag } from '@use-gesture/react';
 import { Check, Disc3, Hand, Keyboard, Pause, Play, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import Boton from '../../components/ui/Boton.jsx';
 import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
@@ -421,7 +422,6 @@ export default function DjMezclas({ actividad, onComplete }) {
 
   const motor = useRef(null);
   const zonaRef = useRef(null);
-  const arrastre = useRef(null); // { k, id, x0, y0, el, movido }
   const suprimirClick = useRef(false);
   const cercaRef = useRef('lejos');
   const pausadoRef = useRef(false);
@@ -565,7 +565,7 @@ export default function DjMezclas({ actividad, onComplete }) {
     setAviso({ tipo: 'info', texto: tactil ? 'Ahora toca el reproductor (o arrástrala).' : 'Pulsa Enter o haz clic en el reproductor.' });
   };
 
-  // ---------- Arrastre con pointer events ----------
+  // ---------- Arrastre (useDrag de @use-gesture) ----------
   const zonaEn = (x, y) => zonaSoltar(x, y, zonaRef.current?.getBoundingClientRect());
 
   const volver = (el) => {
@@ -580,43 +580,38 @@ export default function DjMezclas({ actividad, onComplete }) {
     timers.current.add(id);
   };
 
-  const soltarArrastre = (e, cancelado) => {
-    const a = arrastre.current;
-    if (!a || a.id !== e.pointerId) return;
-    arrastre.current = null;
-    try {
-      a.el.releasePointerCapture?.(e.pointerId);
-    } catch {
-      /* sin captura */
-    }
-    if (!a.movido) return; // fue un toque: lo maneja onClick
-    suprimirClick.current = true;
-    setArrastrando(null);
-    cercaRef.current = 'lejos';
-    setCerca('lejos');
-    volver(a.el);
-    if (!cancelado && zonaEn(e.clientX, e.clientY) === 'dentro') intentar(a.k);
-  };
-
-  const manejadoresArrastre = (k) => ({
-    onPointerDown: (e) => {
-      suprimirClick.current = false;
-      if (e.button > 0 || resueltaRef.current || pausadoRef.current || descartadas.includes(k)) return;
-      const el = e.currentTarget;
-      try {
-        el.setPointerCapture?.(e.pointerId);
-      } catch {
-        /* sin captura */
+  // Un solo controlador para todas las carátulas: `bindArrastre(k)` pasa el índice en `args`.
+  // El estado del gesto vive en `memo` ({ el, bloqueado, movido }) y no provoca renders por cuadro.
+  // Con `filterTaps` + `tapsThreshold`, un toque no se considera arrastre y deja pasar el clic.
+  const bindArrastre = useDrag(
+    ({ args: [k], currentTarget, xy: [x, y], initial: [x0, y0], last, tap, type, memo }) => {
+      const a = memo ?? {
+        el: currentTarget,
+        // Mismas condiciones que antes en pointerdown: sin arrastre si está resuelta, en pausa o descartada
+        bloqueado: resueltaRef.current || pausadoRef.current || descartadas.includes(k),
+        movido: false,
+      };
+      if (last) {
+        const cancelado = type !== 'pointerup'; // pointercancel / lostpointercapture
+        if (!a.movido) {
+          // Fue un toque: lo maneja onClick. Si use-gesture anuló el clic por un leve temblor del dedo
+          // (sin llegar al umbral de arrastre), se elige igual, como hacía antes el navegador.
+          if (!tap && !cancelado) elegir(k);
+          return a;
+        }
+        suprimirClick.current = true;
+        setArrastrando(null);
+        cercaRef.current = 'lejos';
+        setCerca('lejos');
+        volver(a.el);
+        if (!cancelado && zonaEn(x, y) === 'dentro') intentar(k);
+        return a;
       }
-      arrastre.current = { k, id: e.pointerId, x0: e.clientX, y0: e.clientY, el, movido: false };
-    },
-    onPointerMove: (e) => {
-      const a = arrastre.current;
-      if (!a || a.id !== e.pointerId) return;
-      const dx = e.clientX - a.x0;
-      const dy = e.clientY - a.y0;
+      if (a.bloqueado) return a;
+      const dx = x - x0;
+      const dy = y - y0;
       if (!a.movido) {
-        if (Math.hypot(dx, dy) < UMBRAL_ARRASTRE) return;
+        if (Math.hypot(dx, dy) < UMBRAL_ARRASTRE) return a;
         a.movido = true;
         a.el.style.transition = 'none';
         a.el.style.zIndex = '40';
@@ -624,17 +619,28 @@ export default function DjMezclas({ actividad, onComplete }) {
         setSeleccion(null);
       }
       a.el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.06) rotate(${sinMov ? 0 : Math.max(-8, Math.min(8, dx * 0.04))}deg)`;
-      const z = zonaEn(e.clientX, e.clientY);
+      const z = zonaEn(x, y);
       if (z !== cercaRef.current) {
         cercaRef.current = z;
         setCerca(z);
         if (z === 'dentro') vibrar(12);
       }
+      return a;
     },
-    onPointerUp: (e) => soltarArrastre(e, false),
-    onPointerCancel: (e) => soltarArrastre(e, true),
-    onLostPointerCapture: (e) => soltarArrastre(e, true),
-  });
+    // threshold 1: el handler recibe el gesto casi desde el principio; el umbral real (hypot) se mide arriba.
+    { filterTaps: true, tapsThreshold: UMBRAL_ARRASTRE, threshold: 1, pointer: { capture: true, keys: false } },
+  );
+
+  const manejadoresArrastre = (k) => {
+    const gesto = bindArrastre(k);
+    return {
+      ...gesto,
+      onPointerDown: (e) => {
+        suprimirClick.current = false;
+        gesto.onPointerDown?.(e);
+      },
+    };
+  };
 
   // ---------- Pausa ----------
   const pausar = (valor) => {
@@ -922,7 +928,7 @@ export default function DjMezclas({ actividad, onComplete }) {
                   disabled={bloqueada && !revelar}
                   aria-pressed={elegida}
                   aria-label={`${LETRAS[k]}: ${c.texto}${fuera ? ' (descartada)' : ''}`}
-                  className={`djm-carta relative w-full max-w-[150px] rounded-2xl p-1.5 text-center outline-offset-2 ${bloqueada ? '' : 'cursor-grab touch-none active:cursor-grabbing'} ${
+                  className={`djm-carta relative w-full max-w-[150px] rounded-2xl p-1.5 text-center outline-offset-2 ${bloqueada ? '' : 'cursor-grab touch-none active:cursor-grabbing'} [&_*]:pointer-events-none ${
                     elegida ? 'bg-[#ffffff2e] ring-3 ring-[#f0abfc]' : 'bg-[#ffffff12]'
                   } ${revelar ? 'ring-3 ring-[#fde047]' : ''} ${arrastrando === k ? 'shadow-2xl' : ''}`}
                 >

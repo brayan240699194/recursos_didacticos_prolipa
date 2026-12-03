@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { useDrag } from '@use-gesture/react';
 import { Check, Grid3x3 } from 'lucide-react';
 import Boton from '../../components/ui/Boton.jsx';
 import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis.js';
@@ -17,7 +18,6 @@ export default function WordSearch({ actividad, onComplete }) {
   const [fase, setFase] = useState('inicio');
   const [encontradas, setEncontradas] = useState([]); // [{ palabra, celdas, color }]
   const [seleccion, setSeleccion] = useState([]);
-  const [inicio, setInicio] = useState(null);
   const [puntos, setPuntos] = useState(0);
   const [error, setError] = useState(false);
   const gridRef = useRef(null);
@@ -25,43 +25,53 @@ export default function WordSearch({ actividad, onComplete }) {
   const visibles = Object.fromEntries(actividad.palabras.map((p) => [normalizarPalabra(p), p]));
   const total = sopa.ubicaciones.length;
 
-  const celdaEn = (e) => {
-    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-celda]');
+  const celdaEn = (x, y) => {
+    const el = document.elementFromPoint(x, y)?.closest('[data-celda]');
     return el ? el.dataset.celda.split(',').map(Number) : null;
   };
 
-  const abajo = (e) => {
-    const c = celdaEn(e);
-    if (!c) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    setInicio(c);
-    setSeleccion([c]);
-  };
-  const mover = (e) => {
-    if (!inicio) return;
-    const c = celdaEn(e);
-    if (!c) return;
-    const linea = lineaEntre(inicio, c);
-    if (linea) setSeleccion(linea);
-  };
-  const arriba = () => {
-    if (!inicio) return;
-    const palabra = palabraSeleccionada(sopa.ubicaciones, seleccion);
+  const arriba = (sel) => {
+    const palabra = palabraSeleccionada(sopa.ubicaciones, sel);
     if (palabra && !encontradas.some((f) => f.palabra === palabra)) {
       sonar('correcto');
       hablar(visibles[palabra] || palabra, { lang: actividad.idioma || 'es-EC' });
-      const nuevas = [...encontradas, { palabra, celdas: seleccion, color: COLORES[encontradas.length % COLORES.length] }];
+      const nuevas = [...encontradas, { palabra, celdas: sel, color: COLORES[encontradas.length % COLORES.length] }];
       setEncontradas(nuevas);
       setPuntos((p) => p + palabra.length * 20);
       if (nuevas.length === total) setTimeout(() => setFase('fin'), 700);
-    } else if (seleccion.length > 1) {
+    } else if (sel.length > 1) {
       sonar('incorrecto');
       setError(true);
       setTimeout(() => setError(false), 350);
     }
-    setInicio(null);
     setSeleccion([]);
   };
+
+  // Selección arrastrando con @use-gesture (captura del puntero, un dedo a la vez). Sin filterTaps: la
+  // primera letra se marca al presionar, como antes. La celda inicial y la selección viajan en `memo`
+  // (fiable en arrastres rápidos); el estado solo sirve para pintar.
+  const bind = useDrag(
+    ({ first, last, xy: [x, y], memo }) => {
+      if (first) {
+        const c = celdaEn(x, y);
+        if (!c) return undefined;
+        setSeleccion([c]);
+        return { inicio: c, sel: [c] };
+      }
+      if (!memo) return memo;
+      if (last) {
+        arriba(memo.sel);
+        return memo;
+      }
+      const c = celdaEn(x, y);
+      if (!c) return memo;
+      const linea = lineaEntre(memo.inicio, c);
+      if (!linea) return memo;
+      setSeleccion(linea);
+      return { ...memo, sel: linea };
+    },
+    { pointer: { capture: true, keys: false } },
+  );
 
   const colorDe = (x, y) => encontradas.find((f) => f.celdas.some(([a, b]) => a === x && b === y))?.color;
   const enSeleccion = (x, y) => seleccion.some(([a, b]) => a === x && b === y);
@@ -102,10 +112,7 @@ export default function WordSearch({ actividad, onComplete }) {
           ref={gridRef}
           className={`mx-auto grid w-full max-w-[520px] touch-none gap-1 rounded-2xl bg-slate-100 p-2 select-none ${error ? 'animate-temblor' : ''}`}
           style={{ gridTemplateColumns: `repeat(${sopa.tamano}, minmax(0, 1fr))` }}
-          onPointerDown={abajo}
-          onPointerMove={mover}
-          onPointerUp={arriba}
-          onPointerCancel={arriba}
+          {...bind()}
           role="grid"
           aria-label="Sopa de letras"
         >

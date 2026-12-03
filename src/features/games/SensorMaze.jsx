@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useDrag } from '@use-gesture/react';
 import { Dices, Flame, Goal, Hand, Keyboard, ShieldAlert, Smartphone } from 'lucide-react';
 import Boton from '../../components/ui/Boton.jsx';
 import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
@@ -359,16 +360,16 @@ export default function SensorMaze({ actividad, onComplete }) {
     const p = pt.matrixTransform(m.inverse());
     return { x: p.x, y: p.y };
   };
-  const tocarInicio = (e) => {
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    arrastre.current = puntoSvg(e);
-  };
-  const tocarMover = (e) => {
-    if (arrastre.current) arrastre.current = puntoSvg(e);
-  };
-  const tocarFin = () => {
-    arrastre.current = null;
-  };
+  // useDrag con umbral 0 (se activa ya en pointerdown): el balón rueda hacia el dedo mientras toca.
+  // Solo actúa si no hay inclinación (lo decide el bucle rAF, que lee `arrastre`).
+  const bindArrastre = useDrag(
+    ({ event, first, last }) => {
+      if (last) arrastre.current = null;
+      else if (first) arrastre.current = puntoSvg(event);
+      else if (arrastre.current) arrastre.current = puntoSvg(event);
+    },
+    { pointer: { capture: true, keys: false } },
+  );
 
   /** Pide permiso y detecta el giroscopio. Debe llamarse directamente desde un clic. */
   const activarSensores = async () => {
@@ -510,13 +511,10 @@ export default function SensorMaze({ actividad, onComplete }) {
         <svg
           ref={svg}
           viewBox={`0 0 ${W} ${H}`}
-          className="block w-full touch-none rounded-3xl shadow-inner ring-4 ring-emerald-900/20 select-none"
+          className="block w-full touch-none rounded-3xl shadow-inner ring-4 ring-emerald-900/20 select-none [&_*]:pointer-events-none"
           role="img"
           aria-label={`Cancha de fútbol. ${oculto ? 'Los arcos están escondidos: agita para mezclarlos.' : `Arcos: ${orden.map((k) => ronda.opciones[k]).join(', ')}.`}`}
-          onPointerDown={tocarInicio}
-          onPointerMove={tocarMover}
-          onPointerUp={tocarFin}
-          onPointerCancel={tocarFin}
+          {...bindArrastre()}
         >
           <defs>
             <pattern id={`${uid}-red`} width="7" height="7" patternUnits="userSpaceOnUse">

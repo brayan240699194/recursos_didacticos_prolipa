@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useDrag } from '@use-gesture/react';
 import { Flame, Hand, Keyboard, Minus, Plus, Send, Target } from 'lucide-react';
 import Boton from '../../components/ui/Boton.jsx';
 import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
@@ -336,9 +337,9 @@ export default function Catapulta({ actividad, onComplete }) {
     const p = pt.matrixTransform(m.inverse());
     return { x: p.x, y: p.y };
   };
+  // `e` es { clientX, clientY } (lo arma useDrag con las coordenadas del puntero)
   const tocarInicio = (e) => {
     if (estadoRef.current !== 'apuntar') return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
     inicioArrastre.current = puntoSvg(e);
   };
   const tocarMover = (e) => {
@@ -373,6 +374,19 @@ export default function Catapulta({ actividad, onComplete }) {
       setAviso({ tipo: 'info', texto: '¡Estira un poco más la resortera!' });
     }
   };
+  // Gesto con @use-gesture: captura del puntero y un solo dedo a la vez. use-gesture captura en el elemento
+  // tocado (event.target); por eso los hijos del SVG llevan pointer-events: none: el blanco es siempre el
+  // propio SVG y la captura no se pierde si desaparece el aro o un punto de la guía. El umbral de «toque»
+  // (6 unidades de la escena) lo decide tocarMover, como antes; sin flechas de use-gesture (teclado en window).
+  const bind = useDrag(
+    ({ first, last, xy: [x, y] }) => {
+      const p = { clientX: x, clientY: y };
+      if (first) tocarInicio(p);
+      if (last) tocarFin();
+      else if (!first) tocarMover(p);
+    },
+    { pointer: { capture: true, keys: false } },
+  );
 
   const empezar = () => {
     setFase('juego');
@@ -487,13 +501,10 @@ export default function Catapulta({ actividad, onComplete }) {
         <svg
           ref={svg}
           viewBox={`0 0 ${W} ${H}`}
-          className={`block w-full touch-none rounded-3xl shadow-inner ring-4 ring-amber-900/20 select-none dark:ring-amber-200/20 ${listo ? 'cursor-grab active:cursor-grabbing' : ''}`}
+          className={`block w-full touch-none rounded-3xl shadow-inner ring-4 ring-amber-900/20 select-none dark:ring-amber-200/20 [&_*]:pointer-events-none ${listo ? 'cursor-grab active:cursor-grabbing' : ''}`}
           role="img"
           aria-label={`Resortera a la izquierda y ${objetivos.length} torres con carteles: ${orden.map((k) => ronda.opciones[k]).join(', ')}.`}
-          onPointerDown={tocarInicio}
-          onPointerMove={tocarMover}
-          onPointerUp={tocarFin}
-          onPointerCancel={tocarFin}
+          {...bind()}
         >
           <defs>
             <linearGradient id={`${uid}-cielo`} x1="0" y1="0" x2="0" y2="1">

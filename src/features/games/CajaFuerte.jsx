@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDrag } from '@use-gesture/react';
 import { KeyRound, LockKeyhole, RotateCcw, RotateCw, ShieldCheck, Unlock, Zap } from 'lucide-react';
 import Boton from '../../components/ui/Boton.jsx';
 import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
@@ -27,7 +28,7 @@ import {
 // sacudida, una vida menos y se muestra la combinación correcta; luego sigue la próxima bóveda.
 //  · Anillos (ver bovedaLogica.js): respuesta de 2-3 palabras = un anillo por palabra (exterior = 1.ª);
 //    respuesta de 1 palabra/número = un solo anillo con las opciones (distractores repetidos hasta 6 sectores).
-//  · Giro: arrastre circular sobre el anillo (pointer events, ángulo acumulado sin saltos) con encaje
+//  · Giro: arrastre circular sobre el anillo (useDrag de @use-gesture, ángulo acumulado sin saltos) con encaje
 //    magnético al soltar; botones ↺ ↻ por anillo; teclado: Tab elige anillo, flechas giran.
 //  · Bonus suave de rapidez (hasta +50) si se abre antes de que se vacíe la barra; nunca penaliza.
 //
@@ -84,7 +85,7 @@ export default function CajaFuerte({ actividad, onComplete }) {
   const giros = useRef([]); // giro objetivo (grados) por anillo
   const mostrados = useRef([]); // giro dibujado (se acerca al objetivo)
   const nodos = useRef([]);
-  const arrastre = useRef(null); // { anillo, previo }
+  const arrastre = useRef(null); // { anillo } mientras se gira un anillo (lo lee el bucle de animación)
   const ultimoSector = useRef([]);
   const ultimoTic = useRef(0);
   const silencioHasta = useRef(0);
@@ -245,37 +246,39 @@ export default function CajaFuerte({ actividad, onComplete }) {
     const r = Math.hypot(p.x, p.y);
     return geo.findIndex((g) => r >= g.interior - 3 && r <= g.exterior + 3);
   };
-  const tocarInicio = (e) => {
-    if (estadoRef.current !== 'girar') return;
-    const p = aSvg(e);
-    if (!p) return;
-    const k = anilloEn(p);
-    if (k < 0) return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    arrastre.current = { anillo: k, previo: anguloDePunto(p.x, p.y), movido: 0 };
-    setFoco(k);
-  };
-  const tocarMover = (e) => {
-    const a = arrastre.current;
-    if (!a) return;
-    const p = aSvg(e);
-    if (!p || Math.hypot(p.x, p.y) < 12) return; // cerca del centro el ángulo es inestable
-    const ang = anguloDePunto(p.x, p.y);
-    const d = normalizarDelta(ang - a.previo);
-    a.previo = ang;
-    a.movido += Math.abs(d);
-    giros.current[a.anillo] += d;
-  };
-  const tocarFin = () => {
-    const a = arrastre.current;
-    if (!a) return;
-    arrastre.current = null;
-    const n = anillos[a.anillo]?.items.length;
-    if (!n) return;
-    giros.current[a.anillo] = encajar(giros.current[a.anillo], n);
-    if (a.movido > 3) sonar('click');
-  };
+  // Un único gesto por bóveda: el ángulo previo y lo girado viajan en `memo` (sin re-render por cuadro).
+  const bind = useDrag(
+    ({ first, last, xy: [x, y], event, memo }) => {
+      if (first) {
+        if (estadoRef.current !== 'girar') return undefined;
+        const p = aSvg({ clientX: x, clientY: y });
+        if (!p) return undefined;
+        const k = anilloEn(p);
+        if (k < 0) return undefined;
+        event.preventDefault();
+        arrastre.current = { anillo: k };
+        setFoco(k);
+        return { previo: anguloDePunto(p.x, p.y), movido: 0 };
+      }
+      const a = arrastre.current;
+      if (!a || !memo) return memo;
+      if (last) {
+        arrastre.current = null;
+        const n = anillos[a.anillo]?.items.length;
+        if (!n) return memo;
+        giros.current[a.anillo] = encajar(giros.current[a.anillo], n);
+        if (memo.movido > 3) sonar('click');
+        return memo;
+      }
+      const p = aSvg({ clientX: x, clientY: y });
+      if (!p || Math.hypot(p.x, p.y) < 12) return memo; // cerca del centro el ángulo es inestable
+      const ang = anguloDePunto(p.x, p.y);
+      const d = normalizarDelta(ang - memo.previo);
+      giros.current[a.anillo] += d;
+      return { previo: ang, movido: memo.movido + Math.abs(d) };
+    },
+    { pointer: { capture: true, keys: false } }, // sin flechas de use-gesture: el teclado lo maneja cada anillo
+  );
 
   const teclaAnillo = (k) => (e) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
@@ -387,10 +390,7 @@ export default function CajaFuerte({ actividad, onComplete }) {
             className="block size-full touch-none select-none"
             role="group"
             aria-label={`Bóveda con ${anillos.length === 1 ? 'un dial' : `${anillos.length} anillos`}. Lectura actual: ${textoLectura}.`}
-            onPointerDown={tocarInicio}
-            onPointerMove={tocarMover}
-            onPointerUp={tocarFin}
-            onPointerCancel={tocarFin}
+            {...bind()}
           >
             <defs>
               <radialGradient id="caj-metal" cx="0.35" cy="0.3" r="0.8">

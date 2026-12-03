@@ -439,7 +439,7 @@ export default function KartRespuestas({ actividad, onComplete }) {
       enabled: fase === 'juego',
       filterTaps: true,
       tapsThreshold: 12, // hasta 12 px de temblor del dedo sigue contando como toque
-      pointer: { capture: true },
+      pointer: { capture: true, keys: false },
       swipe: { distance: 16, velocity: 0.3, duration: 300 }, // golpe rápido aunque no llegue a 28 px
     },
   );

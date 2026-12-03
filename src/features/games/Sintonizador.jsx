@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useGesture } from '@use-gesture/react';
 import { ChevronLeft, ChevronRight, Flame, Hand, Keyboard, Radio } from 'lucide-react';
 import Boton from '../../components/ui/Boton.jsx';
 import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
@@ -105,7 +106,8 @@ export default function Sintonizador({ actividad, onComplete }) {
 
   const valor = useRef(VALOR_INICIAL);
   const iman = useRef(null); // valor hacia el que se desliza la perilla al soltarla cerca de una emisora
-  const arrastre = useRef(null); // { angulo, cx, cy, id }
+  const arrastre = useRef(false); // true mientras el dedo gira la perilla (lo lee el bucle de animación)
+  const finRueda = useRef(null);
   const direccion = useRef(0); // -1 | 0 | 1 con los botones ◀ ▶
   const sintoniaRef = useRef(-1);
   const estadoRef = useRef(estado);
@@ -312,57 +314,56 @@ export default function Sintonizador({ actividad, onComplete }) {
     return () => cancelAnimationFrame(raf);
   }, [fase]);
 
-  // ---------- Rueda del ratón (no pasiva, para no desplazar la página) ----------
-  useEffect(() => {
-    const el = slider.current;
-    if (fase !== 'juego' || !el) return undefined;
-    let fin;
-    const rueda = (e) => {
-      e.preventDefault();
-      const paso = Math.max(-3, Math.min(3, -e.deltaY / 60));
-      mover(paso);
-      clearTimeout(fin);
-      fin = setTimeout(imantar, 180);
-    };
-    el.addEventListener('wheel', rueda, { passive: false });
-    return () => {
-      el.removeEventListener('wheel', rueda);
-      clearTimeout(fin);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fase]);
-
-  // ---------- Arrastre circular con el dedo / ratón ----------
-  const puntoAngulo = (e) => {
-    const a = arrastre.current;
-    const dx = e.clientX - a.cx;
-    const dy = e.clientY - a.cy;
-    return { angulo: anguloDesde(0, 0, dx, dy), radio: Math.hypot(dx, dy) };
-  };
-  const tocarInicio = (e) => {
-    e.preventDefault();
-    e.currentTarget.focus({ preventScroll: true });
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    const caja = e.currentTarget.getBoundingClientRect();
-    arrastre.current = { cx: caja.left + caja.width / 2, cy: caja.top + caja.height / 2, id: e.pointerId, angulo: 0 };
-    arrastre.current.angulo = puntoAngulo(e).angulo;
-    iman.current = null;
-  };
-  const tocarMover = (e) => {
-    const a = arrastre.current;
-    if (!a || e.pointerId !== a.id) return;
-    const p = puntoAngulo(e);
-    if (p.radio < 14) return; // junto al centro el ángulo es inestable
-    // Delta corto (sin saltos al cruzar ±180°) y limitado por evento
-    const d = Math.max(-60, Math.min(60, deltaAngulo(a.angulo, p.angulo)));
-    a.angulo = p.angulo;
-    valor.current = girarDial(valor.current, d);
-  };
-  const tocarFin = (e) => {
-    if (!arrastre.current || (e && e.pointerId !== arrastre.current.id)) return;
-    arrastre.current = null;
-    imantar();
-  };
+  // ---------- Perilla: arrastre circular (dedo / ratón) y rueda del ratón con @use-gesture ----------
+  // Se enlaza en modo `target` con oyentes nativos no pasivos: así la rueda puede cancelar el desplazamiento
+  // de la página. El centro y el ángulo previo del giro viajan en `memo` (sin re-render por cuadro).
+  useEffect(() => () => clearTimeout(finRueda.current), [fase]);
+  useGesture(
+    {
+      onDrag: ({ first, last, xy: [x, y], event, memo }) => {
+        const el = slider.current;
+        if (first) {
+          if (!el) return undefined;
+          event.preventDefault();
+          el.focus({ preventScroll: true });
+          const caja = el.getBoundingClientRect();
+          const cx = caja.left + caja.width / 2;
+          const cy = caja.top + caja.height / 2;
+          arrastre.current = true;
+          iman.current = null;
+          return { cx, cy, angulo: anguloDesde(0, 0, x - cx, y - cy) };
+        }
+        if (!memo || !arrastre.current) return memo;
+        if (last) {
+          arrastre.current = false;
+          imantar();
+          return memo;
+        }
+        const dx = x - memo.cx;
+        const dy = y - memo.cy;
+        if (Math.hypot(dx, dy) < 14) return memo; // junto al centro el ángulo es inestable
+        const angulo = anguloDesde(0, 0, dx, dy);
+        // Delta corto (sin saltos al cruzar ±180°) y limitado por evento
+        const d = Math.max(-60, Math.min(60, deltaAngulo(memo.angulo, angulo)));
+        valor.current = girarDial(valor.current, d);
+        return { ...memo, angulo };
+      },
+      onWheel: ({ event, last }) => {
+        if (last || !event) return; // el cierre del gesto llega sin evento nuevo
+        event.preventDefault();
+        const paso = Math.max(-3, Math.min(3, -event.deltaY / 60));
+        mover(paso);
+        clearTimeout(finRueda.current);
+        finRueda.current = setTimeout(imantar, 180);
+      },
+    },
+    {
+      target: slider,
+      enabled: fase === 'juego',
+      eventOptions: { passive: false },
+      drag: { pointer: { capture: true, keys: false } }, // el teclado lo maneja `teclas`
+    },
+  );
 
   const teclas = (e) => {
     const pasos = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 };
@@ -581,11 +582,6 @@ export default function Sintonizador({ actividad, onComplete }) {
             aria-valuetext="88.0 FM, solo ruido"
             aria-orientation="horizontal"
             className="relative size-40 shrink-0 cursor-grab touch-none rounded-full select-none focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-[#FACC15] active:cursor-grabbing sm:size-48"
-            onPointerDown={tocarInicio}
-            onPointerMove={tocarMover}
-            onPointerUp={tocarFin}
-            onPointerCancel={tocarFin}
-            onLostPointerCapture={() => tocarFin()}
             onKeyDown={teclas}
             onContextMenu={(e) => e.preventDefault()}
           >

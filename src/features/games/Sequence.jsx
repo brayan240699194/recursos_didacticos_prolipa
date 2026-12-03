@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { useDrag } from '@use-gesture/react';
 import { ArrowDown, ArrowUp, GripVertical, ListOrdered } from 'lucide-react';
 import Boton from '../../components/ui/Boton.jsx';
 import { Retroalimentacion } from '../../components/ui/Comunes.jsx';
@@ -48,21 +49,31 @@ export default function Sequence({ actividad, onComplete }) {
     if (!todo && n >= 2) setOrden(correcto.map((it, k) => ({ ...it, k })));
   };
 
-  // Arrastre vertical con Pointer Events (funciona en táctil)
+  // Arrastre vertical con @use-gesture (bind(idx) en el asa). Sin filterTaps a propósito: la tarjeta se
+  // «levanta» al presionar, como antes; un toque sin mover no cambia nada (pasos = 0). El índice de origen
+  // y la Y inicial viajan en `memo`, para no depender del momento en que React re-renderiza.
   const alturaFila = () => (listaRef.current?.firstElementChild?.getBoundingClientRect().height || 64) + 8;
-  const onDown = (e, idx) => {
-    if (fijas.includes(idx) || resultado?.final) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    setArrastre({ desde: idx, y0: e.clientY, dy: 0 });
-  };
-  const onMove = (e) => arrastre && setArrastre({ ...arrastre, dy: e.clientY - arrastre.y0 });
-  const onUp = (e) => {
-    if (!arrastre) return;
-    const dy = e?.clientY != null ? e.clientY - arrastre.y0 : arrastre.dy; // del evento: fiable en arrastres rápidos
-    const pasos = Math.round(dy / alturaFila());
-    mover(arrastre.desde, Math.max(0, Math.min(orden.length - 1, arrastre.desde + pasos)));
-    setArrastre(null);
-  };
+  const bind = useDrag(
+    ({ args: [idx], first, last, xy: [, y], event, memo }) => {
+      if (first) {
+        if (fijas.includes(idx) || resultado?.final) return undefined;
+        setArrastre({ desde: idx, y0: y, dy: 0 });
+        return { desde: idx, y0: y };
+      }
+      if (!memo) return memo;
+      if (last) {
+        if (event?.type !== 'pointercancel') {
+          const pasos = Math.round((y - memo.y0) / alturaFila());
+          mover(memo.desde, Math.max(0, Math.min(orden.length - 1, memo.desde + pasos)));
+        }
+        setArrastre(null);
+        return memo;
+      }
+      setArrastre({ desde: memo.desde, y0: memo.y0, dy: y - memo.y0 });
+      return memo;
+    },
+    { pointer: { capture: true, keys: false } },
+  );
 
   if (fase === 'inicio')
     return (
@@ -84,7 +95,7 @@ export default function Sequence({ actividad, onComplete }) {
           <ArrowUp className="size-4" aria-hidden="true" /> {actividad.inicio}
         </p>
       )}
-      <ol ref={listaRef} className="space-y-2 select-none" onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => setArrastre(null)}>
+      <ol ref={listaRef} className="space-y-2 select-none">
         {orden.map((it, idx) => {
           const fija = fijas.includes(idx);
           const mal = resultado && !fija && !resultado.todo;
@@ -100,7 +111,7 @@ export default function Sequence({ actividad, onComplete }) {
               <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-black ${fija ? 'bg-emerald-500 text-white' : 'bg-sky-100 text-sky-700'}`}>{idx + 1}</span>
               <button
                 type="button"
-                onPointerDown={(e) => onDown(e, idx)}
+                {...bind(idx)}
                 className={`touch-none rounded-lg p-1.5 text-slate-400 ${fija ? 'invisible' : 'cursor-grab hover:bg-slate-100 active:cursor-grabbing'}`}
                 aria-label={`Arrastrar ${it.texto}`}
               >

@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useDrag } from '@use-gesture/react';
 import { Cookie, Flame, Hand, Keyboard } from 'lucide-react';
 import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
 import Confetti from '../../components/ui/Confetti.jsx';
@@ -422,6 +423,21 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
     mover(a.k, { ...lugares[a.k] }, { dur: DUR_REGRESO, s: 1 });
   };
 
+  // useDrag por comida (`bindComida(k)`), umbral 0: la comida se «levanta» ya en pointerdown y el
+  // toque se sigue detectando con esToque() al soltar (no hace falta filterTaps).
+  // Captura: `tomar` captura el puntero en el <svg> (como antes) porque la comida arrastrada se
+  // reordena en el DOM para dibujarse encima; por eso use-gesture no captura (capture: false) y
+  // escucha move/up/cancel en window, adonde llegan los eventos del <svg> capturado.
+  const bindComida = useDrag(
+    ({ args: [k], event, first, last, type }) => {
+      if (first) tomar(k, event);
+      else if (!last) arrastrar(event);
+      else if (type === 'pointerup') soltar(event);
+      else cancelar(event);
+    },
+    { pointer: { capture: false, keys: false } },
+  );
+
   const reiniciar = () => {
     temporizadores.current.forEach(clearTimeout);
     temporizadores.current = [];
@@ -517,9 +533,6 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
           viewBox={`0 0 ${W} ${H}`}
           className="mx-auto block w-full touch-none rounded-3xl select-none"
           role="group"
-          onPointerMove={arrastrar}
-          onPointerUp={soltar}
-          onPointerCancel={cancelar}
           aria-labelledby={`${uid}-desc`}
         >
           <title id={`${uid}-desc`}>{`Un monstruo con hambre y ${n} comidas para darle.`}</title>
@@ -739,7 +752,7 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
                 className={`outline-none ${usada ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'}`}
                 opacity={comida_ ? 0 : usada ? 0.45 : 1}
                 style={{ transition: 'opacity .3s' }}
-                onPointerDown={(e) => tomar(k, e)}
+                {...bindComida(k)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ' || e.code === 'Space') {
                     e.preventDefault();

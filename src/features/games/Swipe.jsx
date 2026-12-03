@@ -76,7 +76,7 @@ export default function Swipe({ actividad, onComplete }) {
       enabled: fase === 'juego',
       axis: 'x', // solo horizontal: un arrastre vertical no mueve la tarjeta
       filterTaps: true, // un toque o clic no mueve la tarjeta
-      pointer: { capture: true },
+      pointer: { capture: true, keys: false },
       swipe: { distance: 40, velocity: 0.5 }, // golpe rápido de al menos 40 px aunque no llegue al umbral
     },
   );

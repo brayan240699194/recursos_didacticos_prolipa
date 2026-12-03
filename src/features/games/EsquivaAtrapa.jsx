@@ -426,7 +426,7 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
       if (!active) dedo.current = null;
       else dedo.current = first ? puntoSvg(x, y) : (puntoSvg(x, y) ?? dedo.current);
     },
-    { enabled: fase === 'juego', pointer: { capture: true } },
+    { enabled: fase === 'juego', pointer: { capture: true, keys: false } },
   );
 
   /** Pide permiso y detecta el giroscopio. Debe llamarse directamente desde un clic. */
