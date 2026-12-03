@@ -1071,70 +1071,6 @@
               ]
             },
             {
-              "id": "g1-demo-robotica-sensor",
-              "titulo": "Fútbol del robot: ¡mete gol!",
-              "icono": "⚽",
-              "modulo": "robotica",
-              "xp": 25,
-              "monedas": 6,
-              "actividades": [
-                {
-                  "tipo": "laberinto-sensor",
-                  "titulo": "Fútbol del robot",
-                  "instruccion": "Agita la tablet para mezclar los arcos. Luego inclínala para llevar el balón al arco del bloque de código correcto. ¡Esquiva a los defensas!",
-                  "rondas": [
-                    {
-                      "pregunta": "¿Qué bloque hace que el robot camine hacia adelante?",
-                      "opciones": [
-                        "⬆️ Avanzar",
-                        "🔄 Girar",
-                        "⏹️ Parar"
-                      ],
-                      "correcta": 0,
-                      "explicacion": "Avanzar mueve al robot un paso."
-                    },
-                    {
-                      "pregunta": "¿Qué bloque detiene al robot?",
-                      "opciones": [
-                        "🔄 Girar",
-                        "⏹️ Parar"
-                      ],
-                      "correcta": 1
-                    },
-                    {
-                      "pregunta": "El robot debe dar la vuelta. ¿Qué bloque usas?",
-                      "opciones": [
-                        "⬆️ Avanzar",
-                        "⏹️ Parar",
-                        "🔄 Girar"
-                      ],
-                      "correcta": 2
-                    },
-                    {
-                      "pregunta": "¿Qué bloque repite una acción muchas veces?",
-                      "opciones": [
-                        "🔁 Repetir",
-                        "⬆️ Avanzar",
-                        "🔄 Girar",
-                        "⏹️ Parar"
-                      ],
-                      "correcta": 0,
-                      "explicacion": "Repetir hace lo mismo varias veces."
-                    },
-                    {
-                      "pregunta": "Para llegar a la meta, ¿qué va primero?",
-                      "opciones": [
-                        "🏁 Meta",
-                        "🟢 Inicio"
-                      ],
-                      "correcta": 1,
-                      "explicacion": "Todo programa empieza por el inicio."
-                    }
-                  ]
-                }
-              ]
-            },
-            {
               "id": "g1-jg-pensamiento-1",
               "titulo": "Retos mentales · Nivel 1",
               "icono": "🧩",
@@ -1371,6 +1307,71 @@
           "descripcion": "Juegos para aprender a programar.",
           "icono": "🧑‍💻",
           "lecciones": [
+            {
+              "id": "g1-demo-robotica-sensor",
+              "titulo": "Fútbol del robot: ¡mete gol!",
+              "icono": "⚽",
+              "modulo": "programacion",
+              "xp": 25,
+              "monedas": 6,
+              "actividades": [
+                {
+                  "tipo": "laberinto-sensor",
+                  "titulo": "Fútbol del robot",
+                  "instruccion": "Agita la tablet para mezclar los arcos. Luego inclínala para llevar el balón al arco del bloque de código correcto. ¡Esquiva a los defensas!",
+                  "rondas": [
+                    {
+                      "pregunta": "¿Qué bloque hace que el robot camine hacia adelante?",
+                      "opciones": [
+                        "⬆️ Avanzar",
+                        "🔄 Girar",
+                        "⏹️ Parar"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Avanzar mueve al robot un paso."
+                    },
+                    {
+                      "pregunta": "¿Qué bloque detiene al robot?",
+                      "opciones": [
+                        "🔄 Girar",
+                        "⏹️ Parar"
+                      ],
+                      "correcta": 1
+                    },
+                    {
+                      "pregunta": "El robot debe dar la vuelta. ¿Qué bloque usas?",
+                      "opciones": [
+                        "⬆️ Avanzar",
+                        "⏹️ Parar",
+                        "🔄 Girar"
+                      ],
+                      "correcta": 2
+                    },
+                    {
+                      "pregunta": "¿Qué bloque repite una acción muchas veces?",
+                      "opciones": [
+                        "🔁 Repetir",
+                        "⬆️ Avanzar",
+                        "🔄 Girar",
+                        "⏹️ Parar"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Repetir hace lo mismo varias veces."
+                    },
+                    {
+                      "pregunta": "Para llegar a la meta, ¿qué va primero?",
+                      "opciones": [
+                        "🏁 Meta",
+                        "🟢 Inicio"
+                      ],
+                      "correcta": 1,
+                      "explicacion": "Todo programa empieza por el inicio."
+                    }
+                  ]
+                }
+              ],
+              "desbloqueada": true
+            },
             {
               "id": "g1-demo-prog-sopla",
               "titulo": "Sopla y navega: el barco robot",
@@ -1706,6 +1707,350 @@
                       "opciones": [
                         "▶️ Iniciar",
                         "⏸️ Pausa"
+                      ],
+                      "correcta": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g1-demo-prog-linterna",
+              "titulo": "Linterna en la oscuridad",
+              "icono": "🔦",
+              "modulo": "programacion",
+              "xp": 25,
+              "monedas": 6,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "linterna",
+                  "titulo": "Linterna en la oscuridad",
+                  "instruccion": "Mueve la luz con el dedo para buscar en la oscuridad y deja la luz quieta sobre la respuesta correcta antes de que se acabe la pila.",
+                  "rondas": [
+                    {
+                      "pregunta": "¿Qué orden enciende la luz del robot?",
+                      "opciones": [
+                        "💡 Luz",
+                        "⏹️ Parar",
+                        "🔄 Girar"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "La orden «Luz» enciende la luz del robot."
+                    },
+                    {
+                      "pregunta": "¿Dónde guardamos las instrucciones del robot?",
+                      "opciones": [
+                        "📋 Programa",
+                        "🧸 Osito"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Un programa es una lista de instrucciones."
+                    },
+                    {
+                      "pregunta": "¿Qué número va después de 4?",
+                      "opciones": [
+                        "5",
+                        "3",
+                        "9"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "¿Qué bloque repite una acción?",
+                      "opciones": [
+                        "🔁 Repetir",
+                        "⬆️ Avanzar",
+                        "💤 Dormir"
+                      ],
+                      "correcta": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g1-demo-prog-chat",
+              "titulo": "Chat de misterio",
+              "icono": "💬",
+              "modulo": "programacion",
+              "xp": 30,
+              "monedas": 8,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "chat-misterio",
+                  "titulo": "Chat de misterio",
+                  "instruccion": "Tu contacto necesita ayuda urgente: elige la respuesta correcta antes de que se desconecte.",
+                  "rondas": [
+                    {
+                      "pregunta": "Mi variable edad vale 15 y escribo edad = edad + 1. ¿Cuánto vale ahora?",
+                      "opciones": [
+                        "16",
+                        "15",
+                        "151"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Se toma el valor actual (15) y se le suma 1: queda 16."
+                    },
+                    {
+                      "pregunta": "¿Qué símbolo uso en Python para comparar si dos valores son iguales?",
+                      "opciones": [
+                        "==",
+                        "=",
+                        "=>"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "«=» asigna un valor; «==» compara."
+                    },
+                    {
+                      "pregunta": "Mi bucle for i in range(3) se repite… ¿cuántas veces?",
+                      "opciones": [
+                        "3 veces",
+                        "4 veces",
+                        "2 veces"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "range(3) genera 0, 1 y 2: tres vueltas."
+                    },
+                    {
+                      "pregunta": "¿Cómo se escribe «hola» como texto en Python?",
+                      "opciones": [
+                        "\"hola\"",
+                        "hola",
+                        "(hola)"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Los textos (strings) van entre comillas."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g1-demo-prog-ritmo",
+              "titulo": "Beat del saber",
+              "icono": "🎵",
+              "modulo": "programacion",
+              "xp": 30,
+              "monedas": 8,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "ritmo",
+                  "titulo": "Beat del saber",
+                  "instruccion": "Toca el carril de la respuesta correcta justo cuando su nota cruce la línea. Deja pasar las demás.",
+                  "rondas": [
+                    {
+                      "pregunta": "¿Cuánto es 1010 en binario pasado a decimal?",
+                      "opciones": [
+                        "10",
+                        "12",
+                        "8",
+                        "1010"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "8 + 0 + 2 + 0 = 10."
+                    },
+                    {
+                      "pregunta": "¿Qué etiqueta HTML crea un enlace?",
+                      "opciones": [
+                        "<a>",
+                        "<p>",
+                        "<img>",
+                        "<h1>"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "<a href=\"...\"> crea un hipervínculo."
+                    },
+                    {
+                      "pregunta": "¿Qué tipo de dato es True?",
+                      "opciones": [
+                        "Booleano",
+                        "Texto",
+                        "Entero"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "True y False son valores booleanos."
+                    },
+                    {
+                      "pregunta": "¿Qué estructura repite mientras una condición sea verdadera?",
+                      "opciones": [
+                        "while",
+                        "if",
+                        "print",
+                        "def"
+                      ],
+                      "correcta": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g1-demo-prog-caja",
+              "titulo": "Decodificador de caja fuerte",
+              "icono": "🔐",
+              "modulo": "programacion",
+              "xp": 30,
+              "monedas": 8,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "caja-fuerte",
+                  "titulo": "Decodificador de caja fuerte",
+                  "instruccion": "Gira los anillos hasta formar la respuesta correcta en la ventana de lectura y pulsa «Abrir».",
+                  "rondas": [
+                    {
+                      "pregunta": "¿Qué instrucción muestra un mensaje en pantalla en Python?",
+                      "opciones": [
+                        "print()",
+                        "input()",
+                        "len()"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "print() muestra texto en la consola."
+                    },
+                    {
+                      "pregunta": "¿Cómo se llama un error en el código?",
+                      "opciones": [
+                        "bug",
+                        "bit",
+                        "byte"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "A los errores de programación se les llama «bugs»."
+                    },
+                    {
+                      "pregunta": "Completa: si llueve… llevo paraguas",
+                      "opciones": [
+                        "if llueve",
+                        "for llueve",
+                        "while paraguas"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Una condición se escribe con if."
+                    },
+                    {
+                      "pregunta": "¿Cuántos bits tiene un byte?",
+                      "opciones": [
+                        "8",
+                        "4",
+                        "16",
+                        "2"
+                      ],
+                      "correcta": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g1-demo-prog-emergencias",
+              "titulo": "Central de emergencias",
+              "icono": "🚨",
+              "modulo": "programacion",
+              "xp": 30,
+              "monedas": 8,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "emergencias",
+                  "titulo": "Central de emergencias",
+                  "instruccion": "Escucha la llamada y despacha la unidad correcta antes de que se corte la señal.",
+                  "rondas": [
+                    {
+                      "pregunta": "¡Mi programa nunca termina! El bucle while sigue y sigue. ¿Qué falta?",
+                      "opciones": [
+                        "Cambiar la condición dentro del bucle",
+                        "Agregar más print",
+                        "Borrar el while"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Si la condición nunca se vuelve falsa, el bucle es infinito."
+                    },
+                    {
+                      "pregunta": "La página web no muestra la imagen. ¿Qué atributo indica la ruta de la imagen?",
+                      "opciones": [
+                        "src",
+                        "href",
+                        "alt"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "<img src=\"...\"> indica dónde está la imagen."
+                    },
+                    {
+                      "pregunta": "Python dice NameError: nombre no definido. ¿Qué pasó?",
+                      "opciones": [
+                        "Uso una variable sin crearla",
+                        "Falta internet",
+                        "La pantalla está apagada"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "Necesito guardar varios nombres en una sola variable. ¿Qué uso?",
+                      "opciones": [
+                        "Una lista",
+                        "Un booleano",
+                        "Un número"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Las listas guardan varios valores: [\"Ana\", \"Luis\"]."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g1-demo-prog-stream",
+              "titulo": "Moderador del directo",
+              "icono": "📺",
+              "modulo": "programacion",
+              "xp": 30,
+              "monedas": 8,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "stream-chat",
+                  "titulo": "Moderador del directo",
+                  "instruccion": "El streamer hace una pregunta: toca el comentario del chat con la respuesta correcta para fijarlo antes de que desaparezca.",
+                  "rondas": [
+                    {
+                      "pregunta": "Chat, ¿qué lenguaje da estilo y colores a una página web?",
+                      "opciones": [
+                        "CSS",
+                        "HTML",
+                        "Python"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "HTML da la estructura; CSS, el estilo."
+                    },
+                    {
+                      "pregunta": "¿Qué es un algoritmo?",
+                      "opciones": [
+                        "Pasos ordenados para resolver algo",
+                        "Un virus",
+                        "Un tipo de pantalla"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "¿Qué devuelve len(\"code\")?",
+                      "opciones": [
+                        "4",
+                        "5",
+                        "1"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "«code» tiene 4 caracteres."
+                    },
+                    {
+                      "pregunta": "¿Con qué palabra se define una función en Python?",
+                      "opciones": [
+                        "def",
+                        "fun",
+                        "function"
                       ],
                       "correcta": 0
                     }

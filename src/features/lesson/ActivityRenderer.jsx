@@ -47,6 +47,12 @@ const TIPOS = {
   pesca: lazy(() => import('../games/Pesca.jsx')),
   alimenta: lazy(() => import('../games/AlimentaMonstruo.jsx')),
   'carrera-carriles': lazy(() => import('../games/CarreraCarriles.jsx')),
+  linterna: lazy(() => import('../games/Linterna.jsx')),
+  'stream-chat': lazy(() => import('../games/StreamChat.jsx')),
+  emergencias: lazy(() => import('../games/CentralEmergencias.jsx')),
+  'caja-fuerte': lazy(() => import('../games/CajaFuerte.jsx')),
+  ritmo: lazy(() => import('../games/RitmoBeat.jsx')),
+  'chat-misterio': lazy(() => import('../games/ChatMisterio.jsx')),
 };
 
 export const TIPOS_SOPORTADOS = Object.keys(TIPOS);
@@ -88,6 +94,12 @@ export const NOMBRES_TIPO = {
   pesca: 'Pesca submarina',
   alimenta: 'Alimenta al monstruo',
   'carrera-carriles': 'Carrera de obstáculos (carriles)',
+  linterna: 'Linterna en la oscuridad',
+  'stream-chat': 'Moderador del directo',
+  emergencias: 'Central de emergencias',
+  'caja-fuerte': 'Decodificador de caja fuerte',
+  ritmo: 'Beat del saber',
+  'chat-misterio': 'Chat de misterio',
 };
 
 export default function ActivityRenderer({ actividad, onComplete }) {

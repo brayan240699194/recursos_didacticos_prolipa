@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Flame, Footprints, Hand, Keyboard, Zap } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Coins, Flame, Footprints, Hand, Keyboard, Zap } from 'lucide-react';
 import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
 import Confetti from '../../components/ui/Confetti.jsx';
 import { sonar } from '../../utils/sound.js';
@@ -19,6 +19,14 @@ const COLORES = ['#7c3aed', '#0891b2', '#ea580c'];
 const NOMBRE_CARRIL = ['izquierdo', 'del medio', 'derecho'];
 const ESPERA_LECTURA = 1100; // ms con los portales quietos al empezar cada ronda
 const PORTAL = { w: 100, h: 124 };
+// Ciudad a los lados de la pista (edificios reutilizados: se reciclan al pasar)
+const EDIFICIOS = 7;
+const COLOR_EDIF = ['#f472b6', '#60a5fa', '#fbbf24', '#34d399', '#a78bfa', '#fb923c'];
+const ALTO_EDIF = [150, 210, 120, 180, 240, 165];
+// Monedas: una fila en un carril, llegan antes que los portales
+const MONEDAS = 4;
+const SEP_MONEDA = 0.085;
+const ADELANTO_MONEDAS = 0.62; // cuánto antes que los portales llega la primera moneda
 
 function vibrar(patron) {
   try {
@@ -50,6 +58,7 @@ export default function CarreraCarriles({ actividad, onComplete }) {
   const [tropiezo, setTropiezo] = useState(0);
   const [velVista, setVelVista] = useState(VEL_BASE);
   const [partida, setPartida] = useState(0);
+  const [monedas, setMonedas] = useState(0);
   const tactil = useMemo(esTactil, []);
 
   const ronda = rondas[i];
@@ -69,6 +78,15 @@ export default function CarreraCarriles({ actividad, onComplete }) {
   const brazoI = useRef(null);
   const brazoD = useRef(null);
   const rayas = useRef(null);
+  const baldosas = useRef(null);
+  const cuerpo = useRef(null);
+  const sombra = useRef(null);
+  const estela = useRef(null);
+  const turboHasta = useRef(0);
+  const edificios = useRef({ izq: [], der: [] });
+  const nodosMoneda = useRef([]);
+  const monedaViva = useRef([]);
+  const carrilMonedas = useRef(1);
   const metros = useRef(null);
   const gesto = useRef(null);
   const svg = useRef(null);
@@ -89,6 +107,10 @@ export default function CarreraCarriles({ actividad, onComplete }) {
     if (!r) return;
     setItems(repartirCarriles(r.opciones.length, r.correcta));
     z.current = 1;
+    // Fila de monedas en un carril al azar (distinto del actual cuando se puede: invita a moverse)
+    const otros = [0, 1, 2].filter((c) => c !== carrilObj.current);
+    carrilMonedas.current = otros[Math.floor(Math.random() * otros.length)];
+    monedaViva.current = Array.from({ length: MONEDAS }, () => true);
     setEstado('listo');
     estadoRef.current = 'listo';
     esperar(() => {
@@ -123,6 +145,7 @@ export default function CarreraCarriles({ actividad, onComplete }) {
       setPuntos((p) => p + ganados);
       setAciertos((a) => a + 1);
       setTurbo((t) => t + 1);
+      turboHasta.current = performance.now() + 1400;
       setConfeti((c) => c + 1);
       sonar('moneda');
       esperar(() => sonar('correcto'), 120);
@@ -183,19 +206,59 @@ export default function CarreraCarriles({ actividad, onComplete }) {
         nodo.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${p.escala.toFixed(3)})`);
         nodo.style.opacity = visibles ? String(Math.min(1, 0.35 + (1 - z.current) * 1.2)) : '0';
       });
-      // Corredor: cambia de carril con suavidad y mueve brazos y piernas
+      // Corredor: cambia de carril con suavidad, rebota al correr y se inclina al cambiar de carril
       carrilX.current += (carrilObj.current - carrilX.current) * Math.min(1, dt * 14);
       const pc = proyectar(0, carrilX.current);
       corredor.current?.setAttribute('transform', `translate(${pc.x.toFixed(1)} ${PISO})`);
-      const fase2 = recorrido.current * 38;
-      const a = Math.sin(fase2) * 28;
-      piernaI.current?.setAttribute('transform', `rotate(${a.toFixed(1)} -7 -34)`);
-      piernaD.current?.setAttribute('transform', `rotate(${(-a).toFixed(1)} 7 -34)`);
-      brazoI.current?.setAttribute('transform', `rotate(${(-a * 0.9).toFixed(1)} -14 -62)`);
-      brazoD.current?.setAttribute('transform', `rotate(${(a * 0.9).toFixed(1)} 14 -62)`);
-      // Rayas de la pista (dan sensación de velocidad)
+      const paso = recorrido.current * 38;
+      const a = Math.sin(paso) * 30;
+      const rebote = Math.abs(Math.sin(paso)) * 6;
+      const inclinacion = (carrilObj.current - carrilX.current) * 16;
+      cuerpo.current?.setAttribute('transform', `translate(0 ${(-rebote).toFixed(1)}) rotate(${inclinacion.toFixed(1)} 0 -40)`);
+      sombra.current?.setAttribute('rx', (26 - rebote * 0.8).toFixed(1));
+      piernaI.current?.setAttribute('transform', `rotate(${a.toFixed(1)} -7 -38)`);
+      piernaD.current?.setAttribute('transform', `rotate(${(-a).toFixed(1)} 7 -38)`);
+      brazoI.current?.setAttribute('transform', `rotate(${(-a * 0.9).toFixed(1)} -16 -70)`);
+      brazoD.current?.setAttribute('transform', `rotate(${(a * 0.9).toFixed(1)} 16 -70)`);
+      if (estela.current) estela.current.style.opacity = t < turboHasta.current ? String(Math.min(1, (turboHasta.current - t) / 600)) : '0';
+
+      const total = recorrido.current * 1.6; // misma velocidad que las rayas
+      // Ciudad: edificios que se acercan y se reciclan (identidad estable → color y altura fijos)
+      for (const [lado, carrilLado, signo] of [['izq', -1.45, -1], ['der', 3.45, 1]]) {
+        edificios.current[lado].forEach((nodo, k) => {
+          if (!nodo) return;
+          const idx = Math.floor(total * EDIFICIOS) + k + 1;
+          const zb = idx / EDIFICIOS - total;
+          const pb = proyectar(zb, carrilLado);
+          const alto = ALTO_EDIF[(idx * 7 + (signo > 0 ? 3 : 0)) % ALTO_EDIF.length];
+          nodo.setAttribute('transform', `translate(${pb.x.toFixed(1)} ${pb.y.toFixed(1)}) scale(${pb.escala.toFixed(3)})`);
+          const [fachada, ventanas, techo] = nodo.children;
+          const color = COLOR_EDIF[(idx + (signo > 0 ? 2 : 0)) % COLOR_EDIF.length];
+          for (const el of [fachada, ventanas]) {
+            el.setAttribute('y', String(-alto));
+            el.setAttribute('height', String(alto));
+          }
+          fachada.setAttribute('fill', color);
+          techo.setAttribute('y', String(-alto - 8));
+          nodo.style.opacity = String(Math.min(1, (1 - zb) * 3));
+        });
+      }
+      // Baldosas de la pista
+      if (baldosas.current) {
+        const desfase = total % 0.125;
+        let d = '';
+        for (let k = 0; k < 9; k++) {
+          const zt = k * 0.125 - desfase;
+          if (zt < 0 || zt > 1) continue;
+          const i0 = proyectar(zt, -0.5);
+          const i1 = proyectar(zt, 2.5);
+          d += `M${i0.x.toFixed(1)} ${i0.y.toFixed(1)}L${i1.x.toFixed(1)} ${i1.y.toFixed(1)}`;
+        }
+        baldosas.current.setAttribute('d', d);
+      }
+      // Rayas entre carriles (sensación de velocidad)
       if (rayas.current) {
-        const desfase = (recorrido.current * 1.6) % 0.125;
+        const desfase = total % 0.125;
         let d = '';
         for (const c of [0.5, 1.5]) {
           for (let k = 0; k < 9; k++) {
@@ -209,6 +272,26 @@ export default function CarreraCarriles({ actividad, onComplete }) {
         }
         rayas.current.setAttribute('d', d);
       }
+      // Monedas: llegan antes que los portales; se recogen pasando por su carril
+      nodosMoneda.current.forEach((nodo, k) => {
+        if (!nodo) return;
+        const zm = z.current - ADELANTO_MONEDAS + k * SEP_MONEDA;
+        const viva = monedaViva.current[k] && estadoRef.current !== 'pausa';
+        if (viva && zm <= 0.02 && carrilObj.current === carrilMonedas.current && Math.abs(carrilX.current - carrilMonedas.current) < 0.5) {
+          monedaViva.current[k] = false;
+          setMonedas((m) => m + 1);
+          setPuntos((pt) => pt + 10);
+          sonar('moneda');
+        }
+        if (!viva || zm < 0 || zm > 1) {
+          nodo.style.opacity = '0';
+          return;
+        }
+        const pm = proyectar(zm, carrilMonedas.current);
+        const giro = Math.abs(Math.cos(t / 180 + k)).toFixed(2);
+        nodo.setAttribute('transform', `translate(${pm.x.toFixed(1)} ${(pm.y - 34 * pm.escala).toFixed(1)}) scale(${(pm.escala * giro).toFixed(3)} ${pm.escala.toFixed(3)})`);
+        nodo.style.opacity = '1';
+      });
       if (metros.current) metros.current.textContent = `${Math.round(recorrido.current * 40)} m`;
       raf = requestAnimationFrame(cuadro);
     };
@@ -289,6 +372,7 @@ export default function CarreraCarriles({ actividad, onComplete }) {
     setRacha(0);
     setMejorRacha(0);
     setFallos(0);
+    setMonedas(0);
     setAviso(null);
     setPartida((n) => n + 1);
     empezar();
@@ -316,7 +400,7 @@ export default function CarreraCarriles({ actividad, onComplete }) {
         puntos={puntos}
         mensaje={vidas <= 0 ? '¡Se acabaron las vidas!' : `¡Llegaste a la meta!${mejorRacha > 1 ? ` Mejor racha: ${mejorRacha} portales seguidos.` : ''}`}
         onRepetir={reiniciar}
-        onContinuar={() => onComplete({ aciertos, total: rondas.length, detalle: { puntos, mejorRacha, fallos, metros: Math.round(recorrido.current * 40) } })}
+        onContinuar={() => onComplete({ aciertos, total: rondas.length, detalle: { puntos, mejorRacha, fallos, monedas, metros: Math.round(recorrido.current * 40) } })}
       />
     );
 
@@ -346,6 +430,9 @@ export default function CarreraCarriles({ actividad, onComplete }) {
             <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidos!
           </span>
         )}
+        <span className="chip bg-amber-100 text-amber-800 tabular-nums" aria-label={`${monedas} monedas`}>
+          <Coins className="size-4" aria-hidden="true" /> {monedas}
+        </span>
         <span className="chip bg-sky-100 text-sky-800">
           {tactil ? <Hand className="size-4" aria-hidden="true" /> : <Keyboard className="size-4" aria-hidden="true" />}
           {tactil ? 'Desliza ← → para cambiar de carril' : 'Flechas ← → o A / D · o desliza'}
@@ -386,6 +473,21 @@ export default function CarreraCarriles({ actividad, onComplete }) {
           <path d={`M0 ${HZ} L40 96 L92 ${HZ} L210 94 L270 ${HZ} L330 92 L360 ${HZ} Z`} fill="#22c55e" />
           {/* Césped a los lados */}
           <rect y={HZ} width={W} height={H - HZ} fill="#16a34a" />
+          <defs>
+            <pattern id="cc-ventanas" width="16" height="20" patternUnits="userSpaceOnUse" x="-28">
+              <rect x="4" y="5" width="8" height="10" rx="1.5" fill="#fef9c3" opacity=".85" />
+            </pattern>
+          </defs>
+          {/* Ciudad (los más lejanos primero) */}
+          {['izq', 'der'].map((lado) =>
+            Array.from({ length: EDIFICIOS }, (_, n) => EDIFICIOS - 1 - n).map((k) => (
+              <g key={`${lado}-${k}`} ref={(nodo) => (edificios.current[lado][k] = nodo)} style={{ opacity: 0 }} aria-hidden="true">
+                <rect x="-34" y="-150" width="68" height="150" rx="4" fill="#60a5fa" stroke="#0f172a" strokeOpacity=".25" strokeWidth="2" />
+                <rect x="-28" y="-150" width="56" height="150" fill="url(#cc-ventanas)" />
+                <rect x="-38" y="-158" width="76" height="10" rx="3" fill="#334155" />
+              </g>
+            )),
+          )}
           {/* Pista */}
           {(() => {
             const a = proyectar(1, -0.5);
@@ -400,6 +502,7 @@ export default function CarreraCarriles({ actividad, onComplete }) {
               </>
             );
           })()}
+          <path ref={baldosas} stroke="#ffffff" strokeOpacity=".14" strokeWidth="3" fill="none" />
           <path ref={rayas} stroke="#ffffff" strokeOpacity=".8" strokeWidth="5" strokeLinecap="round" fill="none" />
 
           {/* Portales (uno por carril) */}
@@ -447,6 +550,15 @@ export default function CarreraCarriles({ actividad, onComplete }) {
             );
           })}
 
+          {/* Monedas */}
+          {Array.from({ length: MONEDAS }, (_, k) => MONEDAS - 1 - k).map((k) => (
+            <g key={`m-${k}`} ref={(nodo) => (nodosMoneda.current[k] = nodo)} style={{ opacity: 0 }} aria-hidden="true">
+              <circle r="15" fill="#facc15" stroke="#b45309" strokeWidth="3" />
+              <circle r="9" fill="none" stroke="#fde68a" strokeWidth="2.5" />
+              <path d="M-2 -6 h4 v12 h-4 z" fill="#b45309" />
+            </g>
+          ))}
+
           {/* Líneas de velocidad (turbo) */}
           {turbo > 0 && (
             <g key={`turbo-${turbo}`} className="cc-turbo" aria-hidden="true">
@@ -456,31 +568,58 @@ export default function CarreraCarriles({ actividad, onComplete }) {
             </g>
           )}
 
-          {/* Corredor (visto de espaldas) */}
+          {/* Corredor (visto de espaldas): sudadera con capucha, gorra, mochila y zapatillas */}
           <g ref={corredor} transform={`translate(${W / 2} ${PISO})`}>
+            <ellipse ref={sombra} cx="0" cy="3" rx="26" ry="7" fill="#000" opacity=".28" />
+            {/* Estela del turbo */}
+            <g ref={estela} style={{ opacity: 0 }} aria-hidden="true">
+              <path d="M-20 -20 L-34 40 M0 -10 L0 50 M20 -20 L34 40" stroke="#fde047" strokeWidth="7" strokeLinecap="round" opacity=".8" />
+              <ellipse cx="0" cy="-50" rx="34" ry="52" fill="#fde047" opacity=".25" />
+            </g>
             <g key={`t-${tropiezo}`} className={tropiezo ? 'cc-tropiezo' : undefined}>
-              <ellipse cx="0" cy="2" rx="24" ry="7" fill="#000" opacity=".25" />
-              <g ref={piernaI}>
-                <rect x="-12" y="-36" width="10" height="34" rx="5" fill="#1e3a8a" />
-                <rect x="-14" y="-6" width="14" height="8" rx="4" fill="#f97316" />
+              <g transform="scale(1.15)">
+              <g ref={cuerpo}>
+                {/* Piernas con pantalón y zapatillas */}
+                <g ref={piernaI}>
+                  <rect x="-13" y="-40" width="11" height="34" rx="5.5" fill="#1d4ed8" />
+                  <path d="M-16 -9 h15 a4 4 0 0 1 4 4 v3 h-21 v-3 a4 4 0 0 1 2 -4 z" fill="#f43f5e" />
+                  <rect x="-17" y="-2" width="21" height="4" rx="2" fill="#ffffff" />
+                </g>
+                <g ref={piernaD}>
+                  <rect x="2" y="-40" width="11" height="34" rx="5.5" fill="#1d4ed8" />
+                  <path d="M1 -9 h15 a4 4 0 0 1 2 4 v3 h-21 v-3 a4 4 0 0 1 4 -4 z" fill="#f43f5e" />
+                  <rect x="-4" y="-2" width="21" height="4" rx="2" fill="#ffffff" />
+                </g>
+                {/* Brazos (mangas de la sudadera y manos) */}
+                <g ref={brazoI}>
+                  <rect x="-25" y="-74" width="11" height="28" rx="5.5" fill="#f97316" />
+                  <circle cx="-19.5" cy="-45" r="5" fill="#c68642" />
+                </g>
+                <g ref={brazoD}>
+                  <rect x="14" y="-74" width="11" height="28" rx="5.5" fill="#f97316" />
+                  <circle cx="19.5" cy="-45" r="5" fill="#c68642" />
+                </g>
+                {/* Torso: sudadera naranja con franja */}
+                <path d="M-18 -78 Q0 -84 18 -78 L17 -38 Q0 -33 -17 -38 Z" fill="#fb923c" />
+                <rect x="-17" y="-46" width="34" height="7" rx="3.5" fill="#ea580c" />
+                {/* Mochila */}
+                <rect x="-12" y="-74" width="24" height="28" rx="8" fill="#0d9488" stroke="#115e59" strokeWidth="2" />
+                <rect x="-8" y="-60" width="16" height="9" rx="3" fill="#14b8a6" />
+                <path d="M-12 -72 L-15 -50 M12 -72 L15 -50" stroke="#115e59" strokeWidth="2.5" strokeLinecap="round" />
+                <circle cx="6" cy="-68" r="2.5" fill="#fde047" />
+                {/* Capucha caída */}
+                <path d="M-14 -80 Q0 -70 14 -80 Q10 -86 0 -86 Q-10 -86 -14 -80 Z" fill="#ea580c" />
+                {/* Cabeza vista desde atrás: pelo, orejas y gorra hacia atrás */}
+                <circle cx="-15" cy="-95" r="4" fill="#c68642" />
+                <circle cx="15" cy="-95" r="4" fill="#c68642" />
+                <rect x="-5" y="-86" width="10" height="8" rx="3" fill="#b07338" />
+                <circle cx="0" cy="-96" r="15" fill="#c68642" />
+                <path d="M-15 -96 A15 15 0 0 1 15 -96 L14 -90 Q8 -86 0 -87 Q-8 -86 -14 -90 Z" fill="#3f2a1d" />
+                <path d="M-15 -100 A15 15 0 0 1 15 -100 Z" fill="#7c3aed" />
+                <rect x="-6" y="-102" width="12" height="9" rx="3" fill="#a78bfa" />
+                <path d="M-9 -100 Q0 -92 9 -100 L8 -96 Q0 -89 -8 -96 Z" fill="#5b21b6" />
               </g>
-              <g ref={piernaD}>
-                <rect x="2" y="-36" width="10" height="34" rx="5" fill="#1e3a8a" />
-                <rect x="0" y="-6" width="14" height="8" rx="4" fill="#f97316" />
               </g>
-              <g ref={brazoI}>
-                <rect x="-22" y="-66" width="9" height="28" rx="4.5" fill="#d4a373" />
-              </g>
-              <g ref={brazoD}>
-                <rect x="13" y="-66" width="9" height="28" rx="4.5" fill="#d4a373" />
-              </g>
-              <rect x="-16" y="-72" width="32" height="40" rx="10" fill="#14b8a6" />
-              <rect x="-11" y="-66" width="22" height="24" rx="6" fill="#f59e0b" />
-              <text x="0" y="-50" textAnchor="middle" fontSize="13" fontWeight="900" fill="#0f172a">1</text>
-              <circle cx="0" cy="-86" r="15" fill="#d4a373" />
-              <path d="M-15 -88 A15 15 0 0 1 15 -88 Q15 -76 0 -76 Q-15 -76 -15 -88 Z" fill="#3f2a1d" />
-              <path d="M-16 -90 Q0 -108 16 -90 Z" fill="#ef4444" />
-              <rect x="-17" y="-92" width="34" height="5" rx="2.5" fill="#b91c1c" />
             </g>
           </g>
 
