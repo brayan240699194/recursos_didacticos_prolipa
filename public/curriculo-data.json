@@ -221,6 +221,14 @@
       "color": "#b45309",
       "area": "vida",
       "descripcion": "Ideas de negocio, costos, marketing y plan de negocios (2.º y 3.º BGU)."
+    },
+    {
+      "id": "programacion",
+      "nombre": "Programación",
+      "icono": "💻",
+      "color": "#32cde2",
+      "area": "stem",
+      "descripcion": "Juega y aprende a programar"
     }
   ],
   "insignias": [
@@ -1352,6 +1360,346 @@
                   "titulo": "Sopa de letras: Normas de la escuela y seguridad",
                   "palabras": ["NORMAS", "FILA", "CEBRA", "RESPETO", "SEMÁFORO", "CUIDADO"],
                   "nivel": "facil"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g1-u-nqkji",
+          "titulo": "Programación",
+          "descripcion": "Juegos para aprender a programar.",
+          "icono": "🧑‍💻",
+          "lecciones": [
+            {
+              "id": "g1-demo-prog-sopla",
+              "titulo": "Sopla y navega: el barco robot",
+              "icono": "⛵",
+              "modulo": "programacion",
+              "xp": 25,
+              "monedas": 6,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "sopla",
+                  "titulo": "Sopla y navega",
+                  "instruccion": "Sopla al micrófono para mover el barco y detente frente a la puerta con la respuesta correcta.",
+                  "rondas": [
+                    {
+                      "pregunta": "¿Qué orden hace que el robot camine?",
+                      "opciones": [
+                        "⬆️ Avanzar",
+                        "⏹️ Parar",
+                        "💤 Dormir"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Avanzar mueve al robot hacia adelante."
+                    },
+                    {
+                      "pregunta": "¿Qué orden hace que el robot se detenga?",
+                      "opciones": [
+                        "🔄 Girar",
+                        "⏹️ Parar",
+                        "⬆️ Avanzar"
+                      ],
+                      "correcta": 1,
+                      "explicacion": "Parar detiene al robot."
+                    },
+                    {
+                      "pregunta": "Para cambiar de dirección, el robot debe…",
+                      "opciones": [
+                        "🔄 Girar",
+                        "🎵 Cantar",
+                        "⏹️ Parar"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "¿Qué va primero al vestirte?",
+                      "opciones": [
+                        "🧦 Medias",
+                        "👟 Zapatos"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Primero las medias y después los zapatos: ¡eso es una secuencia!"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g1-demo-prog-radio",
+              "titulo": "Sintoniza la radio del código",
+              "icono": "📻",
+              "modulo": "programacion",
+              "xp": 25,
+              "monedas": 6,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "sintonizador",
+                  "titulo": "Sintoniza la radio",
+                  "instruccion": "Gira el dial hasta encontrar la emisora con la respuesta correcta y toca «¡Sintonizar!».",
+                  "rondas": [
+                    {
+                      "pregunta": "¿Cuántos pasos hay en: avanzar, avanzar, girar?",
+                      "opciones": [
+                        "2",
+                        "3",
+                        "4"
+                      ],
+                      "correcta": 1,
+                      "explicacion": "Son 3 instrucciones: avanzar, avanzar y girar."
+                    },
+                    {
+                      "pregunta": "Una lista de pasos en orden se llama…",
+                      "opciones": [
+                        "🧾 Algoritmo",
+                        "🎈 Globo",
+                        "🍎 Fruta"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Un algoritmo es una lista de pasos ordenados."
+                    },
+                    {
+                      "pregunta": "¿Qué hace la orden «repetir 3 veces»?",
+                      "opciones": [
+                        "Hace algo 3 veces",
+                        "Se apaga",
+                        "Salta 1 vez"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "Si el robot se equivoca, buscamos el…",
+                      "opciones": [
+                        "🐞 Error",
+                        "🌈 Arcoíris",
+                        "🍪 Galleta"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Encontrar y arreglar errores se llama depurar."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g1-demo-prog-espacio",
+              "titulo": "Atrapa en el espacio: cohete programador",
+              "icono": "🚀",
+              "modulo": "programacion",
+              "xp": 25,
+              "monedas": 6,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "esquiva-atrapa",
+                  "titulo": "Atrapa en el espacio",
+                  "instruccion": "Inclina la tablet para mover el cohete: atrapa la respuesta correcta y esquiva las demás.",
+                  "rondas": [
+                    {
+                      "pregunta": "¿Qué flecha sube al cohete?",
+                      "opciones": [
+                        "⬆️",
+                        "⬇️",
+                        "➡️"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "¿Qué flecha va a la derecha?",
+                      "opciones": [
+                        "⬅️",
+                        "➡️",
+                        "⬇️"
+                      ],
+                      "correcta": 1
+                    },
+                    {
+                      "pregunta": "¿Qué flecha baja?",
+                      "opciones": [
+                        "⬆️",
+                        "⬅️",
+                        "⬇️"
+                      ],
+                      "correcta": 2
+                    },
+                    {
+                      "pregunta": "Para encender el cohete presionamos…",
+                      "opciones": [
+                        "▶️ Iniciar",
+                        "⏸️ Pausa",
+                        "⏹️ Parar"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Iniciar ejecuta el programa."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g1-demo-prog-resortera",
+              "titulo": "Lanza y acierta: bloques de código",
+              "icono": "🎯",
+              "modulo": "programacion",
+              "xp": 25,
+              "monedas": 6,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "catapulta",
+                  "titulo": "Lanza y acierta",
+                  "instruccion": "Estira la resortera, apunta y lanza hacia la diana con la respuesta correcta.",
+                  "rondas": [
+                    {
+                      "pregunta": "¿Qué bloque repite una acción?",
+                      "opciones": [
+                        "🔁 Repetir",
+                        "⏹️ Parar",
+                        "⬆️ Avanzar"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Repetir hace la misma acción varias veces."
+                    },
+                    {
+                      "pregunta": "¿Qué viene después de 1, 2, 3…?",
+                      "opciones": [
+                        "4",
+                        "7",
+                        "1"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "Si llueve, ¿qué llevo?",
+                      "opciones": [
+                        "☂️ Paraguas",
+                        "🕶️ Lentes de sol"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "«Si… entonces…» es una condición, como en los programas."
+                    },
+                    {
+                      "pregunta": "¿Qué bloque gira al robot?",
+                      "opciones": [
+                        "🔄 Girar",
+                        "💡 Luz",
+                        "⏹️ Parar"
+                      ],
+                      "correcta": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g1-demo-prog-pesca",
+              "titulo": "Pesca submarina de instrucciones",
+              "icono": "🎣",
+              "modulo": "programacion",
+              "xp": 25,
+              "monedas": 6,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "pesca",
+                  "titulo": "Pesca submarina",
+                  "instruccion": "Toca la pantalla en el momento justo para pescar el pez con la respuesta correcta.",
+                  "rondas": [
+                    {
+                      "pregunta": "¿Qué orden enciende la luz del robot?",
+                      "opciones": [
+                        "💡 Luz",
+                        "🔄 Girar",
+                        "⬆️ Avanzar"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "¿Qué va primero al lavarte las manos?",
+                      "opciones": [
+                        "🚿 Mojar",
+                        "🧻 Secar"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "Primero mojamos, luego jabón, enjuagamos y al final secamos."
+                    },
+                    {
+                      "pregunta": "Una computadora sigue…",
+                      "opciones": [
+                        "📋 Instrucciones",
+                        "🐟 Peces",
+                        "🌙 La luna"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "¿Cuál es un robot?",
+                      "opciones": [
+                        "🤖",
+                        "🐶",
+                        "🌳"
+                      ],
+                      "correcta": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g1-demo-prog-monstruo",
+              "titulo": "Alimenta al monstruo programador",
+              "icono": "👾",
+              "modulo": "programacion",
+              "xp": 25,
+              "monedas": 6,
+              "desbloqueada": true,
+              "actividades": [
+                {
+                  "tipo": "alimenta",
+                  "titulo": "Alimenta al monstruo",
+                  "instruccion": "Arrastra hasta la boca del monstruo la comida con la respuesta correcta.",
+                  "rondas": [
+                    {
+                      "pregunta": "Tengo hambre de… ¡la orden que hace avanzar!",
+                      "opciones": [
+                        "⬆️ Avanzar",
+                        "🔄 Girar",
+                        "⏹️ Parar"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "¡Quiero el número que sigue a 2!",
+                      "opciones": [
+                        "3",
+                        "5",
+                        "1"
+                      ],
+                      "correcta": 0
+                    },
+                    {
+                      "pregunta": "¡Dame la figura que repite el patrón 🔴🔵🔴…!",
+                      "opciones": [
+                        "🔵",
+                        "🟢",
+                        "🟡"
+                      ],
+                      "correcta": 0,
+                      "explicacion": "El patrón es rojo, azul, rojo, azul…"
+                    },
+                    {
+                      "pregunta": "¡Quiero lo que usamos para programar!",
+                      "opciones": [
+                        "💻 Computadora",
+                        "🥄 Cuchara",
+                        "🧸 Peluche"
+                      ],
+                      "correcta": 0
+                    }
+                  ]
                 }
               ]
             }

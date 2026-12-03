@@ -117,12 +117,12 @@ export function EmojiInput({ value, onChange, className = '', placeholder }) {
 const CATEGORIAS = [
   { id: 'camara', nombre: 'Cámara', icono: '📷', tipos: ['camara-dedos', 'camara-globos', 'camara-clasificar'] },
   { id: 'preguntas', nombre: 'Preguntas', icono: '❓', tipos: ['opcion-multiple', 'desliza', 'tildes', 'completar-letra', 'calculo-rapido'] },
-  { id: 'juegos', nombre: 'Juegos', icono: '🎮', tipos: ['laberinto-sensor', 'globos', 'carrera', 'atrapar', 'sopa-letras', 'unir', 'memoria', 'clasificar', 'ordenar', 'ordenar-palabras', 'construir-palabra', 'patron'] },
+  { id: 'juegos', nombre: 'Juegos', icono: '🎮', tipos: ['laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa', 'catapulta', 'pesca', 'alimenta', 'globos', 'carrera', 'atrapar', 'sopa-letras', 'unir', 'memoria', 'clasificar', 'ordenar', 'ordenar-palabras', 'construir-palabra', 'patron'] },
   { id: 'lectura', nombre: 'Lectura y voz', icono: '📖', tipos: ['lectura-karaoke', 'pronunciacion', 'escucha', 'dictado'] },
   { id: 'otros', nombre: 'Otros', icono: '🧩', tipos: ['respiracion', 'robot', 'senas', 'entrenar-ia', 'simulador'] },
 ];
 const ICONO_TIPO = {
-  'camara-dedos': '🖐️', 'camara-globos': '🎈', 'camara-clasificar': '🤏', 'opcion-multiple': '🔘', desliza: '✅', tildes: 'á', 'completar-letra': '🔤', 'calculo-rapido': '🧮', 'laberinto-sensor': '⚽',
+  'camara-dedos': '🖐️', 'camara-globos': '🎈', 'camara-clasificar': '🤏', 'opcion-multiple': '🔘', desliza: '✅', tildes: 'á', 'completar-letra': '🔤', 'calculo-rapido': '🧮', 'laberinto-sensor': '⚽', 'sopla': '🌬️', 'sintonizador': '📻', 'esquiva-atrapa': '🚀', 'catapulta': '🎯', 'pesca': '🎣', 'alimenta': '👾',
   globos: '🎈', carrera: '🏁', atrapar: '🧺', 'sopa-letras': '🔍', unir: '🔗', memoria: '🃏', clasificar: '🗂️', ordenar: '↕️', 'ordenar-palabras': '🧱', 'construir-palabra': '🔡', patron: '🔁',
   'lectura-karaoke': '🎤', pronunciacion: '🗣️', escucha: '👂', dictado: '✍️', respiracion: '🌬️', robot: '🤖', senas: '🤟', 'entrenar-ia': '🧠', simulador: '🔬',
 };

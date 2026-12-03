@@ -1,0 +1,136 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { BARCO, RIO, avanzarAtraque, bytesAMuestras, crearDetectorSoplido, muelleCercano, pasoBarco, posicionesMuelles, rmsDe, velocidadRegreso } from '../src/features/games/soplido.js';
+
+/** Alimenta el detector con un nivel constante (o función del tiempo) durante `ms` (cuadros de 16 ms). */
+function alimentar(det, nivel, desde, ms) {
+  let r;
+  for (let t = desde; t < desde + ms; t += 16) r = det.leer(typeof nivel === 'function' ? nivel(t) : nivel, t);
+  return r;
+}
+
+test('rmsDe calcula la energía de las muestras', () => {
+  assert.equal(rmsDe([]), 0);
+  assert.equal(rmsDe(new Float32Array([0.5, -0.5, 0.5, -0.5])), 0.5);
+  const m = bytesAMuestras(new Uint8Array([128, 192, 64]));
+  assert.deepEqual([...m], [0, 0.5, -0.5]);
+});
+
+test('el detector calibra el ambiente antes de reaccionar', () => {
+  const det = crearDetectorSoplido({ calibracion: 600 });
+  const r = det.leer(0.5, 0);
+  assert.equal(r.calibrando, true);
+  assert.equal(r.fuerza, 0);
+  alimentar(det, 0.01, 16, 700);
+  assert.ok(Math.abs(det.ambiente - 0.01) < 0.002);
+});
+
+test('el ruido ambiente no cuenta como soplido; soplar sí', () => {
+  const det = crearDetectorSoplido();
+  alimentar(det, () => 0.01 + Math.random() * 0.004, 0, 700);
+  const quieto = alimentar(det, () => 0.01 + Math.random() * 0.004, 700, 1000);
+  assert.equal(quieto.soplando, false);
+  const sopla = alimentar(det, 0.2, 1700, 300);
+  assert.equal(sopla.soplando, true);
+  assert.ok(sopla.fuerza > 0.5);
+  const suave = alimentar(det, 0.05, 2000, 400);
+  assert.ok(suave.fuerza > 0 && suave.fuerza < sopla.fuerza, 'soplido suave = menos fuerza');
+});
+
+test('el umbral es relativo: en un aula ruidosa hace falta soplar más', () => {
+  const silencio = crearDetectorSoplido();
+  const ruidosa = crearDetectorSoplido();
+  alimentar(silencio, 0.005, 0, 700);
+  alimentar(ruidosa, 0.04, 0, 700);
+  assert.ok(ruidosa.umbral > silencio.umbral * 2);
+  assert.equal(alimentar(ruidosa, 0.06, 700, 300).soplando, false);
+  assert.equal(alimentar(silencio, 0.06, 700, 300).soplando, true);
+});
+
+test('la señal se suaviza: al dejar de soplar baja gradualmente', () => {
+  const det = crearDetectorSoplido();
+  alimentar(det, 0.01, 0, 700);
+  const a = alimentar(det, 0.08, 700, 300).fuerza; // sin saturar
+  const b = det.leer(0.01, 1016).fuerza;
+  assert.ok(b > 0 && b < a, 'no cae a cero de golpe');
+  assert.equal(alimentar(det, 0.01, 1032, 800).fuerza, 0);
+});
+
+test('si el niño sopla durante la calibración, el piso se adapta al callarse', () => {
+  const det = crearDetectorSoplido();
+  alimentar(det, 0.3, 0, 700); // sopló: el ambiente queda en el techo
+  assert.ok(det.ambiente <= 0.06 + 1e-9);
+  alimentar(det, 0.008, 700, 2000);
+  assert.ok(det.ambiente < 0.015);
+  assert.equal(alimentar(det, 0.15, 2700, 300).soplando, true);
+});
+
+test('recalibrar vuelve a medir el ambiente', () => {
+  const det = crearDetectorSoplido();
+  alimentar(det, 0.01, 0, 700);
+  det.recalibrar();
+  assert.equal(det.ambiente, null);
+  assert.equal(det.leer(0.02, 1000).calibrando, true);
+});
+
+test('soplar acelera el barco y nunca supera la velocidad máxima', () => {
+  let s = { x: RIO.inicio, v: 0 };
+  s = pasoBarco(s, 1, 0.016);
+  assert.ok(s.v > 0 && s.x > RIO.inicio);
+  for (let i = 0; i < 300; i++) s = pasoBarco({ x: 100, v: s.v }, 1, 0.016);
+  assert.ok(s.v <= BARCO.velMax);
+});
+
+test('sin soplar, la fricción detiene el barco por completo (sin teletransportes)', () => {
+  let s = { x: 100, v: 100 };
+  let maxSalto = 0;
+  for (let i = 0; i < 300; i++) {
+    const n = pasoBarco(s, 0, 0.016);
+    maxSalto = Math.max(maxSalto, Math.abs(n.x - s.x));
+    s = n;
+  }
+  assert.equal(s.v, 0);
+  assert.ok(s.x > 100 && s.x < 170, `se desliza un poco y se detiene (x=${s.x})`);
+  assert.ok(maxSalto < 3);
+});
+
+test('el barco no pasa del inicio ni del final del río', () => {
+  const atras = pasoBarco({ x: RIO.inicio, v: -50 }, 0, 0.016);
+  assert.equal(atras.x, RIO.inicio);
+  const fin = pasoBarco({ x: RIO.fin - 1, v: 120 }, 1, 0.016);
+  assert.equal(fin.x, RIO.fin);
+  assert.equal(fin.alFinal, true);
+  assert.equal(fin.v, 0);
+});
+
+test('los muelles quedan repartidos dentro del río y en orden', () => {
+  for (const n of [2, 3, 4]) {
+    const m = posicionesMuelles(n);
+    assert.equal(m.length, n);
+    assert.ok(m[0] > RIO.inicio + 40 && m[n - 1] < RIO.fin - 20);
+    for (let i = 1; i < n; i++) assert.ok(m[i] - m[i - 1] > 60);
+  }
+});
+
+test('muelleCercano detecta el muelle frente al barco', () => {
+  const m = [100, 200, 300];
+  assert.equal(muelleCercano(105, m, 20), 0);
+  assert.equal(muelleCercano(190, m, 20), 1);
+  assert.equal(muelleCercano(150, m, 20), -1);
+});
+
+test('el atraque tarda ~1 s quieto y se pierde al alejarse', () => {
+  let p = 0;
+  for (let i = 0; i < 30; i++) p = avanzarAtraque(p, true, 1 / 60);
+  assert.ok(p > 0.45 && p < 0.55);
+  for (let i = 0; i < 31; i++) p = avanzarAtraque(p, true, 1 / 60);
+  assert.equal(p, 1);
+  p = avanzarAtraque(0.5, false, 0.1);
+  assert.ok(p < 0.5);
+});
+
+test('el regreso al inicio es suave y siempre avanza', () => {
+  assert.ok(velocidadRegreso(RIO.inicio) >= 30);
+  assert.ok(velocidadRegreso(RIO.fin) > velocidadRegreso(100));
+  assert.ok(velocidadRegreso(RIO.fin) <= 190);
+});

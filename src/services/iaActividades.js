@@ -133,6 +133,36 @@ export const GENERADORES = {
     ...juegoPreguntas('laberinto-sensor', { maxLargo: 14, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden ser emojis.' }),
     armar: (j, ctx) => ({ ...juegoPreguntas('laberinto-sensor', { maxLargo: 14, campo: 'rondas' }).armar(j, ctx), instruccion: 'Inclina la tablet para llevar el balón al arco correcto. ¡Agítala para mezclar los arcos!' }),
   },
+  'sopla': {
+    grupo: 'Juegos', icono: '🌬️', nombre: 'Sopla y navega', sub: 'Sopla al micrófono y detente en la respuesta', unidad: 'rondas',
+    ...juegoPreguntas('sopla', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('sopla', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Sopla al micrófono para mover el barco y detente frente a la puerta correcta.' }),
+  },
+  'sintonizador': {
+    grupo: 'Juegos', icono: '📻', nombre: 'Sintoniza la radio', sub: 'Gira el dial hasta la emisora correcta', unidad: 'rondas',
+    ...juegoPreguntas('sintonizador', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('sintonizador', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Gira el dial para sintonizar las emisoras y elige la respuesta correcta.' }),
+  },
+  'esquiva-atrapa': {
+    grupo: 'Juegos', icono: '🚀', nombre: 'Atrapa en el espacio', sub: 'Inclina la tablet: atrapa la correcta y esquiva', unidad: 'rondas',
+    ...juegoPreguntas('esquiva-atrapa', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('esquiva-atrapa', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Inclina la tablet para mover el cohete: atrapa la respuesta correcta y esquiva las demás.' }),
+  },
+  'catapulta': {
+    grupo: 'Juegos', icono: '🎯', nombre: 'Lanza y acierta', sub: 'Estira la resortera y apunta a la respuesta', unidad: 'rondas',
+    ...juegoPreguntas('catapulta', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('catapulta', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Estira la resortera, apunta y lanza hacia la diana de la respuesta correcta.' }),
+  },
+  'pesca': {
+    grupo: 'Juegos', icono: '🎣', nombre: 'Pesca submarina', sub: 'Toca a tiempo para pescar la respuesta', unidad: 'rondas',
+    ...juegoPreguntas('pesca', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('pesca', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Toca la pantalla en el momento justo para pescar el pez con la respuesta correcta.' }),
+  },
+  'alimenta': {
+    grupo: 'Juegos', icono: '👾', nombre: 'Alimenta al monstruo', sub: 'Arrastra a su boca la comida correcta', unidad: 'rondas',
+    ...juegoPreguntas('alimenta', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('alimenta', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Arrastra hasta la boca del monstruo la comida con la respuesta correcta.' }),
+  },
   unir: {
     grupo: 'Juegos', icono: '🔗', nombre: 'Unir parejas', sub: 'Une cada elemento con su pareja', unidad: 'parejas', maxCantidad: 6,
     consigna: (n) => `Genera exactamente ${Math.min(n, 6)} parejas para unir (cada elemento de la izquierda va con UNO de la derecha). Textos muy cortos (1 a 3 palabras o un emoji). Sin repetidos.`,

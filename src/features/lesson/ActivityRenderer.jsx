@@ -39,6 +39,13 @@ const TIPOS = {
   'calculo-rapido': lazy(() => import('../games/MentalMath.jsx')),
   // Juego sensorial: giroscopio + acelerómetro, con teclado/arrastre como alternativa
   'laberinto-sensor': lazy(() => import('../games/SensorMaze.jsx')),
+  // Juegos sensoriales y de destreza (micrófono, dial, giroscopio, resortera, pesca, arrastre)
+  sopla: lazy(() => import('../games/SoplaAvanza.jsx')),
+  sintonizador: lazy(() => import('../games/Sintonizador.jsx')),
+  'esquiva-atrapa': lazy(() => import('../games/EsquivaAtrapa.jsx')),
+  catapulta: lazy(() => import('../games/Catapulta.jsx')),
+  pesca: lazy(() => import('../games/Pesca.jsx')),
+  alimenta: lazy(() => import('../games/AlimentaMonstruo.jsx')),
 };
 
 export const TIPOS_SOPORTADOS = Object.keys(TIPOS);
@@ -73,6 +80,12 @@ export const NOMBRES_TIPO = {
   ordenar: 'Ordena la secuencia',
   'calculo-rapido': 'Cálculo relámpago',
   'laberinto-sensor': 'Fútbol del saber (inclina y agita)',
+  sopla: 'Sopla y navega (micrófono)',
+  sintonizador: 'Sintoniza la radio (dial)',
+  'esquiva-atrapa': 'Atrapa en el espacio (inclina)',
+  catapulta: 'Lanza y acierta (resortera)',
+  pesca: 'Pesca submarina',
+  alimenta: 'Alimenta al monstruo',
 };
 
 export default function ActivityRenderer({ actividad, onComplete }) {
