@@ -8,6 +8,7 @@ import BotonTema from '../../components/ui/BotonTema.jsx';
 import {
   CLAVE_BORRADOR, adminLocalPermitido, cargarBase, cargarCurriculo, entrar, esCurriculoValido, guardarCurriculo, leerRespaldo, listarRespaldos, modoFirebase, observarSesion, restablecerCurriculo, salir,
 } from '../../services/contenido.js';
+import { migrarCatalogo } from '../../services/catalogo.js';
 import { esVisible, impactoOcultar } from '../../services/visibilidad.js';
 import { Modal } from '../../components/ui/Comunes.jsx';
 
@@ -898,7 +899,7 @@ export default function Admin() {
               boton: 'Recuperar cambios',
               tono: 'normal',
               onSi: () => {
-                setData(b);
+                setData(migrarCatalogo(b));
                 setSucio(true);
               },
             });

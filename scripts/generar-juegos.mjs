@@ -21,12 +21,12 @@ const avisos = [];
 // 1) Alineación curricular
 // ---------------------------------------------------------------------------
 const MATERIAS_NUEVAS = [
-  { id: 'fisica', nombre: 'Física', icono: '⚛️', color: '#0284c7', area: 'stem', descripcion: 'Movimiento, fuerzas, energía, ondas y electricidad (Bachillerato).' },
-  { id: 'quimica', nombre: 'Química', icono: '🧪', color: '#059669', area: 'stem', descripcion: 'Materia, átomos, reacciones y química orgánica (Bachillerato).' },
-  { id: 'biologia', nombre: 'Biología', icono: '🧬', color: '#16a34a', area: 'stem', descripcion: 'Célula, genética, evolución y ecología (Bachillerato).' },
-  { id: 'historia', nombre: 'Historia', icono: '📜', color: '#9333ea', area: 'sociedad', descripcion: 'De las civilizaciones antiguas al mundo contemporáneo (Bachillerato).' },
-  { id: 'civica', nombre: 'Educación para la Ciudadanía', icono: '⚖️', color: '#0f766e', area: 'sociedad', descripcion: 'Constitución, Estado, democracia y derechos humanos (Bachillerato).' },
-  { id: 'filosofia', nombre: 'Filosofía', icono: '💭', color: '#6d28d9', area: 'sociedad', descripcion: 'Pensamiento crítico, lógica, ética y grandes filósofos (1.º y 2.º BGU).' },
+  { id: 'fisica', nombre: 'Física', icono: '⚛️', color: '#0284c7', area: 'ciencias', descripcion: 'Movimiento, fuerzas, energía, ondas y electricidad (Bachillerato).' },
+  { id: 'quimica', nombre: 'Química', icono: '🧪', color: '#059669', area: 'ciencias', descripcion: 'Materia, átomos, reacciones y química orgánica (Bachillerato).' },
+  { id: 'biologia', nombre: 'Biología', icono: '🧬', color: '#16a34a', area: 'ciencias', descripcion: 'Célula, genética, evolución y ecología (Bachillerato).' },
+  { id: 'historia', nombre: 'Historia', icono: '📜', color: '#9333ea', area: 'sociales', descripcion: 'De las civilizaciones antiguas al mundo contemporáneo (Bachillerato).' },
+  { id: 'civica', nombre: 'Educación para la Ciudadanía', icono: '⚖️', color: '#0f766e', area: 'sociales', descripcion: 'Constitución, Estado, democracia y derechos humanos (Bachillerato).' },
+  { id: 'filosofia', nombre: 'Filosofía', icono: '💭', color: '#6d28d9', area: 'sociales', descripcion: 'Pensamiento crítico, lógica, ética y grandes filósofos (1.º y 2.º BGU).' },
   { id: 'emprendimiento', nombre: 'Emprendimiento y Gestión', icono: '💼', color: '#b45309', area: 'vida', descripcion: 'Ideas de negocio, costos, marketing y plan de negocios (2.º y 3.º BGU).' },
 ];
 for (const m of MATERIAS_NUEVAS) if (!data.materias.some((x) => x.id === m.id)) data.materias.push(m);

@@ -3,6 +3,7 @@
 //    (docs: contenido/meta y contenido/grado_<id>) y se publican a todos los equipos.
 //  - Sin Firebase: "modo local" -> cambios en localStorage de este navegador (para probar el admin).
 import { local } from './storage.js';
+import { migrarCatalogo } from './catalogo.js';
 
 const BASE = import.meta.env.BASE_URL;
 const CLAVE_LOCAL = 'admin:curriculo';
@@ -73,7 +74,9 @@ const sinRetirados = (lecciones) =>
     return actividades.length ? [{ ...l, actividades }] : [];
   });
 
-function conDemos(d, base) {
+function conDemos(publicado, base) {
+  // Contenido publicado antes de reorganizar las áreas: se actualiza al cargarlo.
+  const d = migrarCatalogo(publicado);
   const out = { ...d, grados: d.grados.map((g) => ({ ...g, unidades: g.unidades.map((u) => ({ ...u, lecciones: sinRetirados(u.lecciones) })) })) };
   const existentes = new Set(out.grados.flatMap((g) => g.unidades.flatMap((u) => u.lecciones.map((l) => l.id))));
   for (const gb of base.grados) {

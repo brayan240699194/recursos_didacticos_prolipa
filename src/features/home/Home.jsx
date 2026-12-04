@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Atom, BookHeart, ChevronRight, CircleCheck, FlaskConical, Play, Rocket, Sparkles, Star, Target, TrendingUp, Users } from 'lucide-react';
+import { Atom, BookHeart, Calculator, ChevronRight, Cpu, HandHeart, Landmark, Languages, CircleCheck, FlaskConical, Play, Rocket, Sparkles, Star, Target, TrendingUp, Users } from 'lucide-react';
 import { useCurriculum } from '../../context/CurriculumContext.jsx';
 import { useProgress } from '../../context/ProgressContext.jsx';
 import { META_DIARIA_XP, hoy, rachaVigente } from '../../services/gamification.js';
@@ -108,7 +108,7 @@ function mensajeMotivador({ xpHoy, racha, restantes, joven }) {
   return { titulo: joven ? 'Empieza tu racha hoy' : '¡Empecemos a jugar!', texto: `Gana ${META_DIARIA_XP} XP hoy para cumplir tu meta.` };
 }
 
-const ICONO_AREA = { lenguaje: BookHeart, stem: FlaskConical, vida: Sparkles, proyectos: Rocket };
+const ICONO_AREA = { lengua: BookHeart, matematica: Calculator, ciencias: FlaskConical, sociales: Landmark, extranjera: Languages, tecnologia: Cpu, inclusion: HandHeart, vida: Sparkles, proyectos: Rocket };
 
 export default function Home() {
   const { data, getGrado, materiasDeGrado, siguienteDeMateria, getMateria, leccionesDeMateria } = useCurriculum();
