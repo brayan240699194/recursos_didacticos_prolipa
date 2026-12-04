@@ -225,8 +225,8 @@ export default function Home() {
           <Users className="size-7" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-lg font-black">Duelo de cohetes 🚀</span>
-          <span className="block text-sm font-semibold text-white/85">Juega en pareja con un compañero, cada uno en su dispositivo.</span>
+          <span className="block text-lg font-black">Juegos en pareja 🚀🪢🃏⭕</span>
+          <span className="block text-sm font-semibold text-white/85">Reta a un compañero, cada uno en su dispositivo: duelo, cuerda, memoria y tres en raya.</span>
         </span>
         <ChevronRight className="size-6 shrink-0" aria-hidden="true" />
       </Link>

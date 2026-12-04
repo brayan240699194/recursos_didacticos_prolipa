@@ -62,7 +62,8 @@ export function recolectarPreguntas(data, gradoId) {
 // Algunas preguntas vienen de juegos con narrador (p. ej. «Chat, ¿…?» del streamer): fuera de su juego no tienen sentido.
 function limpiarPregunta(t) {
   const sin = t.trim().replace(/^(chat|equipo|amigos?|oye),\s*/i, '');
-  return sin.charAt(0).toUpperCase() + sin.slice(1);
+  // Mayúscula en la primera letra (después de «¿» o «¡»).
+  return sin.replace(/^([¿¡"«]*)(\p{L})/u, (_, signos, letra) => signos + letra.toUpperCase());
 }
 
 function barajar(arr, rand) {
@@ -131,4 +132,150 @@ export function textoTiempo(ms) {
   const s = Math.round((ms || 0) / 1000);
   if (s < 60) return `${s} s`;
   return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
+}
+
+// ===================== Tira y afloja =====================
+// La cuerda no es un dato compartido: se deriva de los aciertos de cada uno (sin choques al escribir).
+export const META_CUERDA = 5;
+export const PREGUNTAS_CUERDA = 30;
+/** Posición de la cuerda: positiva = hacia el anfitrión (j1), negativa = hacia el invitado (j2). */
+export const posicionCuerda = (j1, j2) => (j1?.aciertos || 0) - (j2?.aciertos || 0);
+/** Ganador de la cuerda: 'j1' | 'j2' | 'empate' | null (sigue la partida). */
+export function finCuerda(j1, j2, total) {
+  const pos = posicionCuerda(j1, j2);
+  if (pos >= META_CUERDA) return 'j1';
+  if (pos <= -META_CUERDA) return 'j2';
+  if (termino(j1, total) && termino(j2, total)) return pos > 0 ? 'j1' : pos < 0 ? 'j2' : 'empate';
+  return null;
+}
+
+// ===================== Memoria en pareja =====================
+export const PARES_MEMORIA = 6;
+// Por si un grado no tiene actividades de parejas.
+const PARES_BASE = [
+  ['1', '🍎'],
+  ['2', '🍎🍎'],
+  ['3', '🍎🍎🍎'],
+  ['Perro', '🐶'],
+  ['Gato', '🐱'],
+  ['Sol', '☀️'],
+  ['Luna', '🌙'],
+  ['Árbol', '🌳'],
+];
+
+/** Parejas [a, b] de las actividades «memoria» y «unir» de un grado (sin repetir). */
+export function recolectarPares(data, gradoId) {
+  const grado = data?.grados?.find((g) => g.id === gradoId);
+  const out = [];
+  const vistos = new Set();
+  for (const u of grado?.unidades || [])
+    for (const l of u.lecciones || [])
+      for (const a of l.actividades || []) {
+        if (!['memoria', 'unir'].includes(a.tipo) || !Array.isArray(a.pares)) continue;
+        for (const p of a.pares) {
+          if (!Array.isArray(p) || p.length !== 2 || !p.every((x) => typeof x === 'string' && x.trim() && x.length <= 40)) continue;
+          const [x, y] = p.map((s) => s.trim());
+          if (x.toLowerCase() === y.toLowerCase()) continue;
+          const claves = [x.toLowerCase(), y.toLowerCase()];
+          if (claves.some((c) => vistos.has(c))) continue;
+          claves.forEach((c) => vistos.add(c));
+          out.push([x, y]);
+        }
+      }
+  return out;
+}
+
+/** n parejas para la memoria: del grado, luego de grados cercanos y, si faltan, unas básicas. */
+export function paresParaMemoria(data, gradoId, n = PARES_MEMORIA, rand = Math.random) {
+  const grados = data?.grados || [];
+  const i = Math.max(0, grados.findIndex((g) => g.id === gradoId));
+  const orden = [i];
+  for (let d = 1; d < grados.length; d++) {
+    if (i - d >= 0) orden.push(i - d);
+    if (i + d < grados.length) orden.push(i + d);
+  }
+  const vistos = new Set();
+  const elegidos = [];
+  const agregar = (lista) => {
+    for (const p of barajar(lista, rand)) {
+      if (elegidos.length >= n) return;
+      const c = p.map((x) => x.toLowerCase());
+      if (c.some((x) => vistos.has(x))) continue;
+      c.forEach((x) => vistos.add(x));
+      elegidos.push(p);
+    }
+  };
+  for (const k of orden) {
+    agregar(recolectarPares(data, grados[k].id));
+    if (elegidos.length >= n) break;
+  }
+  if (elegidos.length < n) agregar(PARES_BASE);
+  return elegidos;
+}
+
+/** Tablero: cartas barajadas { t: texto, p: nº de pareja }, abiertas (máx. 2) y dueño de cada carta hallada. */
+export function crearTablero(pares, rand = Math.random) {
+  const cartas = barajar(
+    pares.flatMap(([a, b], p) => [
+      { t: a, p },
+      { t: b, p },
+    ]),
+    rand,
+  );
+  return { cartas, abiertas: [], hechas: cartas.map(() => null) };
+}
+
+/**
+ * Voltea la carta i en el turno de `rol`. Devuelve { tab, fase }:
+ * 'invalida' (no se puede), 'una' (primera carta), 'pareja' (acierto: sigue el mismo) o 'fallo'.
+ */
+export function voltear(tab, i, rol) {
+  if (i < 0 || i >= tab.cartas.length || tab.hechas[i] || tab.abiertas.includes(i) || tab.abiertas.length >= 2) return { tab, fase: 'invalida' };
+  const abiertas = [...tab.abiertas, i];
+  if (abiertas.length === 1) return { tab: { ...tab, abiertas }, fase: 'una' };
+  const [a, b] = abiertas;
+  if (tab.cartas[a].p === tab.cartas[b].p) {
+    const hechas = tab.hechas.map((h, k) => (k === a || k === b ? rol : h));
+    return { tab: { ...tab, abiertas: [], hechas }, fase: 'pareja' };
+  }
+  return { tab: { ...tab, abiertas }, fase: 'fallo' };
+}
+export const cerrarCartas = (tab) => ({ ...tab, abiertas: [] });
+export const puntosMemoria = (tab) => ({ j1: tab.hechas.filter((h) => h === 'j1').length / 2, j2: tab.hechas.filter((h) => h === 'j2').length / 2 });
+export const memoriaTerminada = (tab) => tab.hechas.every(Boolean);
+
+// ===================== Tres en raya del saber =====================
+export const PREGUNTAS_RAYA = 24;
+export const LINEAS = [
+  [0, 1, 2],
+  [3, 4, 5],
+  [6, 7, 8],
+  [0, 3, 6],
+  [1, 4, 7],
+  [2, 5, 8],
+  [0, 4, 8],
+  [2, 4, 6],
+];
+export const crearRaya = () => ({ celdas: Array(9).fill(null), q: 0, pend: null, ult: null });
+/** { rol, linea } si alguien hizo tres en línea; si no, null. */
+export function ganadorRaya(celdas) {
+  for (const linea of LINEAS) {
+    const [a, b, c] = linea;
+    if (celdas[a] && celdas[a] === celdas[b] && celdas[a] === celdas[c]) return { rol: celdas[a], linea };
+  }
+  return null;
+}
+export const rayaLlena = (celdas) => celdas.every(Boolean);
+/** Elige una casilla libre: queda «pendiente» mientras se responde la pregunta. */
+export const elegirCelda = (tab, i) => (tab.pend != null || tab.celdas[i] ? null : { ...tab, pend: i });
+/** Resultado de la pregunta: si acertó, la casilla es suya. Siempre pasa a la siguiente pregunta. */
+export function responderRaya(tab, rol, ok) {
+  const celdas = ok ? tab.celdas.map((c, k) => (k === tab.pend ? rol : c)) : tab.celdas;
+  return { celdas, q: tab.q + 1, pend: null, ult: { rol, celda: tab.pend, ok } };
+}
+/** Fin de la raya: 'j1' | 'j2' | 'empate' | null. */
+export function finRaya(tab) {
+  const g = ganadorRaya(tab.celdas);
+  if (g) return g.rol;
+  return rayaLlena(tab.celdas) ? 'empate' : null;
 }

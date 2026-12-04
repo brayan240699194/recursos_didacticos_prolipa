@@ -26,8 +26,11 @@ async function fs() {
   return f;
 }
 
-/** Crea una sala nueva con un código libre. Devuelve el código. */
-export async function crearSala(perfil, preguntas) {
+/**
+ * Crea una sala nueva con un código libre. Devuelve el código.
+ * contenido = { preguntas, tab?, turno? } (tab: estado compartido de los juegos por turnos).
+ */
+export async function crearSala(perfil, juego, { preguntas = [], tab = null, turno = 'j1' } = {}) {
   const f = await fs();
   const { doc, runTransaction, serverTimestamp } = f.mod;
   for (let intento = 0; intento < 6; intento++) {
@@ -37,7 +40,10 @@ export async function crearSala(perfil, preguntas) {
       if ((await tx.get(ref)).exists()) return false;
       tx.set(ref, {
         estado: 'espera',
+        juego,
         json: JSON.stringify(preguntas),
+        tab: tab ? JSON.stringify(tab) : '',
+        turno,
         j1: nuevoJugador({ id: idJugador(), ...perfil }),
         j2: null,
         rev: 0,
@@ -82,12 +88,14 @@ export async function observarSala(codigo, cb, onError) {
       if (!snap.exists()) return cb(null);
       const s = snap.data();
       let preguntas = [];
+      let tabla = null;
       try {
         preguntas = JSON.parse(s.json || '[]');
+        tabla = s.tab ? JSON.parse(s.tab) : null;
       } catch {
         /* sala dañada */
       }
-      cb({ ...s, codigo, preguntas });
+      cb({ ...s, juego: s.juego || 'cohetes', codigo, preguntas, tabla });
     },
     onError,
   );
@@ -101,6 +109,13 @@ export async function actualizarJugador(codigo, rol, cambios) {
   await updateDoc(doc(f.db, 'salas', codigo), datos);
 }
 
+/** Cambia el estado compartido (tablero y turno) de los juegos por turnos. */
+export async function actualizarTablero(codigo, tabla, turno) {
+  const f = await fs();
+  const { doc, updateDoc } = f.mod;
+  await updateDoc(doc(f.db, 'salas', codigo), { tab: JSON.stringify(tabla), ...(turno ? { turno } : {}) });
+}
+
 /** El anfitrión inicia el duelo. */
 export async function empezarDuelo(codigo) {
   const f = await fs();
@@ -108,12 +123,21 @@ export async function empezarDuelo(codigo) {
   await updateDoc(doc(f.db, 'salas', codigo), { estado: 'jugando' });
 }
 
-/** Revancha: preguntas nuevas y marcadores a cero; empieza de inmediato. */
-export async function revancha(codigo, sala, preguntas) {
+/** Revancha: contenido nuevo y marcadores a cero; empieza de inmediato (alterna quién empieza). */
+export async function revancha(codigo, sala, { preguntas = [], tab = null } = {}) {
   const f = await fs();
   const { doc, updateDoc } = f.mod;
   const reiniciar = (j) => (j ? { ...j, ronda: 0, aciertos: 0, ms: 0 } : null);
-  await updateDoc(doc(f.db, 'salas', codigo), { json: JSON.stringify(preguntas), j1: reiniciar(sala.j1), j2: reiniciar(sala.j2), estado: 'jugando', rev: (sala.rev || 0) + 1 });
+  const rev = (sala.rev || 0) + 1;
+  await updateDoc(doc(f.db, 'salas', codigo), {
+    json: JSON.stringify(preguntas),
+    tab: tab ? JSON.stringify(tab) : '',
+    turno: rev % 2 ? 'j2' : 'j1',
+    j1: reiniciar(sala.j1),
+    j2: reiniciar(sala.j2),
+    estado: 'jugando',
+    rev,
+  });
 }
 
 /** Salir: el invitado libera su lugar; el anfitrión cierra la sala. */
