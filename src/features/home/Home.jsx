@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Atom, BookHeart, CircleCheck, FlaskConical, Play, Rocket, Sparkles, Star, Target, TrendingUp } from 'lucide-react';
+import { Atom, BookHeart, ChevronRight, CircleCheck, FlaskConical, Play, Rocket, Sparkles, Star, Target, TrendingUp, Users } from 'lucide-react';
 import { useCurriculum } from '../../context/CurriculumContext.jsx';
 import { useProgress } from '../../context/ProgressContext.jsx';
 import { META_DIARIA_XP, hoy, rachaVigente } from '../../services/gamification.js';
@@ -218,6 +218,18 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Juego en pareja (en línea) */}
+      <Link to="/pareja" className="tarjeta flex items-center gap-4 bg-linear-to-r from-indigo-600 to-fuchsia-600 p-4 text-white transition hover:brightness-110">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/20">
+          <Users className="size-7" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg font-black">Duelo de cohetes 🚀</span>
+          <span className="block text-sm font-semibold text-white/85">Juega en pareja con un compañero, cada uno en su dispositivo.</span>
+        </span>
+        <ChevronRight className="size-6 shrink-0" aria-hidden="true" />
+      </Link>
 
       <h2 className="text-2xl font-black">{joven ? 'Tus asignaturas' : 'Elige una asignatura'}</h2>
 

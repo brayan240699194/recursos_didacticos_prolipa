@@ -39,6 +39,9 @@ export async function cargarBase() {
   return r.json();
 }
 
+/** Conexión compartida con Firebase (o null si no está configurado). La usan otros módulos, p. ej. el juego en pareja. */
+export const obtenerFirebase = () => firebase();
+
 /** Contenido publicado en Firestore (o null si aún no hay / sin conexión). */
 async function desdeFirestore() {
   const f = await firebase();

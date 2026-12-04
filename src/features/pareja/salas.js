@@ -1,0 +1,128 @@
+// Salas del «Duelo de cohetes» en Firestore (colección `salas`, id = código de 5 letras).
+// Los estudiantes no tienen cuenta: cada dispositivo usa un id de jugador aleatorio y
+// las reglas de Firestore validan la forma de cada escritura (ver firestore.rules).
+import { obtenerFirebase } from '../../services/contenido.js';
+import { generarCodigo, nuevoJugador } from './parejaLogica.js';
+
+const CLAVE_JUGADOR = 'aa:jugador-id';
+
+/** Id anónimo y estable de este dispositivo para las salas. */
+export function idJugador() {
+  try {
+    let id = localStorage.getItem(CLAVE_JUGADOR);
+    if (!id) {
+      id = `j${Math.random().toString(36).slice(2, 12)}`;
+      localStorage.setItem(CLAVE_JUGADOR, id);
+    }
+    return id;
+  } catch {
+    return `j${Math.random().toString(36).slice(2, 12)}`;
+  }
+}
+
+async function fs() {
+  const f = await obtenerFirebase();
+  if (!f) throw new Error('sin-firebase');
+  return f;
+}
+
+/** Crea una sala nueva con un código libre. Devuelve el código. */
+export async function crearSala(perfil, preguntas) {
+  const f = await fs();
+  const { doc, runTransaction, serverTimestamp } = f.mod;
+  for (let intento = 0; intento < 6; intento++) {
+    const codigo = generarCodigo();
+    const ref = doc(f.db, 'salas', codigo);
+    const ok = await runTransaction(f.db, async (tx) => {
+      if ((await tx.get(ref)).exists()) return false;
+      tx.set(ref, {
+        estado: 'espera',
+        json: JSON.stringify(preguntas),
+        j1: nuevoJugador({ id: idJugador(), ...perfil }),
+        j2: null,
+        rev: 0,
+        creada: serverTimestamp(),
+      });
+      return true;
+    });
+    if (ok) return codigo;
+  }
+  throw new Error('no se pudo crear la sala, inténtalo otra vez');
+}
+
+/**
+ * Entra a una sala como invitado. Devuelve el rol ('j1' si es tu propia sala, 'j2' si entras).
+ * Errores: 'no-existe', 'llena', 'cerrada'.
+ */
+export async function unirseSala(codigo, perfil) {
+  const f = await fs();
+  const { doc, runTransaction } = f.mod;
+  const ref = doc(f.db, 'salas', codigo);
+  const yo = idJugador();
+  return runTransaction(f.db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw new Error('no-existe');
+    const s = snap.data();
+    if (s.j1?.id === yo) return 'j1';
+    if (s.j2?.id === yo) return 'j2';
+    if (s.estado === 'cerrada') throw new Error('cerrada');
+    if (s.j2) throw new Error('llena');
+    tx.update(ref, { j2: nuevoJugador({ id: yo, ...perfil }) });
+    return 'j2';
+  });
+}
+
+/** Escucha la sala en tiempo real. cb(sala | null). Devuelve la función para dejar de escuchar. */
+export async function observarSala(codigo, cb, onError) {
+  const f = await fs();
+  const { doc, onSnapshot } = f.mod;
+  return onSnapshot(
+    doc(f.db, 'salas', codigo),
+    (snap) => {
+      if (!snap.exists()) return cb(null);
+      const s = snap.data();
+      let preguntas = [];
+      try {
+        preguntas = JSON.parse(s.json || '[]');
+      } catch {
+        /* sala dañada */
+      }
+      cb({ ...s, codigo, preguntas });
+    },
+    onError,
+  );
+}
+
+/** Actualiza el progreso de un jugador (ronda, aciertos, ms). */
+export async function actualizarJugador(codigo, rol, cambios) {
+  const f = await fs();
+  const { doc, updateDoc } = f.mod;
+  const datos = Object.fromEntries(Object.entries(cambios).map(([k, v]) => [`${rol}.${k}`, v]));
+  await updateDoc(doc(f.db, 'salas', codigo), datos);
+}
+
+/** El anfitrión inicia el duelo. */
+export async function empezarDuelo(codigo) {
+  const f = await fs();
+  const { doc, updateDoc } = f.mod;
+  await updateDoc(doc(f.db, 'salas', codigo), { estado: 'jugando' });
+}
+
+/** Revancha: preguntas nuevas y marcadores a cero; empieza de inmediato. */
+export async function revancha(codigo, sala, preguntas) {
+  const f = await fs();
+  const { doc, updateDoc } = f.mod;
+  const reiniciar = (j) => (j ? { ...j, ronda: 0, aciertos: 0, ms: 0 } : null);
+  await updateDoc(doc(f.db, 'salas', codigo), { json: JSON.stringify(preguntas), j1: reiniciar(sala.j1), j2: reiniciar(sala.j2), estado: 'jugando', rev: (sala.rev || 0) + 1 });
+}
+
+/** Salir: el invitado libera su lugar; el anfitrión cierra la sala. */
+export async function salirSala(codigo, rol) {
+  try {
+    const f = await fs();
+    const { doc, updateDoc } = f.mod;
+    await updateDoc(doc(f.db, 'salas', codigo), rol === 'j1' ? { estado: 'cerrada' } : { j2: null });
+  } catch {
+    /* sin conexión: la sala queda abandonada */
+  }
+}

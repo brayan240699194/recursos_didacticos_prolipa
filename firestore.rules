@@ -38,6 +38,38 @@ service cloud.firestore {
       allow delete: if esAdmin();
     }
 
+    // ---------- Juego en pareja: salas temporales ----------
+    // Los estudiantes no tienen cuenta: se valida la forma de cada escritura.
+    // Una sala se lee solo conociendo su código (no se pueden listar).
+    function jugadorValido(j) {
+      return j == null || (j is map
+        && j.keys().hasOnly(['id', 'nombre', 'avatar', 'emoji', 'ronda', 'aciertos', 'ms'])
+        && j.id is string && j.id.size() <= 20
+        && j.nombre is string && j.nombre.size() <= 24
+        && j.avatar is string && j.avatar.size() <= 24
+        && j.emoji is string && j.emoji.size() <= 24
+        && j.ronda is int && j.ronda >= 0 && j.ronda <= 20
+        && j.aciertos is int && j.aciertos >= 0 && j.aciertos <= j.ronda
+        && j.ms is int && j.ms >= 0);
+    }
+    function salaValida(d) {
+      return d.keys().hasOnly(['estado', 'json', 'j1', 'j2', 'rev', 'creada'])
+        && d.estado in ['espera', 'jugando', 'cerrada']
+        && d.json is string && d.json.size() < 20000
+        && d.rev is int && d.rev >= 0
+        && d.j1 != null && jugadorValido(d.j1) && jugadorValido(d.j2);
+    }
+    match /salas/{codigo} {
+      allow get: if codigo.matches('[A-Z0-9]{5}');
+      allow list: if false;
+      allow create: if codigo.matches('[A-Z2-9]{5}') && salaValida(request.resource.data)
+        && request.resource.data.estado == 'espera' && request.resource.data.creada == request.time;
+      allow update: if salaValida(request.resource.data)
+        && request.resource.data.creada == resource.data.creada
+        && request.resource.data.j1.id == resource.data.j1.id;
+      allow delete: if false;
+    }
+
     // Para dar de alta un admin: crea a mano (consola Firebase) el doc admins/<UID> con cualquier campo.
     match /admins/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
