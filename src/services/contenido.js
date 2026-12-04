@@ -90,9 +90,26 @@ function conDemos(d, base) {
   return out;
 }
 
+/** Clave del borrador del panel de administración (cambios sin publicar). */
+export const CLAVE_BORRADOR = 'aa:admin:borrador';
+
+/** ¿Esta pestaña es una vista previa del borrador del admin? (#/practica/…?borrador=1) */
+export function esVistaBorrador() {
+  return typeof location !== 'undefined' && /[?&]borrador=1(&|$)/.test(location.hash || '');
+}
+
 /** Contenido que ve el estudiante: Firestore > local > base. Nunca falla si hay base. */
 export async function cargarCurriculo() {
   const base = await cargarBase();
+  // Vista previa desde el admin: muestra los cambios sin publicar de este navegador.
+  if (esVistaBorrador()) {
+    try {
+      const b = JSON.parse(localStorage.getItem(CLAVE_BORRADOR) || 'null');
+      if (b && esCurriculoValido(b)) return conDemos(b, base);
+    } catch {
+      /* sin borrador: se usa lo publicado */
+    }
+  }
   if (await modoFirebase()) {
     try {
       const d = await Promise.race([desdeFirestore(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]);
@@ -192,7 +209,12 @@ export async function guardarCurriculo(data, { autor } = {}) {
     await respaldarPublicado(autor);
   } catch (e) {
     // Sin respaldo no se publica: protege la disponibilidad de la versión vigente.
-    throw new Error(`no se pudo crear el respaldo previo (${e.message}). No se publicó nada.`);
+    const permisos = e?.code === 'permission-denied' || /insufficient permissions/i.test(e?.message || '');
+    throw new Error(
+      permisos
+        ? 'Firebase no permite crear el respaldo previo: faltan las reglas de «respaldos». Publica el archivo firestore.rules en Firebase (consola → Firestore → Reglas → Publicar). No se publicó nada.'
+        : `no se pudo crear el respaldo previo (${e.message}). No se publicó nada.`,
+    );
   }
   const f = await firebase();
   if (!f) {

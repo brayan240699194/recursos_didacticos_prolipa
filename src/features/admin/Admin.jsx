@@ -1,12 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ChevronsDownUp, ChevronsUpDown, Download, Eye, EyeOff, History, ListFilter, LogOut, Plus, RotateCcw, Save, Search, ShieldCheck, Trash2, TriangleAlert, Undo2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronsDownUp, ChevronsUpDown, Copy, Download, Eye, EyeOff, History, ListFilter, LogOut, Plus, Redo2, RotateCcw, Save, Search, ShieldCheck, Trash2, TriangleAlert, Undo2, Upload, X } from 'lucide-react';
 import { Campos, TIPOS, inp as inpF } from './formularios.jsx';
 import PanelIA from './PanelIA.jsx';
 import { Confirmar, EmojiInput, ICONO_TIPO, SelectorActividad } from './ui.jsx';
 import BotonTema from '../../components/ui/BotonTema.jsx';
 import {
-  adminLocalPermitido, cargarBase, cargarCurriculo, entrar, esCurriculoValido, guardarCurriculo, leerRespaldo, listarRespaldos, modoFirebase, observarSesion, restablecerCurriculo, salir,
+  CLAVE_BORRADOR, adminLocalPermitido, cargarBase, cargarCurriculo, entrar, esCurriculoValido, guardarCurriculo, leerRespaldo, listarRespaldos, modoFirebase, observarSesion, restablecerCurriculo, salir,
 } from '../../services/contenido.js';
 import { esVisible, impactoOcultar } from '../../services/visibilidad.js';
 import { Modal } from '../../components/ui/Comunes.jsx';
@@ -24,6 +24,7 @@ const mover = (arr, i, d) => {
   return c;
 };
 const clon = (o) => JSON.parse(JSON.stringify(o));
+const CLAVE_FILTRO = 'aa:admin:filtro';
 
 const inp = 'w-full rounded-lg border border-borde bg-white px-3 py-2 text-sm';
 const btn = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-bold transition disabled:opacity-40';
@@ -57,7 +58,7 @@ function Login() {
   );
 }
 
-function EditorActividad({ act, onChange, onBorrar, onMover, onVista, n, todas }) {
+function EditorActividad({ act, onChange, onBorrar, onMover, onVista, onDuplicar, n, todas }) {
   const def = TIPOS[act.tipo];
   const [abierta, setAbierta] = useState(false);
   useEffect(() => { if (todas) setAbierta(todas.v); }, [todas]);
@@ -84,6 +85,7 @@ function EditorActividad({ act, onChange, onBorrar, onMover, onVista, n, todas }
           {abierta ? '▾' : '▸'} {n + 1}. {ICONO_TIPO[act.tipo] || '🧩'} {def?.nombre || act.tipo} <span className="font-normal text-suave">· {resumen}</span>
         </button>
         <button type="button" aria-label="Vista previa de esta actividad" title="Vista previa" className="rounded-lg p-1.5 text-marca-700 hover:bg-marca-100" onClick={onVista}><Eye className="size-4" /></button>
+        <button type="button" aria-label="Duplicar actividad" title="Duplicar" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={onDuplicar}><Copy className="size-4" /></button>
         <button type="button" aria-label="Subir" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={() => onMover(-1)}><ArrowUp className="size-4" /></button>
         <button type="button" aria-label="Bajar" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={() => onMover(1)}><ArrowDown className="size-4" /></button>
         <span className="mx-1 h-5 w-px bg-borde" aria-hidden="true" />
@@ -149,6 +151,7 @@ function EditorLeccion({ leccion, materias, onChange }) {
           onChange={(o) => set('actividades', acts.map((x, j) => (j === i ? o : x)))}
           onBorrar={() => pedir({ titulo: '¿Borrar esta actividad?', texto: `Se quitará la actividad ${i + 1} de esta lección. Podrás deshacerlo descartando los cambios sin publicar.`, boton: 'Borrar', onSi: () => set('actividades', acts.filter((_, j) => j !== i)) })}
           onMover={(d) => set('actividades', mover(acts, i, d))}
+          onDuplicar={() => set('actividades', [...acts.slice(0, i + 1), clon(a), ...acts.slice(i + 1)])}
         />
       ))}
       <SelectorActividad tipos={TIPOS} onElegir={(id) => set('actividades', [...acts, clon(TIPOS[id].nuevo)])} />
@@ -207,10 +210,40 @@ function PanelContenido({ data, setData, inicial }) {
   const { pedir, vista } = useAcciones();
   const alternarVisible = useAlternarVisible();
   // Filtro jerárquico obligatorio: Grado → Asignatura. Sin ambos, el árbol queda oculto.
-  const [gradoId, setGradoId] = useState(inicial?.grado ?? '');
-  const [materiaId, setMateriaId] = useState(inicial?.materia ?? '');
+  // Recuerda el último grado y asignatura elegidos (si no llega un destino explícito).
+  const recordado = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem(CLAVE_FILTRO) || '{}');
+    } catch {
+      return {};
+    }
+  }, []);
+  const [gradoId, setGradoId] = useState(() => {
+    const g = inicial ? inicial.grado : recordado.grado;
+    return data.grados.some((x) => x.id === g) ? g : '';
+  });
+  const [materiaId, setMateriaId] = useState(() => {
+    const m = inicial ? inicial.materia : recordado.materia;
+    return data.materias.some((x) => x.id === m) ? m : '';
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(CLAVE_FILTRO, JSON.stringify({ grado: gradoId, materia: materiaId }));
+    } catch {
+      /* ignorar */
+    }
+  }, [gradoId, materiaId]);
   const [busca, setBusca] = useState('');
-  const [sel, setSel] = useState(null); // { u, l } con índices reales dentro del grado
+  // { u, l } con índices reales dentro del grado. Si llega una lección (p. ej. desde un error), se abre.
+  const [sel, setSel] = useState(() => {
+    if (!inicial?.leccion) return null;
+    const g = data.grados.find((x) => x.id === inicial.grado);
+    for (const [u, un] of (g?.unidades || []).entries()) {
+      const l = un.lecciones.findIndex((x) => x.id === inicial.leccion);
+      if (l >= 0) return { u, l };
+    }
+    return null;
+  });
   const gi = data.grados.findIndex((g) => g.id === gradoId);
   const grado = gi >= 0 ? data.grados[gi] : null;
   const materia = data.materias.find((m) => m.id === materiaId) || null;
@@ -433,6 +466,18 @@ function PanelContenido({ data, setData, inicial }) {
                     </button>
                     <button type="button" aria-label="Bajar" onClick={() => { setUnidad(sel.u, (x) => ({ ...x, lecciones: mover(x.lecciones, sel.l, 1) })); setSel({ ...sel, l: Math.min(unidad.lecciones.length - 1, sel.l + 1) }); }}>
                       <ArrowDown className="size-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Duplicar lección"
+                      title="Duplicar lección (se crea una copia justo debajo)"
+                      onClick={() => {
+                        const copia = { ...clon(leccion), id: nuevoId(`${unidad.id}-l`), titulo: `${leccion.titulo} (copia)` };
+                        setUnidad(sel.u, (x) => ({ ...x, lecciones: [...x.lecciones.slice(0, sel.l + 1), copia, ...x.lecciones.slice(sel.l + 1)] }));
+                        setSel({ ...sel, l: sel.l + 1 });
+                      }}
+                    >
+                      <Copy className="size-4" />
                     </button>
                     <span className="mx-1 h-5 w-px bg-borde" aria-hidden="true" />
                     <button
@@ -691,32 +736,44 @@ function PanelGrados({ data, setData }) {
   );
 }
 
-/** Validación de integridad antes de publicar. Devuelve una lista de problemas (vacía = OK). */
+/**
+ * Validación de integridad antes de publicar. Devuelve una lista de problemas (vacía = OK).
+ * Cada problema trae { texto, donde? } para poder saltar directo a corregirlo.
+ */
 function validar(data) {
   const errs = [];
   const ids = new Set();
   const mods = new Set(data.materias.map((m) => m.id));
-  const repetido = (tipo, id) => {
+  const add = (texto, donde) => errs.push({ texto, donde });
+  const repetido = (tipo, id, donde) => {
     const k = `${tipo}:${id}`;
-    if (ids.has(k)) errs.push(`id de ${tipo} repetido: ${id}`);
+    if (ids.has(k)) add(`id de ${tipo} repetido: ${id}`, donde);
     ids.add(k);
   };
   data.materias.forEach((m) => repetido('asignatura', m.id));
-  if (!data.grados.some(esVisible)) errs.push('debe haber al menos un grado visible');
+  if (!data.grados.some(esVisible)) add('debe haber al menos un grado visible');
   data.grados.forEach((g) => {
     repetido('grado', g.id);
     g.unidades.forEach((u) => {
       repetido('unidad', u.id);
-      if (u.materia && !mods.has(u.materia)) errs.push(`${u.titulo}: la unidad apunta a una asignatura inexistente`);
+      if (u.materia && !mods.has(u.materia)) add(`${u.titulo}: la unidad apunta a una asignatura inexistente`);
       u.lecciones.forEach((l) => {
-        repetido('lección', l.id);
-        if (!mods.has(l.modulo)) errs.push(`${l.titulo}: asignatura inexistente`);
-        if (!l.actividades?.length) errs.push(`${l.titulo}: sin actividades`);
-        l.actividades?.forEach((a, i) =>
-          a.preguntas?.forEach((p, k) => {
-            if (Array.isArray(p.opciones) && (!Number.isInteger(p.correcta) || p.correcta < 0 || p.correcta >= p.opciones.length)) errs.push(`${l.titulo} › act. ${i + 1} › pregunta ${k + 1}: "correcta" fuera de rango`);
-          }),
-        );
+        const donde = mods.has(l.modulo) ? { grado: g.id, materia: l.modulo, leccion: l.id } : undefined;
+        repetido('lección', l.id, donde);
+        if (!mods.has(l.modulo)) add(`${l.titulo}: asignatura inexistente`);
+        if (!String(l.titulo || '').trim()) add(`lección ${l.id}: sin título`, donde);
+        if (!l.actividades?.length) add(`${l.titulo}: sin actividades`, donde);
+        l.actividades?.forEach((a, i) => {
+          // Preguntas (opción múltiple…) y rondas (juegos): la respuesta correcta debe existir.
+          for (const [lista, nombre] of [[a.preguntas, 'pregunta'], [a.rondas, 'ronda']]) {
+            if (!Array.isArray(lista)) continue;
+            lista.forEach((p, k) => {
+              if (!p || !Array.isArray(p.opciones)) return;
+              if (!Number.isInteger(p.correcta) || p.correcta < 0 || p.correcta >= p.opciones.length) add(`${l.titulo} › act. ${i + 1} › ${nombre} ${k + 1}: "correcta" fuera de rango`, donde);
+              else if (p.opciones.some((o) => typeof o === 'string' && !o.trim())) add(`${l.titulo} › act. ${i + 1} › ${nombre} ${k + 1}: hay una opción vacía`, donde);
+            });
+          }
+        });
       });
     });
   });
@@ -773,7 +830,25 @@ export default function Admin() {
   const [conf, setConf] = useState(null);
   const [irA, setIrA] = useState(null);
   const [verRespaldos, setVerRespaldos] = useState(false);
+  const [publicando, setPublicando] = useState(false);
+  const [verErrores, setVerErrores] = useState(false);
   const archivoRef = useRef(null);
+  // Deshacer / rehacer: pilas de versiones anteriores y posteriores del borrador.
+  const pasado = useRef([]);
+  const futuro = useRef([]);
+  const ultimoCambio = useRef(0);
+  const [, setVersionHist] = useState(0);
+  const timerBorrador = useRef(null);
+  const dataRef = useRef(null);
+  dataRef.current = data;
+
+  // Los mensajes de éxito/información se ocultan solos; los errores quedan hasta cerrarlos.
+  const tipoMsg = /^(Error|No se pudo|Corrige)/.test(msg) ? 'error' : msg.includes('✔') ? 'ok' : 'info';
+  useEffect(() => {
+    if (!msg || tipoMsg === 'error') return undefined;
+    const t = setTimeout(() => setMsg(''), 9000);
+    return () => clearTimeout(t);
+  }, [msg, tipoMsg]);
 
   // Confidencialidad: el panel exige sesión de administrador (Firebase) o un entorno local permitido.
   useEffect(() => {
@@ -814,7 +889,7 @@ export default function Admin() {
     if (fase === 'listo' && !data)
       cargarCurriculo().then((d) => {
         try {
-          const b = JSON.parse(localStorage.getItem('aa:admin:borrador') || 'null');
+          const b = JSON.parse(localStorage.getItem(CLAVE_BORRADOR) || 'null');
           if (b && esCurriculoValido(b)) {
             setData(d);
             setConf({
@@ -829,7 +904,7 @@ export default function Admin() {
             });
             return;
           }
-          localStorage.removeItem('aa:admin:borrador');
+          localStorage.removeItem(CLAVE_BORRADOR);
         } catch {
           /* sin almacenamiento */
         }
@@ -842,32 +917,117 @@ export default function Admin() {
     return () => window.removeEventListener('beforeunload', f);
   }, [sucio]);
 
+  /** Guarda el borrador en este navegador (diferido: no bloquea mientras se escribe). */
+  const guardarBorrador = (d, inmediato = false) => {
+    clearTimeout(timerBorrador.current);
+    const escribir = () => {
+      try {
+        localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(d));
+      } catch {
+        /* sin espacio o sin almacenamiento */
+      }
+    };
+    if (inmediato) escribir();
+    else timerBorrador.current = setTimeout(escribir, 400);
+  };
   const cambiar = (d) => {
+    // Agrupa en un solo paso de «deshacer» lo que se escribe seguido (menos de 0,8 s entre cambios).
+    const ahora = Date.now();
+    if (dataRef.current && ahora - ultimoCambio.current > 800) {
+      pasado.current = [...pasado.current.slice(-49), dataRef.current];
+      futuro.current = [];
+      setVersionHist((v) => v + 1);
+    }
+    ultimoCambio.current = ahora;
     setData(d);
     setSucio(true);
-    try {
-      localStorage.setItem('aa:admin:borrador', JSON.stringify(d));
-    } catch {
-      /* ignorar */
-    }
+    guardarBorrador(d);
   };
+  const deshacer = () => {
+    const prev = pasado.current.at(-1);
+    if (!prev) return;
+    pasado.current = pasado.current.slice(0, -1);
+    futuro.current = [...futuro.current, dataRef.current];
+    ultimoCambio.current = 0;
+    setVersionHist((v) => v + 1);
+    setData(prev);
+    setSucio(true);
+    guardarBorrador(prev);
+  };
+  const rehacer = () => {
+    const sig = futuro.current.at(-1);
+    if (!sig) return;
+    futuro.current = futuro.current.slice(0, -1);
+    pasado.current = [...pasado.current, dataRef.current];
+    ultimoCambio.current = 0;
+    setVersionHist((v) => v + 1);
+    setData(sig);
+    setSucio(true);
+    guardarBorrador(sig);
+  };
+  const limpiarHistorial = () => {
+    pasado.current = [];
+    futuro.current = [];
+    setVersionHist((v) => v + 1);
+  };
+  // Si se cierra la pestaña con un guardado pendiente, se escribe ya.
+  useEffect(() => {
+    const f = () => sucio && dataRef.current && guardarBorrador(dataRef.current, true);
+    window.addEventListener('pagehide', f);
+    return () => window.removeEventListener('pagehide', f);
+  }, [sucio]); // eslint-disable-line react-hooks/exhaustive-deps
   const errores = useMemo(() => (data ? validar(data) : []), [data]);
   const publicar = async () => {
-    if (errores.length) return setMsg(`Corrige antes de publicar: ${errores[0]}`);
+    if (publicando || !sucio) return;
+    if (errores.length) {
+      setVerErrores(true);
+      return setMsg(`Corrige antes de publicar: ${errores[0].texto}`);
+    }
+    setPublicando(true);
     setMsg('Verificando permisos y creando respaldo…');
     try {
       await guardarCurriculo(data, { autor: usuario?.email });
+      clearTimeout(timerBorrador.current);
       setSucio(false);
       try {
-        localStorage.removeItem('aa:admin:borrador');
+        localStorage.removeItem(CLAVE_BORRADOR);
       } catch {
         /* ignorar */
       }
-      setMsg(firebaseOn ? 'Publicado en Firebase ✔ (respaldo de la versión anterior guardado)' : 'Guardado en este navegador ✔ (modo local)');
+      setMsg(`${firebaseOn ? 'Publicado en Firebase ✔ (respaldo de la versión anterior guardado)' : 'Guardado en este navegador ✔ (modo local)'} · ${new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })}`);
     } catch (e) {
       setMsg(`Error al guardar: ${e.message}`);
+    } finally {
+      setPublicando(false);
     }
   };
+
+  // Atajos: Ctrl/Cmd+S publica; Ctrl/Cmd+Z deshace y Ctrl/Cmd+Shift+Z (o Ctrl+Y) rehace fuera de los campos de texto.
+  const atajos = useRef({});
+  atajos.current = { publicar, deshacer, rehacer };
+  useEffect(() => {
+    if (fase !== 'listo') return undefined;
+    const f = (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === 's') {
+        e.preventDefault();
+        atajos.current.publicar();
+        return;
+      }
+      const enCampo = e.target.closest?.('input, textarea, select, [contenteditable="true"]');
+      if (enCampo || document.querySelector('[role="dialog"]')) return;
+      if (k === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        atajos.current.deshacer();
+      } else if ((k === 'z' && e.shiftKey) || k === 'y') {
+        e.preventDefault();
+        atajos.current.rehacer();
+      }
+    };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [fase]);
   const descargar = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -934,9 +1094,10 @@ export default function Admin() {
     try {
       await restablecerCurriculo({ autor: usuario?.email });
       setData(await cargarBase());
+      limpiarHistorial();
       setSucio(false);
       try {
-        localStorage.removeItem('aa:admin:borrador');
+        localStorage.removeItem(CLAVE_BORRADOR);
       } catch {
         /* ignorar */
       }
@@ -948,31 +1109,26 @@ export default function Admin() {
   /** Descarta lo editado sin publicar y vuelve a cargar lo último publicado. */
   const descartar = () => {
     try {
-      localStorage.removeItem('aa:admin:borrador');
+      localStorage.removeItem(CLAVE_BORRADOR);
     } catch {
       /* ignorar */
     }
+    clearTimeout(timerBorrador.current);
+    limpiarHistorial();
     setSucio(false);
     setMsg('Se descartaron los cambios sin publicar.');
     setData(null);
   };
-  /** Vista previa: abre la actividad en la app (usa lo ya publicado/guardado). */
+  /** Vista previa: abre la actividad en la app. Con cambios sin publicar, muestra el borrador (no lo publica). */
   const abrirVista = (id, i) => {
-    const url = `${window.location.pathname}#/practica/${id}/${i}`;
-    if (!sucio) return window.open(url, '_blank', 'noopener');
-    setConf({
-      titulo: 'Vista previa de lo publicado',
-      texto: 'Tienes cambios sin publicar: la vista previa mostrará la última versión publicada, sin tus cambios recientes (y una lección nueva aún no existirá). Publica primero para verla tal cual.',
-      boton: 'Abrir igual',
-      tono: 'normal',
-      onSi: () => window.open(url, '_blank', 'noopener'),
-    });
+    if (sucio) guardarBorrador(dataRef.current, true);
+    window.open(`${window.location.pathname}#/practica/${id}/${i}${sucio ? '?borrador=1' : ''}`, '_blank', 'noopener');
   };
   const acciones = {
     pedir: setConf,
     vista: abrirVista,
-    ir: ({ grado, materia }) => {
-      setIrA({ grado: grado ?? '', materia: materia ?? '', k: Date.now() });
+    ir: ({ grado, materia, leccion }) => {
+      setIrA({ grado: grado ?? '', materia: materia ?? '', leccion, k: Date.now() });
       setTab('contenido');
     },
   };
@@ -1057,18 +1213,26 @@ export default function Admin() {
           role="status"
         >
           <p className="mr-auto text-sm font-extrabold">{sucio ? '⚠ Tienes cambios sin publicar: los estudiantes aún no los ven.' : '✔ Todo publicado. No hay cambios pendientes.'}</p>
+          <div className="flex items-center gap-1">
+            <button type="button" className="rounded-lg p-2 hover:bg-black/5 disabled:opacity-30" onClick={deshacer} disabled={!pasado.current.length} aria-label="Deshacer" title="Deshacer (Ctrl+Z)">
+              <Undo2 className="size-4" />
+            </button>
+            <button type="button" className="rounded-lg p-2 hover:bg-black/5 disabled:opacity-30" onClick={rehacer} disabled={!futuro.current.length} aria-label="Rehacer" title="Rehacer (Ctrl+Shift+Z)">
+              <Redo2 className="size-4" />
+            </button>
+          </div>
           {sucio && (
             <button
               className={`${btn} border border-[#b45309] bg-transparent text-[#92400e] hover:bg-[#fde7b0]`}
               onClick={() => setConf({ titulo: '¿Descartar los cambios?', texto: 'Se perderá todo lo que editaste desde la última publicación. Esta acción no se puede deshacer.', boton: 'Descartar cambios', onSi: descartar })}
             >
-              <Undo2 className="size-4" />
+              <X className="size-4" />
               Descartar cambios
             </button>
           )}
-          <button className={`${btn} ${sucio ? 'bg-[#d97706] text-white shadow-lg ring-4 ring-[#f59e0b]/40 hover:bg-[#b45309]' : 'bg-marca-600 text-white'}`} disabled={!sucio} onClick={publicar}>
-            <Save className="size-4" />
-            Publicar cambios
+          <button className={`${btn} ${sucio ? 'bg-[#d97706] text-white shadow-lg ring-4 ring-[#f59e0b]/40 hover:bg-[#b45309]' : 'bg-marca-600 text-white'}`} disabled={!sucio || publicando} onClick={publicar} title="Publicar (Ctrl+S)">
+            <Save className={`size-4 ${publicando ? 'animate-pulse' : ''}`} />
+            {publicando ? 'Publicando…' : 'Publicar cambios'}
           </button>
         </div>
 
@@ -1078,11 +1242,41 @@ export default function Admin() {
             Modo local (solo desarrollo): Firebase no está configurado (falta <code>public/firebase-config.json</code>). Los cambios se guardan solo en este navegador. Ver README-ADMIN.md.
           </p>
         )}
-        {msg && <p className="text-sm font-bold text-marca-700">{msg}</p>}
+        {msg && (
+          <div
+            role={tipoMsg === 'error' ? 'alert' : 'status'}
+            className={`flex items-start gap-2 rounded-xl px-3 py-2 text-sm font-bold ${tipoMsg === 'error' ? 'bg-rose-50 text-rose-700' : tipoMsg === 'ok' ? 'bg-emerald-50 text-emerald-700' : 'bg-marca-50 text-marca-700'}`}
+          >
+            <p className="flex-1">{msg}</p>
+            <button type="button" className="rounded p-0.5 hover:bg-black/5" onClick={() => setMsg('')} aria-label="Cerrar mensaje">
+              <X className="size-4" />
+            </button>
+          </div>
+        )}
         {errores.length > 0 && (
-          <p className="text-sm text-rose-600">
-            ⚠ {errores.length} problema(s): {errores.slice(0, 3).join(' · ')}
-          </p>
+          <div className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            <button type="button" className="flex w-full items-center gap-2 text-left font-bold" onClick={() => setVerErrores(!verErrores)} aria-expanded={verErrores}>
+              <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+              <span className="flex-1">
+                {errores.length} problema(s) por corregir antes de publicar{verErrores ? '' : `: ${errores[0].texto}`}
+              </span>
+              <span className="text-xs underline">{verErrores ? 'Ocultar' : 'Ver todos'}</span>
+            </button>
+            {verErrores && (
+              <ul className="mt-2 max-h-60 space-y-1 overflow-y-auto">
+                {errores.slice(0, 50).map((e, k) => (
+                  <li key={k} className="flex items-center gap-2 rounded-lg bg-white/70 px-2 py-1">
+                    <span className="flex-1">{e.texto}</span>
+                    {e.donde && (
+                      <button type="button" className="shrink-0 rounded-md bg-rose-600 px-2 py-0.5 text-xs font-bold text-white hover:bg-rose-700" onClick={() => acciones.ir(e.donde)}>
+                        Ir a corregir
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
         <nav className="flex flex-wrap gap-2">
           {['contenido', 'grados', 'asignaturas', 'ia'].map((t) => (

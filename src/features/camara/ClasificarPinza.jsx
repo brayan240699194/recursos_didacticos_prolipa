@@ -91,7 +91,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
           s.agarrado = mejor;
           setAgarrado(mejor);
           sonar('click');
-          vibrar(20);
+          vibrar(40);
         }
       }
       if (s.agarrado != null && pinza) {
@@ -114,7 +114,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             const ganados = puntosAcierto({ base: 100, rapidez: rapidezDe((t - s.tUltimo) / 1000, SEG_REFERENCIA), racha: r });
             s.tUltimo = t;
             sonar(r >= 3 ? 'racha' : 'correcto');
-            vibrar([40, 30, 80]);
+            vibrar([90, 60, 160]);
             s.puestos = { ...s.puestos, [e.id]: caja.id };
             setPuestos(s.puestos);
             setPuntos((p) => p + ganados);

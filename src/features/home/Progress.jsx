@@ -7,13 +7,13 @@ import { IconoMateria, tinte } from '../../components/ui/Iconos.jsx';
 
 function Dato({ icono: Icono, valor, etiqueta, color }) {
   return (
-    <div className="tarjeta flex items-center gap-4 p-4 sm:p-5">
+    <div className="tarjeta flex flex-wrap items-center gap-3 p-4 sm:gap-4 sm:p-5">
       <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: tinte(color), color }}>
         <Icono className="size-6" aria-hidden="true" />
       </span>
-      <div>
+      <div className="min-w-0">
         <p className="text-2xl leading-none font-black">{valor}</p>
-        <p className="mt-1 text-sm font-bold text-suave">{etiqueta}</p>
+        <p className="mt-1 text-sm font-bold [overflow-wrap:anywhere] text-suave">{etiqueta}</p>
       </div>
     </div>
   );

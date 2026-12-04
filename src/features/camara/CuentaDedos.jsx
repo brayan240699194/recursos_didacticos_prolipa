@@ -76,7 +76,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     const nuevaRacha = racha + 1;
     const ganados = puntosAcierto({ base: 100, rapidez: fraccion.current, racha: nuevaRacha });
     sonar(nuevaRacha >= 3 ? 'racha' : 'correcto');
-    vibrar([40, 30, 80]);
+    vibrar([90, 60, 160]);
     setOk(true);
     setAciertos((a) => a + 1);
     setRacha(nuevaRacha);

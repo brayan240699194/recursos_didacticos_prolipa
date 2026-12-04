@@ -95,9 +95,10 @@ const SONIDOS = {
 
 // Aciertos: además del sonido, el celular vibra (aunque el sonido esté apagado).
 // En iPhone/iPad Safari no existe la vibración web: ahí simplemente no pasa nada.
-const VIBRA = { correcto: 40, gol: [40, 30, 60], victoria: [30, 40, 30, 40, 80], racha: [30, 25, 50] };
+// Pulsos de ~100 ms: con menos, el motor de muchos Android ni se nota.
+const VIBRA = { correcto: 100, gol: [90, 60, 160], victoria: [110, 70, 110, 70, 260], racha: [80, 60, 140] };
 
-export function vibrar(patron = 40) {
+export function vibrar(patron = 100) {
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(patron);
   } catch {

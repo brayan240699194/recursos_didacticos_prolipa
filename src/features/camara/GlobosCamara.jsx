@@ -114,7 +114,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
           st.tUltimo = t;
           const rachaAhora = st.racha;
           sonar(rachaAhora >= 3 ? 'racha' : 'correcto');
-          vibrar(40);
+          vibrar(90);
           setBuenos((b) => b + 1);
           setPuntos((p) => p + ganados);
           setRacha(rachaAhora);

@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 // así el equipo editorial puede cambiar contenidos sin recompilar la aplicación.
 const CurriculumContext = createContext(null);
 
-import { cargarCurriculo } from '../services/contenido.js';
+import { cargarCurriculo, esVistaBorrador } from '../services/contenido.js';
 import { soloVisible } from '../services/visibilidad.js';
 const clave = (gradoId, materiaId) => `${gradoId}|${materiaId}`;
 
@@ -34,7 +34,8 @@ export function CurriculumProvider({ children }) {
     let cancelado = false;
     cargarCurriculo()
       // El estudiante solo ve lo visible (soft-delete del admin: `visible: false`).
-      .then((d) => !cancelado && setData(soloVisible(d)))
+      // En la vista previa del admin también se ven las lecciones ocultas que se están editando.
+      .then((d) => !cancelado && setData(esVistaBorrador() ? d : soloVisible(d)))
       .catch((e) => !cancelado && setError(e));
     return () => {
       cancelado = true;

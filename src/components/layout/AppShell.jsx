@@ -8,6 +8,7 @@ import { Logo } from '../ui/Iconos.jsx';
 import BotonTema from '../ui/BotonTema.jsx';
 import BuscadorTemas from './BuscadorTemas.jsx';
 import { ToastHost } from '../ui/Toast.jsx';
+import BotonInstalar, { AvisoInstalar } from '../ui/BotonInstalar.jsx';
 
 const ENLACES = [
   { to: '/', icono: House, texto: 'Asignaturas', end: true },
@@ -83,6 +84,7 @@ export default function AppShell() {
 
         <div className="flex-1" />
 
+        <BotonInstalar className="mx-3 mb-3 justify-center" />
         <p className="px-5 pb-4 text-[11px] font-semibold text-suave">© Editorial Prolipa · Vanguardia en educación</p>
       </aside>
 
@@ -118,6 +120,7 @@ export default function AppShell() {
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-3 pt-2 pb-28 sm:px-5 lg:pb-10">
+          <AvisoInstalar className="mb-3 lg:hidden" />
           <Outlet />
         </main>
       </div>

@@ -102,6 +102,20 @@
     cursor: pointer;
     touch-action: manipulation;
   }
+  /* Responsivo con letra grande: una lista desplegable o una celda de grid nunca deben
+     ensanchar la página por su contenido (opciones largas, palabras largas…). */
+  select {
+    max-width: 100%;
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+  .grid > * {
+    min-width: 0;
+  }
+  html,
+  body {
+    overflow-wrap: break-word;
+  }
   button:disabled {
     cursor: not-allowed;
   }

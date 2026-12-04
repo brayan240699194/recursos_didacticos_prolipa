@@ -12,6 +12,7 @@ import '@fontsource/nunito/latin-900.css';
 import './index.css';
 import App from './app/App.jsx';
 import { registrarServiceWorker } from './app/pwa.js';
+import './app/instalar.js'; // escucha «instalar app» antes de montar React
 import { aplicarTema } from './app/tema.js';
 
 aplicarTema();
