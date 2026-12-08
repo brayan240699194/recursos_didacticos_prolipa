@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { Check, Flame, Grid3x3, Keyboard, Lightbulb, Timer } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis.js';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
+import { sonar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { generarSopa, lineaEntre, normalizarPalabra, palabraSeleccionada } from './sopa.js';
+import { generarSopa, lineaEntre, normalizarPalabra, palabraSeleccionada } from '../../dominio/juegos/sopa.js';
 
 // Sopa de letras: se genera automáticamente con las palabras del JSON. Se juega arrastrando
 // el dedo (o el mouse) desde la primera hasta la última letra; también tocando la primera y luego

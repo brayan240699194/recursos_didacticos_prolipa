@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Lock, Search, X } from 'lucide-react';
-import { useCurriculum } from '../../context/CurriculumContext.jsx';
-import { useProgress } from '../../context/ProgressContext.jsx';
-import { IconoMateria } from '../ui/Iconos.jsx';
+import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
+import { useProgress } from '../../app/contexto/ProgressContext.jsx';
+import { IconoMateria } from '../componentes/Iconos.jsx';
 
 const limpiar = (t = '') => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Flame, Grab, Hand, PackageCheck, Repeat } from 'lucide-react';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { mezclar } from '../../utils/text.js';
-import { sonar } from '../../utils/sound.js';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { mezclar } from '../../dominio/comun/texto.js';
+import { sonar, vibrar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, Marcador } from '../games/comun.jsx';
 import ModoCamara, { Escenario } from './Escenario.jsx';
-import { aciertosNetos, puntosAcierto, rapidezDe, vibrar } from './puntuacion.js';
+import { aciertosNetos, puntosAcierto, rapidezDe } from '../../dominio/camara/puntuacion.js';
 
 // Clasifica con la pinza
 // Junta pulgar e índice sobre una tarjeta (o mantenla presionada), llévala a su caja y suéltala.

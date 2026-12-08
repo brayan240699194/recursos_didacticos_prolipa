@@ -4,15 +4,15 @@ import { ArrowDown, ArrowUp, BookOpen, Bot, ChevronsDownUp, ChevronsUpDown, Copy
 import { Campos, TIPOS, inp as inpF } from './formularios.jsx';
 import PanelIA from './PanelIA.jsx';
 import PanelPareja from './PanelPareja.jsx';
-import { problemasPareja } from '../pareja/configPareja.js';
+import { problemasPareja } from '../../dominio/pareja/configPareja.js';
 import { Confirmar, EmojiInput, ICONO_TIPO, SelectorActividad } from './ui.jsx';
-import BotonTema from '../../components/ui/BotonTema.jsx';
+import BotonTema from '../../ui/componentes/BotonTema.jsx';
 import {
   CLAVE_BORRADOR, adminLocalPermitido, cargarBase, cargarCurriculo, entrar, esCurriculoValido, guardarCurriculo, leerRespaldo, listarRespaldos, modoFirebase, observarSesion, restablecerCurriculo, salir,
-} from '../../services/contenido.js';
-import { migrarCatalogo } from '../../services/catalogo.js';
-import { esVisible, impactoOcultar } from '../../services/visibilidad.js';
-import { Modal } from '../../components/ui/Comunes.jsx';
+} from '../../aplicacion/contenido.js';
+import { migrarCatalogo } from '../../dominio/contenido/catalogo.js';
+import { esVisible, impactoOcultar } from '../../dominio/contenido/visibilidad.js';
+import { Modal } from '../../ui/componentes/Comunes.jsx';
 
 // Confirmaciones (modal) y vista previa compartidas por todos los paneles
 const Acciones = createContext({ pedir: () => {}, vista: () => {}, ir: () => {} });

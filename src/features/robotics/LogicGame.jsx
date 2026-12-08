@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Boton from '../../components/ui/Boton.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { Estrellas } from '../../components/ui/Comunes.jsx';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { Estrellas } from '../../ui/componentes/Comunes.jsx';
+import { sonar } from '../../ui/sonido.js';
 import Encabezado from '../lesson/activities/Encabezado.jsx';
 import RobotBoard from './RobotBoard.jsx';
 import {
   OPERACIONES, calcularEstrellas, contarBloques, ejecutar, estadoInicial, nuevoId, parsearNivel,
-} from './engine.js';
+} from '../../dominio/robotica/engine.js';
 
 // ============================================================================
 //  COMPONENTE A — Minijuego de lógica y robótica (estilo Lightbot)

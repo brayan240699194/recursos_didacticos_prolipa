@@ -1,13 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { CarFront, ChevronLeft, ChevronRight, Coins, Flame, Gauge, Hand, Keyboard } from 'lucide-react';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { sonar } from '../../utils/sound.js';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { ajustarEtiqueta } from './etiquetas.js';
-import { CARRILES, ESCENA_RUNNER, VEL_BASE, VEL_MAX, VEL_MIN, direccionDeslizamiento, moverCarril, nuevaVelocidad, proyectar, puntosPortal } from './runner.js';
-import { carrilMonedas, distanciaParaRepetir, normalizarRondas, pasadaQuitaVida, planificarOla, resolverFila, trazarOla } from './kartLogica.js';
+import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
+import { CARRILES, ESCENA_RUNNER, VEL_BASE, VEL_MAX, VEL_MIN, direccionDeslizamiento, moverCarril, nuevaVelocidad, proyectar, puntosPortal } from '../../dominio/juegos/runner.js';
+import { carrilMonedas, distanciaParaRepetir, normalizarRondas, pasadaQuitaVida, planificarOla, resolverFila, trazarOla } from '../../dominio/juegos/kartLogica.js';
 import TextoSvg from './TextoSvg.jsx';
 
 // Kart de respuestas

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { sonar } from '../../../utils/sound.js';
+import { sonar } from '../../../ui/sonido.js';
 import { FilaJugador, Opciones, otroRol } from '../comunPareja.jsx';
-import { APUESTAS, preguntasParaDuelo, puntosApuesta, resultadoApuesta, termino } from '../parejaLogica.js';
-import { actualizarJugador } from '../salas.js';
+import { APUESTAS, preguntasParaDuelo, puntosApuesta, resultadoApuesta, termino } from '../../../dominio/pareja/parejaLogica.js';
+import { actualizarJugador } from '../../../adaptadores/firebase/salas.js';
 
 // Apuesta segura (jóvenes): ves la pregunta y, antes de ver las opciones, apuestas 1, 2 o 3
 // puntos según lo seguro que estés. Si aciertas sumas tu apuesta; si fallas, la pierdes.

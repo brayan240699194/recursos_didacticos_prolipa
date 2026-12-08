@@ -12,7 +12,7 @@ import {
   planificarOla,
   resolverFila,
   trazarOla,
-} from '../src/features/games/kartLogica.js';
+} from '../src/dominio/juegos/kartLogica.js';
 
 const semilla = (n) => () => {
   n = (n * 9301 + 49297) % 233280;

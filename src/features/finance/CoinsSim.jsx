@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import Boton from '../../components/ui/Boton.jsx';
-import { Retroalimentacion } from '../../components/ui/Comunes.jsx';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { Retroalimentacion } from '../../ui/componentes/Comunes.jsx';
+import { sonar } from '../../ui/sonido.js';
 
 // Educación financiera: pagar el precio EXACTO con monedas de dólar (moneda oficial del Ecuador).
 // config: { retos: [{ producto, icono, precio (en centavos) }], monedas?: [1,5,10,25,50,100] }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { estadoDedos, compararSena, consejo } from '../src/features/signs/handShape.js';
+import { estadoDedos, compararSena, consejo } from '../src/dominio/senas/handShape.js';
 
 // Genera 21 puntos sintéticos (coordenadas normalizadas como MediaPipe) para una mano vertical.
 function mano({ pulgar, indice, medio, anular, menique }) {

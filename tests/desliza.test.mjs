@@ -12,7 +12,7 @@ import {
   mensajeAnimo,
   multiplicador,
   puntosRespuesta,
-} from '../src/features/games/deslizaLogica.js';
+} from '../src/dominio/juegos/deslizaLogica.js';
 
 test('desliza: multiplicador por racha', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5, 7, 8, 20].map(multiplicador), [1, 1, 1, 1.5, 1.5, 2, 2, 3, 3]);

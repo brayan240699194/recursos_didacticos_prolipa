@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Hand, Keyboard, MessagesSquare } from 'lucide-react';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { sonar } from '../../utils/sound.js';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from './comun.jsx';
-import { SEGUNDOS_RONDA, evaluarFijado, fluctuarEspectadores, generarBloque, normalizarRondas, puntosFijado, tiempoMedio, velocidadChat } from './streamLogica.js';
+import { SEGUNDOS_RONDA, evaluarFijado, fluctuarEspectadores, generarBloque, normalizarRondas, puntosFijado, tiempoMedio, velocidadChat } from '../../dominio/juegos/streamLogica.js';
 
 // Moderador del directo (stream-chat)
 // Un streamer inventado hace una pregunta a su chat. Los mensajes suben sin parar: algunos traen la

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { META_CUERDA, cerrarCartas, crearRaya, crearTablero, elegirCelda, finCuerda, finRaya, ganadorRaya, memoriaTerminada, paresParaMemoria, posicionCuerda, puntosMemoria, recolectarPares, responderRaya, voltear, codigoValido, elegirPreguntas, preguntasParaDuelo, generarCodigo, normalizarCodigo, nuevoJugador, recolectarPreguntas, resultado, termino, textoTiempo } from '../src/features/pareja/parejaLogica.js';
+import { META_CUERDA, cerrarCartas, crearRaya, crearTablero, elegirCelda, finCuerda, finRaya, ganadorRaya, memoriaTerminada, paresParaMemoria, posicionCuerda, puntosMemoria, recolectarPares, responderRaya, voltear, codigoValido, elegirPreguntas, preguntasParaDuelo, generarCodigo, normalizarCodigo, nuevoJugador, recolectarPreguntas, resultado, termino, textoTiempo } from '../src/dominio/pareja/parejaLogica.js';
 
 const data = JSON.parse(readFileSync(new URL('../public/curriculo-data.json', import.meta.url), 'utf8'));
 const semilla = (s = 1) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;

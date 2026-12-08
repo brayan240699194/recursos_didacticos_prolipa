@@ -2,8 +2,8 @@
 //  - Con Firebase configurado (public/firebase-config.json): los cambios viven en Firestore
 //    (docs: contenido/meta y contenido/grado_<id>) y se publican a todos los equipos.
 //  - Sin Firebase: "modo local" -> cambios en localStorage de este navegador (para probar el admin).
-import { local } from './storage.js';
-import { migrarCatalogo } from './catalogo.js';
+import { local } from '../adaptadores/local/almacenamiento.js';
+import { migrarCatalogo } from '../dominio/contenido/catalogo.js';
 
 const BASE = import.meta.env.BASE_URL;
 const CLAVE_LOCAL = 'admin:curriculo';

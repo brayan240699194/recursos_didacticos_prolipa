@@ -3,9 +3,9 @@
 //  - Se guarda en este navegador (localStorage). Opcionalmente se comparte vía Firebase (ajustes/ia)
 //    para que todos los equipos tengan tutor. OJO: quien abra la app podría ver esa clave; usa una
 //    clave con restricción de cuota/dominio en Google AI Studio.
-import { local } from './storage.js';
+import { local } from '../adaptadores/local/almacenamiento.js';
 import { guardarAjuste, leerAjuste, modoFirebase } from './contenido.js';
-import { GENERADORES, idiomaDe } from './iaActividades.js';
+import { GENERADORES, idiomaDe } from '../dominio/ia/actividades.js';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 export const MODELO_DEFECTO = 'gemini-3.8-flash';

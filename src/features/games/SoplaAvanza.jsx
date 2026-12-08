@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Flame, Hand, Keyboard, Mic, MicOff, Sailboat, Undo2, Wind } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { mezclar } from '../../utils/text.js';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { mezclar } from '../../dominio/comun/texto.js';
+import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { ajustarEtiqueta } from './etiquetas.js';
-import { BARCO, RIO, avanzarAtraque, bytesAMuestras, crearDetectorSoplido, muelleCercano, pasoBarco, posicionesMuelles, rmsDe, velocidadRegreso } from './soplido.js';
+import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
+import { BARCO, RIO, avanzarAtraque, bytesAMuestras, crearDetectorSoplido, muelleCercano, pasoBarco, posicionesMuelles, rmsDe, velocidadRegreso } from '../../dominio/juegos/soplido.js';
 
 // Sopla y navega (micrófono, 1.º de Básica)
 // El niño SOPLA al micrófono para impulsar el barquito por el río. Al dejar de soplar, el barco se frena solo.

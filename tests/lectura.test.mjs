@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alinear, dividirOraciones, lineaDeTiempo, palabraEnTiempo, palabrasVisibles, tokenizar, iniciosDePalabras, palabraEnCaracter } from '../src/utils/text.js';
+import { alinear, dividirOraciones, lineaDeTiempo, palabraEnTiempo, palabrasVisibles, tokenizar, iniciosDePalabras, palabraEnCaracter } from '../src/dominio/comun/texto.js';
 
 const texto = 'Mi escuela es grande. Tengo muchos amigos. Juego y aprendo todos los días.';
 const vis = palabrasVisibles(texto);

@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizar, tokenizar, evaluarPronunciacion, similitud } from '../src/utils/text.js';
+import { normalizar, tokenizar, evaluarPronunciacion, similitud } from '../src/dominio/comun/texto.js';
 import {
   actualizarRacha, rachaVigente, nivelDesdeXp, calcularRecompensa, evaluarInsignias, progresoInicial, sumarXp,
-} from '../src/services/gamification.js';
+} from '../src/dominio/progreso/gamificacion.js';
 
 // ---------- Evaluación de pronunciación ----------
 test('normaliza tildes, signos y mayúsculas', () => {

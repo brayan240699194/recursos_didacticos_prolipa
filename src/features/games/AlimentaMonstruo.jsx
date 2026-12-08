@@ -1,13 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { Cookie, Flame, Hand, Keyboard } from 'lucide-react';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { mezclar } from '../../utils/text.js';
-import { sonar } from '../../utils/sound.js';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { mezclar } from '../../dominio/comun/texto.js';
+import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { ajustarEtiqueta } from './etiquetas.js';
-import { ESCENA_MONSTRUO, acercar, anchoEtiqueta, aperturaBoca, dentroDeBoca, enArco, esToque, lugaresComida, mirada, puntosComida } from './alimenta.js';
+import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
+import { ESCENA_MONSTRUO, acercar, anchoEtiqueta, aperturaBoca, dentroDeBoca, enArco, esToque, lugaresComida, mirada, puntosComida } from '../../dominio/juegos/alimenta.js';
 import TextoSvg from './TextoSvg.jsx';
 
 // Alimenta al monstruo (1.º de Básica)

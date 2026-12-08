@@ -1,4 +1,4 @@
-import { sonar } from '../../utils/sound.js';
+import { sonar } from '../sonido.js';
 
 // Botón grande (mín. 48 px) y táctil, con un leve relieve inferior que da sensación de "presionar".
 const VARIANTES = {

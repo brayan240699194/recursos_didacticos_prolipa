@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fraccionRapidez, indiceInsercion, insertarEn, medallaDe, mediaSegundos, moverEn, palabrasEnSuLugar, puntosAcierto, teclaAOpcion, vidasDe } from '../src/features/lesson/activities/arcadeLogica.js';
+import { fraccionRapidez, indiceInsercion, insertarEn, medallaDe, mediaSegundos, moverEn, palabrasEnSuLugar, puntosAcierto, teclaAOpcion, vidasDe } from '../src/dominio/lecciones/arcadeLogica.js';
 
 test('fraccionRapidez va de 1 a 0 y nunca es negativa', () => {
   assert.equal(fraccionRapidez(0, 1000), 1);

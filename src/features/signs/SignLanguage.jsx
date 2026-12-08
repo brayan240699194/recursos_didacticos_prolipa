@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Boton from '../../components/ui/Boton.jsx';
-import { BotonEscuchar, Retroalimentacion } from '../../components/ui/Comunes.jsx';
-import { mezclar } from '../../utils/text.js';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { BotonEscuchar, Retroalimentacion } from '../../ui/componentes/Comunes.jsx';
+import { mezclar } from '../../dominio/comun/texto.js';
+import { sonar } from '../../ui/sonido.js';
 import Encabezado from '../lesson/activities/Encabezado.jsx';
 import HandIllustration from './HandIllustration.jsx';
-import { DEDOS, NOMBRES_DEDO, compararSena, consejo, estadoDedos } from './handShape.js';
+import { DEDOS, NOMBRES_DEDO, compararSena, consejo, estadoDedos } from '../../dominio/senas/handShape.js';
 import { useHandTracking } from './useHandTracking.js';
 
 // ============================================================================

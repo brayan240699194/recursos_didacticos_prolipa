@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BatteryFull, Check, CheckCheck, Clock, Flame, Keyboard, MessagesSquare, Send, Wifi } from 'lucide-react';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { sonar } from '../../utils/sound.js';
-import { mezclar } from '../../utils/text.js';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { sonar } from '../../ui/sonido.js';
+import { mezclar } from '../../dominio/comun/texto.js';
 import { FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from './comun.jsx';
-import { SEGUNDOS_CHAT, VIDAS_CHAT, horaChat, mediaSegundos, mensajesDeRonda, personajeDe, puntosChat, retrasoEscritura, rondasDe, teclaAOpcion } from './chatLogica.js';
+import { SEGUNDOS_CHAT, VIDAS_CHAT, horaChat, mediaSegundos, mensajesDeRonda, personajeDe, puntosChat, retrasoEscritura, rondasDe, teclaAOpcion } from '../../dominio/juegos/chatLogica.js';
 
 // Chat de misterio
 // Una app de mensajería inventada («Mensajito»). Un contacto escribe pidiendo ayuda urgente con una

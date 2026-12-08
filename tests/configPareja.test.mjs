@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { AJUSTES_JUEGO, configJuego, conConfigJuego, conParejaActiva, conPropiasDeGrado, juegosDelGrado, parejaActiva, presentarJuego, problemasPareja, resumenPareja } from '../src/features/pareja/configPareja.js';
+import { AJUSTES_JUEGO, configJuego, conConfigJuego, conParejaActiva, conPropiasDeGrado, juegosDelGrado, parejaActiva, presentarJuego, problemasPareja, resumenPareja } from '../src/dominio/pareja/configPareja.js';
 import {
   META_PULSADOR, TURNOS_TERRITORIOS, crearPulsador, crearTerritorios, elegirTerritorio, finPulsador, finTerritorios, gradosCercanos, paresParaMemoria, preguntasParaDuelo, pulsar, puntosApuesta,
   puntosTerritorios, recolectarPreguntas, responderTerritorio, resultadoApuesta, siguientePulsador,
-} from '../src/features/pareja/parejaLogica.js';
+} from '../src/dominio/pareja/parejaLogica.js';
 
 const data = JSON.parse(readFileSync(new URL('../public/curriculo-data.json', import.meta.url), 'utf8'));
 const semilla = (s = 1) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;

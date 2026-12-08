@@ -11,7 +11,7 @@ import {
   puntosFijado,
   tiempoMedio,
   velocidadChat,
-} from '../src/features/games/streamLogica.js';
+} from '../src/dominio/juegos/streamLogica.js';
 
 function semilla(s = 1) {
   return () => {

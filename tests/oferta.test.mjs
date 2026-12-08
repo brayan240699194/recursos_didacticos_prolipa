@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CAJA_MISTERIOSA, formatoReloj, media, planStock, puntosOferta, rondasDe, separarEmoji, stockEn, teclaAOpcion } from '../src/features/games/ofertaLogica.js';
+import { CAJA_MISTERIOSA, formatoReloj, media, planStock, puntosOferta, rondasDe, separarEmoji, stockEn, teclaAOpcion } from '../src/dominio/juegos/ofertaLogica.js';
 
 test('rondasDe acepta el alias preguntas y descarta rondas mal formadas', () => {
   const ok = { pregunta: '¿2+2?', opciones: ['3', '4'], correcta: 1 };

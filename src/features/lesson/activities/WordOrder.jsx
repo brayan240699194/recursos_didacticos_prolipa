@@ -1,15 +1,15 @@
 import { useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { Blocks, Undo2 } from 'lucide-react';
-import Boton from '../../../components/ui/Boton.jsx';
-import { BotonEscuchar, Retroalimentacion } from '../../../components/ui/Comunes.jsx';
-import Confetti from '../../../components/ui/Confetti.jsx';
-import { useSpeechSynthesis } from '../../../hooks/useSpeechSynthesis.js';
-import { mezclar, normalizar } from '../../../utils/text.js';
-import { sonar } from '../../../utils/sound.js';
+import Boton from '../../../ui/componentes/Boton.jsx';
+import { BotonEscuchar, Retroalimentacion } from '../../../ui/componentes/Comunes.jsx';
+import Confetti from '../../../ui/componentes/Confetti.jsx';
+import { useSpeechSynthesis } from '../../../ui/hooks/useSpeechSynthesis.js';
+import { mezclar, normalizar } from '../../../dominio/comun/texto.js';
+import { sonar } from '../../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from '../../games/comun.jsx';
 import { AvisoJuego, AyudasJuego, EstilosArcade, PuntosFlotantes, enBoton, esTactil, useTeclado, vibrar } from './arcade.jsx';
-import { indiceInsercion, insertarEn, moverEn, palabrasEnSuLugar, puntosAcierto, vidasDe } from './arcadeLogica.js';
+import { indiceInsercion, insertarEn, moverEn, palabrasEnSuLugar, puntosAcierto, vidasDe } from '../../../dominio/lecciones/arcadeLogica.js';
 
 /**
  * Construir una frase con fichas de palabras (formación de oraciones en inglés/español).

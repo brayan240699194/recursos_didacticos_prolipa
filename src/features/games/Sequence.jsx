@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { ArrowDown, ArrowUp, Check, GripVertical, Keyboard, ListOrdered, Lock } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
-import { Retroalimentacion } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { mezclar } from '../../utils/text.js';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { Retroalimentacion } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { mezclar } from '../../dominio/comun/texto.js';
+import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 
 // Ordena la secuencia: líneas de tiempo, pasos de un proceso, números de menor a mayor…

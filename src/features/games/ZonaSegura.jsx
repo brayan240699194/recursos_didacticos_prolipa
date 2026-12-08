@@ -1,11 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CloudRain, Flame, Hand, House, Keyboard } from 'lucide-react';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { sonar } from '../../utils/sound.js';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { ajustarEtiqueta } from './etiquetas.js';
+import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
 import {
   CENTRO,
   DURACION_TORMENTA,
@@ -26,7 +26,7 @@ import {
   sacarDe,
   tiempoMedio,
   tiempoRestante,
-} from './zonaLogica.js';
+} from '../../dominio/juegos/zonaLogica.js';
 
 // Zona segura (estilo «battle royale», sin violencia)
 // Un personaje cae en paracaídas al centro de una isla. En las esquinas hay refugios con las respuestas

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as chat from '../src/features/games/chatLogica.js';
-import * as central from '../src/features/games/centralLogica.js';
+import * as chat from '../src/dominio/juegos/chatLogica.js';
+import * as central from '../src/dominio/juegos/centralLogica.js';
 
 const R = { pregunta: '¿2 + 2?', opciones: ['3', '4'], correcta: 1 };
 

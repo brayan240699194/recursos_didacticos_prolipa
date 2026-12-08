@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CONTACTO, ESCENA, anzueloY, carriles, crearPeces, enContacto, pezEnAnzuelo, posicionPez, puntosPesca } from '../src/features/games/pesca.js';
+import { CONTACTO, ESCENA, anzueloY, carriles, crearPeces, enContacto, pezEnAnzuelo, posicionPez, puntosPesca } from '../src/dominio/juegos/pesca.js';
 import {
   ESCENA_MONSTRUO,
   anchoEtiqueta,
@@ -11,8 +11,8 @@ import {
   lugaresComida,
   mirada,
   puntosComida,
-} from '../src/features/games/alimenta.js';
-import { ajustarEtiqueta, anchoEm } from '../src/features/games/etiquetas.js';
+} from '../src/dominio/juegos/alimenta.js';
+import { ajustarEtiqueta, anchoEm } from '../src/dominio/juegos/etiquetas.js';
 
 // Generador pseudoaleatorio con semilla (pruebas reproducibles)
 const semilla = (s) => () => {

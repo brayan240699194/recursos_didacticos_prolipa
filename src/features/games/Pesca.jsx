@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Fish, Flame, Hand, Keyboard } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { mezclar } from '../../utils/text.js';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { mezclar } from '../../dominio/comun/texto.js';
+import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { ajustarEtiqueta } from './etiquetas.js';
-import { ESCENA, anzueloY, crearPeces, pezEnAnzuelo, posicionPez, puntosPesca, suave } from './pesca.js';
+import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
+import { ESCENA, anzueloY, crearPeces, pezEnAnzuelo, posicionPez, puntosPesca, suave } from '../../dominio/juegos/pesca.js';
 import TextoSvg from './TextoSvg.jsx';
 
 // Pesca submarina (1.º de Básica)

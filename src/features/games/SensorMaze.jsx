@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { Dices, Flame, Goal, Hand, Keyboard, ShieldAlert, Smartphone } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { mezclar } from '../../utils/text.js';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { mezclar } from '../../dominio/comun/texto.js';
+import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { ajustarEtiqueta } from './etiquetas.js';
-import { GROSOR_POSTE, MAPAS, TABLERO, crearDetectorSacudida, golEn, inclinacionAEntrada, paso, postesDeArcos, puntosGol, suavizarLectura, zonasRespuesta } from './fisica.js';
+import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
+import { GROSOR_POSTE, MAPAS, TABLERO, crearDetectorSacudida, golEn, inclinacionAEntrada, paso, postesDeArcos, puntosGol, suavizarLectura, zonasRespuesta } from '../../dominio/juegos/fisica.js';
 
 // Fútbol del saber (laberinto sensorial, 1.º de Básica)
 // Lleva el balón inclinando el dispositivo (giroscopio · deviceorientation) hasta el arco de la respuesta

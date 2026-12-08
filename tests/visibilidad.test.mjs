@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { impactoOcultar, soloVisible } from '../src/services/visibilidad.js';
+import { impactoOcultar, soloVisible } from '../src/dominio/contenido/visibilidad.js';
 
 const datos = () => ({
   materias: [{ id: 'mat' }, { id: 'len', visible: false }],

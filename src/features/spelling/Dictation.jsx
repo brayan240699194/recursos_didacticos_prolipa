@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PenLine, Pencil, Snail, Volume2 } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
-import { Retroalimentacion } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis.js';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { Retroalimentacion } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
+import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from '../games/comun.jsx';
 import { AyudasJuego, EstilosArcade, PuntosFlotantes, esTactil, vibrar } from '../lesson/activities/arcade.jsx';
-import { medallaDe, puntosAcierto } from '../lesson/activities/arcadeLogica.js';
-import { diffLetras, pistaDeError } from './ortografia.js';
+import { medallaDe, puntosAcierto } from '../../dominio/lecciones/arcadeLogica.js';
+import { diffLetras, pistaDeError } from '../../dominio/ortografia/ortografia.js';
 
 // Dictado: la voz dice una palabra/frase y el niño la escribe. Se evalúa letra por letra
 // (tildes, mayúsculas y signos cuentan). Dos intentos por ítem.

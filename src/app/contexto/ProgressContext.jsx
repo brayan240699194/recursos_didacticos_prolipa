@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { local, historial } from '../services/storage.js';
+import { local, historial } from '../../adaptadores/local/almacenamiento.js';
 import {
   calcularRecompensa, evaluarInsignias, progresoInicial, sumarXp, hoy,
-} from '../services/gamification.js';
-import { setSonidoHabilitado } from '../utils/sound.js';
+} from '../../dominio/progreso/gamificacion.js';
+import { setSonidoHabilitado } from '../../ui/sonido.js';
 
 // Estado del estudiante. Soporta VARIOS perfiles por dispositivo
 // (computadoras compartidas en el laboratorio escolar).
@@ -12,7 +12,7 @@ import { setSonidoHabilitado } from '../utils/sound.js';
 //   aa:perfiles          [{ id, nombre, avatar, grado, creado }]
 //   aa:perfil-activo     id
 //   aa:progreso:<id>     { xp, monedas, racha, xpHoy, lecciones, insignias, inventario, ajustes }
-// IndexedDB: historial de intentos y respuestas (ver services/storage.js)
+// IndexedDB: historial de intentos y respuestas (ver adaptadores/local/almacenamiento.js)
 
 const ProgressContext = createContext(null);
 const claveProgreso = (id) => `progreso:${id}`;

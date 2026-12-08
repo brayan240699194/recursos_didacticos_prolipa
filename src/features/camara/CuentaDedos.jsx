@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Flame, Hand, Repeat } from 'lucide-react';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { sonar } from '../../utils/sound.js';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { sonar, vibrar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, Marcador, useCuentaRegresiva } from '../games/comun.jsx';
 import ModoCamara, { Escenario } from './Escenario.jsx';
-import { puntosAcierto, vibrar } from './puntuacion.js';
+import { puntosAcierto } from '../../dominio/camara/puntuacion.js';
 
 // Cuenta con tus dedos
 // Cada reto pide un número (0-10). Con cámara: muéstralo con los dedos y sostenlo 1 segundo.

@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { CircleCheck, Lightbulb, Star, Volume2, X } from 'lucide-react';
-import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis.js';
+import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis.js';
 import AvatarPersonaje from './AvatarPersonaje.jsx';
-import { personajeDe } from '../../features/profile/avatares.js';
+import { personajeDe } from '../../dominio/perfil/avatares.js';
 
 export function BarraProgreso({ valor, color, className = '', etiqueta, alto = 'h-2.5' }) {
   const pct = Math.round(Math.max(0, Math.min(1, valor || 0)) * 100);

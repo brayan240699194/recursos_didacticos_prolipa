@@ -9,8 +9,8 @@
 //  Uso: node scripts/generar-juegos.mjs   (luego: npm run validate:data)
 // ============================================================================
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { aplanar, desdeCompacto, ejecutar, parsearNivel, contarBloques } from '../src/features/robotics/engine.js';
-import { aleatorioConSemilla, generarEjercicio } from '../src/features/games/calculo.js';
+import { aplanar, desdeCompacto, ejecutar, parsearNivel, contarBloques } from '../src/dominio/robotica/engine.js';
+import { aleatorioConSemilla, generarEjercicio } from '../src/dominio/juegos/calculo.js';
 
 const RUTA = 'public/curriculo-data.json';
 const JUEGOS_POR_MATERIA = 5;

@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { Cable, Check, Flame, Keyboard } from 'lucide-react';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis.js';
-import { mezclar } from '../../utils/text.js';
-import { sonar } from '../../utils/sound.js';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
+import { mezclar } from '../../dominio/comun/texto.js';
+import { sonar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego, Marcador } from './comun.jsx';
 
 // Conecta parejas: arrastra una línea desde un elemento de la izquierda hasta su pareja

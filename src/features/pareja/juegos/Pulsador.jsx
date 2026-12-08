@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { sonar } from '../../../utils/sound.js';
+import { sonar } from '../../../ui/sonido.js';
 import { FilaJugador, Opciones, otroRol } from '../comunPareja.jsx';
-import { META_PULSADOR, crearPulsador, finPulsador, preguntasParaDuelo, pulsadorResuelto, pulsar, siguientePulsador } from '../parejaLogica.js';
-import { jugarTablero } from '../salas.js';
+import { META_PULSADOR, crearPulsador, finPulsador, preguntasParaDuelo, pulsadorResuelto, pulsar, siguientePulsador } from '../../../dominio/pareja/parejaLogica.js';
+import { jugarTablero } from '../../../adaptadores/firebase/salas.js';
 
 // Pulsador (jóvenes): la misma pregunta aparece a los dos a la vez. El primero que acierta
 // se lleva el punto; quien falla queda fuera de esa pregunta. Gana quien llega antes a 5.

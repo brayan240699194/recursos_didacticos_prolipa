@@ -1,10 +1,10 @@
 import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CircleAlert } from 'lucide-react';
-import { CurriculumProvider, useCurriculum } from '../context/CurriculumContext.jsx';
-import { ProgressProvider, useProgress } from '../context/ProgressContext.jsx';
-import AppShell from '../components/layout/AppShell.jsx';
-import Cargando from '../components/ui/Cargando.jsx';
+import { CurriculumProvider, useCurriculum } from './contexto/CurriculumContext.jsx';
+import { ProgressProvider, useProgress } from './contexto/ProgressContext.jsx';
+import AppShell from '../ui/layout/AppShell.jsx';
+import Cargando from '../ui/componentes/Cargando.jsx';
 import ProfileSelect from '../features/profile/ProfileSelect.jsx';
 import Home from '../features/home/Home.jsx';
 

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Calculator, Camera, Dices, FolderOpen, Globe2, Hand, Mic, Plus, ScanFace, Sparkles } from 'lucide-react';
-import { useCurriculum } from '../../context/CurriculumContext.jsx';
-import { useProgress } from '../../context/ProgressContext.jsx';
-import Boton from '../../components/ui/Boton.jsx';
-import { Avatar, COLORES_AVATAR } from '../../components/ui/Comunes.jsx';
-import { Logo } from '../../components/ui/Iconos.jsx';
+import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
+import { useProgress } from '../../app/contexto/ProgressContext.jsx';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { Avatar, COLORES_AVATAR } from '../../ui/componentes/Comunes.jsx';
+import { Logo } from '../../ui/componentes/Iconos.jsx';
 import { etiquetaGrado } from '../home/Home.jsx';
-import BotonTema from '../../components/ui/BotonTema.jsx';
-import { PERSONAJES } from './avatares.js';
+import BotonTema from '../../ui/componentes/BotonTema.jsx';
+import { PERSONAJES } from '../../dominio/perfil/avatares.js';
 
 const PERSONAJES_LIBRES = PERSONAJES.filter((a) => !a.req);
 

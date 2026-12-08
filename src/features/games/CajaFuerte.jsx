@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { KeyRound, LockKeyhole, RotateCcw, RotateCw, ShieldCheck, Unlock, Zap } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from './comun.jsx';
-import { ajustarEtiqueta } from './etiquetas.js';
+import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
 import {
   VISTA,
   anguloDePunto,
@@ -19,7 +19,7 @@ import {
   puntosApertura,
   radiosAnillos,
   sectorEnVentana,
-} from './bovedaLogica.js';
+} from '../../dominio/juegos/bovedaLogica.js';
 
 // Decodificador de caja fuerte
 // Una bóveda digital con anillos concéntricos que giran. Arriba hay una ventana de lectura: lo que queda

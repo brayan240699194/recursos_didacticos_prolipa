@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import Boton from '../../components/ui/Boton.jsx';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import { sonar } from '../../ui/sonido.js';
 
 // Ciclo del agua interactivo: el niño provoca cada etapa EN ORDEN tocando el elemento correcto.
 const ETAPAS = [

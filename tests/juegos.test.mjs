@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generarSopa, lineaEntre, normalizarPalabra, palabraSeleccionada } from '../src/features/games/sopa.js';
+import { generarSopa, lineaEntre, normalizarPalabra, palabraSeleccionada } from '../src/dominio/juegos/sopa.js';
 
 test('normaliza palabras de la sopa (mayúsculas, sin tildes, conserva Ñ)', () => {
   assert.equal(normalizarPalabra('Océano'), 'OCEANO');
@@ -27,7 +27,7 @@ test('selección en línea recta y detección en ambos sentidos', () => {
   assert.equal(palabraSeleccionada(ubic, [[1, 0], [2, 0]]), null);
 });
 
-import { MODOS, aleatorioConSemilla, generarEjercicio } from '../src/features/games/calculo.js';
+import { MODOS, aleatorioConSemilla, generarEjercicio } from '../src/dominio/juegos/calculo.js';
 
 // Evalúa el texto del ejercicio de forma independiente para comprobar que la respuesta es correcta.
 function resolver(texto) {

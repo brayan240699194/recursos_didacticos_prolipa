@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diffLetras, pistaDeError, ponerTilde, quitarTildes } from '../src/features/spelling/ortografia.js';
+import { diffLetras, pistaDeError, ponerTilde, quitarTildes } from '../src/dominio/ortografia/ortografia.js';
 
 test('ponerTilde coloca y mueve la tilde', () => {
   assert.equal(ponerTilde('arbol', 0), 'árbol');

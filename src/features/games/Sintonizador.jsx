@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGesture } from '@use-gesture/react';
 import { ChevronLeft, ChevronRight, Flame, Hand, Keyboard, Radio } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { mezclar } from '../../utils/text.js';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { mezclar } from '../../dominio/comun/texto.js';
+import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { DIAL, anguloDesde, deltaAngulo, frecuenciaDe, girarDial, posicionesEmisoras, senal, volumenRuido } from './dial.js';
+import { DIAL, anguloDesde, deltaAngulo, frecuenciaDe, girarDial, posicionesEmisoras, senal, volumenRuido } from '../../dominio/juegos/dial.js';
 
 // Sintoniza la radio (dial, 1.º de Básica)
 // Cada opción es una «emisora» escondida en el dial. El niño gira la perilla con el dedo (arrastre circular),

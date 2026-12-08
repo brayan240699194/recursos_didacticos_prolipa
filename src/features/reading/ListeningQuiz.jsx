@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ear, Eye, EyeOff, Headphones, Play, RotateCcw, Snail, Square } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
-import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
 import Encabezado from '../lesson/activities/Encabezado.jsx';
 import { Preguntas } from '../lesson/activities/MultipleChoice.jsx';
 import { FinJuego } from '../games/comun.jsx';

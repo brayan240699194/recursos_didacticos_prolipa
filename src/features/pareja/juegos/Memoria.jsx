@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { sonar } from '../../../utils/sound.js';
+import { sonar } from '../../../ui/sonido.js';
 import { COLOR_ROL, FilaJugador, otroRol } from '../comunPareja.jsx';
-import { PARES_MEMORIA, cerrarCartas, crearTablero, memoriaTerminada, paresParaMemoria, puntosMemoria, voltear } from '../parejaLogica.js';
-import { actualizarTablero } from '../salas.js';
+import { PARES_MEMORIA, cerrarCartas, crearTablero, memoriaTerminada, paresParaMemoria, puntosMemoria, voltear } from '../../../dominio/pareja/parejaLogica.js';
+import { actualizarTablero } from '../../../adaptadores/firebase/salas.js';
 
 // Memoria en pareja (por turnos): voltea dos cartas; si son pareja sumas y sigues; si no, pasa el turno.
 

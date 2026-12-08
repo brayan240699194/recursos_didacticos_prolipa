@@ -25,12 +25,3 @@ export function rapidezDe(segundos, referencia) {
 export function aciertosNetos(logrados, errores) {
   return Math.max(0, logrados - errores);
 }
-
-/** Vibración corta (si el dispositivo la tiene). */
-export function vibrar(patron) {
-  try {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(patron);
-  } catch {
-    /* sin vibración */
-  }
-}

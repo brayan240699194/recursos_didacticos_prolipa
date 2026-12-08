@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parsearNivel, estadoInicial, aplicar, ejecutar, aplanar, contarBloques, calcularEstrellas, desdeCompacto,
-} from '../src/features/robotics/engine.js';
+} from '../src/dominio/robotica/engine.js';
 
 const nivel = parsearNivel({ mapa: ['..*', '.#.', '..*'], inicio: { x: 0, y: 0, dir: 'E' }, optimo: 7 });
 

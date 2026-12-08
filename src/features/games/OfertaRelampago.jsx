@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Flame, Keyboard, Search, ShoppingBag, ShoppingCart, Undo2, X, Zap } from 'lucide-react';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Boton from '../../components/ui/Boton.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { sonar } from '../../utils/sound.js';
-import { mezclar } from '../../utils/text.js';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Boton from '../../ui/componentes/Boton.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { sonar } from '../../ui/sonido.js';
+import { mezclar } from '../../dominio/comun/texto.js';
 import { FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from './comun.jsx';
-import { SEGUNDOS_OFERTA, VIDAS_OFERTA, formatoReloj, media, planStock, puntosOferta, rondasDe, separarEmoji, stockEn, teclaAOpcion } from './ofertaLogica.js';
+import { SEGUNDOS_OFERTA, VIDAS_OFERTA, formatoReloj, media, planStock, puntosOferta, rondasDe, separarEmoji, stockEn, teclaAOpcion } from '../../dominio/juegos/ofertaLogica.js';
 
 // Oferta relámpago
 // Una tienda online inventada («RayoShop») lanza ofertas flash de 12 s. La pregunta es el pedido; cada

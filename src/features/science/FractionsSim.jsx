@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import Boton from '../../components/ui/Boton.jsx';
-import { Retroalimentacion } from '../../components/ui/Comunes.jsx';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { Retroalimentacion } from '../../ui/componentes/Comunes.jsx';
+import { sonar } from '../../ui/sonido.js';
 
 // Fracciones: tocar partes de una pizza (círculo) o una barra para representar n/d.
 function sector(cx, cy, r, a0, a1) {

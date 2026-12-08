@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import Boton from '../../components/ui/Boton.jsx';
-import { Retroalimentacion } from '../../components/ui/Comunes.jsx';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { Retroalimentacion } from '../../ui/componentes/Comunes.jsx';
+import { sonar } from '../../ui/sonido.js';
 import { Preguntas } from '../lesson/activities/MultipleChoice.jsx';
 import Encabezado from '../lesson/activities/Encabezado.jsx';
 import TutorAyuda, { SelectorTutor, useTutorActivo } from '../lesson/activities/Tutor.jsx';

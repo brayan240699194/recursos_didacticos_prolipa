@@ -17,7 +17,7 @@ import {
   teclaAOpcion,
   tiempoMedio,
   zonaSoltar,
-} from '../src/features/games/djLogica.js';
+} from '../src/dominio/juegos/djLogica.js';
 
 test('separarEmoji: emoji inicial simple, con variante, ZWJ y sin emoji', () => {
   assert.deepEqual(separarEmoji('🔋 Batería'), { emoji: '🔋', texto: 'Batería' });

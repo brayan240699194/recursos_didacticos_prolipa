@@ -3,7 +3,7 @@
 // Los refugios están en las 4 esquinas; la tormenta es todo lo que queda FUERA de un círculo
 // centrado en el mapa cuyo radio se reduce de forma constante.
 
-import { mezclar } from '../../utils/text.js';
+import { mezclar } from '../comun/texto.js';
 
 export const LADO = 360;
 export const CENTRO = { x: LADO / 2, y: LADO / 2 };

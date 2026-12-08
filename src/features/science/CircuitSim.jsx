@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import Boton from '../../components/ui/Boton.jsx';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { sonar } from '../../ui/sonido.js';
 
 // Circuito simple: pila + interruptor + foco + un HUECO donde el niño coloca un material.
 // La corriente fluye solo si el interruptor está cerrado Y el material es conductor.

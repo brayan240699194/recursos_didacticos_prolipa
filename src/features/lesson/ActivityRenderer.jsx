@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import Cargando from '../../components/ui/Cargando.jsx';
+import Cargando from '../../ui/componentes/Cargando.jsx';
 
 // Registro de tipos de actividad → componente. Para agregar un tipo nuevo:
 //  1) crea el componente con props { actividad, onComplete({ aciertos, total, detalle }) }

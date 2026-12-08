@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CircleCheck, RotateCcw } from 'lucide-react';
-import { useCurriculum } from '../../context/CurriculumContext.jsx';
-import { useProgress } from '../../context/ProgressContext.jsx';
-import Boton from '../../components/ui/Boton.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { IconoMateria, tinte } from '../../components/ui/Iconos.jsx';
+import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
+import { useProgress } from '../../app/contexto/ProgressContext.jsx';
+import Boton from '../../ui/componentes/Boton.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { IconoMateria, tinte } from '../../ui/componentes/Iconos.jsx';
 import ActivityRenderer, { esJuego } from './ActivityRenderer.jsx';
 
 // Práctica libre de un solo recurso (desde la pestaña "Recursos" de una asignatura). Da 5 XP.

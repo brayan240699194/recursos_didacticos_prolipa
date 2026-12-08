@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GENERADORES, idiomaDe, limpiarPreguntas } from '../src/services/iaActividades.js';
+import { GENERADORES, idiomaDe, limpiarPreguntas } from '../src/dominio/ia/actividades.js';
 
 const ctx = { titulo: 'Tema', cantidad: 5, dificultad: 'media', idioma: 'es-EC' };
 

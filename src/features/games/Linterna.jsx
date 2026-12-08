@@ -1,11 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useGesture } from '@use-gesture/react';
 import { Flame, Flashlight, Hand, Keyboard } from 'lucide-react';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { sonar } from '../../utils/sound.js';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { ajustarEtiqueta } from './etiquetas.js';
+import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
 import TextoSvg from './TextoSvg.jsx';
 import {
   ESCENA_LINTERNA,
@@ -20,7 +20,7 @@ import {
   objetoBajoLuz,
   posicionesObjetos,
   puntosLinterna,
-} from './linterna.js';
+} from '../../dominio/juegos/linterna.js';
 
 // Linterna en la oscuridad (1.º de Básica)
 // Una habitación a oscuras esconde un objeto por cada respuesta. El niño mueve el haz de la linterna

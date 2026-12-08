@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, Hand, LoaderCircle, RotateCcw } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import { sonar } from '../../ui/sonido.js';
 import Encabezado from '../lesson/activities/Encabezado.jsx';
-import { estadoDedos } from '../signs/handShape.js';
+import { estadoDedos } from '../../dominio/senas/handShape.js';
 import { useHandTracking } from '../signs/useHandTracking.js';
 
 // ============================================================================

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BARCO, RIO, avanzarAtraque, bytesAMuestras, crearDetectorSoplido, muelleCercano, pasoBarco, posicionesMuelles, rmsDe, velocidadRegreso } from '../src/features/games/soplido.js';
+import { BARCO, RIO, avanzarAtraque, bytesAMuestras, crearDetectorSoplido, muelleCercano, pasoBarco, posicionesMuelles, rmsDe, velocidadRegreso } from '../src/dominio/juegos/soplido.js';
 
 /** Alimenta el detector con un nivel constante (o función del tiempo) durante `ms` (cuadros de 16 ms). */
 function alimentar(det, nivel, desde, ms) {

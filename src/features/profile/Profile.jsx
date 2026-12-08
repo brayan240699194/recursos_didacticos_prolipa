@@ -2,16 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Accessibility, BookCheck, Check, Database, Download, Flame, FolderOpen, Info, Lock, LogOut, Mic, Moon, Pencil, Play, Target, Trash2, Trophy, Turtle, Type, Volume2, Zap,
 } from 'lucide-react';
-import { META_DIARIA_XP, hoy, rachaVigente } from '../../services/gamification.js';
-import { guardarVoz, useSpeechSynthesis, vocesDisponibles, vozGuardada } from '../../hooks/useSpeechSynthesis.js';
-import { useCurriculum } from '../../context/CurriculumContext.jsx';
-import { useProgress } from '../../context/ProgressContext.jsx';
+import { META_DIARIA_XP, hoy, rachaVigente } from '../../dominio/progreso/gamificacion.js';
+import { guardarVoz, useSpeechSynthesis, vocesDisponibles, vozGuardada } from '../../ui/hooks/useSpeechSynthesis.js';
+import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
+import { useProgress } from '../../app/contexto/ProgressContext.jsx';
 import { useTema } from '../../app/tema.js';
-import Boton from '../../components/ui/Boton.jsx';
-import { Avatar, COLORES_AVATAR, Donut, Modal } from '../../components/ui/Comunes.jsx';
-import { IconoMateria } from '../../components/ui/Iconos.jsx';
-import { mostrarToast } from '../../components/ui/Toast.jsx';
-import { AVATARES, desbloqueado, textoRequisito } from './avatares.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { Avatar, COLORES_AVATAR, Donut, Modal } from '../../ui/componentes/Comunes.jsx';
+import { IconoMateria } from '../../ui/componentes/Iconos.jsx';
+import { mostrarToast } from '../../ui/componentes/Toast.jsx';
+import { AVATARES, desbloqueado, textoRequisito } from '../../dominio/perfil/avatares.js';
 
 // Perfil en cuadrícula tipo Bento: 4 tarjetas (perfil · progreso · accesibilidad · datos)
 // que caben en una pantalla de escritorio sin scroll extenso.

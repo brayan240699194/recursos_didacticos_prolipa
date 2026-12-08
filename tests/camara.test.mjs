@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aciertosNetos, multiplicadorRacha, puntosAcierto, rapidezDe } from '../src/features/camara/puntuacion.js';
+import { aciertosNetos, multiplicadorRacha, puntosAcierto, rapidezDe } from '../src/dominio/camara/puntuacion.js';
 
 test('multiplicador de racha crece y se limita a ×2', () => {
   assert.equal(multiplicadorRacha(1), 1);

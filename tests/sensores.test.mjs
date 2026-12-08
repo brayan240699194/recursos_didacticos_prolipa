@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GROSOR_POSTE, MAPAS, TABLERO, VEL_MAX, golEn, postesDeArcos, puntosGol, crearDetectorSacudida, esSacudida, inclinacionAEntrada, suavizarLectura, paso, zonaTocada, zonasRespuesta } from '../src/features/games/fisica.js';
+import { GROSOR_POSTE, MAPAS, TABLERO, VEL_MAX, golEn, postesDeArcos, puntosGol, crearDetectorSacudida, esSacudida, inclinacionAEntrada, suavizarLectura, paso, zonaTocada, zonasRespuesta } from '../src/dominio/juegos/fisica.js';
 
 const quieto = (x, y) => ({ pos: { x, y }, vel: { x: 0, y: 0 } });
 

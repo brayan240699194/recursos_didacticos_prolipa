@@ -1,14 +1,14 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { Flame, House, Trophy, UserRound, Zap } from 'lucide-react';
-import { useProgress } from '../../context/ProgressContext.jsx';
-import { useCurriculum } from '../../context/CurriculumContext.jsx';
-import { rachaVigente } from '../../services/gamification.js';
-import { Avatar } from '../ui/Comunes.jsx';
-import { Logo } from '../ui/Iconos.jsx';
-import BotonTema from '../ui/BotonTema.jsx';
+import { useProgress } from '../../app/contexto/ProgressContext.jsx';
+import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
+import { rachaVigente } from '../../dominio/progreso/gamificacion.js';
+import { Avatar } from '../componentes/Comunes.jsx';
+import { Logo } from '../componentes/Iconos.jsx';
+import BotonTema from '../componentes/BotonTema.jsx';
 import BuscadorTemas from './BuscadorTemas.jsx';
-import { ToastHost } from '../ui/Toast.jsx';
-import BotonInstalar, { AvisoInstalar } from '../ui/BotonInstalar.jsx';
+import { ToastHost } from '../componentes/Toast.jsx';
+import BotonInstalar, { AvisoInstalar } from '../componentes/BotonInstalar.jsx';
 
 const ENLACES = [
   { to: '/', icono: House, texto: 'Asignaturas', end: true },

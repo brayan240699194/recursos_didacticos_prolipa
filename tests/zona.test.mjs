@@ -21,7 +21,7 @@ import {
   sacarDe,
   tiempoMedio,
   tiempoRestante,
-} from '../src/features/games/zonaLogica.js';
+} from '../src/dominio/juegos/zonaLogica.js';
 
 test('los 4 refugios están en las esquinas, dentro del mapa y sin tocarse', () => {
   const r = refugios();

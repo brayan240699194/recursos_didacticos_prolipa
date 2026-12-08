@@ -16,7 +16,7 @@ import {
   posicionFila,
   puntosGolpe,
   siguienteCompas,
-} from '../src/features/games/ritmoLogica.js';
+} from '../src/dominio/juegos/ritmoLogica.js';
 import {
   MIN_SECTORES_UNICO,
   anguloDePunto,
@@ -31,7 +31,7 @@ import {
   radiosAnillos,
   sectorEnVentana,
   separarRepetidos,
-} from '../src/features/games/bovedaLogica.js';
+} from '../src/dominio/juegos/bovedaLogica.js';
 
 // Generador pseudoaleatorio reproducible
 const semilla = (s = 7) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;

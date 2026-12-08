@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Boton from '../../components/ui/Boton.jsx';
-import { BarraProgreso } from '../../components/ui/Comunes.jsx';
-import { useSpeechRecognition } from '../../hooks/useSpeechRecognition.js';
-import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis.js';
-import { alinear, dividirOraciones, iniciosDePalabras, lineaDeTiempo, palabraEnCaracter, palabraEnTiempo, palabrasVisibles, tokenizar } from '../../utils/text.js';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { BarraProgreso } from '../../ui/componentes/Comunes.jsx';
+import { useSpeechRecognition } from '../../ui/hooks/useSpeechRecognition.js';
+import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
+import { alinear, dividirOraciones, iniciosDePalabras, lineaDeTiempo, palabraEnCaracter, palabraEnTiempo, palabrasVisibles, tokenizar } from '../../dominio/comun/texto.js';
+import { sonar } from '../../ui/sonido.js';
 import Encabezado from '../lesson/activities/Encabezado.jsx';
 import { Preguntas } from '../lesson/activities/MultipleChoice.jsx';
 

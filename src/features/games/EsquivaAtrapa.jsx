@@ -1,13 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { Flame, Hand, Keyboard, Rocket, ShieldAlert, Smartphone } from 'lucide-react';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { sonar } from '../../utils/sound.js';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { sonar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { ajustarEtiqueta } from './etiquetas.js';
-import { inclinacionAEntrada, suavizarLectura } from './fisica.js';
-import { ESPACIO, VEL_NAVE, caerPiezas, intervaloAparicion, moverNave, planificarAparicion, puntosAtrapada, tocaNave, velocidadCaida, velocidadHaciaDedo } from './espacio.js';
+import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
+import { inclinacionAEntrada, suavizarLectura } from '../../dominio/juegos/fisica.js';
+import { ESPACIO, VEL_NAVE, caerPiezas, intervaloAparicion, moverNave, planificarAparicion, puntosAtrapada, tocaNave, velocidadCaida, velocidadHaciaDedo } from '../../dominio/juegos/espacio.js';
 
 // Atrapa en el espacio (esquivar y atrapar, 1.º de Básica)
 // El niño mueve su cohete a izquierda y derecha INCLINANDO el dispositivo (giroscopio · deviceorientation).

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bot, Check, Eye, EyeOff, FileUp, KeyRound, Loader2, Plus, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
-import { MODELO_DEFECTO, borrarConfigIA, cargarConfigIA, generarActividad, generarPrueba, guardarConfigIA, iaConfigurada, probarClave } from '../../services/ia.js';
-import { GENERADORES, GRUPOS_GEN } from '../../services/iaActividades.js';
+import { MODELO_DEFECTO, borrarConfigIA, cargarConfigIA, generarActividad, generarPrueba, guardarConfigIA, iaConfigurada, probarClave } from '../../aplicacion/ia.js';
+import { GENERADORES, GRUPOS_GEN } from '../../dominio/ia/actividades.js';
 import { Campos, TIPOS } from './formularios.jsx';
 
 const inp = 'w-full rounded-xl border border-borde bg-white px-3 py-2.5 text-sm outline-none focus:border-marca-500 focus:ring-2 focus:ring-marca-200';

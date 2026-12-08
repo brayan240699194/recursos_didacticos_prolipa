@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
-import Cargando from '../../components/ui/Cargando.jsx';
+import Cargando from '../../ui/componentes/Cargando.jsx';
 import Encabezado from '../lesson/activities/Encabezado.jsx';
 import { Preguntas } from '../lesson/activities/MultipleChoice.jsx';
 

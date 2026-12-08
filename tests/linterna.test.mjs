@@ -16,7 +16,7 @@ import {
   posicionesObjetos,
   puntosLinterna,
   seSolapan,
-} from '../src/features/games/linterna.js';
+} from '../src/dominio/juegos/linterna.js';
 
 /** Generador pseudoaleatorio reproducible. */
 function semilla(s) {

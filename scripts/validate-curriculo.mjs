@@ -2,9 +2,9 @@
 // Uso: npm run validate:data   (o: node scripts/validate-curriculo.mjs ruta/al/archivo.json)
 // Pensado para el equipo editorial: mensajes claros indicando DÓNDE está el error.
 import { readFileSync } from 'node:fs';
-import { parsearNivel, ejecutar, desdeCompacto, contarBloques } from '../src/features/robotics/engine.js';
-import { generarSopa } from '../src/features/games/sopa.js';
-import { MODOS as MODOS_CALCULO } from '../src/features/games/calculo.js';
+import { parsearNivel, ejecutar, desdeCompacto, contarBloques } from '../src/dominio/robotica/engine.js';
+import { generarSopa } from '../src/dominio/juegos/sopa.js';
+import { MODOS as MODOS_CALCULO } from '../src/dominio/juegos/calculo.js';
 
 const ruta = process.argv[2] || 'public/curriculo-data.json';
 const errores = [];

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ajustarEtiqueta, anchoEm } from '../src/features/games/etiquetas.js';
+import { ajustarEtiqueta, anchoEm } from '../src/dominio/juegos/etiquetas.js';
 
 test('una respuesta corta va en una línea con letra grande', () => {
   const r = ajustarEtiqueta('⬆️ Avanzar', 88);

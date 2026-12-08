@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Flame, Keyboard, Puzzle, Repeat } from 'lucide-react';
-import Boton from '../../../components/ui/Boton.jsx';
-import { BotonEscuchar, Retroalimentacion } from '../../../components/ui/Comunes.jsx';
-import Confetti from '../../../components/ui/Confetti.jsx';
-import { sonar } from '../../../utils/sound.js';
+import Boton from '../../../ui/componentes/Boton.jsx';
+import { BotonEscuchar, Retroalimentacion } from '../../../ui/componentes/Comunes.jsx';
+import Confetti from '../../../ui/componentes/Confetti.jsx';
+import { sonar } from '../../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego, Marcador } from '../../games/comun.jsx';
 
 /**

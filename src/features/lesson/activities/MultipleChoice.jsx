@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ListChecks } from 'lucide-react';
-import Boton from '../../../components/ui/Boton.jsx';
-import { BotonEscuchar, Retroalimentacion } from '../../../components/ui/Comunes.jsx';
-import Confetti from '../../../components/ui/Confetti.jsx';
-import { sonar } from '../../../utils/sound.js';
+import Boton from '../../../ui/componentes/Boton.jsx';
+import { BotonEscuchar, Retroalimentacion } from '../../../ui/componentes/Comunes.jsx';
+import Confetti from '../../../ui/componentes/Confetti.jsx';
+import { sonar } from '../../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from '../../games/comun.jsx';
 import { AvisoJuego, AyudasJuego, BarraBonus, EstilosArcade, PuntosFlotantes, enBoton, esTactil, prefiereReducido, useTeclado, vibrar } from './arcade.jsx';
-import { OBJETIVO_RAPIDEZ, letraOpcion, mediaSegundos, puntosAcierto, teclaAOpcion, vidasDe } from './arcadeLogica.js';
+import { OBJETIVO_RAPIDEZ, letraOpcion, mediaSegundos, puntosAcierto, teclaAOpcion, vidasDe } from '../../../dominio/lecciones/arcadeLogica.js';
 const TestVision = lazy(() => import('../../camara/TestVision.jsx'));
 import TutorAyuda, { SelectorTutor, useTutorActivo } from './Tutor.jsx';
 

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Heart, Play, RotateCcw, Timer, Zap } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
-import { BotonEscuchar, Estrellas } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { BotonEscuchar, Estrellas } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { sonar } from '../../ui/sonido.js';
 
 // Piezas compartidas por todos los minijuegos: marcador, temporizador, chispas, inicio y final.
 

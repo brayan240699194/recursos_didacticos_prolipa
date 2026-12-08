@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Flame, RotateCcw, Target, Trophy, Zap } from 'lucide-react';
-import { useCurriculum } from '../../context/CurriculumContext.jsx';
-import { Estrellas } from '../../components/ui/Comunes.jsx';
-import Boton from '../../components/ui/Boton.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { sonar } from '../../utils/sound.js';
+import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
+import { Estrellas } from '../../ui/componentes/Comunes.jsx';
+import Boton from '../../ui/componentes/Boton.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { sonar } from '../../ui/sonido.js';
 
 const MENSAJES = {
   3: ['¡Excelente trabajo!', '¡Perfecto!', '¡Lo dominaste!'],

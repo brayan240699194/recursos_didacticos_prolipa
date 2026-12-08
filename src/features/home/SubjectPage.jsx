@@ -1,10 +1,10 @@
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, ChevronRight, Lock, Play, RotateCcw } from 'lucide-react';
-import { useCurriculum } from '../../context/CurriculumContext.jsx';
-import { useProgress } from '../../context/ProgressContext.jsx';
-import { Estrellas } from '../../components/ui/Comunes.jsx';
-import { IconoActividad, IconoMateria, tinte } from '../../components/ui/Iconos.jsx';
-import Boton from '../../components/ui/Boton.jsx';
+import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
+import { useProgress } from '../../app/contexto/ProgressContext.jsx';
+import { Estrellas } from '../../ui/componentes/Comunes.jsx';
+import { IconoActividad, IconoMateria, tinte } from '../../ui/componentes/Iconos.jsx';
+import Boton from '../../ui/componentes/Boton.jsx';
 import { NOMBRES_TIPO } from '../lesson/ActivityRenderer.jsx';
 
 const nombreTipo = (a) => (a.tipo === 'simulador' && a.simulador === 'monedas' ? 'Simulador de dinero' : NOMBRES_TIPO[a.tipo] || a.tipo);

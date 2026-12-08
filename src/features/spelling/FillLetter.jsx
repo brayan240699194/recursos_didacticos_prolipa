@@ -1,13 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { SpellCheck } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
-import { BotonEscuchar, Retroalimentacion } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis.js';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { BotonEscuchar, Retroalimentacion } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
+import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from '../games/comun.jsx';
 import { AvisoJuego, AyudasJuego, BarraBonus, EstilosArcade, PuntosFlotantes, enBoton, esTactil, prefiereReducido, useTeclado, vibrar } from '../lesson/activities/arcade.jsx';
-import { OBJETIVO_RAPIDEZ, mediaSegundos, puntosAcierto, teclaAOpcion, vidasDe } from '../lesson/activities/arcadeLogica.js';
+import { OBJETIVO_RAPIDEZ, mediaSegundos, puntosAcierto, teclaAOpcion, vidasDe } from '../../dominio/lecciones/arcadeLogica.js';
 
 // Completar la letra que falta (b/v, c/s/z, g/j, ll/y, h, r/rr…).
 // { tipo: "completar-letra", titulo, instruccion, vidas?, items: [{ plantilla: "_apato", opciones: ["z","s"], respuesta: "z", pista?, regla? }] }

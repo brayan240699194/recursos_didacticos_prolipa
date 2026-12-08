@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useProgress } from '../context/ProgressContext.jsx';
+import { useProgress } from '../../app/contexto/ProgressContext.jsx';
 
 // Texto a voz con speechSynthesis nativo. Las voces del sistema operativo
 // (Windows, Android, iOS) funcionan SIN internet.

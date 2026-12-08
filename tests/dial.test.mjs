@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DIAL, anguloDesde, claridad, deltaAngulo, emisoraCercana, frecuenciaDe, girarDial, posicionesEmisoras, senal, volumenRuido } from '../src/features/games/dial.js';
+import { DIAL, anguloDesde, claridad, deltaAngulo, emisoraCercana, frecuenciaDe, girarDial, posicionesEmisoras, senal, volumenRuido } from '../src/dominio/juegos/dial.js';
 
 const cerca = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
 

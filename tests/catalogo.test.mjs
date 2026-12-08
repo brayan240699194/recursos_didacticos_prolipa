@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { AREAS, AREA_DE_MATERIA, CATALOGO_VERSION, LECCIONES_REUBICADAS, migrarCatalogo } from '../src/services/catalogo.js';
+import { AREAS, AREA_DE_MATERIA, CATALOGO_VERSION, LECCIONES_REUBICADAS, migrarCatalogo } from '../src/dominio/contenido/catalogo.js';
 
 const data = JSON.parse(readFileSync(new URL('../public/curriculo-data.json', import.meta.url), 'utf8'));
 const lecciones = (d) => d.grados.flatMap((g) => g.unidades.flatMap((u) => u.lecciones));

@@ -4,8 +4,8 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 // así el equipo editorial puede cambiar contenidos sin recompilar la aplicación.
 const CurriculumContext = createContext(null);
 
-import { cargarCurriculo, esVistaBorrador } from '../services/contenido.js';
-import { soloVisible } from '../services/visibilidad.js';
+import { cargarCurriculo, esVistaBorrador } from '../../aplicacion/contenido.js';
+import { soloVisible } from '../../dominio/contenido/visibilidad.js';
 const clave = (gradoId, materiaId) => `${gradoId}|${materiaId}`;
 
 function indexar(data) {

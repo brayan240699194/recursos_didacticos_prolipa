@@ -15,7 +15,7 @@ import {
   tocaNave,
   velocidadCaida,
   velocidadHaciaDedo,
-} from '../src/features/games/espacio.js';
+} from '../src/dominio/juegos/espacio.js';
 
 /** Generador pseudoaleatorio reproducible. */
 function semilla(s = 1) {

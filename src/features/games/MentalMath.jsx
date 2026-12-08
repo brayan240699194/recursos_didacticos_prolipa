@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calculator, Delete, Flame, Keyboard, Target } from 'lucide-react';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { sonar } from '../../utils/sound.js';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { sonar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from './comun.jsx';
-import { MODOS, generarEjercicio } from './calculo.js';
+import { MODOS, generarEjercicio } from '../../dominio/juegos/calculo.js';
 
 // Cálculo relámpago: resuelve todos los ejercicios que puedas antes de que se acabe el tiempo.
 // Los ejercicios se generan solos (infinitos). Teclado en pantalla + teclado físico.

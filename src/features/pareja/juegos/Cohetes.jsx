@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Opciones, Pista, useRespuestaRapida } from '../comunPareja.jsx';
-import { PREGUNTAS_POR_DUELO, preguntasParaDuelo, resultado, termino, textoTiempo } from '../parejaLogica.js';
+import { PREGUNTAS_POR_DUELO, preguntasParaDuelo, resultado, termino, textoTiempo } from '../../../dominio/pareja/parejaLogica.js';
 
 // Duelo de cohetes: las mismas preguntas a tu ritmo; gana quien acierta más (y luego el más rápido).
 

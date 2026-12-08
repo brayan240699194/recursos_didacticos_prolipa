@@ -1,4 +1,4 @@
-import { BotonEscuchar } from '../../../components/ui/Comunes.jsx';
+import { BotonEscuchar } from '../../../ui/componentes/Comunes.jsx';
 
 /** Encabezado común de actividad: tipo, título e instrucción con botón para escucharla. */
 export default function Encabezado({ tipo, titulo, instruccion }) {

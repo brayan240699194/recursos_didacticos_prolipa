@@ -1,13 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { Flame, Hand, Keyboard, Minus, Plus, Send, Target } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { mezclar } from '../../utils/text.js';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { mezclar } from '../../dominio/comun/texto.js';
+import { sonar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { ajustarEtiqueta } from './etiquetas.js';
+import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
 import {
   ANCLA,
   ANG_MAX,
@@ -23,7 +23,7 @@ import {
   puntosTiro,
   tiroDesdeArrastre,
   velocidadDeTiro,
-} from './resortera.js';
+} from '../../dominio/juegos/resortera.js';
 
 // Lanza y acierta (resortera, 1.º de Básica)
 // Estira la resortera arrastrando hacia atrás, mira la guía punteada y suelta: la piedra brillante vuela

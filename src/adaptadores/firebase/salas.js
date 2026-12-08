@@ -1,8 +1,8 @@
 // Salas del «Duelo de cohetes» en Firestore (colección `salas`, id = código de 5 letras).
 // Los estudiantes no tienen cuenta: cada dispositivo usa un id de jugador aleatorio y
 // las reglas de Firestore validan la forma de cada escritura (ver firestore.rules).
-import { obtenerFirebase } from '../../services/contenido.js';
-import { generarCodigo, nuevoJugador } from './parejaLogica.js';
+import { obtenerFirebase } from '../../aplicacion/contenido.js';
+import { generarCodigo, nuevoJugador } from '../../dominio/pareja/parejaLogica.js';
 
 const CLAVE_JUGADOR = 'aa:jugador-id';
 

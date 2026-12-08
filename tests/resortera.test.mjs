@@ -21,7 +21,7 @@ import {
   simularTiro,
   tiroDesdeArrastre,
   velocidadDeTiro,
-} from '../src/features/games/resortera.js';
+} from '../src/dominio/juegos/resortera.js';
 
 test('la gravedad curva la trayectoria hacia abajo', () => {
   let s = { pos: { x: 0, y: 0 }, vel: { x: 100, y: -200 } };

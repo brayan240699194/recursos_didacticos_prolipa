@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Music2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { sonar } from '../../utils/sound.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { sonar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import {
   LETRAS,
@@ -22,7 +22,7 @@ import {
   patronPista,
   posicionFila,
   puntosGolpe,
-} from './ritmoLogica.js';
+} from '../../dominio/juegos/ritmoLogica.js';
 
 // Beat del saber (juego de ritmo)
 // Suena una pista electrónica sintetizada (bombo, palmas, hi-hat y bajo a ~96 BPM). En cada ronda

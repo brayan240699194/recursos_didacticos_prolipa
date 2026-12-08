@@ -1,14 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { LayoutGrid } from 'lucide-react';
-import Boton from '../../../components/ui/Boton.jsx';
-import { Retroalimentacion } from '../../../components/ui/Comunes.jsx';
-import Confetti from '../../../components/ui/Confetti.jsx';
-import { mezclar } from '../../../utils/text.js';
-import { sonar } from '../../../utils/sound.js';
+import Boton from '../../../ui/componentes/Boton.jsx';
+import { Retroalimentacion } from '../../../ui/componentes/Comunes.jsx';
+import Confetti from '../../../ui/componentes/Confetti.jsx';
+import { mezclar } from '../../../dominio/comun/texto.js';
+import { sonar } from '../../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego, Marcador } from '../../games/comun.jsx';
 import { AvisoJuego, AyudasJuego, EstilosArcade, esTactil, prefiereReducido, useTeclado, vibrar } from './arcade.jsx';
-import { mediaSegundos, puntosAcierto, vidasDe } from './arcadeLogica.js';
+import { mediaSegundos, puntosAcierto, vidasDe } from '../../../dominio/lecciones/arcadeLogica.js';
 
 /**
  * Clasificar arrastrando tarjetas a sus cajas (useDrag de @use-gesture: dedo, lápiz y mouse por igual).

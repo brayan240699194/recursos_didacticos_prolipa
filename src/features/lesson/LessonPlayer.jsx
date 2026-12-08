@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { X } from 'lucide-react';
-import { useCurriculum } from '../../context/CurriculumContext.jsx';
-import { useProgress } from '../../context/ProgressContext.jsx';
-import { estrellasDesdePuntaje } from '../../services/gamification.js';
-import { BarraProgreso, Modal } from '../../components/ui/Comunes.jsx';
-import { IconoMateria, tinte } from '../../components/ui/Iconos.jsx';
-import Boton from '../../components/ui/Boton.jsx';
+import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
+import { useProgress } from '../../app/contexto/ProgressContext.jsx';
+import { estrellasDesdePuntaje } from '../../dominio/progreso/gamificacion.js';
+import { BarraProgreso, Modal } from '../../ui/componentes/Comunes.jsx';
+import { IconoMateria, tinte } from '../../ui/componentes/Iconos.jsx';
+import Boton from '../../ui/componentes/Boton.jsx';
 import ActivityRenderer, { esJuego } from './ActivityRenderer.jsx';
 import LessonComplete from './LessonComplete.jsx';
 

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { Check, Disc3, Hand, Keyboard, Pause, Play, Volume2, VolumeX, X, Zap } from 'lucide-react';
-import Boton from '../../components/ui/Boton.jsx';
-import { BotonEscuchar } from '../../components/ui/Comunes.jsx';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { sonar } from '../../utils/sound.js';
-import { mezclar } from '../../utils/text.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { sonar } from '../../ui/sonido.js';
+import { mezclar } from '../../dominio/comun/texto.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import {
   caratula,
@@ -23,7 +23,7 @@ import {
   teclaAOpcion,
   tiempoMedio,
   zonaSoltar,
-} from './djLogica.js';
+} from '../../dominio/juegos/djLogica.js';
 
 // DJ de mezclas
 // Una app de música inventada («Ondita») reproduce una pista sintetizada que suena DISTORSIONADA

@@ -1,11 +1,11 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
 import { Hand, Keyboard } from 'lucide-react';
-import Confetti from '../../components/ui/Confetti.jsx';
-import { mezclar } from '../../utils/text.js';
-import { sonar } from '../../utils/sound.js';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { mezclar } from '../../dominio/comun/texto.js';
+import { sonar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego } from './comun.jsx';
-import { TIEMPO_CARTA, VIDAS, aplicarRespuesta, decisionArrastre, estadoInicial, mensajeAnimo, multiplicador } from './deslizaLogica.js';
+import { TIEMPO_CARTA, VIDAS, aplicarRespuesta, decisionArrastre, estadoInicial, mensajeAnimo, multiplicador } from '../../dominio/juegos/deslizaLogica.js';
 
 // ¿Verdadero o falso? «Game show» de portales: arrastra la tarjeta al portal verde (verdadero, →)
 // o al rojo (falso, ←); también con los botones o las flechas del teclado.

@@ -1,6 +1,6 @@
-import { Avatar } from '../../../components/ui/Comunes.jsx';
+import { Avatar } from '../../../ui/componentes/Comunes.jsx';
 import { Opciones, useRespuestaRapida } from '../comunPareja.jsx';
-import { META_CUERDA, PREGUNTAS_CUERDA, finCuerda, posicionCuerda, preguntasParaDuelo } from '../parejaLogica.js';
+import { META_CUERDA, PREGUNTAS_CUERDA, finCuerda, posicionCuerda, preguntasParaDuelo } from '../../../dominio/pareja/parejaLogica.js';
 
 // Tira y afloja: los dos responden a la vez; cada acierto jala la cuerda hacia tu lado.
 // Tú siempre estás a la izquierda; el nudo se mueve hacia quien va ganando.

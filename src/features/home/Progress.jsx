@@ -1,9 +1,9 @@
 import { Award, BookCheck, Flame, Lock, Star, TrendingUp, Zap } from 'lucide-react';
-import { useCurriculum } from '../../context/CurriculumContext.jsx';
-import { useProgress } from '../../context/ProgressContext.jsx';
-import { nivelDesdeXp, rachaVigente } from '../../services/gamification.js';
-import { BarraProgreso } from '../../components/ui/Comunes.jsx';
-import { IconoMateria, tinte } from '../../components/ui/Iconos.jsx';
+import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
+import { useProgress } from '../../app/contexto/ProgressContext.jsx';
+import { nivelDesdeXp, rachaVigente } from '../../dominio/progreso/gamificacion.js';
+import { BarraProgreso } from '../../ui/componentes/Comunes.jsx';
+import { IconoMateria, tinte } from '../../ui/componentes/Iconos.jsx';
 
 function Dato({ icono: Icono, valor, etiqueta, color }) {
   return (

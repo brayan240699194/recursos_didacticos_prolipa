@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ESCENA_RUNNER as E, VEL_BASE, VEL_MAX, VEL_MIN, direccionDeslizamiento, moverCarril, nuevaVelocidad, perspectiva, proyectar, puntosPortal, repartirCarriles } from '../src/features/games/runner.js';
+import { ESCENA_RUNNER as E, VEL_BASE, VEL_MAX, VEL_MIN, direccionDeslizamiento, moverCarril, nuevaVelocidad, perspectiva, proyectar, puntosPortal, repartirCarriles } from '../src/dominio/juegos/runner.js';
 
 test('la perspectiva achica lo lejano y ubica el corredor en el piso', () => {
   assert.equal(perspectiva(0), 1);

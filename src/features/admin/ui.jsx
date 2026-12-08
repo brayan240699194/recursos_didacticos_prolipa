@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Search, Smile, X } from 'lucide-react';
-import { Modal } from '../../components/ui/Comunes.jsx';
+import { Modal } from '../../ui/componentes/Comunes.jsx';
 
 /* ---------------- Confirmación (reemplaza confirm() del navegador) ---------------- */
 /**

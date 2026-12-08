@@ -1,12 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Atom, BookHeart, Calculator, ChevronRight, Cpu, HandHeart, Landmark, Languages, CircleCheck, FlaskConical, Play, Rocket, Sparkles, Star, Target, TrendingUp, Users } from 'lucide-react';
-import { useCurriculum } from '../../context/CurriculumContext.jsx';
-import { resumenPareja } from '../pareja/configPareja.js';
-import { useProgress } from '../../context/ProgressContext.jsx';
-import { META_DIARIA_XP, hoy, rachaVigente } from '../../services/gamification.js';
-import { IconoMateria, tinte } from '../../components/ui/Iconos.jsx';
-import Boton from '../../components/ui/Boton.jsx';
-import { Donut } from '../../components/ui/Comunes.jsx';
+import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
+import { resumenPareja } from '../../dominio/pareja/configPareja.js';
+import { useProgress } from '../../app/contexto/ProgressContext.jsx';
+import { META_DIARIA_XP, hoy, rachaVigente } from '../../dominio/progreso/gamificacion.js';
+import { IconoMateria, tinte } from '../../ui/componentes/Iconos.jsx';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { Donut } from '../../ui/componentes/Comunes.jsx';
 
 export const etiquetaGrado = (g) => g.corto || (g.numero ? `${g.numero}.º` : g.nombre);
 export const esJoven = (g) => (g?.numero ?? 0) >= 8; // Básica Superior y Bachillerato

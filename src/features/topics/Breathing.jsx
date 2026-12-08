@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Boton from '../../components/ui/Boton.jsx';
-import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis.js';
+import Boton from '../../ui/componentes/Boton.jsx';
+import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
 import Encabezado from '../lesson/activities/Encabezado.jsx';
 
 // Inteligencia emocional: respiración guiada (técnica de autorregulación para calmarse).
