@@ -64,27 +64,51 @@ npm run package      # valida + compila + crea release/aula-aventura-v<versión>
 │   ├── generate-icons.mjs      íconos PNG sin dependencias
 │   └── package-dist.mjs        crea el .zip de distribución
 ├── tests/                      node --test (sin dependencias extra)
-└── src/
-    ├── app/                    App (rutas) y registro del Service Worker
-    ├── context/                CurriculumContext (JSON) · ProgressContext (perfiles, XP, rachas, insignias)
-    ├── services/               storage.js (localStorage + IndexedDB) · gamification.js (reglas puras)
-    ├── hooks/                  useSpeechRecognition · useSpeechSynthesis
-    ├── utils/                  text.js (alineación de pronunciación) · sound.js (efectos Web Audio)
-    ├── components/             UI reutilizable (botones, confeti, modal, barra de progreso) y layout
-    └── features/
-        ├── home/               inicio por asignaturas, página de asignatura (lecciones/recursos), mi progreso
-        ├── games/              minijuegos: globos, lluvia, sopa de letras, arma la palabra, conecta, carrera, desliza, ordenar, cálculo relámpago
-        ├── spelling/           ortografía: dictado, completar la letra, tildes
-        ├── lesson/             reproductor de lecciones, celebración, registro de actividades
-        │   └── activities/     opción múltiple, clasificar (arrastrar y soltar), ordenar palabras, patrones, memoria
-        ├── reading/            ★ SpeechPractice (Componente B) · karaoke de lectura · comprensión auditiva
-        ├── robotics/           ★ engine.js + LogicGame (Componente A) · tablero SVG
+└── src/                        arquitectura de puertos y adaptadores (ver «Arquitectura» abajo)
+    ├── dominio/                reglas puras, sin React ni navegador: juegos, pareja, robótica, señas,
+    │                           ortografía, cámara, progreso (XP, rachas, insignias), currículo e IA
+    ├── puertos/                contratos: contenido publicado, salas en tiempo real, proveedor de IA
+    ├── adaptadores/            conexiones externas
+    │   ├── firebase/           cliente, contenido (Firestore), sesión de administradores, ajustes, salas
+    │   ├── local/              localStorage + IndexedDB y contenido en «modo local»
+    │   ├── web/                JSON base (public/curriculo-data.json)
+    │   └── ia/                 Gemini (con modelos de respaldo)
+    ├── aplicacion/             casos de uso: contenido (cargar, publicar, respaldos), IA, salas, almacenamiento
+    ├── app/                    arranque: rutas, PWA, tema, instalación y contexto/ (currículo y progreso)
+    ├── ui/                     componentes, layout, hooks de voz y sonido compartidos
+    └── features/               pantallas por módulo
+        ├── home/               inicio por asignaturas, página de asignatura, mi progreso
+        ├── games/              minijuegos (la lógica de cada uno está en dominio/juegos/)
+        ├── pareja/             juegos en pareja en tiempo real (lógica en dominio/pareja/)
+        ├── admin/              panel del docente
+        ├── spelling/           ortografía: dictado, completar la letra
+        ├── lesson/             reproductor de lecciones, celebración, actividades
+        ├── reading/            ★ SpeechPractice · karaoke de lectura · comprensión auditiva
+        ├── robotics/           ★ LogicGame y tablero SVG (motor en dominio/robotica/)
+        ├── camara/             juegos con cámara (MediaPipe)
         ├── science/            circuito eléctrico · ciclo del agua · fracciones
         ├── finance/            pagar con monedas (dólar)
-        ├── signs/              lengua de señas: clasificador de mano, ilustración SVG, cámara
-        ├── topics/             entrena una IA (k-NN) · respiración guiada
-        └── profile/            selección de estudiante, perfil (iniciales + color), ajustes, respaldo
+        ├── signs/              lengua de señas: ilustración SVG, cámara
+        ├── topics/             respiración guiada
+        └── profile/            selección de estudiante, perfil, ajustes, respaldo
 ```
+
+## Arquitectura
+
+Puertos y adaptadores (hexagonal) adaptada a una app web sin servidor:
+
+```
+features/ · app/ · ui/   →   aplicacion/   →   puertos/  ←  adaptadores/ (Firebase, navegador, Gemini)
+                 ↘               ↓
+                          dominio/ (reglas puras)
+```
+
+- **dominio/** no importa nada fuera de sí mismo ni usa APIs del navegador: se prueba con `node --test`.
+- **Las pantallas** (`features/`, `app/`, `ui/`) nunca importan `adaptadores/` ni Firebase: usan `aplicacion/`.
+- **Cambiar de proveedor** (por ejemplo, Firebase por otro servicio) = escribir un adaptador que cumpla el
+  contrato de `puertos/` y conectarlo en `aplicacion/`. Las pantallas y el dominio no cambian.
+- `tests/arquitectura.test.mjs` hace cumplir estas reglas y comprueba que cada adaptador cumpla su puerto:
+  si un import rompe la arquitectura, `npm test` falla.
 
 ## Guía editorial (`public/curriculo-data.json`)
 
