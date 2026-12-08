@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ChevronsDownUp, ChevronsUpDown, Copy, Download, Eye, EyeOff, History, ListFilter, LogOut, Plus, Redo2, RotateCcw, Save, Search, ShieldCheck, Trash2, TriangleAlert, Undo2, Upload, X } from 'lucide-react';
 import { Campos, TIPOS, inp as inpF } from './formularios.jsx';
 import PanelIA from './PanelIA.jsx';
+import PanelPareja from './PanelPareja.jsx';
+import { problemasPareja } from '../pareja/configPareja.js';
 import { Confirmar, EmojiInput, ICONO_TIPO, SelectorActividad } from './ui.jsx';
 import BotonTema from '../../components/ui/BotonTema.jsx';
 import {
@@ -778,6 +780,7 @@ function validar(data) {
       });
     });
   });
+  problemasPareja(data).forEach((t) => add(t, { tab: 'pareja' }));
   return errs;
 }
 
@@ -1125,10 +1128,16 @@ export default function Admin() {
     if (sucio) guardarBorrador(dataRef.current, true);
     window.open(`${window.location.pathname}#/practica/${id}/${i}${sucio ? '?borrador=1' : ''}`, '_blank', 'noopener');
   };
+  /** Abre una pantalla de la app en otra pestaña (con el borrador si hay cambios sin publicar). */
+  const abrirRuta = (ruta) => {
+    if (sucio) guardarBorrador(dataRef.current, true);
+    window.open(`${window.location.pathname}#${ruta}${sucio ? '?borrador=1' : ''}`, '_blank', 'noopener');
+  };
   const acciones = {
     pedir: setConf,
     vista: abrirVista,
-    ir: ({ grado, materia, leccion }) => {
+    ir: ({ grado, materia, leccion, tab: t }) => {
+      if (t) return setTab(t);
       setIrA({ grado: grado ?? '', materia: materia ?? '', leccion, k: Date.now() });
       setTab('contenido');
     },
@@ -1280,9 +1289,9 @@ export default function Admin() {
           </div>
         )}
         <nav className="flex flex-wrap gap-2">
-          {['contenido', 'grados', 'asignaturas', 'ia'].map((t) => (
+          {['contenido', 'grados', 'asignaturas', 'pareja', 'ia'].map((t) => (
             <button key={t} onClick={() => setTab(t)} className={`${btn} ${tab === t ? 'bg-marca-600 text-white' : 'bg-slate-200'}`}>
-              {{ contenido: 'Unidades y lecciones', grados: 'Grados', asignaturas: 'Asignaturas', ia: 'Tutor IA' }[t]}
+              {{ contenido: 'Unidades y lecciones', grados: 'Grados', asignaturas: 'Asignaturas', pareja: 'Juegos en pareja', ia: 'Tutor IA' }[t]}
             </button>
           ))}
         </nav>
@@ -1290,6 +1299,7 @@ export default function Admin() {
         {tab === 'grados' && <PanelGrados data={data} setData={cambiar} />}
         {tab === 'ia' && <PanelIA data={data} setData={cambiar} />}
         {tab === 'asignaturas' && <PanelMaterias data={data} setData={cambiar} />}
+        {tab === 'pareja' && <PanelPareja data={data} setData={cambiar} pedir={setConf} abrir={abrirRuta} />}
 
         {/* Zona de riesgo, lejos del botón Publicar */}
         <section className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-[#e11d48]/60 p-4">

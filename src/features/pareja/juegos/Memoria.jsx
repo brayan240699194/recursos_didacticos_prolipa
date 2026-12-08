@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { sonar } from '../../../utils/sound.js';
 import { COLOR_ROL, FilaJugador, otroRol } from '../comunPareja.jsx';
-import { cerrarCartas, crearTablero, memoriaTerminada, paresParaMemoria, puntosMemoria, voltear } from '../parejaLogica.js';
+import { PARES_MEMORIA, cerrarCartas, crearTablero, memoriaTerminada, paresParaMemoria, puntosMemoria, voltear } from '../parejaLogica.js';
 import { actualizarTablero } from '../salas.js';
 
 // Memoria en pareja (por turnos): voltea dos cartas; si son pareja sumas y sigues; si no, pasa el turno.
@@ -48,7 +48,7 @@ function Juego({ sala, rol, yo, rival, codigo, listo, onError }) {
       <p className={`text-center text-lg font-black ${miTurno ? 'text-emerald-600' : 'text-suave'}`} aria-live="polite">
         {miTurno ? (tab.abiertas.length === 1 ? 'Ahora busca su pareja…' : '¡Tu turno! Voltea dos cartas') : `Turno de ${rival?.nombre || 'tu compañero'}…`}
       </p>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
+      <div className={`grid gap-2 sm:gap-3 ${tab.cartas.length % 3 === 0 && tab.cartas.length <= 12 ? 'grid-cols-3 sm:grid-cols-4' : 'grid-cols-4'}`}>
         {tab.cartas.map((c, i) => {
           const dueño = tab.hechas[i];
           const abierta = dueño || tab.abiertas.includes(i);
@@ -81,7 +81,7 @@ export default {
   emoji: '🃏',
   descripcion: 'Por turnos, voltea dos cartas y encuentra parejas. Si aciertas, ¡sigues jugando!',
   gradiente: 'from-violet-600 to-indigo-600',
-  contenido: (data, grado) => ({ tab: crearTablero(paresParaMemoria(data, grado)) }),
+  contenido: (data, grado, cfg = {}) => ({ tab: crearTablero(paresParaMemoria(data, grado, cfg.cantidad || PARES_MEMORIA, Math.random, { materias: cfg.materias, propias: cfg.pares, soloPropias: cfg.soloPropias })) }),
   enCurso: (sala) => Boolean(sala.tabla && (sala.tabla.hechas.some(Boolean) || sala.tabla.abiertas.length)),
   final(sala, rol, { forzar }) {
     const tab = sala.tabla;

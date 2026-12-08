@@ -116,6 +116,31 @@ export async function actualizarTablero(codigo, tabla, turno) {
   await updateDoc(doc(f.db, 'salas', codigo), { tab: JSON.stringify(tabla), ...(turno ? { turno } : {}) });
 }
 
+/**
+ * Cambia el tablero con una transacción: `cambio(tablaActual)` devuelve la tabla nueva o null
+ * (sin cambios). Para jugadas simultáneas (pulsador): si los dos responden a la vez, solo
+ * cuenta la primera. Devuelve true si se aplicó.
+ */
+export async function jugarTablero(codigo, cambio) {
+  const f = await fs();
+  const { doc, runTransaction } = f.mod;
+  const ref = doc(f.db, 'salas', codigo);
+  return runTransaction(f.db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return false;
+    let tabla = null;
+    try {
+      tabla = JSON.parse(snap.data().tab || 'null');
+    } catch {
+      return false;
+    }
+    const nueva = tabla && cambio(tabla);
+    if (!nueva) return false;
+    tx.update(ref, { tab: JSON.stringify(nueva) });
+    return true;
+  });
+}
+
 /** El anfitrión inicia el duelo. */
 export async function empezarDuelo(codigo) {
   const f = await fs();
@@ -127,7 +152,11 @@ export async function empezarDuelo(codigo) {
 export async function revancha(codigo, sala, { preguntas = [], tab = null } = {}) {
   const f = await fs();
   const { doc, updateDoc } = f.mod;
-  const reiniciar = (j) => (j ? { ...j, ronda: 0, aciertos: 0, ms: 0 } : null);
+  const reiniciar = (j) => {
+    if (!j) return null;
+    const { pts: _, ...resto } = j; // los puntos de «Apuesta segura» vuelven a cero
+    return { ...resto, ronda: 0, aciertos: 0, ms: 0 };
+  };
   const rev = (sala.rev || 0) + 1;
   await updateDoc(doc(f.db, 'salas', codigo), {
     json: JSON.stringify(preguntas),

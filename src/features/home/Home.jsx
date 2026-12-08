@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Atom, BookHeart, Calculator, ChevronRight, Cpu, HandHeart, Landmark, Languages, CircleCheck, FlaskConical, Play, Rocket, Sparkles, Star, Target, TrendingUp, Users } from 'lucide-react';
 import { useCurriculum } from '../../context/CurriculumContext.jsx';
+import { resumenPareja } from '../pareja/configPareja.js';
 import { useProgress } from '../../context/ProgressContext.jsx';
 import { META_DIARIA_XP, hoy, rachaVigente } from '../../services/gamification.js';
 import { IconoMateria, tinte } from '../../components/ui/Iconos.jsx';
@@ -130,6 +131,8 @@ export default function Home() {
   const hechasSug = leccionesSug.filter(({ leccion }) => progreso.lecciones[leccion.id]).length;
   const motivo = mensajeMotivador({ xpHoy, racha, restantes: leccionesSug.length - hechasSug, joven });
 
+  const pareja = resumenPareja(data, grado.id);
+
   // Agrupar materias por área (catálogo "areas" del JSON)
   const areas = [...(data.areas || []), { id: undefined, nombre: 'Otras asignaturas' }];
   const grupos = areas.map((a) => ({ ...a, materias: materias.filter((m) => m.area === a.id || (!a.id && !areas.some((x) => x.id && x.id === m.area))) })).filter((g) => g.materias.length);
@@ -219,17 +222,19 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Juego en pareja (en línea) */}
+      {/* Juego en pareja (en línea): solo si el admin dejó algún juego para este grado */}
+      {pareja.ids.length > 0 && (
       <Link to="/pareja" className="tarjeta flex items-center gap-4 bg-linear-to-r from-indigo-600 to-fuchsia-600 p-4 text-white transition hover:brightness-110">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/20">
           <Users className="size-7" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-lg font-black">Juegos en pareja 🚀🪢🃏⭕</span>
-          <span className="block text-sm font-semibold text-white/85">Reta a un compañero, cada uno en su dispositivo: duelo, cuerda, memoria y tres en raya.</span>
+          <span className="block text-lg font-black">Juegos en pareja {pareja.emojis}</span>
+          <span className="block text-sm font-semibold text-white/85">Reta a un compañero, cada uno en su dispositivo: {pareja.lista}.</span>
         </span>
         <ChevronRight className="size-6 shrink-0" aria-hidden="true" />
       </Link>
+      )}
 
       <h2 className="text-2xl font-black">{joven ? 'Tus asignaturas' : 'Elige una asignatura'}</h2>
 

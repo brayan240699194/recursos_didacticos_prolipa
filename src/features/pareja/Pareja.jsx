@@ -8,17 +8,21 @@ import Confetti from '../../components/ui/Confetti.jsx';
 import { sonar } from '../../utils/sound.js';
 import { FilaJugador, otroRol } from './comunPareja.jsx';
 import { codigoValido, normalizarCodigo } from './parejaLogica.js';
+import { AJUSTES_JUEGO, configJuego, juegosDelGrado, presentarJuego } from './configPareja.js';
 import { crearSala, empezarDuelo, observarSala, revancha, salirSala, unirseSala } from './salas.js';
 import Cohetes from './juegos/Cohetes.jsx';
 import Cuerda from './juegos/Cuerda.jsx';
 import Memoria from './juegos/Memoria.jsx';
 import Raya from './juegos/Raya.jsx';
+import Pulsador from './juegos/Pulsador.jsx';
+import Apuesta from './juegos/Apuesta.jsx';
+import Territorios from './juegos/Territorios.jsx';
 
 // Juegos en pareja: dos estudiantes, cada uno en su dispositivo, conectados por una sala
 // con código (Firestore en tiempo real). Este archivo maneja lo común: crear/entrar,
 // sala de espera, cuenta atrás, resultado y revancha. Cada juego vive en ./juegos.
 
-export const JUEGOS = { cohetes: Cohetes, cuerda: Cuerda, memoria: Memoria, raya: Raya };
+export const JUEGOS = { cohetes: Cohetes, cuerda: Cuerda, memoria: Memoria, raya: Raya, pulsador: Pulsador, apuesta: Apuesta, territorios: Territorios };
 
 const ERRORES = {
   'no-existe': 'No encontramos esa sala. Revisa el código con tu compañero.',
@@ -26,6 +30,13 @@ const ERRORES = {
   cerrada: 'Esa sala ya se cerró. Pide un código nuevo.',
   'sin-firebase': 'Los juegos en pareja necesitan conexión a internet.',
 };
+// La sala guarda las preguntas como texto (las reglas de Firestore admiten hasta 20 000 letras).
+function caberEnSala(contenido) {
+  const preguntas = [...(contenido.preguntas || [])];
+  while (preguntas.length > 4 && JSON.stringify(preguntas).length > 18000) preguntas.pop();
+  return contenido.preguntas ? { ...contenido, preguntas } : contenido;
+}
+
 const mensajeError = (e) => ERRORES[e?.message] || (e?.code === 'unavailable' ? ERRORES['sin-firebase'] : 'No se pudo conectar. Revisa tu internet e inténtalo otra vez.');
 
 export default function Pareja() {
@@ -48,7 +59,14 @@ export default function Pareja() {
   const revVista = useRef(-1);
   const xpDado = useRef(-1);
 
-  const juego = JUEGOS[sala?.juego] || Cohetes;
+  const juego = presentarJuego(JUEGOS[sala?.juego] || Cohetes, data);
+  // Juegos que el admin dejó visibles para este grado (con sus nombres y textos editados).
+  // Los juegos para jóvenes aparecen primero cuando el grado los tiene.
+  const esJoven = (id) => Boolean(AJUSTES_JUEGO[id]?.desde);
+  const disponibles = juegosDelGrado(data, perfil.grado)
+    .sort((a, b) => esJoven(b) - esJoven(a))
+    .map((id) => presentarJuego(JUEGOS[id], data));
+  const contenidoDe = (j) => caberEnSala(j.contenido(data, perfil.grado, configJuego(data, j.id, perfil.grado)));
 
   // ---------- Crear o entrar ----------
   const entrar = (cod, r) => {
@@ -60,7 +78,7 @@ export default function Pareja() {
   const crear = async (j) => {
     setOcupado(j.id);
     try {
-      entrar(await crearSala(datosPerfil, j.id, j.contenido(data, perfil.grado)), 'j1');
+      entrar(await crearSala(datosPerfil, j.id, contenidoDe(j)), 'j1');
     } catch (e) {
       setError(mensajeError(e));
     } finally {
@@ -153,7 +171,7 @@ export default function Pareja() {
       /* canceló */
     }
   };
-  const nuevaRevancha = () => revancha(codigo, sala, juego.contenido(data, perfil.grado)).catch((e) => setError(mensajeError(e)));
+  const nuevaRevancha = () => revancha(codigo, sala, contenidoDe(juego)).catch((e) => setError(mensajeError(e)));
 
   // ---------- Pantallas ----------
   let cuerpo;
@@ -164,8 +182,11 @@ export default function Pareja() {
           <h1 className="text-2xl font-black">Juegos en pareja</h1>
           <p className="font-semibold text-suave">Juega con un compañero, cada uno en su dispositivo. Elige un juego y comparte el código.</p>
         </div>
+        {!disponibles.length && (
+          <p className="tarjeta text-center font-bold text-suave">Por ahora no hay juegos para crear en tu grado. Si un compañero te pasa un código, puedes entrar a su sala.</p>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
-          {Object.values(JUEGOS).map((j) => (
+          {disponibles.map((j) => (
             <button
               key={j.id}
               type="button"
@@ -173,8 +194,11 @@ export default function Pareja() {
               onClick={() => crear(j)}
               className={`flex flex-col items-start gap-2 rounded-3xl bg-linear-to-br ${j.gradiente} p-4 text-left text-white shadow-tarjeta transition hover:brightness-110 active:scale-[.98] disabled:opacity-60`}
             >
-              <span className="text-4xl" aria-hidden="true">
-                {j.emoji}
+              <span className="flex w-full items-start justify-between gap-2">
+                <span className="text-4xl" aria-hidden="true">
+                  {j.emoji}
+                </span>
+                {esJoven(j.id) && <span className="rounded-full bg-black/25 px-2.5 py-1 text-xs font-black tracking-wide uppercase">Para jóvenes</span>}
               </span>
               <span className="text-lg leading-tight font-black">{j.nombre}</span>
               <span className="text-sm font-semibold text-white/85">{j.descripcion}</span>

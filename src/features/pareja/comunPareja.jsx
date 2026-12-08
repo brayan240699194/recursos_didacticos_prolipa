@@ -56,7 +56,7 @@ export function Pista({ jugador, total, yo }) {
 }
 
 /** Pregunta con botones grandes de colores y la respuesta marcada al elegir. */
-export function Opciones({ pregunta, elegida, onResponder, deshabilitado, encabezado }) {
+export function Opciones({ pregunta, elegida, onResponder, deshabilitado, encabezado, sinMensaje }) {
   return (
     <div className="tarjeta">
       {encabezado && <p className="text-xs font-extrabold text-suave">{encabezado}</p>}
@@ -77,7 +77,7 @@ export function Opciones({ pregunta, elegida, onResponder, deshabilitado, encabe
           );
         })}
       </div>
-      {elegida != null && (
+      {elegida != null && !sinMensaje && (
         <p role="status" className={`mt-3 text-center text-lg font-black ${elegida === pregunta.correcta ? 'text-emerald-600' : 'text-rose-600'}`}>
           {elegida === pregunta.correcta ? '¡Correcto! 🎉' : `¡Casi! Era «${pregunta.opciones[pregunta.correcta]}» 💪`}
         </p>

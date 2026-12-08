@@ -44,7 +44,7 @@ export default {
   emoji: '🚀',
   descripcion: 'Las mismas preguntas a tu ritmo: ve en vivo el cohete de tu compañero. Gana quien acierte más.',
   gradiente: 'from-indigo-600 to-fuchsia-600',
-  contenido: (data, grado) => ({ preguntas: preguntasParaDuelo(data, grado, PREGUNTAS_POR_DUELO) }),
+  contenido: (data, grado, cfg = {}) => ({ preguntas: preguntasParaDuelo(data, grado, cfg.cantidad || PREGUNTAS_POR_DUELO, Math.random, { materias: cfg.materias, propias: cfg.preguntas, soloPropias: cfg.soloPropias }) }),
   enCurso: (sala, rol) => (sala[rol]?.ronda || 0) > 0,
   final(sala, rol, { forzar }) {
     const total = sala.preguntas.length;

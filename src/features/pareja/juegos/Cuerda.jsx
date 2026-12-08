@@ -66,7 +66,7 @@ export default {
   emoji: '🪢',
   descripcion: 'Responden a la vez: cada acierto jala la cuerda hacia tu lado. ¡Llévala hasta tu meta!',
   gradiente: 'from-amber-500 to-orange-600',
-  contenido: (data, grado) => ({ preguntas: preguntasParaDuelo(data, grado, PREGUNTAS_CUERDA) }),
+  contenido: (data, grado, cfg = {}) => ({ preguntas: preguntasParaDuelo(data, grado, cfg.cantidad || PREGUNTAS_CUERDA, Math.random, { materias: cfg.materias, propias: cfg.preguntas, soloPropias: cfg.soloPropias }) }),
   enCurso: (sala, rol) => (sala[rol]?.ronda || 0) > 0,
   final(sala, rol, { forzar }) {
     const total = sala.preguntas.length;

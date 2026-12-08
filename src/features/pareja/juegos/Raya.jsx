@@ -98,7 +98,7 @@ export default {
   emoji: '⭕',
   descripcion: 'Por turnos: elige una casilla y responde. Si aciertas, es tuya. ¡Haz tres en línea!',
   gradiente: 'from-emerald-500 to-teal-600',
-  contenido: (data, grado) => ({ preguntas: preguntasParaDuelo(data, grado, PREGUNTAS_RAYA), tab: crearRaya() }),
+  contenido: (data, grado, cfg = {}) => ({ preguntas: preguntasParaDuelo(data, grado, cfg.cantidad || PREGUNTAS_RAYA, Math.random, { materias: cfg.materias, propias: cfg.preguntas, soloPropias: cfg.soloPropias }), tab: crearRaya() }),
   enCurso: (sala) => Boolean(sala.tabla && sala.tabla.q > 0),
   final(sala, rol, { forzar }) {
     const tab = sala.tabla;

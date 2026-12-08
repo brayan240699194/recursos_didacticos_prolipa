@@ -28,7 +28,13 @@ async function firebase() {
   if (!cfg) return null;
   const [{ initializeApp }, mod, authMod] = await Promise.all([import('firebase/app'), import('firebase/firestore'), import('firebase/auth')]);
   const app = initializeApp(cfg);
-  fb = { db: mod.getFirestore(app), auth: authMod.getAuth(app), mod, authMod };
+  const db = mod.getFirestore(app);
+  // Solo para pruebas locales: "emuladorFirestore": "127.0.0.1:8080" usa el emulador de Firebase.
+  if (typeof cfg.emuladorFirestore === 'string') {
+    const [host, puerto] = cfg.emuladorFirestore.split(':');
+    mod.connectFirestoreEmulator(db, host, Number(puerto) || 8080);
+  }
+  fb = { db, auth: authMod.getAuth(app), mod, authMod };
   return fb;
 }
 
