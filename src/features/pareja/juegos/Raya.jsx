@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { sonar } from '../../../ui/sonido.js';
 import { COLOR_ROL, FilaJugador, Opciones, otroRol } from '../comunPareja.jsx';
 import { PREGUNTAS_RAYA, crearRaya, elegirCelda, finRaya, ganadorRaya, preguntasParaDuelo, responderRaya } from '../../../dominio/pareja/parejaLogica.js';
-import { actualizarTablero } from '../../../adaptadores/firebase/salas.js';
+import { actualizarTablero } from '../../../aplicacion/salas.js';
 
 // Tres en raya del saber (por turnos): eliges casilla, respondes; si aciertas, la casilla es tuya.
 

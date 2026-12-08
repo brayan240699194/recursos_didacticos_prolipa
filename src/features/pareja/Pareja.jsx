@@ -9,7 +9,7 @@ import { sonar } from '../../ui/sonido.js';
 import { FilaJugador, otroRol } from './comunPareja.jsx';
 import { codigoValido, normalizarCodigo } from '../../dominio/pareja/parejaLogica.js';
 import { AJUSTES_JUEGO, configJuego, juegosDelGrado, presentarJuego } from '../../dominio/pareja/configPareja.js';
-import { crearSala, empezarDuelo, observarSala, revancha, salirSala, unirseSala } from '../../adaptadores/firebase/salas.js';
+import { crearSala, empezarDuelo, observarSala, revancha, salirSala, unirseSala } from '../../aplicacion/salas.js';
 import Cohetes from './juegos/Cohetes.jsx';
 import Cuerda from './juegos/Cuerda.jsx';
 import Memoria from './juegos/Memoria.jsx';

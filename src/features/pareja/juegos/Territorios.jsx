@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { sonar } from '../../../ui/sonido.js';
 import { COLOR_ROL, FilaJugador, Opciones, otroRol } from '../comunPareja.jsx';
 import { TURNOS_TERRITORIOS, crearTerritorios, elegirTerritorio, finTerritorios, preguntasParaDuelo, puntosTerritorios, responderTerritorio } from '../../../dominio/pareja/parejaLogica.js';
-import { actualizarTablero } from '../../../adaptadores/firebase/salas.js';
+import { actualizarTablero } from '../../../aplicacion/salas.js';
 
 // Territorios (jóvenes, por turnos): mapa 4×4 con casillas de 1, 2 o 3 puntos. Elige una
 // libre o roba una del rival; si aciertas la pregunta, es tuya. Gana quien sume más.

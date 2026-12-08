@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { local, historial } from '../../adaptadores/local/almacenamiento.js';
+import { local, historial } from '../../aplicacion/almacenamiento.js';
 import {
   calcularRecompensa, evaluarInsignias, progresoInicial, sumarXp, hoy,
 } from '../../dominio/progreso/gamificacion.js';

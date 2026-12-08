@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../../ui/componentes/Comunes.jsx';
 import { sonar } from '../../ui/sonido.js';
-import { actualizarJugador } from '../../adaptadores/firebase/salas.js';
+import { actualizarJugador } from '../../aplicacion/salas.js';
 
 // Piezas compartidas por los juegos en pareja.
 

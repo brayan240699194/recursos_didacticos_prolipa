@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, Square, Volume2, X } from 'lucide-react';
 import { useSpeechSynthesis } from '../../../ui/hooks/useSpeechSynthesis.js';
 import { cargarConfigIA, explicarRespuesta, iaConfigurada, pedirPista } from '../../../aplicacion/ia.js';
-import { local } from '../../../adaptadores/local/almacenamiento.js';
+import { local } from '../../../aplicacion/almacenamiento.js';
 import TutorAvatar from './TutorAvatar.jsx';
 
 const CLAVE = 'tutor:activo';
