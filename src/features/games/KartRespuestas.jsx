@@ -587,7 +587,6 @@ export default function KartRespuestas({ actividad, onComplete }) {
           <path ref={rayas} stroke="#ffffff" strokeOpacity=".85" strokeWidth="4" strokeLinecap="round" fill="none" />
       </>
     ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [uid],
   );
   const capsulas = useMemo(
@@ -637,7 +636,6 @@ export default function KartRespuestas({ actividad, onComplete }) {
 
       </>
     ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [uid, ola, i, ronda],
   );
 

@@ -1,13 +1,5 @@
 // Reglas puras para las preguntas que devuelve la IA.
-
-const mezclar = (a, rand) => {
-  const c = [...a];
-  for (let i = c.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [c[i], c[j]] = [c[j], c[i]];
-  }
-  return c;
-};
+import { mezclar } from '../comun/utilidades.js';
 
 /** Valida y mezcla las opciones para que la correcta no quede siempre en la misma posición. */
 export function normalizarPreguntas(lista, cantidad, rand = Math.random) {

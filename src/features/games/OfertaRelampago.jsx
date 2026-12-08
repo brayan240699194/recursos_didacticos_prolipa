@@ -5,9 +5,9 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Boton from '../../ui/componentes/Boton.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
-import { mezclar } from '../../dominio/comun/texto.js';
 import { FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from './comun.jsx';
 import { SEGUNDOS_OFERTA, VIDAS_OFERTA, formatoReloj, media, planStock, puntosOferta, rondasDe, separarEmoji, stockEn, teclaAOpcion } from '../../dominio/juegos/ofertaLogica.js';
+import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // Oferta relámpago
 // Una tienda online inventada («RayoShop») lanza ofertas flash de 12 s. La pregunta es el pedido; cada

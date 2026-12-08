@@ -4,9 +4,9 @@ import { ArrowDown, ArrowUp, Check, GripVertical, Keyboard, ListOrdered, Lock } 
 import Boton from '../../ui/componentes/Boton.jsx';
 import { Retroalimentacion } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
-import { mezclar } from '../../dominio/comun/texto.js';
 import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // Ordena la secuencia: líneas de tiempo, pasos de un proceso, números de menor a mayor…
 // Arrastra las tarjetas (o usa las flechas) y comprueba. Dos intentos (los corazones del marcador);

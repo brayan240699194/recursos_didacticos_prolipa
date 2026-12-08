@@ -3,9 +3,9 @@ import { useDrag } from '@use-gesture/react';
 import { Cable, Check, Flame, Keyboard } from 'lucide-react';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
-import { mezclar } from '../../dominio/comun/texto.js';
 import { sonar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // Conecta parejas: arrastra una línea desde un elemento de la izquierda hasta su pareja
 // de la derecha (o toca uno y luego el otro; en PC también con teclas 1-6 y A-F). Las líneas se dibujan en SVG.

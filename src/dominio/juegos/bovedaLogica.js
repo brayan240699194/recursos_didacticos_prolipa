@@ -12,20 +12,13 @@
 //
 // Ángulos: grados en sentido horario. El sector k de un anillo con n sectores está en k·(360/n) + giro.
 // La ventana de lectura está arriba (0°): se lee el sector cuyo ángulo efectivo está más cerca de 0°.
+import { mezclar } from '../comun/utilidades.js';
 
 export const MIN_SECTORES_UNICO = 6;
 export const MAX_SECTORES = 8;
 export const VISTA = { radioExterior: 160, radioCentro: 40, separacion: 4 };
 
 const partes = (texto) => String(texto ?? '').trim().split(/\s+/).filter(Boolean);
-const barajar = (a, aleatorio) => {
-  const r = [...a];
-  for (let k = r.length - 1; k > 0; k--) {
-    const j = Math.floor(aleatorio() * (k + 1));
-    [r[k], r[j]] = [r[j], r[k]];
-  }
-  return r;
-};
 const unicos = (arr) => [...new Set(arr)];
 
 /** Máximo de sectores que caben en un anillo de radio medio `r` (≈ 52 px de cuerda por sector). */
@@ -75,9 +68,9 @@ export function construirAnillos(ronda, aleatorio = Math.random) {
     const anillos = palabras.map((palabra, pos) => {
       const max = sectoresQueCaben(radios[pos].medio);
       const mismaPos = unicos(incorrectas.map((p) => p[pos]).filter(Boolean)).filter((w) => w !== palabra);
-      const otras = barajar(todas.filter((w) => w !== palabra && !mismaPos.includes(w)), aleatorio);
-      const distractores = [...barajar(mismaPos, aleatorio), ...otras].slice(0, Math.max(1, max - 1));
-      const items = barajar([palabra, ...distractores], aleatorio);
+      const otras = mezclar(todas.filter((w) => w !== palabra && !mismaPos.includes(w)), aleatorio);
+      const distractores = [...mezclar(mismaPos, aleatorio), ...otras].slice(0, Math.max(1, max - 1));
+      const items = mezclar([palabra, ...distractores], aleatorio);
       return { items, correcto: items.indexOf(palabra) };
     });
     if (anillos.every((a) => a.items.length >= 2)) return { modo: 'palabras', anillos };
@@ -89,7 +82,7 @@ export function construirAnillos(ronda, aleatorio = Math.random) {
     let k = 0;
     while (items.length < MIN_SECTORES_UNICO) items.push(distractores[k++ % distractores.length]);
   }
-  items = separarRepetidos(barajar(items, aleatorio));
+  items = separarRepetidos(mezclar(items, aleatorio));
   return { modo: 'opciones', anillos: [{ items, correcto: items.indexOf(correcta) }] };
 }
 

@@ -5,11 +5,12 @@ import Boton from '../../../ui/componentes/Boton.jsx';
 import { BotonEscuchar, Retroalimentacion } from '../../../ui/componentes/Comunes.jsx';
 import Confetti from '../../../ui/componentes/Confetti.jsx';
 import { useSpeechSynthesis } from '../../../ui/hooks/useSpeechSynthesis.js';
-import { mezclar, normalizar } from '../../../dominio/comun/texto.js';
+import { normalizar } from '../../../dominio/comun/texto.js';
 import { sonar } from '../../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from '../../games/comun.jsx';
 import { AvisoJuego, AyudasJuego, EstilosArcade, PuntosFlotantes, enBoton, esTactil, useTeclado, vibrar } from './arcade.jsx';
 import { indiceInsercion, insertarEn, moverEn, palabrasEnSuLugar, puntosAcierto, vidasDe } from '../../../dominio/lecciones/arcadeLogica.js';
+import { mezclar } from '../../../dominio/comun/utilidades.js';
 
 /**
  * Construir una frase con fichas de palabras (formación de oraciones en inglés/español).

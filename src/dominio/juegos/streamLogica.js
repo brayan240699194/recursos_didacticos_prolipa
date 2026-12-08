@@ -1,4 +1,5 @@
 // Lógica pura de «Moderador del directo» (stream-chat): sin React ni DOM, para poder probarla con node:test.
+import { mezclar } from '../comun/utilidades.js';
 
 /** Velocidad del chat (px/s) en la primera ronda; sube un poco en cada ronda hasta VEL_CHAT_MAX. */
 export const VEL_CHAT_BASE = 34;
@@ -109,15 +110,6 @@ function elegir(lista, aleatorio) {
   return lista[Math.floor(aleatorio() * lista.length) % lista.length];
 }
 
-function barajar(arr, aleatorio) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(aleatorio() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 /**
  * Genera un bloque de mensajes del chat para una ronda.
  * - La correcta aparece `repCorrecta` veces (escrita de formas distintas).
@@ -133,7 +125,7 @@ export function generarBloque(ronda, { aleatorio = Math.random, bloque = 0, idIn
   const respuestas = [];
   const plantillasPorOpcion = new Map();
   const plantilla = (k) => {
-    if (!plantillasPorOpcion.has(k)) plantillasPorOpcion.set(k, barajar(PLANTILLAS, aleatorio));
+    if (!plantillasPorOpcion.has(k)) plantillasPorOpcion.set(k, mezclar(PLANTILLAS, aleatorio));
     const lista = plantillasPorOpcion.get(k);
     return lista.shift() ?? elegir(PLANTILLAS, aleatorio);
   };
@@ -141,12 +133,12 @@ export function generarBloque(ronda, { aleatorio = Math.random, bloque = 0, idIn
   for (const k of incorrectas) for (let n = 0; n < repIncorrecta; n++) respuestas.push({ tipo: 'incorrecta', indice: k });
 
   const banco = [...DISTRACTORES, ...distractores.filter((d) => typeof d === 'string' && d.trim())];
-  const distrac = barajar(banco, aleatorio)
+  const distrac = mezclar(banco, aleatorio)
     .slice(0, nDistractores)
     .map((texto) => ({ tipo: 'distractor', indice: -1, texto }));
   while (distrac.length < nDistractores) distrac.push({ tipo: 'distractor', indice: -1, texto: elegir(banco, aleatorio) });
 
-  let orden = barajar([...respuestas, ...distrac], aleatorio);
+  let orden = mezclar([...respuestas, ...distrac], aleatorio);
   if (bloque === 0) {
     // Dos distractores al inicio
     for (let pos = 0; pos < 2; pos++) {

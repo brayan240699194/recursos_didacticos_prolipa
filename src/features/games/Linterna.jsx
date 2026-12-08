@@ -434,7 +434,6 @@ export default function Linterna({ actividad, onComplete }) {
     };
     raf = requestAnimationFrame(cuadro);
     return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fase, segundosPila]);
 
   // ---------- Puntero (dedo o ratón) ----------

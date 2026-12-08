@@ -1,5 +1,6 @@
 // Física pura del juego «Lanza y acierta» (resortera). Sin DOM → se prueba con node:test.
 // Unidades: píxeles lógicos de la escena (viewBox) y segundos. El eje y crece hacia abajo.
+import { limitar } from '../comun/utilidades.js';
 
 export const ESCENA = { ancho: 420, alto: 340, suelo: 306 };
 /** Punto de reposo de la piedra entre las dos puntas de la resortera. */
@@ -14,7 +15,6 @@ export const ANG_MAX = 80;
 export const ALTO_BLOQUE = 20;
 export const ANCHO_TORRE = 34;
 
-const limitar = (v, min, max) => Math.max(min, Math.min(max, v));
 const rad = (g) => (g * Math.PI) / 180;
 
 /** Velocidad inicial (px/s) para un tiro { angulo (grados sobre la horizontal), fuerza 0..1 }. */

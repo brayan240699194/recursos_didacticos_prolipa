@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CloudRain, Flame, Keyboard, Target } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
-import { mezclar } from '../../dominio/comun/texto.js';
 import { sonar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // Lluvia de palabras: caen tarjetas; atrapa (toca) solo las correctas antes de que lleguen al suelo.
 // Tocar una incorrecta o dejar caer una correcta cuesta una vida (3 vidas).

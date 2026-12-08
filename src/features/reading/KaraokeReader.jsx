@@ -19,7 +19,6 @@ export default function KaraokeReader({ actividad, onComplete }) {
   const lang = actividad.idioma || 'es-EC';
   const visibles = useMemo(() => palabrasVisibles(actividad.texto), [actividad.texto]);
   const esperadas = useMemo(() => visibles.map((p) => tokenizar(p, lang).join('')), [visibles, lang]);
-  const inicios = useMemo(() => iniciosDePalabras(visibles), [visibles]);
 
   const [modo, setModo] = useState(null); // 'escuchar' | 'leer' | null
   const [actual, setActual] = useState(-1);
@@ -33,7 +32,6 @@ export default function KaraokeReader({ actividad, onComplete }) {
   const refPalabras = useRef([]);
   const [fase, setFase] = useState('lectura'); // 'lectura' | 'preguntas'
   const temporizador = useRef(null);
-  const huboBoundary = useRef(false);
 
   const tts = useSpeechSynthesis();
   const rec = useSpeechRecognition({ lang, continuous: true });

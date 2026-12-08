@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar, Retroalimentacion } from '../../ui/componentes/Comunes.jsx';
-import { mezclar } from '../../dominio/comun/texto.js';
 import { sonar } from '../../ui/sonido.js';
 import Encabezado from '../lesson/activities/Encabezado.jsx';
 import HandIllustration from './HandIllustration.jsx';
 import { DEDOS, NOMBRES_DEDO, compararSena, consejo, estadoDedos } from '../../dominio/senas/handShape.js';
 import { useHandTracking } from './useHandTracking.js';
+import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // ============================================================================
 //  Lengua de señas (asignatura de inclusión)

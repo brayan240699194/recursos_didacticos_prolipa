@@ -4,7 +4,6 @@ import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
-import { mezclar } from '../../dominio/comun/texto.js';
 import { FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from './comun.jsx';
 import {
   AUTO_CONTESTAR_MS,
@@ -24,6 +23,7 @@ import {
   teclaAProtocolo,
   tiempoMedio,
 } from '../../dominio/juegos/centralLogica.js';
+import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // Central de emergencias
 // Consola de despacho de la «Central de Ayuda». Entra una llamada (timbre, tarjeta que parpadea; se

@@ -1,11 +1,10 @@
 // Lógica pura compartida por las actividades clásicas en «modo arcade» (opción múltiple, clasificar,
 // ordenar palabras, completar la letra, dictado y escucha). Sin React ni DOM: se prueba con node:test.
+import { limitar } from '../comun/utilidades.js';
 
 export const VIDAS_ARCADE = 3;
 /** Tiempo (ms) en el que todavía se gana algo de bonus por rapidez. Nunca penaliza: solo suma. */
 export const OBJETIVO_RAPIDEZ = 12000;
-
-const limitar = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
 
 /** Fracción de bonus por rapidez: 1 si respondió al instante, 0 si tardó `objetivo` ms o más. */
 export function fraccionRapidez(ms, objetivo = OBJETIVO_RAPIDEZ) {

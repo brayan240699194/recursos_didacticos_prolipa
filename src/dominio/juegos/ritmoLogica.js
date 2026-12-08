@@ -9,6 +9,7 @@
 //  · Tocar un carril incorrecto cerca de la línea o dejar pasar la nota correcta = una vida menos.
 //    La ronda queda resuelta en ese instante: nunca se pierden dos vidas por el mismo error.
 //  · Toques muy anticipados (la fila aún lejos) no castigan: solo muestran «Espera la línea».
+import { limitar } from '../comun/utilidades.js';
 
 export const BPM_BASE = 96;
 export const BPM_MIN = 88;
@@ -20,8 +21,6 @@ export const VENTANA_PERFECTO = 0.13; // s
 export const VENTANA_BIEN = 0.3; // s
 export const VENTANA_ERROR = 0.5; // s antes del golpe a partir de los cuales un toque cuenta como respuesta
 export const LINEA_IMPACTO = 0.8; // fracción de la altura de la pista donde está la línea
-
-const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** BPM válido (acepta un número opcional de los datos). */
 export const bpmValido = (bpm) => (Number.isFinite(Number(bpm)) && Number(bpm) > 0 ? limitar(Math.round(Number(bpm)), BPM_MIN, BPM_MAX) : BPM_BASE);

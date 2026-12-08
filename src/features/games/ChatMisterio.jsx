@@ -3,9 +3,9 @@ import { BatteryFull, Check, CheckCheck, Clock, Flame, Keyboard, MessagesSquare,
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
-import { mezclar } from '../../dominio/comun/texto.js';
 import { FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from './comun.jsx';
 import { SEGUNDOS_CHAT, VIDAS_CHAT, horaChat, mediaSegundos, mensajesDeRonda, personajeDe, puntosChat, retrasoEscritura, rondasDe, teclaAOpcion } from '../../dominio/juegos/chatLogica.js';
+import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // Chat de misterio
 // Una app de mensajería inventada («Mensajito»). Un contacto escribe pidiendo ayuda urgente con una

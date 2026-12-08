@@ -4,11 +4,11 @@ import { LayoutGrid } from 'lucide-react';
 import Boton from '../../../ui/componentes/Boton.jsx';
 import { Retroalimentacion } from '../../../ui/componentes/Comunes.jsx';
 import Confetti from '../../../ui/componentes/Confetti.jsx';
-import { mezclar } from '../../../dominio/comun/texto.js';
 import { sonar } from '../../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego, Marcador } from '../../games/comun.jsx';
 import { AvisoJuego, AyudasJuego, EstilosArcade, esTactil, prefiereReducido, useTeclado, vibrar } from './arcade.jsx';
 import { mediaSegundos, puntosAcierto, vidasDe } from '../../../dominio/lecciones/arcadeLogica.js';
+import { mezclar } from '../../../dominio/comun/utilidades.js';
 
 /**
  * Clasificar arrastrando tarjetas a sus cajas (useDrag de @use-gesture: dedo, lápiz y mouse por igual).

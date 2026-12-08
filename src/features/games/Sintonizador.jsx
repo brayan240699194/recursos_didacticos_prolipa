@@ -4,10 +4,10 @@ import { ChevronLeft, ChevronRight, Flame, Hand, Keyboard, Radio } from 'lucide-
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
-import { mezclar } from '../../dominio/comun/texto.js';
 import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import { DIAL, anguloDesde, deltaAngulo, frecuenciaDe, girarDial, posicionesEmisoras, senal, volumenRuido } from '../../dominio/juegos/dial.js';
+import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // Sintoniza la radio (dial, 1.º de Básica)
 // Cada opción es una «emisora» escondida en el dial. El niño gira la perilla con el dedo (arrastre circular),

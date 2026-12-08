@@ -1,13 +1,12 @@
 // Física mínima de una esfera en un laberinto 2D (funciones puras, sin DOM → fáciles de probar).
 // Unidades: píxeles lógicos del tablero y segundos.
+import { limitar } from '../comun/utilidades.js';
 
 export const TABLERO = { ancho: 360, alto: 460, radio: 14 };
 export const ACELERACION = 1100; // px/s² con la entrada al máximo
 export const VEL_MAX = 520; // px/s
 const FRICCION = 2.2; // amortiguación por segundo
 const REBOTE = 0.45; // energía que conserva al chocar
-
-const limitar = (v, min, max) => Math.max(min, Math.min(max, v));
 
 /**
  * Avanza la simulación `dt` segundos.

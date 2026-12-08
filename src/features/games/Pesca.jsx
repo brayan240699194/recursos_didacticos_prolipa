@@ -3,12 +3,12 @@ import { Fish, Flame, Hand, Keyboard } from 'lucide-react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
-import { mezclar } from '../../dominio/comun/texto.js';
 import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
 import { ESCENA, anzueloY, crearPeces, pezEnAnzuelo, posicionPez, puntosPesca, suave } from '../../dominio/juegos/pesca.js';
 import TextoSvg from './TextoSvg.jsx';
+import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // Pesca submarina (1.º de Básica)
 // El anzuelo baja y sube solo; los peces nadan de lado a lado con una respuesta cada uno.

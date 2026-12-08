@@ -1,13 +1,12 @@
 // Carrera de carriles (runner) — lógica pura, sin DOM (fácil de probar).
 // Profundidad z: 1 = horizonte (lejos) · 0 = la línea del corredor.
+import { limitar } from '../comun/utilidades.js';
 
 export const ESCENA_RUNNER = { ancho: 360, alto: 480, horizonte: 120, piso: 420, anchoCarril: 112 };
 export const CARRILES = 3;
 export const VEL_BASE = 0.2; // z por segundo: un portal tarda ~5 s en llegar (tiempo para leer)
 export const VEL_MIN = 0.17;
 export const VEL_MAX = 0.32;
-
-const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** Factor de perspectiva: 1 en el corredor, 0.25 en el horizonte. */
 export const perspectiva = (z) => 1 / (1 + 3 * limitar(z, 0, 1));

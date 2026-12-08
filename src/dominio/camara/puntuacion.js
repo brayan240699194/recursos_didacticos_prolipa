@@ -1,6 +1,5 @@
 // Puntuación compartida por los juegos con cámara (funciones puras: se prueban en tests/camara.test.mjs).
-
-const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
+import { limitar } from '../comun/utilidades.js';
 
 /** Multiplicador por racha: ×1 con 1 acierto, +0,25 por cada acierto seguido, hasta ×2. */
 export function multiplicadorRacha(racha = 1) {

@@ -4,7 +4,6 @@ import { Flame, Hand, Keyboard, Minus, Plus, Send, Target } from 'lucide-react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
-import { mezclar } from '../../dominio/comun/texto.js';
 import { sonar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
@@ -24,6 +23,7 @@ import {
   tiroDesdeArrastre,
   velocidadDeTiro,
 } from '../../dominio/juegos/resortera.js';
+import { limitar, mezclar } from '../../dominio/comun/utilidades.js';
 
 // Lanza y acierta (resortera, 1.º de Básica)
 // Estira la resortera arrastrando hacia atrás, mira la guía punteada y suelta: la piedra brillante vuela
@@ -78,7 +78,6 @@ const esTactil = () =>
   typeof window !== 'undefined' &&
   (window.matchMedia?.('(any-pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0);
 
-const limitar = (v, min, max) => Math.max(min, Math.min(max, v));
 const trasladar = (p) => `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`;
 
 export default function Catapulta({ actividad, onComplete }) {

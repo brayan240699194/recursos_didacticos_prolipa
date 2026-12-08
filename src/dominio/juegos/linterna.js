@@ -2,7 +2,7 @@
 // Escena en unidades del viewBox SVG: 360 × 440. Los objetos escondidos ocupan casillas de una
 // rejilla 2 × 3 con un pequeño desplazamiento al azar, así nunca se tapan entre sí.
 
-import { mezclar } from '../comun/texto.js';
+import { mezclar } from '../comun/utilidades.js';
 
 export const ESCENA_LINTERNA = { ancho: 360, alto: 440 };
 /** Caja que ocupa cada objeto (dibujo + etiqueta), centrada en su posición. */

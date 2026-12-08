@@ -3,9 +3,9 @@ import { ArrowRight, Flame, Keyboard, PartyPopper } from 'lucide-react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
-import { mezclar } from '../../dominio/comun/texto.js';
 import { sonar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from './comun.jsx';
+import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // ¡Explota el globo! Cada respuesta flota en un globo: revienta el correcto antes de que
 // se acabe el tiempo. 3 vidas, combos (racha) y bonificación por rapidez.
@@ -166,7 +166,7 @@ export default function BalloonPop({ actividad, onComplete }) {
   // Al resolverse, el foco va a «Siguiente» (Enter avanza sin buscar el botón)
   useEffect(() => {
     if (etapa === 'resuelta') esperar(() => botonSeguir.current?.focus({ preventScroll: true }), 40);
-  }, [etapa]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [etapa]);
 
   const tocar = (k) => {
     if (fase !== 'juego' || etapa !== 'jugar' || estados[k]) return;

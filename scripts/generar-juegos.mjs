@@ -134,7 +134,7 @@ const MODO_TEXTO = { suma: 'sumas', resta: 'restas', multiplicacion: 'multiplica
 
 function juegosMatematica(n, r) {
   const c = MAT[n];
-  const ej = (k) => generarEjercicio(c.modo, { min: c.rango[0], max: c.rango[1] }, r);
+  const ej = () => generarEjercicio(c.modo, { min: c.rango[0], max: c.rango[1] }, r);
   const lista = [];
   // Cálculo relámpago
   lista.push({ tipo: 'calculo-rapido', titulo: `Relámpago de ${MODO_TEXTO[c.modo]}`, modo: c.modo, rango: c.rango, meta: c.meta, segundos: c.seg });

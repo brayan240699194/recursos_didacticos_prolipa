@@ -4,11 +4,11 @@ import { Dices, Flame, Goal, Hand, Keyboard, ShieldAlert, Smartphone } from 'luc
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
-import { mezclar } from '../../dominio/comun/texto.js';
 import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
 import { GROSOR_POSTE, MAPAS, TABLERO, crearDetectorSacudida, golEn, inclinacionAEntrada, paso, postesDeArcos, puntosGol, suavizarLectura, zonasRespuesta } from '../../dominio/juegos/fisica.js';
+import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // Fútbol del saber (laberinto sensorial, 1.º de Básica)
 // Lleva el balón inclinando el dispositivo (giroscopio · deviceorientation) hasta el arco de la respuesta

@@ -5,7 +5,6 @@ import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
-import { mezclar } from '../../dominio/comun/texto.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import {
   caratula,
@@ -24,6 +23,7 @@ import {
   tiempoMedio,
   zonaSoltar,
 } from '../../dominio/juegos/djLogica.js';
+import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // DJ de mezclas
 // Una app de música inventada («Ondita») reproduce una pista sintetizada que suena DISTORSIONADA

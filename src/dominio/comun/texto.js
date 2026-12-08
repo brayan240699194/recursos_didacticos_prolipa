@@ -117,15 +117,6 @@ export function palabraEnCaracter(inicios, c) {
   return k;
 }
 
-export function mezclar(arr, aleatorio = Math.random) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(aleatorio() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 // ---------------------------------------------------------------------------
 //  Karaoke: división en oraciones y línea de tiempo estimada (sin depender de
 //  los eventos "boundary", que muchos navegadores/voces no emiten).

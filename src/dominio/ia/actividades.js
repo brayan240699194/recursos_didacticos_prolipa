@@ -4,6 +4,7 @@
 //  Gemini) y `armar`, que valida/limpia la respuesta y devuelve la actividad
 //  lista para el currículo (o lanza un Error si no sirve).
 // ============================================================================
+import { mezclar } from '../comun/utilidades.js';
 
 const S = { type: 'STRING' };
 const I = { type: 'INTEGER' };
@@ -14,14 +15,6 @@ const d = (base, description) => ({ ...base, description });
 
 const txt = (v) => String(v ?? '').trim();
 const unicos = (lista) => [...new Set(lista.map(txt).filter(Boolean))];
-const mezclar = (a) => {
-  const c = [...a];
-  for (let i = c.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [c[i], c[j]] = [c[j], c[i]];
-  }
-  return c;
-};
 const fallo = (que) => {
   throw new Error(`La IA no devolvió ${que} válidos. Intenta de nuevo o cambia el tema.`);
 };

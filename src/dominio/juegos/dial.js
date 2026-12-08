@@ -1,7 +1,6 @@
 // Lógica pura de «Sintoniza la radio»: ángulo acumulado de la perilla y claridad de la señal.
 // Sin DOM ni Web Audio: se puede probar con node:test.
-
-const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
+import { limitar } from '../comun/utilidades.js';
 
 export const DIAL = {
   min: 0,

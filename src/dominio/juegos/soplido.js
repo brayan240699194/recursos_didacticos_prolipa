@@ -1,7 +1,6 @@
 // Lógica pura de «Sopla y navega»: detector de soplido (energía del micrófono) y física del barquito.
 // Sin DOM ni Web Audio: se puede probar con node:test.
-
-const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
+import { limitar } from '../comun/utilidades.js';
 
 /** Energía (RMS) de un bloque de muestras de audio en [-1, 1]. */
 export function rmsDe(muestras) {

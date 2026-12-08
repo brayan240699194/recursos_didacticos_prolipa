@@ -3,21 +3,13 @@
 // olas de ítems (una o dos filas por ronda), cómo se resuelve cada fila y las reglas de castigo.
 
 import { CARRILES, repartirCarriles } from './runner.js';
+import { mezclar } from '../comun/utilidades.js';
 
 export const SEP_FILA = 0.62; // distancia (en z) entre la 1.ª y la 2.ª fila de una ola
 export const INICIO_FILAS = 1.25; // la 1.ª fila sale del horizonte un poco después de empezar (deja leer)
 export const MONEDAS_OLA = 4;
 export const SEP_MONEDA = 0.08;
 export const INICIO_MONEDAS = 0.5; // las monedas llegan antes que los ítems
-
-const mezclarCon = (arr, rng) => {
-  const a = [...arr];
-  for (let k = a.length - 1; k > 0; k--) {
-    const j = Math.floor(rng() * (k + 1));
-    [a[k], a[j]] = [a[j], a[k]];
-  }
-  return a;
-};
 
 /**
  * Normaliza los datos de la actividad: acepta `rondas` o `preguntas`, descarta rondas sin
@@ -46,12 +38,12 @@ export function normalizarRondas(actividad = {}) {
 export function planificarOla(nOpciones, correcta, rng = Math.random) {
   const conv = (it) => (it.tipo === 'valla' ? { tipo: 'cono' } : it);
   if (nOpciones <= CARRILES) return [repartirCarriles(nOpciones, correcta, rng).map(conv)];
-  const incorrectas = mezclarCon(
+  const incorrectas = mezclar(
     Array.from({ length: nOpciones }, (_, k) => k).filter((k) => k !== correcta),
     rng,
   );
-  const filaCorrecta = mezclarCon([{ tipo: 'opcion', indice: correcta }, { tipo: 'opcion', indice: incorrectas[0] }, { tipo: 'cono' }], rng);
-  const filaEsquivar = mezclarCon([...incorrectas.slice(1, 3).map((indice) => ({ tipo: 'opcion', indice })), { tipo: 'libre' }], rng);
+  const filaCorrecta = mezclar([{ tipo: 'opcion', indice: correcta }, { tipo: 'opcion', indice: incorrectas[0] }, { tipo: 'cono' }], rng);
+  const filaEsquivar = mezclar([...incorrectas.slice(1, 3).map((indice) => ({ tipo: 'opcion', indice })), { tipo: 'libre' }], rng);
   return rng() < 0.5 ? [filaCorrecta, filaEsquivar] : [filaEsquivar, filaCorrecta];
 }
 

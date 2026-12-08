@@ -1,0 +1,48 @@
+// Validación de integridad del currículo antes de publicar (regla pura, se prueba con node --test).
+import { problemasPareja } from '../pareja/configPareja.js';
+import { esVisible } from './visibilidad.js';
+
+/**
+ * Validación de integridad antes de publicar. Devuelve una lista de problemas (vacía = OK).
+ * Cada problema trae { texto, donde? } para poder saltar directo a corregirlo.
+ */
+export function validarCurriculo(data) {
+  const errs = [];
+  const ids = new Set();
+  const mods = new Set(data.materias.map((m) => m.id));
+  const add = (texto, donde) => errs.push({ texto, donde });
+  const repetido = (tipo, id, donde) => {
+    const k = `${tipo}:${id}`;
+    if (ids.has(k)) add(`id de ${tipo} repetido: ${id}`, donde);
+    ids.add(k);
+  };
+  data.materias.forEach((m) => repetido('asignatura', m.id));
+  if (!data.grados.some(esVisible)) add('debe haber al menos un grado visible');
+  data.grados.forEach((g) => {
+    repetido('grado', g.id);
+    g.unidades.forEach((u) => {
+      repetido('unidad', u.id);
+      if (u.materia && !mods.has(u.materia)) add(`${u.titulo}: la unidad apunta a una asignatura inexistente`);
+      u.lecciones.forEach((l) => {
+        const donde = mods.has(l.modulo) ? { grado: g.id, materia: l.modulo, leccion: l.id } : undefined;
+        repetido('lección', l.id, donde);
+        if (!mods.has(l.modulo)) add(`${l.titulo}: asignatura inexistente`);
+        if (!String(l.titulo || '').trim()) add(`lección ${l.id}: sin título`, donde);
+        if (!l.actividades?.length) add(`${l.titulo}: sin actividades`, donde);
+        l.actividades?.forEach((a, i) => {
+          // Preguntas (opción múltiple…) y rondas (juegos): la respuesta correcta debe existir.
+          for (const [lista, nombre] of [[a.preguntas, 'pregunta'], [a.rondas, 'ronda']]) {
+            if (!Array.isArray(lista)) continue;
+            lista.forEach((p, k) => {
+              if (!p || !Array.isArray(p.opciones)) return;
+              if (!Number.isInteger(p.correcta) || p.correcta < 0 || p.correcta >= p.opciones.length) add(`${l.titulo} › act. ${i + 1} › ${nombre} ${k + 1}: "correcta" fuera de rango`, donde);
+              else if (p.opciones.some((o) => typeof o === 'string' && !o.trim())) add(`${l.titulo} › act. ${i + 1} › ${nombre} ${k + 1}: hay una opción vacía`, donde);
+            });
+          }
+        });
+      });
+    });
+  });
+  problemasPareja(data).forEach((t) => add(t, { tab: 'pareja' }));
+  return errs;
+}

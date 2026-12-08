@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Camera, Flame, Hand, PartyPopper, Repeat, Target } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
-import { mezclar } from '../../dominio/comun/texto.js';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, Marcador } from '../games/comun.jsx';
 import ModoCamara, { Escenario } from './Escenario.jsx';
 import { aciertosNetos, puntosAcierto, rapidezDe } from '../../dominio/camara/puntuacion.js';
+import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // Revienta los globos
 // Los globos suben por el escenario con una palabra. Revienta solo los que cumplen la consigna:

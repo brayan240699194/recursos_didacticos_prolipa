@@ -1,13 +1,13 @@
 // Lógica pura del juego «Atrapa en el espacio» (esquivar y atrapar). Sin DOM → se prueba con node:test.
 // Unidades: píxeles lógicos del tablero (viewBox) y segundos. El eje y crece hacia abajo.
 import { circuloRect } from './resortera.js';
+import { limitar } from '../comun/utilidades.js';
 
 export const ESPACIO = { ancho: 360, alto: 500, radioPieza: 42, naveY: 440, naveAncho: 54, naveAlto: 66 };
 export const VEL_NAVE = 430; // px/s con la entrada al máximo (inclinación, teclas)
 export const VEL_ARRASTRE = 950; // px/s máximos siguiendo el dedo
 export const MAX_PIEZAS = 3;
 
-const limitar = (v, min, max) => Math.max(min, Math.min(max, v));
 const progreso = (indice, total) => (total > 1 ? limitar(indice / (total - 1), 0, 1) : 0);
 
 /** Velocidad de caída (px/s): tranquila al principio y un poco más rápida en las últimas rondas. */

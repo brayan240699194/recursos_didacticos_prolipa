@@ -42,7 +42,7 @@ function Cuerda({ yo, rival, miPos }) {
 }
 
 function Juego({ sala, rol, yo, rival, codigo, listo, tInicio, onError }) {
-  const { prog, pregunta, elegida, responder, total, termine } = useRespuestaRapida({ sala, rol, codigo, listo, tInicio, onError });
+  const { prog, pregunta, elegida, responder, termine } = useRespuestaRapida({ sala, rol, codigo, listo, tInicio, onError });
   const yoAhora = { ...yo, ...prog };
   const pos = rol === 'j1' ? posicionCuerda(yoAhora, rival) : posicionCuerda(rival, yoAhora);
   const miPos = rol === 'j1' ? pos : -pos;

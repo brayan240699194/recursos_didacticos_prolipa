@@ -1,4 +1,5 @@
 import { parValido, preguntaValida } from './configPareja.js';
+import { mezclar } from '../comun/utilidades.js';
 // Lógica pura del «Duelo de cohetes» (juego en pareja). Sin React ni Firebase: se prueba con node --test.
 
 // Sin letras ni números que se confundan al dictarlos (O/0, I/1, L).
@@ -98,22 +99,13 @@ function limpiarPregunta(t) {
   return sin.replace(/^([¿¡"«]*)(\p{L})/u, (_, signos, letra) => signos + letra.toUpperCase());
 }
 
-function barajar(arr, rand) {
-  const c = [...arr];
-  for (let i = c.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [c[i], c[j]] = [c[j], c[i]];
-  }
-  return c;
-}
-
 /** Elige n preguntas al azar y baraja sus opciones (la correcta se reubica). */
 export function elegirPreguntas(pool, n = PREGUNTAS_POR_DUELO, rand = Math.random) {
-  return barajar(pool, rand)
+  return mezclar(pool, rand)
     .slice(0, n)
     .map((p) => {
       // Verdadero/Falso conserva su orden; las demás opciones se barajan.
-      const orden = p.fijo ? p.opciones.map((_, i) => i) : barajar(p.opciones.map((_, i) => i), rand);
+      const orden = p.fijo ? p.opciones.map((_, i) => i) : mezclar(p.opciones.map((_, i) => i), rand);
       return { pregunta: p.pregunta, opciones: orden.map((i) => p.opciones[i]), correcta: orden.indexOf(p.correcta) };
     });
 }
@@ -168,7 +160,7 @@ export function preguntasParaDuelo(data, gradoId, n = PREGUNTAS_POR_DUELO, rand 
       }
     }
   }
-  return barajar(elegidas, rand).map(({ fijo: _, ...p }) => p);
+  return mezclar(elegidas, rand).map(({ fijo: _, ...p }) => p);
 }
 
 /** Estado inicial de un jugador en la sala. */
@@ -259,7 +251,7 @@ export function paresParaMemoria(data, gradoId, n = PARES_MEMORIA, rand = Math.r
   const vistos = new Set();
   const elegidos = [];
   const agregar = (lista) => {
-    for (const p of barajar(lista, rand)) {
+    for (const p of mezclar(lista, rand)) {
       if (elegidos.length >= n) return;
       const c = p.map((x) => x.toLowerCase());
       if (c.some((x) => vistos.has(x))) continue;
@@ -284,7 +276,7 @@ export function paresParaMemoria(data, gradoId, n = PARES_MEMORIA, rand = Math.r
 
 /** Tablero: cartas barajadas { t: texto, p: nº de pareja }, abiertas (máx. 2) y dueño de cada carta hallada. */
 export function crearTablero(pares, rand = Math.random) {
-  const cartas = barajar(
+  const cartas = mezclar(
     pares.flatMap(([a, b], p) => [
       { t: a, p },
       { t: b, p },
@@ -390,7 +382,7 @@ export function resultadoApuesta(yo, rival) {
 // responde y, si aciertas, es tuya. Tras TURNOS_TERRITORIOS turnos gana quien sume más.
 export const TURNOS_TERRITORIOS = 16;
 export function crearTerritorios(rand = Math.random) {
-  const valores = barajar([3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1], rand);
+  const valores = mezclar([3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1], rand);
   return { celdas: valores.map((v) => ({ v, d: null })), q: 0, pend: null, turnos: 0, ult: null };
 }
 export const elegirTerritorio = (tab, i, rol) => (tab.pend != null || !tab.celdas[i] || tab.celdas[i].d === rol || tab.turnos >= TURNOS_TERRITORIOS ? null : { ...tab, pend: i });

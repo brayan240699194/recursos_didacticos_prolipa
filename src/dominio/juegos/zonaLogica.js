@@ -3,7 +3,7 @@
 // Los refugios están en las 4 esquinas; la tormenta es todo lo que queda FUERA de un círculo
 // centrado en el mapa cuyo radio se reduce de forma constante.
 
-import { mezclar } from '../comun/texto.js';
+import { limitar, mezclar } from '../comun/utilidades.js';
 
 export const LADO = 360;
 export const CENTRO = { x: LADO / 2, y: LADO / 2 };
@@ -12,7 +12,6 @@ export const RADIO_JUGADOR = 14;
 export const VELOCIDAD = 105; // unidades por segundo (velocidad máxima del personaje)
 export const DURACION_TORMENTA = 17; // s hasta que la tormenta llega a las puertas de los refugios
 
-const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Esquinas: 0 arriba-izquierda · 1 arriba-derecha · 2 abajo-derecha · 3 abajo-izquierda. */
