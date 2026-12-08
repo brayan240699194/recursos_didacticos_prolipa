@@ -53,3 +53,16 @@ test('mezclar no pierde elementos ni muta el original; limitar acota', () => {
   assert.equal(limitar(0.5), 0.5);
   assert.equal(limitar(2), 1);
 });
+
+test('el panel avisa de las oraciones rotas del Detective de ortografía', () => {
+  const d = clon(base);
+  d.grados[0].unidades[0].lecciones.push({
+    ...clon(primeraLeccion(d)),
+    id: 'prueba-detective',
+    modulo: d.materias[0].id,
+    actividades: [{ tipo: 'detective-ortografia', oraciones: [{ frase: 'El campo es verde.', bien: 'tractor', mal: 'tractr' }, { frase: 'Hola mundo.', bien: 'mundo', mal: 'mundo' }] }],
+  });
+  const textos = validarCurriculo(d).map((p) => p.texto);
+  assert.ok(textos.some((t) => t.includes('oración 1') && t.includes('no está en la frase')));
+  assert.ok(textos.some((t) => t.includes('oración 2') && t.includes('distinto')));
+});

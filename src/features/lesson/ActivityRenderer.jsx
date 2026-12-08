@@ -20,6 +20,7 @@ const TIPOS = {
   respiracion: lazy(() => import('../topics/Breathing.jsx')),
   dictado: lazy(() => import('../spelling/Dictation.jsx')),
   'completar-letra': lazy(() => import('../spelling/FillLetter.jsx')),
+  'detective-ortografia': lazy(() => import('../spelling/DetectiveOrtografia.jsx')),
   // Minijuegos dinámicos
   globos: lazy(() => import('../games/BalloonPop.jsx')),
   atrapar: lazy(() => import('../games/WordRain.jsx')),
@@ -73,6 +74,7 @@ export const NOMBRES_TIPO = {
   respiracion: 'Respiración guiada',
   dictado: 'Dictado',
   'completar-letra': 'Completa la letra',
+  'detective-ortografia': 'Detective de ortografía',
   globos: 'Explota el globo',
   atrapar: 'Lluvia de palabras',
   'sopa-letras': 'Sopa de letras',
@@ -110,7 +112,7 @@ const JUEGOS = new Set([
   'carrera', 'desliza', 'ordenar', 'calculo-rapido', 'laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa',
   'catapulta', 'pesca', 'alimenta', 'carrera-carriles', 'linterna', 'zona-segura', 'kart', 'dj-mezclas',
   'oferta-relampago', 'stream-chat', 'emergencias', 'caja-fuerte', 'ritmo', 'chat-misterio', 'robot',
-  'opcion-multiple', 'clasificar', 'ordenar-palabras', 'patron', 'memoria', 'completar-letra', 'dictado', 'escucha',
+  'opcion-multiple', 'clasificar', 'ordenar-palabras', 'patron', 'memoria', 'completar-letra', 'detective-ortografia', 'dictado', 'escucha',
 ]);
 export const esJuego = (tipo) => JUEGOS.has(tipo);
 

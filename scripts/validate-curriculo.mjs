@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { parsearNivel, ejecutar, desdeCompacto, contarBloques } from '../src/dominio/robotica/engine.js';
 import { generarSopa } from '../src/dominio/juegos/sopa.js';
 import { MODOS as MODOS_CALCULO } from '../src/dominio/juegos/calculo.js';
+import { problemasOracion } from '../src/dominio/juegos/detectiveLogica.js';
 
 const ruta = process.argv[2] || 'public/curriculo-data.json';
 const errores = [];
@@ -228,6 +229,11 @@ function validarActividad(a, donde) {
         if (!x.opciones?.includes(x.respuesta)) err(d, `"respuesta" (${x.respuesta}) debe estar dentro de "opciones"`);
         if (new Set(x.opciones || []).size !== (x.opciones || []).length) err(d, 'hay opciones repetidas');
       });
+      break;
+    case 'detective-ortografia':
+      if (!a.oraciones?.length) err(donde, 'necesita "oraciones"');
+      (a.oraciones || []).forEach((o, i) => problemasOracion(o).forEach((p) => err(`${donde} › oración ${i + 1} (${o?.frase || ''})`, p)));
+      if (a.vidas != null && !(Number.isInteger(a.vidas) && a.vidas >= 0 && a.vidas <= 9)) err(donde, '"vidas" debe ser un entero de 0 a 9');
       break;
     case 'respiracion':
       if (['inhalar', 'exhalar'].some((k) => a[k] != null && !(a[k] > 0 && a[k] <= 10))) err(donde, 'inhalar/exhalar deben estar entre 1 y 10 segundos');

@@ -114,7 +114,7 @@ features/ · app/ · ui/   →   aplicacion/   →   puertos/  ←  adaptadores/
 
 - `areas` y `materias`: catálogo de áreas y asignaturas (nombre, color, área). Puedes crear asignaturas nuevas.
 - `grados → unidades → lecciones → actividades`. Cada lección indica su `modulo` (un id de `materias`), `xp` y `monedas`.
-- Tipos de actividad: `lectura-karaoke`, `pronunciacion`, `escucha`, `opcion-multiple`, `globos`, `atrapar`, `sopa-letras`, `construir-palabra`, `unir`, `carrera`, `desliza`, `ordenar`, `calculo-rapido`, `clasificar`, `ordenar-palabras`, `memoria`, `patron`, `dictado`, `completar-letra`, `tildes`, `entrenar-ia`, `robot`, `simulador` (`circuito`, `ciclo-agua`, `fracciones`, `monedas`), `senas`, `respiracion`. El propio JSON trae la referencia de campos en `_instrucciones`.
+- Tipos de actividad: `lectura-karaoke`, `pronunciacion`, `escucha`, `opcion-multiple`, `globos`, `atrapar`, `sopa-letras`, `construir-palabra`, `unir`, `carrera`, `desliza`, `ordenar`, `calculo-rapido`, `clasificar`, `ordenar-palabras`, `memoria`, `patron`, `dictado`, `completar-letra`, `detective-ortografia` (oraciones con una palabra mal escrita: `frase`, `bien`, `mal`, `otras?`, `regla?`), `tildes`, `entrenar-ia`, `robot`, `simulador` (`circuito`, `ciclo-agua`, `fracciones`, `monedas`), `senas`, `respiracion`. El propio JSON trae la referencia de campos en `_instrucciones`.
 - **Truco:** cualquier `opcion-multiple` con respuestas cortas se vuelve juego cambiando su tipo a `globos`.
 - `insignias` también se editan ahí.
 - Después de editar, ejecuta **`npm run validate:data`**: indica en qué lección y qué campo hay un error, y comprueba que cada nivel de robot se pueda resolver (`solucionEjemplo`).

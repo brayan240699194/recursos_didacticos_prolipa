@@ -1,4 +1,5 @@
 // Validación de integridad del currículo antes de publicar (regla pura, se prueba con node --test).
+import { problemasOracion } from '../juegos/detectiveLogica.js';
 import { problemasPareja } from '../pareja/configPareja.js';
 import { esVisible } from './visibilidad.js';
 
@@ -38,6 +39,11 @@ export function validarCurriculo(data) {
               if (!Number.isInteger(p.correcta) || p.correcta < 0 || p.correcta >= p.opciones.length) add(`${l.titulo} › act. ${i + 1} › ${nombre} ${k + 1}: "correcta" fuera de rango`, donde);
               else if (p.opciones.some((o) => typeof o === 'string' && !o.trim())) add(`${l.titulo} › act. ${i + 1} › ${nombre} ${k + 1}: hay una opción vacía`, donde);
             });
+          }
+          // Detective de ortografía: cada oración debe contener la palabra y tener un error distinto.
+          if (a.tipo === 'detective-ortografia') {
+            if (!a.oraciones?.length) add(`${l.titulo} › act. ${i + 1}: necesita al menos una oración`, donde);
+            (a.oraciones || []).forEach((o, k) => problemasOracion(o).forEach((p) => add(`${l.titulo} › act. ${i + 1} › oración ${k + 1}: ${p}`, donde)));
           }
         });
       });

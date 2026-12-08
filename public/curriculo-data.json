@@ -3857,6 +3857,154 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "g4-demo-detective-letras",
+              "titulo": "Detective: letras parecidas",
+              "icono": "🕵️",
+              "modulo": "ortografia",
+              "xp": 25,
+              "monedas": 6,
+              "actividades": [
+                {
+                  "tipo": "detective-ortografia",
+                  "titulo": "Detective: m/n, b/v y z/c",
+                  "instruccion": "Encuentra la palabra mal escrita y descubre cómo se escribe bien.",
+                  "vidas": 3,
+                  "oraciones": [
+                    {
+                      "frase": "Mi tío tiene un campo de maíz en la Sierra.",
+                      "bien": "campo",
+                      "mal": "canpo",
+                      "otras": [
+                        "cambo",
+                        "kampo"
+                      ],
+                      "regla": "Antes de p y de b se escribe m."
+                    },
+                    {
+                      "frase": "El tambor suena en la fiesta de Quito.",
+                      "bien": "tambor",
+                      "mal": "tanbor",
+                      "otras": [
+                        "tamvor",
+                        "tanvor"
+                      ],
+                      "regla": "Antes de p y de b se escribe m."
+                    },
+                    {
+                      "frase": "Mi cuarto está muy limpio.",
+                      "bien": "limpio",
+                      "mal": "linpio",
+                      "otras": [
+                        "limbio",
+                        "linbio"
+                      ],
+                      "regla": "Antes de p y de b se escribe m."
+                    },
+                    {
+                      "frase": "Voy a invitar a mis amigos a mi cumpleaños.",
+                      "bien": "invitar",
+                      "mal": "inbitar",
+                      "otras": [
+                        "imvitar",
+                        "imbitar"
+                      ],
+                      "regla": "Antes de v se escribe n."
+                    },
+                    {
+                      "frase": "Mi hermano va a enviar una carta a Cuenca.",
+                      "bien": "enviar",
+                      "mal": "embiar",
+                      "otras": [
+                        "enbiar",
+                        "emviar"
+                      ],
+                      "regla": "Antes de v se escribe n."
+                    },
+                    {
+                      "frase": "Mi abuela cocinaba un locro delicioso.",
+                      "bien": "cocinaba",
+                      "mal": "cocinava",
+                      "otras": [
+                        "cosinaba",
+                        "cosinava"
+                      ],
+                      "regla": "Las terminaciones -aba y -aban se escriben con b."
+                    },
+                    {
+                      "frase": "Los niños jugaban fútbol en la plaza.",
+                      "bien": "jugaban",
+                      "mal": "jugavan",
+                      "otras": [
+                        "juguaban",
+                        "jugaván"
+                      ],
+                      "regla": "Las terminaciones -aba y -aban se escriben con b."
+                    },
+                    {
+                      "frase": "Mi hermana lee un libro de cuentos.",
+                      "bien": "libro",
+                      "mal": "livro",
+                      "otras": [
+                        "libo",
+                        "lipro"
+                      ],
+                      "regla": "Los grupos bl y br se escriben con b, nunca con v."
+                    },
+                    {
+                      "frase": "La cabra come hierba en el páramo.",
+                      "bien": "cabra",
+                      "mal": "cavra",
+                      "otras": [
+                        "caba",
+                        "kabra"
+                      ],
+                      "regla": "Los grupos bl y br se escriben con b, nunca con v."
+                    },
+                    {
+                      "frase": "En Galápagos vimos muchos peces de colores.",
+                      "bien": "peces",
+                      "mal": "pezes",
+                      "otras": [
+                        "pecez",
+                        "peses"
+                      ],
+                      "regla": "En el plural, la z cambia a c."
+                    },
+                    {
+                      "frase": "Las luces de Quito brillan de noche.",
+                      "bien": "luces",
+                      "mal": "luzes",
+                      "otras": [
+                        "luses",
+                        "lucez"
+                      ],
+                      "regla": "En el plural, la z cambia a c."
+                    },
+                    {
+                      "frase": "El cuy es un animal muy cariñoso.",
+                      "bien": "cariñoso",
+                      "mal": "cariñozo",
+                      "otras": [
+                        "cariñoza",
+                        "carinoso"
+                      ],
+                      "regla": "Los adjetivos terminados en -oso se escriben con s."
+                    },
+                    {
+                      "frase": "Subir al volcán es peligroso.",
+                      "bien": "peligroso",
+                      "mal": "peligrozo",
+                      "otras": [
+                        "peligroza",
+                        "pelijroso"
+                      ],
+                      "regla": "Los adjetivos terminados en -oso se escriben con s."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -4476,6 +4624,242 @@
                   "titulo": "Dictado con tildes",
                   "instruccion": "Escucha con atención y escribe lo que oyes. Cuidado con las tildes y las mayúsculas.",
                   "items": [{ "texto": "El pájaro canta en el árbol." }, { "texto": "Me gusta la música." }]
+                }
+              ]
+            },
+            {
+              "id": "g5-demo-detective-sonidos-1",
+              "titulo": "Detective: sonidos tramposos (1)",
+              "icono": "🔎",
+              "modulo": "ortografia",
+              "xp": 25,
+              "monedas": 6,
+              "actividades": [
+                {
+                  "tipo": "detective-ortografia",
+                  "titulo": "Detective: g/j, c/qu y h",
+                  "instruccion": "Encuentra la palabra mal escrita y descubre cómo se escribe bien.",
+                  "vidas": 3,
+                  "oraciones": [
+                    {
+                      "frase": "Mi familia hizo un viaje a Cuenca.",
+                      "bien": "viaje",
+                      "mal": "viage",
+                      "otras": [
+                        "biaje",
+                        "viague"
+                      ],
+                      "regla": "Las palabras terminadas en -aje se escriben con j."
+                    },
+                    {
+                      "frase": "El paisaje de Galápagos es hermoso.",
+                      "bien": "paisaje",
+                      "mal": "paisage",
+                      "otras": [
+                        "paizaje",
+                        "paysaje"
+                      ],
+                      "regla": "Las palabras terminadas en -aje se escriben con j."
+                    },
+                    {
+                      "frase": "En geografía aprendemos sobre Ecuador.",
+                      "bien": "geografía",
+                      "mal": "jeografía",
+                      "otras": [
+                        "jiografía",
+                        "gheografía"
+                      ],
+                      "regla": "Las palabras que empiezan con geo- se escriben con g."
+                    },
+                    {
+                      "frase": "En geometría dibujamos triángulos.",
+                      "bien": "geometría",
+                      "mal": "jeometría",
+                      "otras": [
+                        "jiometría",
+                        "gheometría"
+                      ],
+                      "regla": "Las palabras que empiezan con geo- se escriben con g."
+                    },
+                    {
+                      "frase": "Compré queso en el mercado de Ambato.",
+                      "bien": "queso",
+                      "mal": "keso",
+                      "otras": [
+                        "quezo",
+                        "cueso"
+                      ],
+                      "regla": "Antes de e y de i, el sonido k se escribe qu."
+                    },
+                    {
+                      "frase": "Mi tía vive en Quito.",
+                      "bien": "Quito",
+                      "mal": "Kito",
+                      "otras": [
+                        "Quíto",
+                        "Cito"
+                      ],
+                      "regla": "Antes de e y de i, el sonido k se escribe qu."
+                    },
+                    {
+                      "frase": "El cuy es un animal pequeño.",
+                      "bien": "pequeño",
+                      "mal": "pekeño",
+                      "otras": [
+                        "pecueño",
+                        "pequéño"
+                      ],
+                      "regla": "Antes de e y de i, el sonido k se escribe qu."
+                    },
+                    {
+                      "frase": "Mi abuela cría un cuy en el patio.",
+                      "bien": "cuy",
+                      "mal": "kuy",
+                      "otras": [
+                        "quy",
+                        "kui"
+                      ],
+                      "regla": "Antes de a, o y u, el sonido k se escribe c."
+                    },
+                    {
+                      "frase": "Mi casa está cerca del río.",
+                      "bien": "casa",
+                      "mal": "kasa",
+                      "otras": [
+                        "cassa",
+                        "kaza"
+                      ],
+                      "regla": "Antes de a, o y u, el sonido k se escribe c."
+                    },
+                    {
+                      "frase": "Desayuné un huevo con pan.",
+                      "bien": "huevo",
+                      "mal": "uevo",
+                      "otras": [
+                        "huebo",
+                        "uebo"
+                      ],
+                      "regla": "Las palabras que empiezan con hue-, hie- o hui- llevan h."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g5-demo-detective-sonidos-2",
+              "titulo": "Detective: sonidos tramposos (2)",
+              "icono": "🔎",
+              "modulo": "ortografia",
+              "xp": 25,
+              "monedas": 6,
+              "actividades": [
+                {
+                  "tipo": "detective-ortografia",
+                  "titulo": "Detective: h, ll y y",
+                  "instruccion": "Encuentra la palabra mal escrita y descubre cómo se escribe bien.",
+                  "vidas": 3,
+                  "oraciones": [
+                    {
+                      "frase": "En la cima del Chimborazo hay hielo.",
+                      "bien": "hielo",
+                      "mal": "ielo",
+                      "otras": [
+                        "hiello",
+                        "jielo"
+                      ],
+                      "regla": "Las palabras que empiezan con hue-, hie- o hui- llevan h."
+                    },
+                    {
+                      "frase": "Mi abuelo cuida su huerto de papas.",
+                      "bien": "huerto",
+                      "mal": "juerto",
+                      "otras": [
+                        "uerto",
+                        "guerto"
+                      ],
+                      "regla": "Las palabras que empiezan con hue-, hie- o hui- llevan h."
+                    },
+                    {
+                      "frase": "En el mercado hay muchas frutas.",
+                      "bien": "hay",
+                      "mal": "ay",
+                      "otras": [
+                        "ahí",
+                        "hai"
+                      ],
+                      "regla": "Hay, con h, quiere decir que algo existe."
+                    },
+                    {
+                      "frase": "En Galápagos hay tortugas gigantes.",
+                      "bien": "hay",
+                      "mal": "ay",
+                      "otras": [
+                        "ahí",
+                        "hai"
+                      ],
+                      "regla": "Hay, con h, quiere decir que algo existe."
+                    },
+                    {
+                      "frase": "Corta el pan con un cuchillo.",
+                      "bien": "cuchillo",
+                      "mal": "cuchiyo",
+                      "otras": [
+                        "cuchilo",
+                        "cuchío"
+                      ],
+                      "regla": "Las terminaciones -illo e -illa se escriben con ll."
+                    },
+                    {
+                      "frase": "Una ardilla sube al árbol.",
+                      "bien": "ardilla",
+                      "mal": "ardiya",
+                      "otras": [
+                        "ardila",
+                        "ardilia"
+                      ],
+                      "regla": "Las terminaciones -illo e -illa se escriben con ll."
+                    },
+                    {
+                      "frase": "Visitamos un castillo antiguo.",
+                      "bien": "castillo",
+                      "mal": "castiyo",
+                      "otras": [
+                        "castilo",
+                        "castío"
+                      ],
+                      "regla": "Las terminaciones -illo e -illa se escriben con ll."
+                    },
+                    {
+                      "frase": "El Chimborazo es muy alto.",
+                      "bien": "muy",
+                      "mal": "mui",
+                      "otras": [
+                        "mu",
+                        "muí"
+                      ],
+                      "regla": "Hoy, muy y estoy terminan con y."
+                    },
+                    {
+                      "frase": "Hoy estoy en cuarto grado.",
+                      "bien": "estoy",
+                      "mal": "estoi",
+                      "otras": [
+                        "estóy",
+                        "estoí"
+                      ],
+                      "regla": "Hoy, muy y estoy terminan con y."
+                    },
+                    {
+                      "frase": "Hoy es mi cumpleaños.",
+                      "bien": "Hoy",
+                      "mal": "Hoi",
+                      "otras": [
+                        "Oy",
+                        "Oi"
+                      ],
+                      "regla": "Hoy, muy y estoy terminan con y."
+                    }
+                  ]
                 }
               ]
             }
@@ -5138,6 +5522,131 @@
                   "titulo": "Preguntas y exclamaciones",
                   "instruccion": "Escucha con atención y escribe lo que oyes. Cuidado con las tildes y las mayúsculas.",
                   "items": [{ "texto": "¿Dónde está mi lápiz?" }, { "texto": "Él estudia música." }, { "texto": "¡Qué día tan bonito!" }]
+                }
+              ]
+            },
+            {
+              "id": "g6-demo-detective-tildes",
+              "titulo": "Detective: las tildes",
+              "icono": "🕵️",
+              "modulo": "ortografia",
+              "xp": 30,
+              "monedas": 6,
+              "actividades": [
+                {
+                  "tipo": "detective-ortografia",
+                  "titulo": "Detective: agudas, graves y esdrújulas",
+                  "instruccion": "Encuentra la palabra mal escrita y descubre cómo se escribe bien.",
+                  "vidas": 3,
+                  "oraciones": [
+                    {
+                      "frase": "El camión lleva banano desde Machala.",
+                      "bien": "camión",
+                      "mal": "camion",
+                      "otras": [
+                        "camíon",
+                        "cámion"
+                      ],
+                      "regla": "«camión» es aguda y termina en n, así que lleva tilde. Aguda: suena fuerte al final. Lleva tilde si termina en n, s o vocal."
+                    },
+                    {
+                      "frase": "Mi prima también vive en Cuenca.",
+                      "bien": "también",
+                      "mal": "tambien",
+                      "otras": [
+                        "tambíen",
+                        "támbien"
+                      ],
+                      "regla": "«también» es aguda y termina en n, así que lleva tilde. Aguda: suena fuerte al final. Lleva tilde si termina en n, s o vocal."
+                    },
+                    {
+                      "frase": "Un colibrí visita las flores.",
+                      "bien": "colibrí",
+                      "mal": "colibri",
+                      "otras": [
+                        "colíbri",
+                        "cólibri"
+                      ],
+                      "regla": "«colibrí» es aguda y termina en vocal, así que lleva tilde. Aguda: suena fuerte al final. Lleva tilde si termina en n, s o vocal."
+                    },
+                    {
+                      "frase": "En el parque hay un árbol muy alto.",
+                      "bien": "árbol",
+                      "mal": "arbol",
+                      "otras": [
+                        "arból"
+                      ],
+                      "regla": "«árbol» es grave y termina en l, así que lleva tilde. Grave: suena fuerte en la penúltima. Lleva tilde si no termina en n, s ni vocal."
+                    },
+                    {
+                      "frase": "Mi lápiz es de color azul.",
+                      "bien": "lápiz",
+                      "mal": "lapiz",
+                      "otras": [
+                        "lapíz",
+                        "lápis"
+                      ],
+                      "regla": "«lápiz» es grave y termina en z, así que lleva tilde. Grave: suena fuerte en la penúltima. Lleva tilde si no termina en n, s ni vocal."
+                    },
+                    {
+                      "frase": "El cóndor vuela sobre los Andes.",
+                      "bien": "cóndor",
+                      "mal": "condor",
+                      "otras": [
+                        "condór",
+                        "cóndór"
+                      ],
+                      "regla": "«cóndor» es grave y termina en r, así que lleva tilde. Grave: suena fuerte en la penúltima. Lleva tilde si no termina en n, s ni vocal."
+                    },
+                    {
+                      "frase": "Un pájaro canta en la rama.",
+                      "bien": "pájaro",
+                      "mal": "pajaro",
+                      "otras": [
+                        "pajáro",
+                        "pajaró"
+                      ],
+                      "regla": "«pájaro» es esdrújula, así que siempre lleva tilde. Esdrújula: suena fuerte antes de la penúltima. Siempre lleva tilde."
+                    },
+                    {
+                      "frase": "Me gusta la música andina.",
+                      "bien": "música",
+                      "mal": "musica",
+                      "otras": [
+                        "musíca",
+                        "musicá"
+                      ],
+                      "regla": "«música» es esdrújula, así que siempre lleva tilde. Esdrújula: suena fuerte antes de la penúltima. Siempre lleva tilde."
+                    },
+                    {
+                      "frase": "Las tortugas gigantes viven en Galápagos.",
+                      "bien": "Galápagos",
+                      "mal": "Galapagos",
+                      "otras": [
+                        "Galapágos",
+                        "Galapagós"
+                      ],
+                      "regla": "«Galápagos» es esdrújula, así que siempre lleva tilde. Esdrújula: suena fuerte antes de la penúltima. Siempre lleva tilde."
+                    },
+                    {
+                      "frase": "Ayer mi hermano fue al mercado.",
+                      "bien": "fue",
+                      "mal": "fué",
+                      "otras": [
+                        "fúe"
+                      ],
+                      "regla": "«fue» tiene una sola sílaba, así que no lleva tilde. Fue, fui, vio y dio tienen una sola sílaba y no llevan tilde."
+                    },
+                    {
+                      "frase": "Mi hermano vio un cóndor en el cielo.",
+                      "bien": "vio",
+                      "mal": "vió",
+                      "otras": [
+                        "vío"
+                      ],
+                      "regla": "«vio» tiene una sola sílaba, así que no lleva tilde. Fue, fui, vio y dio tienen una sola sílaba y no llevan tilde."
+                    }
+                  ]
                 }
               ]
             }
@@ -5861,6 +6370,162 @@
                   "titulo": "Dictado final",
                   "instruccion": "Escucha con atención y escribe lo que oyes. Cuidado con las tildes y las mayúsculas.",
                   "items": [{ "texto": "Hoy hay muchas olas en la playa." }, { "texto": "¿Vas a ver la película?" }]
+                }
+              ]
+            },
+            {
+              "id": "g7-demo-detective-repaso",
+              "titulo": "Detective: gran repaso",
+              "icono": "🕵️",
+              "modulo": "ortografia",
+              "xp": 30,
+              "monedas": 6,
+              "actividades": [
+                {
+                  "tipo": "detective-ortografia",
+                  "titulo": "Detective: repaso de ortografía",
+                  "instruccion": "Encuentra la palabra mal escrita y descubre cómo se escribe bien.",
+                  "vidas": 3,
+                  "oraciones": [
+                    {
+                      "frase": "Mi tío tiene un campo de maíz en la Sierra.",
+                      "bien": "campo",
+                      "mal": "canpo",
+                      "otras": [
+                        "cambo",
+                        "kampo"
+                      ],
+                      "regla": "Antes de p y de b se escribe m."
+                    },
+                    {
+                      "frase": "Voy a invitar a mis amigos a mi cumpleaños.",
+                      "bien": "invitar",
+                      "mal": "inbitar",
+                      "otras": [
+                        "imvitar",
+                        "imbitar"
+                      ],
+                      "regla": "Antes de v se escribe n."
+                    },
+                    {
+                      "frase": "Los niños jugaban fútbol en la plaza.",
+                      "bien": "jugaban",
+                      "mal": "jugavan",
+                      "otras": [
+                        "juguaban",
+                        "jugaván"
+                      ],
+                      "regla": "Las terminaciones -aba y -aban se escriben con b."
+                    },
+                    {
+                      "frase": "En Galápagos vimos muchos peces de colores.",
+                      "bien": "peces",
+                      "mal": "pezes",
+                      "otras": [
+                        "pecez",
+                        "peses"
+                      ],
+                      "regla": "En el plural, la z cambia a c."
+                    },
+                    {
+                      "frase": "Subir al volcán es peligroso.",
+                      "bien": "peligroso",
+                      "mal": "peligrozo",
+                      "otras": [
+                        "peligroza",
+                        "pelijroso"
+                      ],
+                      "regla": "Los adjetivos terminados en -oso se escriben con s."
+                    },
+                    {
+                      "frase": "Mi familia hizo un viaje a Cuenca.",
+                      "bien": "viaje",
+                      "mal": "viage",
+                      "otras": [
+                        "biaje",
+                        "viague"
+                      ],
+                      "regla": "Las palabras terminadas en -aje se escriben con j."
+                    },
+                    {
+                      "frase": "Compré queso en el mercado de Ambato.",
+                      "bien": "queso",
+                      "mal": "keso",
+                      "otras": [
+                        "quezo",
+                        "cueso"
+                      ],
+                      "regla": "Antes de e y de i, el sonido k se escribe qu."
+                    },
+                    {
+                      "frase": "Mi casa está cerca del río.",
+                      "bien": "casa",
+                      "mal": "kasa",
+                      "otras": [
+                        "cassa",
+                        "kaza"
+                      ],
+                      "regla": "Antes de a, o y u, el sonido k se escribe c."
+                    },
+                    {
+                      "frase": "En el mercado hay muchas frutas.",
+                      "bien": "hay",
+                      "mal": "ay",
+                      "otras": [
+                        "ahí",
+                        "hai"
+                      ],
+                      "regla": "Hay, con h, quiere decir que algo existe."
+                    },
+                    {
+                      "frase": "Visitamos un castillo antiguo.",
+                      "bien": "castillo",
+                      "mal": "castiyo",
+                      "otras": [
+                        "castilo",
+                        "castío"
+                      ],
+                      "regla": "Las terminaciones -illo e -illa se escriben con ll."
+                    },
+                    {
+                      "frase": "El camión lleva banano desde Machala.",
+                      "bien": "camión",
+                      "mal": "camion",
+                      "otras": [
+                        "camíon",
+                        "cámion"
+                      ],
+                      "regla": "«camión» es aguda y termina en n, así que lleva tilde. Aguda: suena fuerte al final. Lleva tilde si termina en n, s o vocal."
+                    },
+                    {
+                      "frase": "En el parque hay un árbol muy alto.",
+                      "bien": "árbol",
+                      "mal": "arbol",
+                      "otras": [
+                        "arból"
+                      ],
+                      "regla": "«árbol» es grave y termina en l, así que lleva tilde. Grave: suena fuerte en la penúltima. Lleva tilde si no termina en n, s ni vocal."
+                    },
+                    {
+                      "frase": "Un pájaro canta en la rama.",
+                      "bien": "pájaro",
+                      "mal": "pajaro",
+                      "otras": [
+                        "pajáro",
+                        "pajaró"
+                      ],
+                      "regla": "«pájaro» es esdrújula, así que siempre lleva tilde. Esdrújula: suena fuerte antes de la penúltima. Siempre lleva tilde."
+                    },
+                    {
+                      "frase": "Ayer mi hermano fue al mercado.",
+                      "bien": "fue",
+                      "mal": "fué",
+                      "otras": [
+                        "fúe"
+                      ],
+                      "regla": "«fue» tiene una sola sílaba, así que no lleva tilde. Fue, fui, vio y dio tienen una sola sílaba y no llevan tilde."
+                    }
+                  ]
                 }
               ]
             }
