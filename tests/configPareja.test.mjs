@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { AJUSTES_JUEGO, configJuego, conConfigJuego, conParejaActiva, conPropiasDeGrado, juegosDelGrado, parejaActiva, presentarJuego, problemasPareja, resumenPareja } from '../src/dominio/pareja/configPareja.js';
+import { AJUSTES_JUEGO, MINIMO_PROPIAS as MINIMO_PROPIAS_DE, configJuego, conConfigJuego, conParejaActiva, conPropiasDeGrado, juegosDelGrado, parejaActiva, presentarJuego, problemasPareja, resumenPareja } from '../src/dominio/pareja/configPareja.js';
 import {
   META_PULSADOR, TURNOS_TERRITORIOS, crearPulsador, crearTerritorios, elegirTerritorio, finPulsador, finTerritorios, gradosCercanos, paresParaMemoria, preguntasParaDuelo, pulsar, puntosApuesta,
   puntosTerritorios, recolectarPreguntas, responderTerritorio, resultadoApuesta, siguientePulsador,
@@ -159,4 +159,15 @@ test('validación: preguntas o parejas incompletas y «solo propias» con muy po
   assert.ok(p.some((t) => /al menos 4/.test(t)));
   assert.ok(p.some((t) => /2\.º: la pareja propia 1/.test(t)));
   assert.deepEqual(problemasPareja(data), []);
+});
+
+test('cada juego en pareja está en los tres registros: módulos, ajustes y reglas de Firestore', () => {
+  const ids = Object.keys(AJUSTES_JUEGO).sort();
+  const indice = readFileSync(new URL('../src/features/pareja/juegos/index.js', import.meta.url), 'utf8');
+  const registro = indice.match(/export const JUEGOS = \{([^}]*)\}/)[1].split(',').map((x) => x.split(':')[0].trim()).filter(Boolean).sort();
+  assert.deepEqual(registro, ids, 'src/features/pareja/juegos/index.js');
+  const reglas = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  const lista = reglas.match(/d\.juego in \[([^\]]*)\]/)[1].match(/'([^']+)'/g).map((x) => x.slice(1, -1)).sort();
+  assert.deepEqual(lista, ids, 'firestore.rules (juego in [...])');
+  for (const id of ids) assert.ok(MINIMO_PROPIAS_DE[id] > 0, `MINIMO_PROPIAS.${id}`);
 });

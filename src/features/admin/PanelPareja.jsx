@@ -4,19 +4,12 @@ import { Campos } from './formularios.jsx';
 import { EmojiInput } from './ui.jsx';
 import { AJUSTES_JUEGO, ORDEN_JUEGOS, configJuego, conConfigJuego, conParejaActiva, conPropiasDeGrado, parValido, parejaActiva, preguntaValida } from '../../dominio/pareja/configPareja.js';
 import { recolectarPares, recolectarPreguntas } from '../../dominio/pareja/parejaLogica.js';
-import Cohetes from '../pareja/juegos/Cohetes.jsx';
-import Cuerda from '../pareja/juegos/Cuerda.jsx';
-import Memoria from '../pareja/juegos/Memoria.jsx';
-import Raya from '../pareja/juegos/Raya.jsx';
-import Pulsador from '../pareja/juegos/Pulsador.jsx';
-import Apuesta from '../pareja/juegos/Apuesta.jsx';
-import Territorios from '../pareja/juegos/Territorios.jsx';
+import { JUEGOS } from '../pareja/juegos/index.js';
 
 // Panel «Juegos en pareja», pensado para docentes: cada juego se enciende o apaga con un
 // interruptor y se elige qué grados lo ven. Lo demás (temas, preguntas propias, nombre…)
 // es opcional y queda plegado. Todo se guarda en el currículo y se publica como lo demás.
 
-const MODULOS = { cohetes: Cohetes, cuerda: Cuerda, memoria: Memoria, raya: Raya, pulsador: Pulsador, apuesta: Apuesta, territorios: Territorios };
 const inp = 'w-full rounded-lg border border-borde bg-white px-3 py-2 text-sm';
 const chip = (activo) => `inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-extrabold ring-1 transition ${activo ? 'bg-marca-600 text-white ring-marca-600' : 'bg-white text-suave ring-borde hover:bg-slate-100'}`;
 const atajo = 'rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-extrabold hover:bg-slate-300';
@@ -81,7 +74,7 @@ const Paso = ({ n, titulo, ayuda, children }) => (
 );
 
 function TarjetaJuego({ id, data, setData, abierto, onAlternar }) {
-  const m = MODULOS[id];
+  const m = JUEGOS[id];
   const a = AJUSTES_JUEGO[id];
   const c = configJuego(data, id);
   const crudo = data.pareja?.juegos?.[id] || {};

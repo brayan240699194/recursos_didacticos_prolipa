@@ -10,19 +10,12 @@ import { FilaJugador, otroRol } from './comunPareja.jsx';
 import { codigoValido, normalizarCodigo } from '../../dominio/pareja/parejaLogica.js';
 import { AJUSTES_JUEGO, configJuego, juegosDelGrado, presentarJuego } from '../../dominio/pareja/configPareja.js';
 import { crearSala, empezarDuelo, observarSala, revancha, salirSala, unirseSala } from '../../aplicacion/salas.js';
-import Cohetes from './juegos/Cohetes.jsx';
-import Cuerda from './juegos/Cuerda.jsx';
-import Memoria from './juegos/Memoria.jsx';
-import Raya from './juegos/Raya.jsx';
-import Pulsador from './juegos/Pulsador.jsx';
-import Apuesta from './juegos/Apuesta.jsx';
-import Territorios from './juegos/Territorios.jsx';
+import { JUEGOS } from './juegos/index.js';
 
 // Juegos en pareja: dos estudiantes, cada uno en su dispositivo, conectados por una sala
 // con código (Firestore en tiempo real). Este archivo maneja lo común: crear/entrar,
 // sala de espera, cuenta atrás, resultado y revancha. Cada juego vive en ./juegos.
 
-export const JUEGOS = { cohetes: Cohetes, cuerda: Cuerda, memoria: Memoria, raya: Raya, pulsador: Pulsador, apuesta: Apuesta, territorios: Territorios };
 
 const ERRORES = {
   'no-existe': 'No encontramos esa sala. Revisa el código con tu compañero.',
@@ -59,7 +52,7 @@ export default function Pareja() {
   const revVista = useRef(-1);
   const xpDado = useRef(-1);
 
-  const juego = presentarJuego(JUEGOS[sala?.juego] || Cohetes, data);
+  const juego = presentarJuego(JUEGOS[sala?.juego] || JUEGOS.cohetes, data);
   // Juegos que el admin dejó visibles para este grado (con sus nombres y textos editados).
   // Los juegos para jóvenes aparecen primero cuando el grado los tiene.
   const esJoven = (id) => Boolean(AJUSTES_JUEGO[id]?.desde);

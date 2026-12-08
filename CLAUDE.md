@@ -82,32 +82,154 @@ corrige el import; no relajes la prueba.
   - Matemática, Robótica, Señas y Pensamiento se generan por código: `dominio/juegos/calculo.js` y
     `dominio/robotica/engine.js`.
 
-### Tipos de actividad (42)
-Para agregar un tipo nuevo hay que tocar:
-1. El componente en `features/…` (si tiene lógica, va en `dominio/juegos/`).
-2. El mapa `lazy()` de `features/lesson/ActivityRenderer.jsx`.
-3. El formulario en `TIPOS` de `features/admin/formularios.jsx`.
-4. El ícono en `ICONO_TIPO` de `features/admin/ui.jsx`.
-5. El `case` en `scripts/validate-curriculo.mjs`.
-6. Si la IA debe generarlo, `GENERADORES` en `dominio/ia/actividades.js`.
+## Cómo se implementa un juego individual (tipo de actividad)
 
-## Juegos en pareja (`features/pareja/`, lógica en `dominio/pareja/`)
+Hay 42 tipos de actividad. Cada juego individual es una actividad dentro de una lección.
+**Ejemplo de referencia:** «Oferta relámpago» →
+[ofertaLogica.js](src/dominio/juegos/ofertaLogica.js) + [OfertaRelampago.jsx](src/features/games/OfertaRelampago.jsx)
++ [oferta.test.mjs](tests/oferta.test.mjs).
 
-- **Juegos:** cohetes, cuerda, memoria, raya, pulsador, apuesta, territorios.
-  - Los tres últimos son para jóvenes y se muestran desde 8.º (`desde: 8`).
-  - Registro en `JUEGOS` (`Pareja.jsx`); cada módulo exporta `{ id, nombre, emoji, descripcion, gradiente, contenido(data, grado, cfg), enCurso, final, Juego }`.
-- **Salas:** Firestore `salas/<código de 5 letras>`, sin cuentas. El id de jugador es anónimo y
-  queda en localStorage.
-  - Los juegos por turnos usan `actualizarTablero`; el pulsador usa `jugarTablero`, que es una
-    transacción. Una sala debe ocupar como máximo 18000 caracteres (`caberEnSala`).
-- **Preguntas:** se arman al jugar a partir de las lecciones del grado (`recolectarPreguntas`):
-  - Opción múltiple y `rondas`, verdadero o falso, unir/memoria («¿Qué corresponde a «X»?») y atrapar.
-  - Solo se toman de grados vecinos de la misma etapa: un estudiante de BGU nunca recibe preguntas de 1.º.
-  - Primero van las preguntas propias del docente.
-- **Configuración del docente:** `data.pareja`, publicada con el resto. Ver el encabezado de
-  `dominio/pareja/configPareja.js`.
-- **Juego nuevo:** también hay que agregar su id a la lista `juego in [...]` de `firestore.rules`
-  y volver a desplegar las reglas.
+### 1. Datos (en la lección)
+- La actividad es un objeto en `lecciones[].actividades[]` con `tipo` (kebab-case, p. ej. `'oferta-relampago'`),
+  `titulo`, `instruccion` y los datos del juego.
+- Usa los formatos que ya existen, para que la IA, los formularios y los juegos en pareja los
+  aprovechen sin cambios:
+
+| Formato | Forma |
+|---|---|
+| Preguntas | `rondas` (o `preguntas`): `[{ pregunta, opciones: [2–4 textos], correcta: índice, explicacion? }]` |
+| Verdadero o falso | `afirmaciones: [{ texto, verdadero, explicacion? }]` |
+| Parejas | `pares: [[a, b], …]` |
+| Palabras | `palabras: [...]` |
+| Secuencia | `elementos` en orden |
+
+### 2. Lógica pura → `src/dominio/juegos/<nombre>Logica.js`
+- Sin React, DOM, `window` ni audio: lo exige `tests/arquitectura.test.mjs`.
+- Exporta:
+  - Constantes del juego (`SEGUNDOS_…`, `VIDAS_…`).
+  - Una función que lea y limpie los datos y descarte lo mal formado, p. ej. `rondasDe(actividad)`.
+  - Las reglas: puntos, avance, fin y física.
+- Lo aleatorio se recibe como parámetro (`aleatorio = Math.random`) para que las pruebas sean
+  repetibles. Usa `mezclar` y `limitar` de `dominio/comun/utilidades.js`; no los copies.
+- Con su prueba en `tests/<nombre>.test.mjs` (`node:test` + `assert/strict`).
+
+### 3. Componente → `src/features/games/<Nombre>.jsx`
+- **Contrato:** `export default function Nombre({ actividad, onComplete })`.
+- **Estado `fase`:** `'inicio' | 'juego' | 'fin'`.
+  - `inicio` → `<InicioJuego icono titulo instruccion color reglas onJugar />` (de `./comun.jsx`).
+  - `juego` → la pantalla del juego. Reutiliza `Marcador`, `Chispas` y `useCuentaRegresiva` de
+    `./comun.jsx`, y `sonar('correcto' | 'incorrecto' | 'click' | 'victoria'…)` y `vibrar()` de `ui/sonido.js`.
+  - `fin` → `<FinJuego aciertos total puntos mensaje onRepetir onContinuar />`. `onContinuar`
+    llama a **`onComplete({ aciertos, total, detalle })`**. El reproductor calcula con eso las
+    estrellas y el XP, y guarda el intento; `detalle` es libre (puntos, racha, tiempos).
+- **Si no hay datos válidos,** muestra un aviso en lugar de romperse:
+  `if (!rondas.length) return <p className="tarjeta …">…</p>`.
+- **Diseño:**
+  - Funciona en celulares de 360 px, con tacto y con teclado, y en tema claro y oscuro.
+  - Si usa sensores, cámara o micrófono, ofrece una alternativa táctil o de teclado.
+  - Las animaciones propias van en una constante `ESTILOS` con sus `@keyframes`, dentro del mismo archivo.
+
+### 4. Registro (todos obligatorios salvo el último)
+1. [ActivityRenderer.jsx](src/features/lesson/ActivityRenderer.jsx):
+   - Agrega `'tipo': lazy(() => import('../games/Nombre.jsx'))` en `TIPOS`.
+   - Agrega el nombre visible en `NOMBRES_TIPO`.
+   - Si es un juego a pantalla completa, agrégalo al conjunto `JUEGOS`.
+2. [formularios.jsx](src/features/admin/formularios.jsx): agrega una entrada en `TIPOS` con
+   `{ nombre, ayuda, nuevo: {plantilla}, campos: [...] }`. Así el docente lo crea y edita sin JSON.
+3. [ui.jsx del admin](src/features/admin/ui.jsx): agrega el emoji en `ICONO_TIPO` y el tipo en
+   el grupo del selector (`'juegos'`, etc.).
+4. [validate-curriculo.mjs](scripts/validate-curriculo.mjs): agrega un `case 'tipo':` que
+   exija sus datos (p. ej. `rondas`).
+5. *(Opcional)* Para la IA, agrega una entrada en `GENERADORES` de
+   [actividades.js](src/dominio/ia/actividades.js). Si el juego usa preguntas, reutiliza `juegoPreguntas(…)`.
+   Para la «Zona de juegos», agrégalo al generador `scripts/generar-juegos.mjs`.
+
+Si los datos usan `rondas` o `preguntas`, los juegos en pareja ya los aprovechan solos (`recolectarPreguntas`).
+
+## Cómo se implementa un juego en pareja
+
+Dos estudiantes juegan en tiempo real, cada uno en su dispositivo. Hoy hay 7 juegos: cohetes,
+cuerda, memoria, raya, pulsador, apuesta y territorios. Los tres últimos son para jóvenes:
+`desde: 8` los muestra desde 8.º.
+
+### Piezas
+| Pieza | Archivo |
+|---|---|
+| Lógica pura y pruebas | [parejaLogica.js](src/dominio/pareja/parejaLogica.js) (o un archivo nuevo en `dominio/pareja/`) + `tests/pareja.test.mjs` / `tests/configPareja.test.mjs` |
+| Módulo del juego | `src/features/pareja/juegos/<Nombre>.jsx` |
+| Registro único | [juegos/index.js](src/features/pareja/juegos/index.js) (`JUEGOS`), que usan `Pareja.jsx` y `PanelPareja.jsx` |
+| Ajustes y límites para el docente | `AJUSTES_JUEGO` y `MINIMO_PROPIAS` en [configPareja.js](src/dominio/pareja/configPareja.js) |
+| Piezas de interfaz | [comunPareja.jsx](src/features/pareja/comunPareja.jsx): `FilaJugador`, `Pista`, `Opciones`, `COLOR_ROL`, `otroRol`, `useRespuestaRapida` |
+| Salas | `aplicacion/salas.js`: `actualizarJugador`, `actualizarTablero` y `jugarTablero` |
+| Reglas | `firestore.rules`: lista `juego in [...]` y campos del jugador |
+
+### Contrato del módulo (`export default { … }`)
+```js
+export default {
+  id: 'mijuego',                       // = clave en JUEGOS, AJUSTES_JUEGO y firestore.rules
+  nombre: 'Mi juego', emoji: '🎯',
+  descripcion: 'Una o dos frases para el estudiante.',
+  gradiente: 'from-[#047857] to-[#0e7490]', // hex arbitrario: se ve bien en tema oscuro
+  // Se llama al crear la sala y en cada revancha. cfg = configJuego(data, id, grado)
+  //   → { cantidad, materias, preguntas (propias del grado), pares, soloPropias }
+  contenido: (data, grado, cfg = {}) => ({
+    preguntas: preguntasParaDuelo(data, grado, cfg.cantidad || 10, Math.random,
+      { materias: cfg.materias, propias: cfg.preguntas, soloPropias: cfg.soloPropias }),
+    tab: crearMiJuego(),               // solo si hay estado compartido (tablero); turno?: 'j1' | 'j2'
+  }),
+  enCurso: (sala, rol) => …,           // true si la partida ya empezó (reconexión: recupera el reloj)
+  final(sala, rol, { forzar }) {       // null mientras sigue; forzar = «Ver resultado sin esperar»
+    return { res: 'gano' | 'pierdo' | 'empate',
+             filas: [{ rol, valor: '9 pts', detalle: '5 casillas' }, …],
+             xp: … };                  // XP que gana ESTE jugador
+  },
+  Juego,                               // componente de la partida
+};
+```
+
+**Props de `Juego`:** `{ sala, rol, yo, rival, codigo, listo, tInicio, setForzar, onError }`.
+- `sala`:
+  - `preguntas`.
+  - `tabla`: el `tab` ya convertido de JSON.
+  - `turno`: `'j1' | 'j2'`.
+  - `rev`: cambia en cada revancha. `Juego` se monta con `key={sala.rev}`; si guardas estado
+    local, reinícialo cuando cambie `rev`.
+  - `j1` y `j2`: `{ nombre, ronda, aciertos, ms, pts }`.
+- `listo`: es `false` durante la cuenta regresiva.
+- `tInicio.current`: marca el inicio de la partida, para medir `ms`.
+- `onError(texto)`: muestra un aviso, por ejemplo cuando se pierde la conexión.
+
+### Tres formas de sincronizar (elige la del ejemplo más parecido)
+| Modo | Cómo escribe | Ejemplos |
+|---|---|---|
+| **Cada uno a su ritmo** con las mismas preguntas | `useRespuestaRapida(...)` o `actualizarJugador(codigo, rol, { ronda, aciertos, ms, pts? })` | Cohetes, Cuerda, Apuesta |
+| **Por turnos** con estado compartido | Solo actúa quien tiene `sala.turno === rol`: `actualizarTablero(codigo, nuevaTabla, siguienteTurno)`. Las transiciones son funciones puras (`crearX`, `elegirX`, `responderX`, `finX`) | Raya, Memoria, Territorios |
+| **A la vez sobre un tablero** (gana el primero) | `jugarTablero(codigo, (tabla) => nuevaTabla \| null)`: una transacción que evita que ambos ganen el mismo punto | Pulsador |
+
+### Límites (los valida Firestore: si los superas, la escritura falla)
+- **Jugador:** solo `id, nombre, avatar, emoji, ronda (0–60), aciertos (≤ ronda), ms, pts (−200…200)`.
+  Un campo nuevo exige cambiar `jugadorValido` en las reglas.
+- **Tamaños:** `tab` < 8000 caracteres y `json` (preguntas) < 20000. `caberEnSala` recorta a
+  18000; usa textos cortos.
+
+### Pasos para un juego nuevo
+1. Escribe la lógica pura y sus pruebas en `dominio/pareja/`.
+2. Crea el módulo en `features/pareja/juegos/<Nombre>.jsx` siguiendo el contrato.
+3. Regístralo en `features/pareja/juegos/index.js`.
+4. Agrégalo a `AJUSTES_JUEGO` (`emoji, corto, tipo: 'preguntas' | 'pares', cantidad, min, max, unidad, desde?`)
+   y a `MINIMO_PROPIAS` en `configPareja.js`. Con eso aparece solo en el panel del docente y en
+   la tarjeta del inicio.
+5. Agrega el id a `juego in [...]` (y los campos nuevos, si los hay) en `firestore.rules`, y despliega:
+   `npx firebase-tools deploy --only firestore:rules`.
+6. `tests/configPareja.test.mjs` comprueba que el id esté en los registros (pasos 3–5).
+7. Juega una partida completa en dos navegadores contra el emulador, incluida la revancha.
+
+### Reglas que ya cumplen todos
+- **Origen de las preguntas:** salen de las lecciones del grado (`recolectarPreguntas`). Solo se
+  toman de grados vecinos de la misma etapa (un estudiante de BGU nunca recibe preguntas de 1.º),
+  y primero van las preguntas propias del docente.
+- **Configuración del docente:** vive en `data.pareja` y se publica con el resto del contenido.
+  El formato está en el encabezado de `configPareja.js`.
 
 ## Panel del docente (`#/admin`, `features/admin/`)
 
