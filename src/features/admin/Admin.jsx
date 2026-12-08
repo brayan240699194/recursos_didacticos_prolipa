@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ChevronsDownUp, ChevronsUpDown, Copy, Download, Eye, EyeOff, History, ListFilter, LogOut, Plus, Redo2, RotateCcw, Save, Search, ShieldCheck, Trash2, TriangleAlert, Undo2, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookOpen, Bot, ChevronsDownUp, ChevronsUpDown, Copy, Download, Eye, EyeOff, GraduationCap, History, ListFilter, LogOut, MoreHorizontal, Plus, Tags, Users, Redo2, RotateCcw, Save, Search, ShieldCheck, Trash2, TriangleAlert, Undo2, Upload, X } from 'lucide-react';
 import { Campos, TIPOS, inp as inpF } from './formularios.jsx';
 import PanelIA from './PanelIA.jsx';
 import PanelPareja from './PanelPareja.jsx';
@@ -123,7 +123,7 @@ function EditorLeccion({ leccion, materias, onChange }) {
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Campo label="Título"><input className={inp} value={leccion.titulo || ''} onChange={(e) => set('titulo', e.target.value)} /></Campo>
+        <Campo label="Nombre de la lección"><input className={inp} value={leccion.titulo || ''} onChange={(e) => set('titulo', e.target.value)} /></Campo>
         <Campo label="Ícono (emoji)"><EmojiInput className={inp} value={leccion.icono || ''} onChange={(v) => set('icono', v)} /></Campo>
         <Campo label="Asignatura">
           <select className={inp} value={leccion.modulo} onChange={(e) => set('modulo', e.target.value)}>
@@ -131,8 +131,8 @@ function EditorLeccion({ leccion, materias, onChange }) {
           </select>
         </Campo>
         <div className="grid grid-cols-2 gap-3">
-          <Campo label="XP"><input className={inp} type="number" value={leccion.xp ?? 0} onChange={(e) => set('xp', +e.target.value)} /></Campo>
-          <Campo label="Monedas"><input className={inp} type="number" value={leccion.monedas ?? 0} onChange={(e) => set('monedas', +e.target.value)} /></Campo>
+          <Campo label="Puntos (XP) al terminar"><input className={inp} type="number" value={leccion.xp ?? 0} onChange={(e) => set('xp', +e.target.value)} /></Campo>
+          <Campo label="Monedas al terminar"><input className={inp} type="number" value={leccion.monedas ?? 0} onChange={(e) => set('monedas', +e.target.value)} /></Campo>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 pt-2">
@@ -457,7 +457,7 @@ function PanelContenido({ data, setData, inicial }) {
               <>
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="font-black">
-                    Lección <span className="font-mono text-xs font-normal text-suave">{leccion.id}</span>
+                    <span title={`Código interno: ${leccion.id}`}>Lección</span>
                   </h2>
                   <div className="flex items-center gap-2">
                     <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-marca-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-marca-700" onClick={() => vista(leccion.id, 0)}>
@@ -573,11 +573,15 @@ function PanelMaterias({ data, setData }) {
   };
   return (
     <div className="space-y-3">
-      <div className="space-y-3 rounded-xl border-2 border-dashed border-marca-300 bg-white p-4">
-        <h2 className="text-sm font-black">Nueva asignatura</h2>
+      <details className="group rounded-xl border-2 border-dashed border-marca-300 bg-white">
+        <summary className="flex cursor-pointer list-none items-center gap-2 p-4 text-sm font-black text-marca-700 [&::-webkit-details-marker]:hidden">
+          <Plus className="size-4" /> Crear una asignatura nueva
+          <span className="ml-auto text-xs font-semibold text-suave group-open:hidden">Toca para abrir</span>
+        </summary>
+        <div className="space-y-3 px-4 pb-4">
         <div className="grid items-end gap-2 sm:grid-cols-[96px_1fr_2fr_90px_180px_auto]">
           <Campo label="Ícono"><EmojiInput className={inp} value={nueva.icono} onChange={(v) => setNueva({ ...nueva, icono: v })} /></Campo>
-          <Campo label={`Nombre${idNuevo ? ` (id: ${idNuevo})` : ''}`}><input className={inp} placeholder="Ej. Música" value={nueva.nombre} onChange={(e) => setNueva({ ...nueva, nombre: e.target.value })} /></Campo>
+          <Campo label="Nombre"><input className={inp} placeholder="Ej. Música" value={nueva.nombre} onChange={(e) => setNueva({ ...nueva, nombre: e.target.value })} /></Campo>
           <Campo label="Descripción"><input className={inp} value={nueva.descripcion} onChange={(e) => setNueva({ ...nueva, descripcion: e.target.value })} /></Campo>
           <Campo label="Color"><input className={`${inp} h-9 p-1`} type="color" value={nueva.color} onChange={(e) => setNueva({ ...nueva, color: e.target.value })} /></Campo>
           <Campo label="Área">
@@ -587,13 +591,14 @@ function PanelMaterias({ data, setData }) {
           </Campo>
           <button type="button" className={`${btn} bg-marca-600 text-white`} disabled={!idNuevo || repetido} onClick={crear}><Plus className="size-4" />Crear</button>
         </div>
-        {repetido && <p className="text-xs text-rose-600">Ya existe una asignatura con ese id.</p>}
+        {repetido && <p className="text-xs text-rose-600">Ya existe una asignatura con ese nombre.</p>}
         <div className="flex items-end gap-2 border-t border-borde pt-3">
           <Campo label="¿Falta un área? Créala aquí"><input className={inp} placeholder="Ej. Arte y cultura" value={areaNueva} onChange={(e) => setAreaNueva(e.target.value)} /></Campo>
           <button type="button" className={`${btn} bg-slate-200`} disabled={!slug(areaNueva)} onClick={crearArea}><Plus className="size-4" />Área</button>
         </div>
-        <p className="text-xs text-suave">Después de crearla, ve a "Unidades y lecciones" y asigna lecciones a esta asignatura para que aparezca en la app.</p>
-      </div>
+        <p className="text-xs text-suave">Después de crearla, ve a «Lecciones y actividades» y agrega lecciones a esta asignatura para que aparezca en la app.</p>
+        </div>
+      </details>
       <div className="flex flex-wrap items-end gap-3 rounded-xl bg-white p-3 shadow-tarjeta">
         <ListFilter className="mb-2.5 size-5 text-marca-600" aria-hidden="true" />
         <Campo label="Filtrar por grado">
@@ -618,7 +623,7 @@ function PanelMaterias({ data, setData }) {
       {lista.map(({ m, i }) => (
         <div key={m.id} className={`grid items-end gap-2 rounded-xl bg-white p-3 shadow-tarjeta sm:grid-cols-[96px_1fr_2fr_90px_180px_auto] ${esVisible(m) ? '' : 'opacity-70 ring-2 ring-slate-300'}`}>
           <Campo label="Ícono"><EmojiInput className={inp} value={m.icono} onChange={(v) => set(i, 'icono', v)} /></Campo>
-          <Campo label={<>Nombre ({m.id}) · <button type="button" className="font-extrabold text-marca-700 underline" onClick={() => ir(gradoF ? { grado: gradoF.id, materia: m.id } : { materia: m.id })} title="Ver y editar sus lecciones">{gradoF ? `${usosEn(m.id, gradoF)} lecc. aquí · ${usos(m.id)} en total` : `${usos(m.id)} lecc.`}</button>{!esVisible(m) && <> · <EtiquetaOculto /></>}{gradoF && ocultaEnGrado(m.id) && <> · <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-800">Oculta en {gradoF.nombre}</span></>}</>}><input className={inp} value={m.nombre} onChange={(e) => set(i, 'nombre', e.target.value)} /></Campo>
+          <Campo label={<>Nombre · <button type="button" className="font-extrabold text-marca-700 underline" onClick={() => ir(gradoF ? { grado: gradoF.id, materia: m.id } : { materia: m.id })} title="Ver y editar sus lecciones">{gradoF ? `${usosEn(m.id, gradoF)} lecc. aquí · ${usos(m.id)} en total` : `${usos(m.id)} lecc.`}</button>{!esVisible(m) && <> · <EtiquetaOculto /></>}{gradoF && ocultaEnGrado(m.id) && <> · <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-800">Oculta en {gradoF.nombre}</span></>}</>}><input className={inp} value={m.nombre} onChange={(e) => set(i, 'nombre', e.target.value)} /></Campo>
           <Campo label="Descripción"><input className={inp} value={m.descripcion || ''} onChange={(e) => set(i, 'descripcion', e.target.value)} /></Campo>
           <Campo label="Color"><input className={`${inp} h-9 p-1`} type="color" value={m.color} onChange={(e) => set(i, 'color', e.target.value)} /></Campo>
           <Campo label="Área">
@@ -685,10 +690,14 @@ function PanelGrados({ data, setData }) {
   };
   return (
     <div className="space-y-3">
-      <div className="space-y-3 rounded-xl border-2 border-dashed border-marca-300 bg-white p-4">
-        <h2 className="text-sm font-black">Nuevo grado</h2>
+      <details className="group rounded-xl border-2 border-dashed border-marca-300 bg-white">
+        <summary className="flex cursor-pointer list-none items-center gap-2 p-4 text-sm font-black text-marca-700 [&::-webkit-details-marker]:hidden">
+          <Plus className="size-4" /> Crear un grado nuevo
+          <span className="ml-auto text-xs font-semibold text-suave group-open:hidden">Toca para abrir</span>
+        </summary>
+        <div className="space-y-3 px-4 pb-4">
         <div className="grid items-end gap-2 sm:grid-cols-[1fr_120px_1fr_90px_1fr_auto]">
-          <Campo label={`Nombre${id ? ` (id: ${id})` : ''}`}><input className={inp} placeholder="Ej. 4.º de Bachillerato" value={n.nombre} onChange={(e) => setN({ ...n, nombre: e.target.value })} /></Campo>
+          <Campo label="Nombre"><input className={inp} placeholder="Ej. 4.º de Bachillerato" value={n.nombre} onChange={(e) => setN({ ...n, nombre: e.target.value })} /></Campo>
           <Campo label="Etiqueta corta"><input className={inp} placeholder="4.º BGU" value={n.corto} onChange={(e) => setN({ ...n, corto: e.target.value })} /></Campo>
           <Campo label="Nivel">
             <input className={inp} list="niveles" value={n.nivel} onChange={(e) => setN({ ...n, nivel: e.target.value })} />
@@ -703,11 +712,12 @@ function PanelGrados({ data, setData }) {
           </Campo>
           <button type="button" className={`${btn} bg-marca-600 text-white`} disabled={!id || repetido} onClick={crear}><Plus className="size-4" />Crear</button>
         </div>
-        {repetido && <p className="text-xs text-rose-600">Ya existe un grado con ese id.</p>}
-      </div>
+        {repetido && <p className="text-xs text-rose-600">Ya existe un grado con ese nombre.</p>}
+        </div>
+      </details>
       {data.grados.map((g, i) => (
         <div key={g.id} className={`grid items-end gap-2 rounded-xl bg-white p-3 shadow-tarjeta sm:grid-cols-[1fr_120px_1fr_90px_auto] ${esVisible(g) ? '' : 'opacity-70 ring-2 ring-slate-300'}`}>
-          <Campo label={<>Nombre ({g.id}) · {g.unidades.length} unid. · <button type="button" className="font-extrabold text-marca-700 underline" onClick={() => ir({ grado: g.id })} title="Ver y editar sus lecciones">{g.unidades.reduce((t, u) => t + u.lecciones.length, 0)} lecc.</button>{!esVisible(g) && <> · <EtiquetaOculto /></>}</>}><input className={inp} value={g.nombre} onChange={(e) => set(i, 'nombre', e.target.value)} /></Campo>
+          <Campo label={<>Nombre · {g.unidades.length} unid. · <button type="button" className="font-extrabold text-marca-700 underline" onClick={() => ir({ grado: g.id })} title="Ver y editar sus lecciones">{g.unidades.reduce((t, u) => t + u.lecciones.length, 0)} lecc.</button>{!esVisible(g) && <> · <EtiquetaOculto /></>}</>}><input className={inp} value={g.nombre} onChange={(e) => set(i, 'nombre', e.target.value)} /></Campo>
           <Campo label="Etiqueta corta"><input className={inp} value={g.corto || ''} onChange={(e) => set(i, 'corto', e.target.value)} /></Campo>
           <Campo label="Nivel">
             <input className={inp} list="niveles" value={g.nivel || ''} onChange={(e) => set(i, 'nivel', e.target.value)} />
@@ -820,6 +830,15 @@ function PanelRespaldos({ abierto, onCerrar, onRestaurar }) {
     </Modal>
   );
 }
+
+/** Pestañas del panel con una ayuda corta para el docente. */
+const PESTANAS = {
+  contenido: { nombre: 'Lecciones y actividades', Icono: BookOpen, ayuda: 'Elige el grado y la asignatura; luego toca una lección para cambiar sus actividades, preguntas y juegos.' },
+  pareja: { nombre: 'Juegos en pareja', Icono: Users, ayuda: 'Enciende o apaga cada juego y elige qué grados lo ven. Opcional: agrega tus propias preguntas.' },
+  asignaturas: { nombre: 'Asignaturas', Icono: Tags, ayuda: 'Cambia el nombre, el ícono o el color de cada asignatura. Con el ojo la ocultas sin borrar nada.' },
+  grados: { nombre: 'Grados', Icono: GraduationCap, ayuda: 'Nombres y colores de los grados. Con el ojo ocultas un grado sin borrar su contenido.' },
+  ia: { nombre: 'Tutor IA', Icono: Bot, ayuda: 'Configura el asistente que da pistas y explicaciones a los estudiantes.' },
+};
 
 const INACTIVIDAD_MS = 30 * 60 * 1000; // cierre de sesión automático tras 30 min sin actividad
 
@@ -1182,33 +1201,52 @@ export default function Admin() {
     <Acciones.Provider value={acciones}>
       <div className="flex min-h-screen w-full flex-col gap-4 px-4 py-4 sm:px-6 lg:px-8">
         <header className="flex flex-wrap items-center gap-2">
-          <h1 className="mr-auto text-xl font-black">Administración de contenido</h1>
+          <div className="mr-auto">
+            <h1 className="text-xl font-black">Panel del docente</h1>
+            <p className="text-xs font-semibold text-suave">Edita, revisa con «Ver como estudiante» y pulsa «Publicar cambios».</p>
+          </div>
           {firebaseOn && (
             <span className="chip bg-emerald-50 text-xs text-emerald-700" title="El rol se vuelve a verificar en el servidor antes de cada publicación">
               <ShieldCheck className="size-4" aria-hidden="true" /> Administrador verificado
             </span>
           )}
           <BotonTema />
-          <Link to="/" className={`${btn} bg-slate-200`}>
-            Ver app
+          <Link to="/" className={`${btn} bg-slate-200`} title="Abre la app tal como la ve un estudiante">
+            <Eye className="size-4" />
+            Ver como estudiante
           </Link>
-          <button className={`${btn} bg-slate-200`} onClick={descargar} title="Descargar todo el contenido como respaldo JSON">
-            <Download className="size-4" />
-            Exportar JSON
-          </button>
-          <button className={`${btn} bg-slate-200`} onClick={() => archivoRef.current?.click()} title="Cargar un JSON como borrador">
-            <Upload className="size-4" />
-            Importar JSON
+          <button className={`${btn} bg-slate-200`} onClick={() => setVerRespaldos(true)} title="Recupera una versión publicada antes">
+            <History className="size-4" />
+            Versiones anteriores
           </button>
           <input ref={archivoRef} type="file" accept="application/json,.json" className="hidden" onChange={importarArchivo} />
-          <button className={`${btn} bg-slate-200`} onClick={() => setVerRespaldos(true)}>
-            <History className="size-4" />
-            Respaldos
-          </button>
-          <button className={`${btn} bg-slate-200`} onClick={cargarEjemplos}>
-            <Plus className="size-4" />
-            Pruebas de ejemplo
-          </button>
+          {/* Herramientas técnicas: escondidas para no confundir */}
+          <details className="relative">
+            <summary className={`${btn} cursor-pointer list-none bg-slate-200 [&::-webkit-details-marker]:hidden`}>
+              <MoreHorizontal className="size-4" />
+              Más opciones
+            </summary>
+            <div className="absolute right-0 z-30 mt-2 w-72 space-y-1 rounded-xl border border-borde bg-white p-2 shadow-tarjeta" onClick={(e) => e.target.closest('button') && e.currentTarget.parentElement.removeAttribute('open')}>
+              <p className="px-2 pt-1 pb-2 text-xs font-semibold text-suave">Herramientas para casos especiales.</p>
+              <button type="button" className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-bold hover:bg-slate-100" onClick={descargar}>
+                <Download className="size-4" /> Descargar una copia del contenido
+              </button>
+              <button type="button" className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-bold hover:bg-slate-100" onClick={() => archivoRef.current?.click()}>
+                <Upload className="size-4" /> Cargar una copia guardada
+              </button>
+              <button type="button" className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-bold hover:bg-slate-100" onClick={cargarEjemplos}>
+                <Plus className="size-4" /> Agregar lecciones de prueba
+              </button>
+              <hr className="my-1 border-borde" />
+              <button
+                type="button"
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-bold text-[#be123c] hover:bg-[#fde2e0]"
+                onClick={() => setConf({ titulo: '¿Volver al contenido original?', texto: 'Todo el contenido vuelve a como venía al instalar la app. Lo publicado ahora se guarda en «Versiones anteriores» por si lo necesitas.', boton: 'Sí, volver al original', onSi: restablecer })}
+              >
+                <RotateCcw className="size-4" /> Volver al contenido original
+              </button>
+            </div>
+          </details>
           {firebaseOn && (
             <button className={`${btn} bg-slate-200`} onClick={salir}>
               <LogOut className="size-4" />
@@ -1222,7 +1260,7 @@ export default function Admin() {
           className={`sticky top-0 z-20 flex flex-wrap items-center gap-3 rounded-2xl border-2 px-4 py-3 shadow-tarjeta ${sucio ? 'border-[#f59e0b] bg-[#fff4d6] text-[#5a3b00]' : 'border-borde bg-white'}`}
           role="status"
         >
-          <p className="mr-auto text-sm font-extrabold">{sucio ? '⚠ Tienes cambios sin publicar: los estudiantes aún no los ven.' : '✔ Todo publicado. No hay cambios pendientes.'}</p>
+          <p className="mr-auto text-sm font-extrabold">{sucio ? '⚠ Tienes cambios guardados como borrador. Los estudiantes los verán cuando pulses «Publicar cambios».' : '✔ Todo está publicado: los estudiantes ven lo último que guardaste.'}</p>
           <div className="flex items-center gap-1">
             <button type="button" className="rounded-lg p-2 hover:bg-black/5 disabled:opacity-30" onClick={deshacer} disabled={!pasado.current.length} aria-label="Deshacer" title="Deshacer (Ctrl+Z)">
               <Undo2 className="size-4" />
@@ -1249,7 +1287,7 @@ export default function Admin() {
         {!firebaseOn && (
           <p className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
             <TriangleAlert className="size-5 shrink-0" />
-            Modo local (solo desarrollo): Firebase no está configurado (falta <code>public/firebase-config.json</code>). Los cambios se guardan solo en este navegador. Ver README-ADMIN.md.
+            Modo de prueba: los cambios se guardan solo en este navegador y no llegan a los estudiantes. (Para el equipo técnico: falta <code>public/firebase-config.json</code>, ver README-ADMIN.md.)
           </p>
         )}
         {msg && (
@@ -1289,32 +1327,20 @@ export default function Admin() {
           </div>
         )}
         <nav className="flex flex-wrap gap-2">
-          {['contenido', 'grados', 'asignaturas', 'pareja', 'ia'].map((t) => (
-            <button key={t} onClick={() => setTab(t)} className={`${btn} ${tab === t ? 'bg-marca-600 text-white' : 'bg-slate-200'}`}>
-              {{ contenido: 'Unidades y lecciones', grados: 'Grados', asignaturas: 'Asignaturas', pareja: 'Juegos en pareja', ia: 'Tutor IA' }[t]}
+          {Object.entries(PESTANAS).map(([t, p]) => (
+            <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className={`${btn} py-2.5 ${tab === t ? 'bg-marca-600 text-white' : 'bg-slate-200'}`}>
+              <p.Icono className="size-4" aria-hidden="true" />
+              {p.nombre}
             </button>
           ))}
         </nav>
+        <p className="-mt-1 rounded-xl bg-marca-50 px-3 py-2 text-sm font-semibold text-marca-700">💡 {PESTANAS[tab]?.ayuda}</p>
         {tab === 'contenido' && <PanelContenido key={irA?.k || 0} inicial={irA} data={data} setData={cambiar} />}
         {tab === 'grados' && <PanelGrados data={data} setData={cambiar} />}
         {tab === 'ia' && <PanelIA data={data} setData={cambiar} />}
         {tab === 'asignaturas' && <PanelMaterias data={data} setData={cambiar} />}
         {tab === 'pareja' && <PanelPareja data={data} setData={cambiar} pedir={setConf} abrir={abrirRuta} />}
 
-        {/* Zona de riesgo, lejos del botón Publicar */}
-        <section className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-[#e11d48]/60 p-4">
-          <div className="mr-auto">
-            <h2 className="text-sm font-black text-[#be123c]">Zona de riesgo</h2>
-            <p className="text-xs text-suave">Vuelve todo el contenido al archivo original. La versión publicada actual queda en Respaldos.</p>
-          </div>
-          <button
-            className={`${btn} border border-[#e11d48]/60 text-[#be123c] hover:bg-[#fde2e0]`}
-            onClick={() => setConf({ titulo: '¿Restablecer todo el contenido?', texto: 'Se volverá al contenido original del archivo base. La versión publicada actual se guardará en Respaldos por si necesitas recuperarla.', boton: 'Sí, restablecer', onSi: restablecer })}
-          >
-            <RotateCcw className="size-4" />
-            Restablecer al original
-          </button>
-        </section>
       </div>
       <PanelRespaldos abierto={verRespaldos} onCerrar={() => setVerRespaldos(false)} onRestaurar={restaurarRespaldo} />
       <Confirmar pedir={conf} onCerrar={() => setConf(null)} />
