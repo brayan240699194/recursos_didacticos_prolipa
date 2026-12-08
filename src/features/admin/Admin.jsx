@@ -1,30 +1,34 @@
 // Panel del docente: sesión, borrador con deshacer/rehacer, publicación y pestañas.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Bot, Download, Eye, GraduationCap, History, LogOut, MoreHorizontal, Plus, Redo2, RotateCcw, Save, ShieldCheck, Tags, TriangleAlert, Undo2, Upload, Users, X } from 'lucide-react';
-import BotonTema from '../../ui/componentes/BotonTema.jsx';
+import { BookOpen, Bot, CircleCheck, GraduationCap, LayoutDashboard, LayoutTemplate, Redo2, Save, ShieldCheck, Tags, TriangleAlert, Undo2, Users, X } from 'lucide-react';
 import {
-  CLAVE_BORRADOR, adminLocalPermitido, cargarBase, cargarCurriculo, esCurriculoValido, guardarCurriculo, leerRespaldo, modoFirebase, observarSesion, restablecerCurriculo, salir,
+  CLAVE_BORRADOR, adminLocalPermitido, cargarCurriculo, esCurriculoValido, guardarCurriculo, leerRespaldo, modoFirebase, observarSesion, salir,
 } from '../../aplicacion/contenido.js';
 import { migrarCatalogo } from '../../dominio/contenido/catalogo.js';
 import { validarCurriculo } from '../../dominio/contenido/validacion.js';
 import { Acciones, btn } from './compartido.jsx';
 import Login from './Login.jsx';
+import MarcoAdmin, { Herramienta } from './MarcoAdmin.jsx';
 import PanelContenido from './PanelContenido.jsx';
 import PanelGrados from './PanelGrados.jsx';
 import PanelIA from './PanelIA.jsx';
 import PanelMaterias from './PanelMaterias.jsx';
 import PanelPareja from './PanelPareja.jsx';
+import PanelPlantillas from './PanelPlantillas.jsx';
 import PanelRespaldos from './PanelRespaldos.jsx';
+import PanelResumen from './PanelResumen.jsx';
 import { Confirmar } from './ui.jsx';
 
-/** Pestañas del panel con una ayuda corta para el docente. */
-const PESTANAS = {
-  contenido: { nombre: 'Lecciones y actividades', Icono: BookOpen, ayuda: 'Elige el grado y la asignatura; luego toca una lección para cambiar sus actividades, preguntas y juegos.' },
-  pareja: { nombre: 'Juegos en pareja', Icono: Users, ayuda: 'Enciende o apaga cada juego y elige qué grados lo ven. Opcional: agrega tus propias preguntas.' },
-  asignaturas: { nombre: 'Asignaturas', Icono: Tags, ayuda: 'Cambia el nombre, el ícono o el color de cada asignatura. Con el ojo la ocultas sin borrar nada.' },
-  grados: { nombre: 'Grados', Icono: GraduationCap, ayuda: 'Nombres y colores de los grados. Con el ojo ocultas un grado sin borrar su contenido.' },
-  ia: { nombre: 'Tutor IA', Icono: Bot, ayuda: 'Configura el asistente que da pistas y explicaciones a los estudiantes.' },
+/** Secciones del menú lateral, agrupadas, con una ayuda corta para el docente. */
+const SECCIONES = {
+  resumen: { grupo: 'General', nombre: 'Resumen', Icono: LayoutDashboard, ayuda: 'Así está tu contenido hoy. Toca una cifra o un grado para ir a editarlo.' },
+  contenido: { grupo: 'Contenido', nombre: 'Lecciones y actividades', Icono: BookOpen, ayuda: 'Elige el grado y la asignatura; luego toca una lección para cambiar sus actividades, preguntas y juegos.' },
+  plantillas: { grupo: 'Contenido', nombre: 'Plantillas', Icono: LayoutTemplate, ayuda: 'Prueba cada tipo de actividad tal como lo verá el estudiante y úsalo en una lección con un clic.' },
+  pareja: { grupo: 'Contenido', nombre: 'Juegos en pareja', Icono: Users, ayuda: 'Enciende o apaga cada juego y elige qué grados lo ven. Opcional: agrega tus propias preguntas.' },
+  asignaturas: { grupo: 'Organización', nombre: 'Asignaturas', Icono: Tags, ayuda: 'Toca una asignatura para cambiar su nombre, ícono o color, u ocultarla sin borrar nada. Filtra por grado para ocultarla solo en ese grado.' },
+  grados: { grupo: 'Organización', nombre: 'Grados', Icono: GraduationCap, ayuda: 'Toca un grado para cambiar su nombre, color u orden, u ocultarlo sin borrar su contenido.' },
+  ia: { grupo: 'Organización', nombre: 'Tutor IA', Icono: Bot, ayuda: 'Configura el asistente que da pistas y explicaciones a los estudiantes.' },
 };
 
 const INACTIVIDAD_MS = 30 * 60 * 1000; // cierre de sesión automático tras 30 min sin actividad
@@ -35,7 +39,7 @@ export default function Admin() {
   const [usuario, setUsuario] = useState(null);
   const [data, setData] = useState(null);
   const [sucio, setSucio] = useState(false);
-  const [tab, setTab] = useState('contenido');
+  const [tab, setTab] = useState('resumen');
   const [msg, setMsg] = useState('');
   const [conf, setConf] = useState(null);
   const [irA, setIrA] = useState(null);
@@ -279,43 +283,6 @@ export default function Admin() {
       setMsg(`No se pudo restaurar: ${e.message}`);
     }
   };
-  /** Agrega al contenido actual las lecciones de ejemplo (id con «-demo-») del archivo base, sin tocar lo demás. */
-  const cargarEjemplos = async () => {
-    const base = await cargarBase();
-    let n = 0;
-    const grados = data.grados.map((g) => {
-      const bg = base.grados.find((x) => x.id === g.id);
-      if (!bg) return g;
-      return {
-        ...g,
-        unidades: g.unidades.map((u) => {
-          const bu = bg.unidades.find((x) => x.id === u.id);
-          const nuevas = (bu?.lecciones || []).filter((l) => l.id.includes('-demo-') && !u.lecciones.some((x) => x.id === l.id));
-          n += nuevas.length;
-          return nuevas.length ? { ...u, lecciones: [...nuevas, ...u.lecciones] } : u;
-        }),
-      };
-    });
-    if (!n) return setMsg('Las pruebas de ejemplo ya están cargadas.');
-    cambiar({ ...data, grados });
-    setMsg(`Se agregaron ${n} pruebas de ejemplo. Pulsa «Publicar» para subirlas a Firebase.`);
-  };
-  const restablecer = async () => {
-    try {
-      await restablecerCurriculo({ autor: usuario?.email });
-      setData(await cargarBase());
-      limpiarHistorial();
-      setSucio(false);
-      try {
-        localStorage.removeItem(CLAVE_BORRADOR);
-      } catch {
-        /* ignorar */
-      }
-      setMsg('Contenido restablecido al original (la versión anterior quedó en Respaldos).');
-    } catch (e) {
-      setMsg(`No se pudo restablecer: ${e.message}`);
-    }
-  };
   /** Descarta lo editado sin publicar y vuelve a cargar lo último publicado. */
   const descartar = () => {
     try {
@@ -384,151 +351,122 @@ export default function Admin() {
       </>
     );
 
-  return (
-    <Acciones.Provider value={acciones}>
-      <div className="flex min-h-screen w-full flex-col gap-4 px-4 py-4 sm:px-6 lg:px-8">
-        <header className="flex flex-wrap items-center gap-2">
-          <div className="mr-auto">
-            <h1 className="text-xl font-black">Panel del docente</h1>
-            <p className="text-xs font-semibold text-suave">Edita, revisa con «Ver como estudiante» y pulsa «Publicar cambios».</p>
-          </div>
-          {firebaseOn && (
-            <span className="chip bg-emerald-50 text-xs text-emerald-700" title="El rol se vuelve a verificar en el servidor antes de cada publicación">
-              <ShieldCheck className="size-4" aria-hidden="true" /> Administrador verificado
-            </span>
-          )}
-          <BotonTema />
-          <Link to="/" className={`${btn} bg-slate-200`} title="Abre la app tal como la ve un estudiante">
-            <Eye className="size-4" />
-            Ver como estudiante
-          </Link>
-          <button className={`${btn} bg-slate-200`} onClick={() => setVerRespaldos(true)} title="Recupera una versión publicada antes">
-            <History className="size-4" />
-            Versiones anteriores
-          </button>
-          <input ref={archivoRef} type="file" accept="application/json,.json" className="hidden" onChange={importarArchivo} />
-          {/* Herramientas técnicas: escondidas para no confundir */}
-          <details className="relative">
-            <summary className={`${btn} cursor-pointer list-none bg-slate-200 [&::-webkit-details-marker]:hidden`}>
-              <MoreHorizontal className="size-4" />
-              Más opciones
-            </summary>
-            <div className="absolute right-0 z-30 mt-2 w-72 space-y-1 rounded-xl border border-borde bg-white p-2 shadow-tarjeta" onClick={(e) => e.target.closest('button') && e.currentTarget.parentElement.removeAttribute('open')}>
-              <p className="px-2 pt-1 pb-2 text-xs font-semibold text-suave">Herramientas para casos especiales.</p>
-              <button type="button" className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-bold hover:bg-slate-100" onClick={descargar}>
-                <Download className="size-4" /> Descargar una copia del contenido
-              </button>
-              <button type="button" className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-bold hover:bg-slate-100" onClick={() => archivoRef.current?.click()}>
-                <Upload className="size-4" /> Cargar una copia guardada
-              </button>
-              <button type="button" className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-bold hover:bg-slate-100" onClick={cargarEjemplos}>
-                <Plus className="size-4" /> Agregar lecciones de prueba
-              </button>
-              <hr className="my-1 border-borde" />
-              <button
-                type="button"
-                className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-bold text-[#be123c] hover:bg-[#fde2e0]"
-                onClick={() => setConf({ titulo: '¿Volver al contenido original?', texto: 'Todo el contenido vuelve a como venía al instalar la app. Lo publicado ahora se guarda en «Versiones anteriores» por si lo necesitas.', boton: 'Sí, volver al original', onSi: restablecer })}
-              >
-                <RotateCcw className="size-4" /> Volver al contenido original
-              </button>
-            </div>
-          </details>
-          {firebaseOn && (
-            <button className={`${btn} bg-slate-200`} onClick={salir}>
-              <LogOut className="size-4" />
-              {usuario?.email}
-            </button>
-          )}
-        </header>
+  const accionesTitulo = (
+    <div className="flex items-center gap-1.5">
+      <button type="button" className="rounded-lg p-2 text-suave hover:bg-marca-50 disabled:opacity-30" onClick={deshacer} disabled={!pasado.current.length} aria-label="Deshacer" title="Deshacer (Ctrl+Z)">
+        <Undo2 className="size-4" />
+      </button>
+      <button type="button" className="rounded-lg p-2 text-suave hover:bg-marca-50 disabled:opacity-30" onClick={rehacer} disabled={!futuro.current.length} aria-label="Rehacer" title="Rehacer (Ctrl+Shift+Z)">
+        <Redo2 className="size-4" />
+      </button>
+      <button
+        className={`${btn} ${sucio ? 'bg-marca-600 text-white shadow-azul hover:bg-marca-700' : 'bg-transparent text-suave'}`}
+        disabled={!sucio || publicando}
+        onClick={publicar}
+        title="Publicar (Ctrl+S)"
+      >
+        {sucio ? <Save className={`size-4 ${publicando ? 'animate-pulse' : ''}`} /> : <CircleCheck className="size-4 text-emerald-600" />}
+        {publicando ? 'Publicando…' : sucio ? 'Publicar cambios' : 'Publicado'}
+      </button>
+    </div>
+  );
 
-        {/* Barra de guardado: resalta cuando hay cambios sin publicar */}
-        <div
-          className={`sticky top-0 z-20 flex flex-wrap items-center gap-3 rounded-2xl border-2 px-4 py-3 shadow-tarjeta ${sucio ? 'border-[#f59e0b] bg-[#fff4d6] text-[#5a3b00]' : 'border-borde bg-white'}`}
-          role="status"
-        >
-          <p className="mr-auto text-sm font-extrabold">{sucio ? '⚠ Tienes cambios guardados como borrador. Los estudiantes los verán cuando pulses «Publicar cambios».' : '✔ Todo está publicado: los estudiantes ven lo último que guardaste.'}</p>
-          <div className="flex items-center gap-1">
-            <button type="button" className="rounded-lg p-2 hover:bg-black/5 disabled:opacity-30" onClick={deshacer} disabled={!pasado.current.length} aria-label="Deshacer" title="Deshacer (Ctrl+Z)">
-              <Undo2 className="size-4" />
-            </button>
-            <button type="button" className="rounded-lg p-2 hover:bg-black/5 disabled:opacity-30" onClick={rehacer} disabled={!futuro.current.length} aria-label="Rehacer" title="Rehacer (Ctrl+Shift+Z)">
-              <Redo2 className="size-4" />
-            </button>
-          </div>
-          {sucio && (
-            <button
-              className={`${btn} border border-[#b45309] bg-transparent text-[#92400e] hover:bg-[#fde7b0]`}
-              onClick={() => setConf({ titulo: '¿Descartar los cambios?', texto: 'Se perderá todo lo que editaste desde la última publicación. Esta acción no se puede deshacer.', boton: 'Descartar cambios', onSi: descartar })}
-            >
-              <X className="size-4" />
-              Descartar cambios
-            </button>
-          )}
-          <button className={`${btn} ${sucio ? 'bg-[#d97706] text-white shadow-lg ring-4 ring-[#f59e0b]/40 hover:bg-[#b45309]' : 'bg-marca-600 text-white'}`} disabled={!sucio || publicando} onClick={publicar} title="Publicar (Ctrl+S)">
-            <Save className={`size-4 ${publicando ? 'animate-pulse' : ''}`} />
-            {publicando ? 'Publicando…' : 'Publicar cambios'}
+  const avisos = (
+    <>
+      {!firebaseOn && tab === 'resumen' && (
+        <p className="flex gap-2 rounded-xl border border-borde bg-superficie px-3 py-2 text-sm text-suave">
+          <TriangleAlert className="size-4 shrink-0 text-amber-600" aria-hidden="true" />
+          Modo de prueba: los cambios se guardan solo en este navegador y no llegan a los estudiantes.
+        </p>
+      )}
+      {sucio && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#fcd34d] bg-[#fff8e1] px-3 py-2 text-sm text-[#5a3b00] dark:border-[#78350f] dark:bg-[#33240a] dark:text-[#fde68a]" role="status">
+          <p className="mr-auto font-bold">Cambios guardados como borrador. Los estudiantes aún no los ven.</p>
+          <button
+            type="button"
+            className="rounded-lg px-2 py-1 text-xs font-bold underline hover:bg-[#fde7b0]"
+            onClick={() => setConf({ titulo: '¿Descartar los cambios?', texto: 'Se perderá todo lo que editaste desde la última publicación. Esta acción no se puede deshacer.', boton: 'Descartar cambios', onSi: descartar })}
+          >
+            Descartar cambios
           </button>
         </div>
+      )}
+      {errores.length > 0 && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          <button type="button" className="flex w-full items-center gap-2 text-left font-bold" onClick={() => setVerErrores(!verErrores)} aria-expanded={verErrores}>
+            <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+            <span className="flex-1">
+              {errores.length} problema(s) por corregir antes de publicar{verErrores ? '' : `: ${errores[0].texto}`}
+            </span>
+            <span className="text-xs underline">{verErrores ? 'Ocultar' : 'Ver todos'}</span>
+          </button>
+          {verErrores && (
+            <ul className="mt-2 max-h-60 space-y-1 overflow-y-auto">
+              {errores.slice(0, 50).map((e, k) => (
+                <li key={k} className="flex items-center gap-2 rounded-lg bg-white/70 px-2 py-1">
+                  <span className="flex-1">{e.texto}</span>
+                  {e.donde && (
+                    <button type="button" className="shrink-0 rounded-md bg-rose-600 px-2 py-0.5 text-xs font-bold text-white hover:bg-rose-700" onClick={() => acciones.ir(e.donde)}>
+                      Ir a corregir
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </>
+  );
 
-        {!firebaseOn && (
-          <p className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-            <TriangleAlert className="size-5 shrink-0" />
-            Modo de prueba: los cambios se guardan solo en este navegador y no llegan a los estudiantes. (Para el equipo técnico: falta <code>public/firebase-config.json</code>, ver README-ADMIN.md.)
-          </p>
-        )}
-        {msg && (
-          <div
-            role={tipoMsg === 'error' ? 'alert' : 'status'}
-            className={`flex items-start gap-2 rounded-xl px-3 py-2 text-sm font-bold ${tipoMsg === 'error' ? 'bg-rose-50 text-rose-700' : tipoMsg === 'ok' ? 'bg-emerald-50 text-emerald-700' : 'bg-marca-50 text-marca-700'}`}
-          >
-            <p className="flex-1">{msg}</p>
-            <button type="button" className="rounded p-0.5 hover:bg-black/5" onClick={() => setMsg('')} aria-label="Cerrar mensaje">
-              <X className="size-4" />
-            </button>
-          </div>
-        )}
-        {errores.length > 0 && (
-          <div className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">
-            <button type="button" className="flex w-full items-center gap-2 text-left font-bold" onClick={() => setVerErrores(!verErrores)} aria-expanded={verErrores}>
-              <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-              <span className="flex-1">
-                {errores.length} problema(s) por corregir antes de publicar{verErrores ? '' : `: ${errores[0].texto}`}
-              </span>
-              <span className="text-xs underline">{verErrores ? 'Ocultar' : 'Ver todos'}</span>
-            </button>
-            {verErrores && (
-              <ul className="mt-2 max-h-60 space-y-1 overflow-y-auto">
-                {errores.slice(0, 50).map((e, k) => (
-                  <li key={k} className="flex items-center gap-2 rounded-lg bg-white/70 px-2 py-1">
-                    <span className="flex-1">{e.texto}</span>
-                    {e.donde && (
-                      <button type="button" className="shrink-0 rounded-md bg-rose-600 px-2 py-0.5 text-xs font-bold text-white hover:bg-rose-700" onClick={() => acciones.ir(e.donde)}>
-                        Ir a corregir
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-        <nav className="flex flex-wrap gap-2">
-          {Object.entries(PESTANAS).map(([t, p]) => (
-            <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className={`${btn} py-2.5 ${tab === t ? 'bg-marca-600 text-white' : 'bg-slate-200'}`}>
-              <p.Icono className="size-4" aria-hidden="true" />
-              {p.nombre}
-            </button>
-          ))}
-        </nav>
-        <p className="-mt-1 rounded-xl bg-marca-50 px-3 py-2 text-sm font-semibold text-marca-700">💡 {PESTANAS[tab]?.ayuda}</p>
+  const herramientas = (
+    <>
+      <input ref={archivoRef} type="file" accept="application/json,.json" className="hidden" onChange={importarArchivo} />
+      <Herramienta onClick={descargar}>
+        Descargar una copia del contenido
+      </Herramienta>
+      <Herramienta onClick={() => archivoRef.current?.click()}>
+        Cargar una copia guardada
+      </Herramienta>
+    </>
+  );
+
+  return (
+    <Acciones.Provider value={acciones}>
+      <MarcoAdmin
+        secciones={SECCIONES}
+        tab={tab}
+        setTab={setTab}
+        usuario={usuario}
+        firebaseOn={firebaseOn}
+        sucio={sucio}
+        onVersiones={() => setVerRespaldos(true)}
+        herramientas={herramientas}
+        onSalir={firebaseOn ? salir : null}
+        acciones={accionesTitulo}
+        avisos={avisos}
+      >
+        {tab === 'resumen' && <PanelResumen data={data} sucio={sucio} errores={errores} setTab={setTab} />}
+        {tab === 'plantillas' && <PanelPlantillas data={data} setData={cambiar} />}
         {tab === 'contenido' && <PanelContenido key={irA?.k || 0} inicial={irA} data={data} setData={cambiar} />}
         {tab === 'grados' && <PanelGrados data={data} setData={cambiar} />}
         {tab === 'ia' && <PanelIA data={data} setData={cambiar} />}
         {tab === 'asignaturas' && <PanelMaterias data={data} setData={cambiar} />}
         {tab === 'pareja' && <PanelPareja data={data} setData={cambiar} pedir={setConf} abrir={abrirRuta} />}
-
-      </div>
+      </MarcoAdmin>
+      {msg && (
+        <div
+          role={tipoMsg === 'error' ? 'alert' : 'status'}
+          className={`fixed right-3 bottom-3 left-3 z-50 flex items-start gap-2 rounded-xl px-3 py-2.5 text-sm font-bold shadow-elevada sm:left-auto sm:max-w-md ${
+            tipoMsg === 'error' ? 'bg-[#be123c] text-white' : tipoMsg === 'ok' ? 'bg-[#047857] text-white' : 'bg-[#0b3f8e] text-white'
+          }`}
+        >
+          <p className="flex-1">{msg}</p>
+          <button type="button" className="rounded p-0.5 hover:bg-white/15" onClick={() => setMsg('')} aria-label="Cerrar mensaje">
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
       <PanelRespaldos abierto={verRespaldos} onCerrar={() => setVerRespaldos(false)} onRestaurar={restaurarRespaldo} />
       <Confirmar pedir={conf} onCerrar={() => setConf(null)} />
     </Acciones.Provider>

@@ -1,22 +1,25 @@
 // Pestaña «Lecciones y actividades»: filtro Grado → Asignatura, árbol de unidades y lecciones,
 // y el editor de cada lección con sus actividades.
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronsDownUp, ChevronsUpDown, Copy, Eye, EyeOff, ListFilter, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Search, Trash2 } from 'lucide-react';
 import { esVisible } from '../../dominio/contenido/visibilidad.js';
 import { Campos, TIPOS } from './formularios.jsx';
-import { EmojiInput, ICONO_TIPO, SelectorActividad } from './ui.jsx';
+import { EmojiInput, SelectorActividad } from './ui.jsx';
+import { VistaPlantilla } from './PanelPlantillas.jsx';
+import NuevaLeccion from './NuevaLeccion.jsx';
+import { crearLeccionCon } from '../../dominio/contenido/plantillas.js';
 import { BotonVisible, Campo, EtiquetaOculto, btn, clon, conVisible, inp, mover, norm, nuevoId, useAcciones, useAlternarVisible } from './compartido.jsx';
 
 const CLAVE_FILTRO = 'aa:admin:filtro';
 
-function EditorActividad({ act, onChange, onBorrar, onMover, onVista, onDuplicar, n, todas }) {
+function EditorActividad({ act, onChange, onBorrar, onMover, onVista, onDuplicar, n, todas, abrir = false }) {
   const def = TIPOS[act.tipo];
-  const [abierta, setAbierta] = useState(false);
+  const [abierta, setAbierta] = useState(abrir);
   useEffect(() => { if (todas) setAbierta(todas.v); }, [todas]);
-  const [json, setJson] = useState(!def);
+  const json = !def; // tipos sin formulario: se editan como texto
   const [txt, setTxt] = useState('');
   const [err, setErr] = useState('');
-  const abrirJson = () => { setTxt(JSON.stringify(act, null, 2)); setErr(''); setJson(true); };
+  const abrirJson = () => { setTxt(JSON.stringify(act, null, 2)); setErr(''); };
   const aplicar = (v) => {
     setTxt(v);
     try {
@@ -30,32 +33,28 @@ function EditorActividad({ act, onChange, onBorrar, onMover, onVista, onDuplicar
   };
   const resumen = act.titulo || act.instruccion || act.frase || '';
   return (
-    <div className="rounded-xl border border-borde bg-slate-50 p-3">
-      <div className="flex items-center gap-2">
+    <div className="group rounded-xl border border-borde bg-superficie p-3">
+      <div className="flex items-center gap-1">
         <button type="button" aria-expanded={abierta} className="min-w-0 flex-1 truncate text-left text-sm font-black" onClick={() => { setAbierta(!abierta); if (!def && !abierta) abrirJson(); }}>
-          {abierta ? '▾' : '▸'} {n + 1}. {ICONO_TIPO[act.tipo] || '🧩'} {def?.nombre || act.tipo} <span className="font-normal text-suave">· {resumen}</span>
+          <span className="mr-1 text-suave">{abierta ? '▾' : '▸'}</span>{n + 1}. {def?.nombre || act.tipo} <span className="font-normal text-suave">· {resumen}</span>
         </button>
-        <button type="button" aria-label="Vista previa de esta actividad" title="Vista previa" className="rounded-lg p-1.5 text-marca-700 hover:bg-marca-100" onClick={onVista}><Eye className="size-4" /></button>
-        <button type="button" aria-label="Duplicar actividad" title="Duplicar" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={onDuplicar}><Copy className="size-4" /></button>
-        <button type="button" aria-label="Subir" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={() => onMover(-1)}><ArrowUp className="size-4" /></button>
-        <button type="button" aria-label="Bajar" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={() => onMover(1)}><ArrowDown className="size-4" /></button>
-        <span className="mx-1 h-5 w-px bg-borde" aria-hidden="true" />
+        <span className="flex items-center gap-0.5 transition md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
+        <button type="button" aria-label="Vista previa de esta actividad" title="Vista previa" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" onClick={onVista}><Eye className="size-4" /></button>
+        <button type="button" aria-label="Duplicar actividad" title="Duplicar" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" onClick={onDuplicar}><Copy className="size-4" /></button>
+        <button type="button" aria-label="Subir" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" onClick={() => onMover(-1)}><ArrowUp className="size-4" /></button>
+        <button type="button" aria-label="Bajar" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" onClick={() => onMover(1)}><ArrowDown className="size-4" /></button>
         <button type="button" aria-label="Borrar actividad" className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50" onClick={onBorrar}><Trash2 className="size-4" /></button>
+        </span>
       </div>
       {abierta && (
         <div className="mt-3 space-y-3">
           {def && <p className="text-xs text-suave">{def.ayuda}</p>}
-          {def && !json && <Campos campos={def.campos} obj={act} onChange={onChange} />}
+          {def && <Campos campos={def.campos} obj={act} onChange={onChange} />}
           {json && (
             <>
               <textarea className={`${inp} h-[40vh] min-h-64 font-mono text-xs`} spellCheck={false} value={txt} onChange={(e) => aplicar(e.target.value)} />
               {err && <p className="text-xs text-rose-600">JSON inválido: {err}</p>}
             </>
-          )}
-          {def && (
-            <button type="button" className="text-xs font-bold text-suave underline" onClick={() => (json ? setJson(false) : abrirJson())}>
-              {json ? '← Volver al formulario' : 'Modo avanzado (JSON, solo para expertos)'}
-            </button>
           )}
         </div>
       )}
@@ -63,32 +62,36 @@ function EditorActividad({ act, onChange, onBorrar, onMover, onVista, onDuplicar
   );
 }
 
-function EditorLeccion({ leccion, materias, onChange }) {
+function EditorLeccion({ leccion, data, onChange, abrirPrimera }) {
   const set = (k, v) => onChange({ ...leccion, [k]: v });
   const { pedir, vista } = useAcciones();
   const [todas, setTodas] = useState(null);
+  const [probar, setProbar] = useState(null);
   const acts = leccion.actividades || [];
+  const [abrirIdx, setAbrirIdx] = useState(abrirPrimera ? 0 : -1);
+  const agregar = (act) => {
+    setAbrirIdx(acts.length);
+    set('actividades', [...acts, act]);
+  };
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Campo label="Nombre de la lección"><input className={inp} value={leccion.titulo || ''} onChange={(e) => set('titulo', e.target.value)} /></Campo>
+      <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
+        <Campo label="Nombre del tema"><input className={inp} value={leccion.titulo || ''} onChange={(e) => set('titulo', e.target.value)} /></Campo>
         <Campo label="Ícono (emoji)"><EmojiInput className={inp} value={leccion.icono || ''} onChange={(v) => set('icono', v)} /></Campo>
-        <Campo label="Asignatura">
-          <select className={inp} value={leccion.modulo} onChange={(e) => set('modulo', e.target.value)}>
-            {materias.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
-          </select>
-        </Campo>
-        <div className="grid grid-cols-2 gap-3">
-          <Campo label="Puntos (XP) al terminar"><input className={inp} type="number" value={leccion.xp ?? 0} onChange={(e) => set('xp', +e.target.value)} /></Campo>
-          <Campo label="Monedas al terminar"><input className={inp} type="number" value={leccion.monedas ?? 0} onChange={(e) => set('monedas', +e.target.value)} /></Campo>
-        </div>
+        <details className="text-sm sm:col-span-2">
+          <summary className="cursor-pointer text-xs font-bold text-suave">Premios al terminar: {leccion.xp ?? 0} XP y {leccion.monedas ?? 0} monedas</summary>
+          <div className="mt-2 grid max-w-sm grid-cols-2 gap-3">
+            <Campo label="Puntos (XP)"><input className={inp} type="number" value={leccion.xp ?? 0} onChange={(e) => set('xp', +e.target.value)} /></Campo>
+            <Campo label="Monedas"><input className={inp} type="number" value={leccion.monedas ?? 0} onChange={(e) => set('monedas', +e.target.value)} /></Campo>
+          </div>
+        </details>
       </div>
       <div className="flex flex-wrap items-center gap-2 pt-2">
         <h3 className="mr-auto text-sm font-black">Actividades ({acts.length})</h3>
         {acts.length > 1 && (
           <>
-            <button type="button" className="inline-flex items-center gap-1 rounded-lg bg-slate-200 px-2.5 py-1.5 text-xs font-bold" onClick={() => setTodas({ v: true })}><ChevronsUpDown className="size-3.5" />Expandir todas</button>
-            <button type="button" className="inline-flex items-center gap-1 rounded-lg bg-slate-200 px-2.5 py-1.5 text-xs font-bold" onClick={() => setTodas({ v: false })}><ChevronsDownUp className="size-3.5" />Contraer todas</button>
+            <button type="button" className="rounded-lg px-2 py-1 text-xs font-bold text-suave hover:bg-marca-50" onClick={() => setTodas({ v: true })}>Expandir todas</button>
+            <button type="button" className="rounded-lg px-2 py-1 text-xs font-bold text-suave hover:bg-marca-50" onClick={() => setTodas({ v: false })}>Contraer todas</button>
           </>
         )}
       </div>
@@ -97,6 +100,7 @@ function EditorLeccion({ leccion, materias, onChange }) {
           key={`${leccion.id}-${i}-${acts.length}-${a.tipo}`}
           n={i}
           todas={todas}
+          abrir={i === abrirIdx}
           onVista={() => vista(leccion.id, i)}
           act={a}
           onChange={(o) => set('actividades', acts.map((x, j) => (j === i ? o : x)))}
@@ -105,7 +109,8 @@ function EditorLeccion({ leccion, materias, onChange }) {
           onDuplicar={() => set('actividades', [...acts.slice(0, i + 1), clon(a), ...acts.slice(i + 1)])}
         />
       ))}
-      <SelectorActividad tipos={TIPOS} onElegir={(id) => set('actividades', [...acts, clon(TIPOS[id].nuevo)])} />
+      <SelectorActividad tipos={TIPOS} onElegir={(id) => agregar(clon(TIPOS[id].nuevo))} onVer={setProbar} />
+      {probar && <VistaPlantilla tipo={probar} data={data} onCerrar={() => setProbar(null)} onUsar={() => { agregar(clon(TIPOS[probar].nuevo)); setProbar(null); }} />}
     </div>
   );
 }
@@ -186,13 +191,28 @@ export default function PanelContenido({ data, setData, inicial }) {
     actualizarGrado((g) => ({ ...g, unidades: [...g.unidades, nueva] }));
     setSel({ u: grado.unidades.length, l: null });
   };
-  const addLeccion = (u) => {
-    if (!listo || u == null) return;
-    const un = grado.unidades[u];
+  const [nuevaEn, setNuevaEn] = useState(undefined); // índice de unidad, null = automática, undefined = cerrado
+  const [recien, setRecien] = useState(null); // id de la lección recién creada (abre su primera actividad)
+  const addLeccion = (u) => listo && setNuevaEn(u ?? null);
+  const crearLeccion = ({ titulo, tipo }) => {
+    const act = clon(TIPOS[tipo].nuevo);
+    if ('titulo' in act && !act.titulo) act.titulo = titulo; // no escribir el nombre dos veces
     // Integridad: la lección nace con la asignatura filtrada (nunca con una por defecto).
-    const l = { id: nuevoId(`${un.id}-l`), titulo: 'Nueva lección', icono: '⭐', modulo: materia.id, xp: 20, monedas: 5, actividades: [clon(TIPOS['opcion-multiple'].nuevo)] };
-    setUnidad(u, (x) => ({ ...x, lecciones: [...x.lecciones, l] }));
-    setSel({ u, l: un.lecciones.length });
+    if (nuevaEn != null) {
+      const un = grado.unidades[nuevaEn];
+      const l = { id: nuevoId(`${un.id}-l`), titulo, icono: materia.icono || '⭐', modulo: materia.id, xp: 20, monedas: 5, actividades: [act] };
+      setUnidad(nuevaEn, (x) => ({ ...x, lecciones: [...x.lecciones, l] }));
+      setSel({ u: nuevaEn, l: un.lecciones.length });
+      setRecien(l.id);
+    } else {
+      const r = crearLeccionCon(data, grado.id, materia, act, { titulo, nuevoId });
+      const g = r.data.grados.find((x) => x.id === grado.id);
+      const u = g.unidades.findIndex((x) => x.lecciones.some((l) => l.id === r.leccionId));
+      setData(r.data);
+      setSel({ u, l: g.unidades[u].lecciones.findIndex((l) => l.id === r.leccionId) });
+      setRecien(r.leccionId);
+    }
+    setNuevaEn(undefined);
   };
   const unidadDestino = sel?.u != null && ordenFiltrado.includes(sel.u) ? sel.u : ordenFiltrado.at(-1);
 
@@ -223,16 +243,16 @@ export default function PanelContenido({ data, setData, inicial }) {
         </Campo>
         <div className="flex gap-2">
           <button type="button" className={`${btn} bg-slate-200`} disabled={!listo} onClick={addUnidad} title={listo ? 'Agregar unidad' : 'Elige grado y asignatura primero'}>
-            <Plus className="size-4" />Unidad
+            + Unidad
           </button>
           <button
             type="button"
             className={`${btn} bg-marca-600 text-white`}
-            disabled={!listo || unidadDestino == null}
+            disabled={!listo}
             onClick={() => addLeccion(unidadDestino)}
-            title={!listo ? 'Elige grado y asignatura primero' : unidadDestino == null ? 'Crea una unidad primero' : 'Agregar lección a la unidad seleccionada'}
+            title={listo ? 'Crear una lección nueva' : 'Elige grado y asignatura primero'}
           >
-            <Plus className="size-4" />Lección
+            + Lección
           </button>
         </div>
       </div>
@@ -240,10 +260,7 @@ export default function PanelContenido({ data, setData, inicial }) {
       {!listo ? (
         /* ---------- Estado vacío instructivo ---------- */
         <div className="flex flex-col items-center rounded-2xl border-2 border-dashed border-borde bg-white px-6 py-14 text-center">
-          <span className="flex size-16 items-center justify-center rounded-2xl bg-marca-50 text-marca-600">
-            <ListFilter className="size-8" aria-hidden="true" />
-          </span>
-          <h2 className="mt-4 text-lg font-black">Elige qué contenido quieres editar</h2>
+          <h2 className="text-lg font-black">Elige qué contenido quieres editar</h2>
           <ol className="mt-3 space-y-1.5 text-sm font-semibold text-suave">
             <li className={grado ? 'text-emerald-700' : ''}>
               {grado ? '✔' : '1.'} Selecciona el <strong>grado</strong>
@@ -270,7 +287,7 @@ export default function PanelContenido({ data, setData, inicial }) {
             </div>
             {!arbol.length && (
               <p className="rounded-xl bg-white p-4 text-sm text-suave shadow-tarjeta">
-                No hay unidades de <strong>{materia.nombre}</strong> en <strong>{grado.nombre}</strong>. Pulsa <strong>+ Unidad</strong> para crear la primera.
+                Todavía no hay lecciones de <strong>{materia.nombre}</strong> en <strong>{grado.nombre}</strong>. Pulsa <strong>+ Lección</strong> para crear la primera.
               </p>
             )}
             {arbol.map(({ u, ui, lecs }) => {
@@ -360,50 +377,45 @@ export default function PanelContenido({ data, setData, inicial }) {
                   <h2 className="font-black">
                     <span title={`Código interno: ${leccion.id}`}>Lección</span>
                   </h2>
-                  <div className="flex items-center gap-2">
-                    <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-marca-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-marca-700" onClick={() => vista(leccion.id, 0)}>
-                      <Eye className="size-4" />
+                  <div className="flex flex-wrap items-center gap-1">
+                    <button type="button" className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-marca-700 hover:bg-marca-50" onClick={() => vista(leccion.id, 0)}>
                       Vista previa
                     </button>
-                    <button type="button" aria-label="Subir" onClick={() => { setUnidad(sel.u, (x) => ({ ...x, lecciones: mover(x.lecciones, sel.l, -1) })); setSel({ ...sel, l: Math.max(0, sel.l - 1) }); }}>
+                    <button type="button" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" aria-label="Subir lección" title="Subir" onClick={() => { setUnidad(sel.u, (x) => ({ ...x, lecciones: mover(x.lecciones, sel.l, -1) })); setSel({ ...sel, l: Math.max(0, sel.l - 1) }); }}>
                       <ArrowUp className="size-4" />
                     </button>
-                    <button type="button" aria-label="Bajar" onClick={() => { setUnidad(sel.u, (x) => ({ ...x, lecciones: mover(x.lecciones, sel.l, 1) })); setSel({ ...sel, l: Math.min(unidad.lecciones.length - 1, sel.l + 1) }); }}>
+                    <button type="button" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" aria-label="Bajar lección" title="Bajar" onClick={() => { setUnidad(sel.u, (x) => ({ ...x, lecciones: mover(x.lecciones, sel.l, 1) })); setSel({ ...sel, l: Math.min(unidad.lecciones.length - 1, sel.l + 1) }); }}>
                       <ArrowDown className="size-4" />
                     </button>
                     <button
                       type="button"
-                      aria-label="Duplicar lección"
-                      title="Duplicar lección (se crea una copia justo debajo)"
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-suave hover:bg-marca-50"
+                      title="Se crea una copia justo debajo"
                       onClick={() => {
                         const copia = { ...clon(leccion), id: nuevoId(`${unidad.id}-l`), titulo: `${leccion.titulo} (copia)` };
                         setUnidad(sel.u, (x) => ({ ...x, lecciones: [...x.lecciones.slice(0, sel.l + 1), copia, ...x.lecciones.slice(sel.l + 1)] }));
                         setSel({ ...sel, l: sel.l + 1 });
                       }}
                     >
-                      <Copy className="size-4" />
+                      Duplicar
                     </button>
-                    <span className="mx-1 h-5 w-px bg-borde" aria-hidden="true" />
                     <button
                       type="button"
-                      className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
-                      aria-label="Borrar lección"
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50"
                       onClick={() => pedir({ titulo: '¿Borrar esta lección?', texto: `Se borrará «${leccion.titulo}» con sus ${leccion.actividades?.length || 0} actividades.`, boton: 'Borrar lección', onSi: () => { setUnidad(sel.u, (x) => ({ ...x, lecciones: x.lecciones.filter((_, i) => i !== sel.l) })); setSel(null); } })}
                     >
-                      <Trash2 className="size-4" />
+                      Borrar
                     </button>
                   </div>
                 </div>
-                <EditorLeccion key={leccion.id} leccion={leccion} materias={data.materias} onChange={(l) => setUnidad(sel.u, (x) => ({ ...x, lecciones: x.lecciones.map((y, i) => (i === sel.l ? l : y)) }))} />
-                {leccion.modulo !== materiaId && (
-                  <p className="mt-3 rounded-lg bg-amber-50 p-2.5 text-xs font-semibold text-amber-800">
-                    Cambiaste la asignatura de esta lección: dejará de aparecer en este filtro y la encontrarás en «{data.materias.find((m) => m.id === leccion.modulo)?.nombre}».
-                  </p>
-                )}
+                <EditorLeccion key={leccion.id} leccion={leccion} data={data} abrirPrimera={recien === leccion.id} onChange={(l) => setUnidad(sel.u, (x) => ({ ...x, lecciones: x.lecciones.map((y, i) => (i === sel.l ? l : y)) }))} />
               </>
             )}
           </section>
         </div>
+      )}
+      {nuevaEn !== undefined && listo && (
+        <NuevaLeccion materia={materia} destino={nuevaEn != null ? grado.unidades[nuevaEn]?.titulo : ''} onCrear={crearLeccion} onCerrar={() => setNuevaEn(undefined)} />
       )}
     </div>
   );

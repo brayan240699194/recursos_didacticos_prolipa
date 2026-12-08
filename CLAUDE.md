@@ -39,7 +39,7 @@ features/ · app/ · ui/  →  aplicacion/  →  puertos/  ←  adaptadores/ (Fi
 
 | Carpeta | Contiene | Puede importar |
 |---|---|---|
-| `src/dominio/` | Reglas puras: `juegos/`, `pareja/`, `robotica/`, `senas/`, `ortografia/`, `camara/`, `lecciones/`, `progreso/` (XP, rachas, insignias), `contenido/` (catálogo, visibilidad, currículo, validación), `ia/`, `perfil/`, `comun/` (`texto.js`, `utilidades.js`: `mezclar`, `limitar`) | Solo `dominio/`. Sin React ni APIs del navegador |
+| `src/dominio/` | Reglas puras: `juegos/`, `pareja/`, `robotica/`, `senas/`, `ortografia/`, `camara/`, `lecciones/`, `progreso/` (XP, rachas, insignias), `contenido/` (catálogo, visibilidad, currículo, validación, resumen, plantillas), `ia/`, `perfil/`, `comun/` (`texto.js`, `utilidades.js`: `mezclar`, `limitar`) | Solo `dominio/`. Sin React ni APIs del navegador |
 | `src/puertos/` | Contratos con JSDoc: `contenido.js`, `salas.js`, `ia.js` | Nada |
 | `src/adaptadores/` | `firebase/` (cliente, contenidoFirestore, sesion, ajustes, salas) · `local/` (almacenamiento, contenidoLocal) · `web/` (curriculoBase) · `ia/` (gemini) | `dominio/`, `puertos/`, `adaptadores/`, paquetes |
 | `src/aplicacion/` | Casos de uso: `contenido.js` (cargar, publicar, respaldos, sesión), `ia.js`, `salas.js`, `almacenamiento.js` | Todo menos pantallas |
@@ -234,12 +234,27 @@ export default {
 ## Panel del docente (`#/admin`, `features/admin/`)
 
 - **Usuarios:** docentes sin conocimientos técnicos. Lenguaje simple, sin ids ni jerga, y pasos
-  numerados. Las opciones avanzadas van plegadas en `<details>` («Más ajustes», «Más opciones»).
+  numerados. Interfaz limpia: botones con texto antes que iconos sueltos, listas en tabla y edición en panel lateral. Las opciones avanzadas van plegadas en `<details>` («Más ajustes», «Más opciones»).
 - **Archivos:**
-  - `Admin.jsx`: sesión, borrador con deshacer y rehacer, publicar, pestañas y menú.
+  - `Admin.jsx`: sesión, borrador con deshacer y rehacer, publicar y secciones (`SECCIONES`, con `grupo` para el menú).
+  - `MarcoAdmin.jsx`: barra lateral agrupada (se pliega en celulares), encabezado azul y título con migas de pan. Las herramientas raras van en «Más opciones» del menú.
+  - `PanelResumen.jsx`: pantalla inicial con cifras (`dominio/contenido/resumen.js`) y contenido por grado.
+  - `PanelPlantillas.jsx`: catálogo de los tipos de `TIPOS`. «Ver» (`VistaPlantilla`) juega un ejemplo real
+    (`ejemploDeTipo`) y «Usar» lo agrega a una lección existente o nueva (`agregarActividad`, `crearLeccionCon`).
+    `VistaPlantilla` también se abre desde «+ Agregar actividad».
+  - `PanelGrados`, `PanelMaterias` y `PanelPareja`: tabla + `PanelEdicion` (panel lateral de `compartido.jsx`, con `Estado`,
+    `Interruptor` e `InterruptorVisible`). Cada sección administra solo lo suyo: ocultar una asignatura en un
+    grado se hace desde el panel del grado (`materiasOcultas`).
+  - El menú del perfil (encabezado de `MarcoAdmin`) tiene «Ver como estudiante», «Modo nocturno» y «Cerrar sesión».
+    «Más opciones» solo descarga o carga una copia del contenido. Las actividades se editan solo con formularios
+    (el JSON queda únicamente para tipos sin formulario).
+  - `Login.jsx`: dos columnas (marca y formulario), con «Olvidé mi contraseña» (`recuperarClave`).
   - `compartido.jsx`: contexto `Acciones` (`pedir`, `vista`, `ir`), estilos `btn`/`inp`, `Campo`, visibilidad.
-  - `PanelContenido`, `PanelPareja`, `PanelMaterias`, `PanelGrados`, `PanelIA`, `PanelRespaldos` y `Login`.
+  - `PanelContenido` (el editor de lección no cambia la asignatura: se fija con el filtro), `PanelPareja`, `PanelIA` y `PanelRespaldos`.
   - `formularios.jsx`: `TIPOS` y `Campos`, el editor genérico por campos.
+    Los campos de texto con «(opcional…)» en la etiqueta se pliegan como «+ Explicación»; las opciones se marcan con el botón «Correcta».
+  - `NuevaLeccion.jsx`: crear una lección en un paso (nombre + actividad). Si la asignatura no tiene unidad en el grado, se crea sola (`crearLeccionCon`).
+  - En la app del estudiante, las lecciones de una asignatura se muestran como «Temas» (pestañas Temas / Recursos).
   - `ui.jsx`: `Confirmar`, `EmojiInput` y `SelectorActividad`.
 - **Antes de publicar:** se ejecuta `validarCurriculo` (`dominio/contenido/validacion.js`).
   Cada problema trae `donde` para saltar a corregirlo.

@@ -1,18 +1,15 @@
+// Sección «Juegos en pareja»: tabla con un interruptor por juego. Al tocar un juego se configura
+// en el panel lateral (grados, asignaturas, preguntas propias y ajustes). Todo se publica con lo demás.
 import { useMemo, useState } from 'react';
-import { Check, ChevronDown, Play, RotateCcw, Users } from 'lucide-react';
 import { Campos } from './formularios.jsx';
 import { EmojiInput } from './ui.jsx';
+import { Campo, Interruptor, InterruptorVisible, PanelEdicion, btn, inp } from './compartido.jsx';
 import { AJUSTES_JUEGO, ORDEN_JUEGOS, configJuego, conConfigJuego, conParejaActiva, conPropiasDeGrado, parValido, parejaActiva, preguntaValida } from '../../dominio/pareja/configPareja.js';
 import { recolectarPares, recolectarPreguntas } from '../../dominio/pareja/parejaLogica.js';
 import { JUEGOS } from '../pareja/juegos/index.js';
 
-// Panel «Juegos en pareja», pensado para docentes: cada juego se enciende o apaga con un
-// interruptor y se elige qué grados lo ven. Lo demás (temas, preguntas propias, nombre…)
-// es opcional y queda plegado. Todo se guarda en el currículo y se publica como lo demás.
-
-const inp = 'w-full rounded-lg border border-borde bg-white px-3 py-2 text-sm';
-const chip = (activo) => `inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-extrabold ring-1 transition ${activo ? 'bg-marca-600 text-white ring-marca-600' : 'bg-white text-suave ring-borde hover:bg-slate-100'}`;
-const atajo = 'rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-extrabold hover:bg-slate-300';
+const chip = (activo) => `rounded-lg px-2.5 py-1.5 text-sm font-bold ring-1 transition ${activo ? 'bg-marca-600 text-white ring-marca-600' : 'text-suave ring-borde hover:bg-marca-50'}`;
+const atajo = 'rounded-md px-2 py-1 text-xs font-bold text-marca-700 hover:bg-marca-50';
 
 const CAMPOS_PREGUNTAS = [
   {
@@ -25,7 +22,7 @@ const CAMPOS_PREGUNTAS = [
     campos: [{ k: 'text', n: 'pregunta', l: 'Escribe la pregunta' }, { k: 'opc' }],
   },
 ];
-const CAMPOS_PARES = [{ k: 'pares', n: 'pares', l: 'Mis parejas de cartas', a: 'Carta 1 (ej. Perro)', b: 'Carta 2 (ej. 🐶 o Dog)' }];
+const CAMPOS_PARES = [{ k: 'pares', n: 'pares', l: 'Mis parejas de cartas', a: 'Carta 1 (ej. Perro)', b: 'Carta 2 (ej. Dog)' }];
 
 const numero = (g, i) => Number(g.numero) || i + 1;
 
@@ -45,46 +42,21 @@ function textoGrados(grados, ocultos) {
   return tramos.map((t) => (t.ini === t.fin ? nombre(t.ini) : `${nombre(t.ini)} a ${nombre(t.fin)}`)).join(', ');
 }
 
-/** Interruptor grande de encendido. */
-function Interruptor({ activo, onClick, etiqueta }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={activo}
-      aria-label={etiqueta}
-      onClick={onClick}
-      className={`flex shrink-0 items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-black transition ${activo ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-700'}`}
-    >
-      <span className={`grid size-7 place-items-center rounded-full bg-white transition ${activo ? 'text-emerald-600' : 'text-slate-400'}`}>{activo && <Check className="size-4" />}</span>
-      {activo ? 'Activo' : 'Apagado'}
-    </button>
-  );
-}
+const esParesDe = (id) => AJUSTES_JUEGO[id].tipo === 'pares';
+const validas = (id, lista) => (Array.isArray(lista) ? lista.filter(esParesDe(id) ? parValido : preguntaValida).length : 0);
+const totalPropias = (id, c) => Object.values(c[esParesDe(id) ? 'pares' : 'preguntas']).reduce((t, l) => t + validas(id, l), 0);
 
-const Paso = ({ n, titulo, ayuda, children }) => (
-  <section className="space-y-2">
-    <h4 className="flex items-center gap-2 font-black">
-      <span className="grid size-6 place-items-center rounded-full bg-marca-600 text-xs text-white">{n}</span>
-      {titulo}
-    </h4>
-    {ayuda && <p className="text-sm font-semibold text-suave">{ayuda}</p>}
-    {children}
-  </section>
-);
-
-function TarjetaJuego({ id, data, setData, abierto, onAlternar }) {
+/** Configuración de un juego en el panel lateral. */
+function ConfigJuego({ id, data, setData, onCerrar }) {
   const m = JUEGOS[id];
   const a = AJUSTES_JUEGO[id];
   const c = configJuego(data, id);
   const crudo = data.pareja?.juegos?.[id] || {};
   const cambiar = (cambios) => setData(conConfigJuego(data, id, cambios));
-  const esPares = a.tipo === 'pares';
+  const esPares = esParesDe(id);
   const campo = esPares ? 'pares' : 'preguntas';
-  const validas = (lista) => (Array.isArray(lista) ? lista.filter(esPares ? parValido : preguntaValida).length : 0);
-  const propiasDe = (gid) => validas(c[campo][gid]);
-  const totalPropias = Object.values(c[campo]).reduce((t, l) => t + validas(l), 0);
-  const nombre = c.nombre || m.nombre;
+  const propiasDe = (gid) => validas(id, c[campo][gid]);
+  const total = totalPropias(id, c);
   const [gradoPropias, setGradoPropias] = useState(() => (data.grados.find((g) => !c.gradosOcultos.includes(g.id)) || data.grados[0])?.id);
   const listaGrado = Array.isArray(c[campo][gradoPropias]) ? c[campo][gradoPropias] : [];
 
@@ -115,173 +87,163 @@ function TarjetaJuego({ id, data, setData, abierto, onAlternar }) {
   };
 
   return (
-    <article className={`overflow-hidden rounded-2xl bg-white shadow-tarjeta transition ${c.visible ? '' : 'opacity-70'}`}>
-      <div className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
-        <span className={`grid size-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br ${m.gradiente} text-3xl`} aria-hidden="true">
-          {c.emoji || m.emoji}
-        </span>
-        <div className="min-w-0 flex-1 basis-56">
-          <h3 className="text-lg leading-tight font-black">
-            {nombre}
-            {a.desde && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 align-middle text-[11px] font-black text-amber-800 uppercase">Para jóvenes</span>}
-          </h3>
-          <p className="text-sm font-semibold text-suave">{c.descripcion || m.descripcion}</p>
-          <p className="mt-1 text-sm font-bold">
-            {c.visible ? (
-              <>
-                👀 Lo ven: <span className="text-marca-700">{textoGrados(data.grados, c.gradosOcultos)}</span>
-              </>
-            ) : (
-              <span className="text-suave">Apagado: ningún estudiante lo ve.</span>
-            )}
-            {totalPropias > 0 && <span className="text-suave"> · ✍️ {totalPropias} {esPares ? 'parejas' : 'preguntas'} tuyas</span>}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Interruptor activo={c.visible} etiqueta={`${nombre}: ${c.visible ? 'activo, toca para apagar' : 'apagado, toca para activar'}`} onClick={() => cambiar({ visible: !c.visible })} />
-          <button type="button" onClick={onAlternar} aria-expanded={abierto} className="inline-flex items-center gap-1 rounded-lg bg-slate-200 px-3 py-2 text-sm font-bold hover:bg-slate-300">
-            Configurar
-            <ChevronDown className={`size-4 transition ${abierto ? 'rotate-180' : ''}`} />
+    <PanelEdicion
+      titulo={c.nombre || m.nombre}
+      subtitulo={c.descripcion || m.descripcion}
+      onCerrar={onCerrar}
+      pie={
+        <>
+          <button type="button" className={`${btn} text-suave hover:bg-marca-50`} onClick={restaurar}>
+            Volver a como venía
           </button>
+          <button type="button" className={`${btn} ml-auto bg-marca-600 text-white`} onClick={onCerrar}>
+            Listo
+          </button>
+        </>
+      }
+    >
+      <InterruptorVisible visible={c.visible} texto="Juego activo" onClick={() => cambiar({ visible: !c.visible })} />
+
+      <section className="space-y-2">
+        <div className="flex flex-wrap items-center gap-1">
+          <h3 className="mr-auto text-sm font-black">Grados que lo ven</h3>
+          <button type="button" className={atajo} onClick={() => ponerGrados(() => true)}>Todos</button>
+          <button type="button" className={atajo} onClick={() => ponerGrados((g, i) => numero(g, i) <= 7)}>Solo 1.º a 7.º</button>
+          <button type="button" className={atajo} onClick={() => ponerGrados((g, i) => numero(g, i) >= 8)}>Desde 8.º</button>
+          <button type="button" className={atajo} onClick={() => ponerGrados(() => false)}>Ninguno</button>
         </div>
-      </div>
-
-      {abierto && (
-        <div className="space-y-6 border-t border-borde p-4 sm:p-5">
-          <Paso n="1" titulo="¿Qué grados lo ven?" ayuda="Toca un grado para marcarlo o desmarcarlo, o usa un atajo.">
-            <div className="flex flex-wrap gap-1.5">
-              <button type="button" className={atajo} onClick={() => ponerGrados(() => true)}>Todos</button>
-              <button type="button" className={atajo} onClick={() => ponerGrados((g, i) => numero(g, i) <= 7)}>Solo 1.º a 7.º</button>
-              <button type="button" className={atajo} onClick={() => ponerGrados((g, i) => numero(g, i) >= 8)}>Desde 8.º</button>
-              <button type="button" className={atajo} onClick={() => ponerGrados(() => false)}>Ninguno</button>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {data.grados.map((g) => {
-                const ve = !c.gradosOcultos.includes(g.id);
-                return (
-                  <button key={g.id} type="button" className={chip(ve)} aria-pressed={ve} onClick={() => alternarGrado(g.id)}>
-                    {ve && <Check className="size-3.5" />}
-                    {g.corto || g.nombre}
-                  </button>
-                );
-              })}
-            </div>
-          </Paso>
-
-          <Paso n="2" titulo={`¿De qué asignaturas salen ${esPares ? 'las cartas' : 'las preguntas'}?`} ayuda="Se toman solas de las lecciones del grado de cada estudiante. Si no eliges ninguna, se usan todas.">
-            <div className="flex flex-wrap gap-1.5">
-              <button type="button" className={chip(!c.materias.length)} aria-pressed={!c.materias.length} onClick={() => cambiar({ materias: [] })}>
-                {!c.materias.length && <Check className="size-3.5" />}
-                Todas
+        <div className="flex flex-wrap gap-1.5">
+          {data.grados.map((g) => {
+            const ve = !c.gradosOcultos.includes(g.id);
+            return (
+              <button key={g.id} type="button" className={chip(ve)} aria-pressed={ve} onClick={() => alternarGrado(g.id)}>
+                {g.corto || g.nombre}
               </button>
-              {materiasUtiles.map((mt) => (
-                <button key={mt.id} type="button" className={chip(c.materias.includes(mt.id))} aria-pressed={c.materias.includes(mt.id)} onClick={() => alternarMateria(mt.id)}>
-                  {c.materias.includes(mt.id) ? <Check className="size-3.5" /> : <span aria-hidden="true">{mt.icono}</span>}
-                  {mt.nombre}
-                </button>
-              ))}
-            </div>
-            {pocas.length > 0 && (
-              <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
-                ⚠ Hay pocas {esPares ? 'cartas' : 'preguntas'} en {pocas.map((g) => g.corto || g.nombre).join(', ')}. No pasa nada: se completan con las de grados cercanos.
-              </p>
-            )}
-          </Paso>
-
-          <Paso n="3" titulo={`Tus propias ${esPares ? 'parejas de cartas' : 'preguntas'} (opcional)`} ayuda="Cada grado tiene las suyas. Elige el grado y escríbelas: aparecerán primero en las partidas de ese grado.">
-            <div className="flex flex-wrap gap-1.5">
-              {data.grados.map((g) => (
-                <button key={g.id} type="button" className={chip(gradoPropias === g.id)} aria-pressed={gradoPropias === g.id} onClick={() => setGradoPropias(g.id)}>
-                  {g.corto || g.nombre}
-                  {propiasDe(g.id) > 0 && <span className="rounded-full bg-black/15 px-1.5 text-xs">{propiasDe(g.id)}</span>}
-                </button>
-              ))}
-            </div>
-            <div className="rounded-xl border border-borde bg-white p-3">
-              <Campos key={gradoPropias} campos={esPares ? CAMPOS_PARES : CAMPOS_PREGUNTAS} obj={{ [campo]: listaGrado }} onChange={(o) => setData(conPropiasDeGrado(data, id, gradoPropias, o[campo]))} />
-            </div>
-            {totalPropias > 0 && (
-              <label className="flex items-start gap-2 text-sm font-bold">
-                <input type="checkbox" className="mt-0.5 size-4" checked={c.soloPropias} onChange={(e) => cambiar({ soloPropias: e.target.checked })} />
-                <span>
-                  Usar solo mis {esPares ? 'parejas' : 'preguntas'}
-                  <span className="block font-semibold text-suave">En los grados donde escribiste las tuyas, no se agregan las de las lecciones.</span>
-                </span>
-              </label>
-            )}
-          </Paso>
-
-          <details className="rounded-xl border border-borde bg-white">
-            <summary className="cursor-pointer list-none p-3 text-sm font-black [&::-webkit-details-marker]:hidden">⚙️ Más ajustes (nombre, emoji, cantidad de preguntas…)</summary>
-            <div className="grid gap-3 px-3 pb-3 sm:grid-cols-[110px_1fr]">
-              <label className="block text-xs font-bold text-suave">
-                Emoji
-                <div className="mt-1 font-normal">
-                  <EmojiInput className={inp} value={crudo.emoji || ''} placeholder={m.emoji} onChange={(v) => cambiar({ emoji: v })} />
-                </div>
-              </label>
-              <label className="block text-xs font-bold text-suave">
-                Nombre que ven los estudiantes
-                <input className={`${inp} mt-1 font-normal`} value={crudo.nombre || ''} placeholder={m.nombre} onChange={(e) => cambiar({ nombre: e.target.value })} />
-              </label>
-              <label className="block text-xs font-bold text-suave sm:col-span-2">
-                Descripción corta
-                <input className={`${inp} mt-1 font-normal`} value={crudo.descripcion || ''} placeholder={m.descripcion} onChange={(e) => cambiar({ descripcion: e.target.value })} />
-              </label>
-              <label className="block text-xs font-bold text-suave sm:col-span-2">
-                {esPares ? 'Parejas en el tablero' : 'Cantidad de preguntas'} (entre {a.min} y {a.max})
-                <input
-                  className={`${inp} mt-1 max-w-40 font-normal`}
-                  type="number"
-                  min={a.min}
-                  max={a.max}
-                  value={crudo.cantidad ?? a.cantidad}
-                  onChange={(e) => cambiar({ cantidad: e.target.value === '' ? '' : Number(e.target.value) })}
-                  onBlur={() => cambiar({ cantidad: c.cantidad })}
-                />
-              </label>
-              <button type="button" className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-slate-200 px-3 py-2 text-sm font-bold hover:bg-slate-300 sm:col-span-2" onClick={restaurar}>
-                <RotateCcw className="size-4" /> Volver a como venía este juego
-              </button>
-            </div>
-          </details>
+            );
+          })}
         </div>
-      )}
-    </article>
+      </section>
+
+      <section className="space-y-2">
+        <h3 className="text-sm font-black">{esPares ? 'Asignaturas de las cartas' : 'Asignaturas de las preguntas'}</h3>
+        <p className="text-xs text-suave">Salen de las lecciones del grado de cada estudiante. Sin elegir ninguna, se usan todas.</p>
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" className={chip(!c.materias.length)} aria-pressed={!c.materias.length} onClick={() => cambiar({ materias: [] })}>
+            Todas
+          </button>
+          {materiasUtiles.map((mt) => (
+            <button key={mt.id} type="button" className={chip(c.materias.includes(mt.id))} aria-pressed={c.materias.includes(mt.id)} onClick={() => alternarMateria(mt.id)}>
+              {mt.nombre}
+            </button>
+          ))}
+        </div>
+        {pocas.length > 0 && <p className="text-xs text-amber-700">Hay pocas {esPares ? 'cartas' : 'preguntas'} en {pocas.map((g) => g.corto || g.nombre).join(', ')}; se completan con las de grados cercanos.</p>}
+      </section>
+
+      <section className="space-y-2">
+        <h3 className="text-sm font-black">{esPares ? 'Tus parejas de cartas' : 'Tus preguntas'} (opcional)</h3>
+        <p className="text-xs text-suave">Aparecen primero en las partidas del grado elegido.</p>
+        <select className={inp} value={gradoPropias} onChange={(e) => setGradoPropias(e.target.value)} aria-label="Grado de tus preguntas">
+          {data.grados.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.nombre}
+              {propiasDe(g.id) ? ` · ${propiasDe(g.id)} tuyas` : ''}
+            </option>
+          ))}
+        </select>
+        <Campos key={gradoPropias} campos={esPares ? CAMPOS_PARES : CAMPOS_PREGUNTAS} obj={{ [campo]: listaGrado }} onChange={(o) => setData(conPropiasDeGrado(data, id, gradoPropias, o[campo]))} />
+        {total > 0 && (
+          <label className="flex items-start gap-2 text-sm font-bold">
+            <input type="checkbox" className="mt-0.5 size-4" checked={c.soloPropias} onChange={(e) => cambiar({ soloPropias: e.target.checked })} />
+            <span>
+              Usar solo mis {esPares ? 'parejas' : 'preguntas'}
+              <span className="block text-xs font-normal text-suave">En los grados donde escribiste las tuyas, no se agregan las de las lecciones.</span>
+            </span>
+          </label>
+        )}
+      </section>
+
+      <details className="rounded-xl border border-borde">
+        <summary className="cursor-pointer p-3 text-sm font-bold text-suave">Más ajustes</summary>
+        <div className="space-y-3 px-3 pb-3">
+          <div className="grid grid-cols-[1fr_120px] gap-3">
+            <Campo label="Nombre que ven los estudiantes">
+              <input className={inp} value={crudo.nombre || ''} placeholder={m.nombre} onChange={(e) => cambiar({ nombre: e.target.value })} />
+            </Campo>
+            <Campo label="Emoji">
+              <EmojiInput className={inp} value={crudo.emoji || ''} placeholder={m.emoji} onChange={(v) => cambiar({ emoji: v })} />
+            </Campo>
+          </div>
+          <Campo label="Descripción corta">
+            <input className={inp} value={crudo.descripcion || ''} placeholder={m.descripcion} onChange={(e) => cambiar({ descripcion: e.target.value })} />
+          </Campo>
+          <Campo label={`${esPares ? 'Parejas en el tablero' : 'Cantidad de preguntas'} (entre ${a.min} y ${a.max})`}>
+            <input
+              className={`${inp} max-w-32`}
+              type="number"
+              min={a.min}
+              max={a.max}
+              value={crudo.cantidad ?? a.cantidad}
+              onChange={(e) => cambiar({ cantidad: e.target.value === '' ? '' : Number(e.target.value) })}
+              onBlur={() => cambiar({ cantidad: c.cantidad })}
+            />
+          </Campo>
+        </div>
+      </details>
+    </PanelEdicion>
   );
 }
 
 export default function PanelPareja({ data, setData, abrir }) {
   const activa = parejaActiva(data);
-  const [abierto, setAbierto] = useState('');
+  const [editar, setEditar] = useState('');
   return (
-    <div className="space-y-3">
-      <div className="rounded-2xl bg-linear-to-r from-indigo-600 to-fuchsia-600 p-4 text-white shadow-tarjeta sm:p-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="grid size-12 place-items-center rounded-2xl bg-white/20">
-            <Users className="size-7" aria-hidden="true" />
-          </span>
-          <div className="mr-auto min-w-0">
-            <h2 className="text-xl font-black">Juegos en pareja</h2>
-            <p className="text-sm font-semibold text-white/85">Dos estudiantes juegan juntos, cada uno en su dispositivo.</p>
-          </div>
-          <Interruptor activo={activa} etiqueta={activa ? 'Juegos en pareja activos, toca para apagarlos todos' : 'Juegos en pareja apagados, toca para activarlos'} onClick={() => setData(conParejaActiva(data, !activa))} />
-          <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-bold text-indigo-700" onClick={() => abrir('/pareja')}>
-            <Play className="size-4" /> Probar como estudiante
-          </button>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-borde bg-superficie px-4 py-3 shadow-tarjeta">
+        <Interruptor activo={activa} etiqueta={activa ? 'Apagar todos los juegos en pareja' : 'Activar los juegos en pareja'} onClick={() => setData(conParejaActiva(data, !activa))} />
+        <p className="mr-auto text-sm">
+          <span className="font-bold">{activa ? 'Juegos en pareja activos' : 'Juegos en pareja apagados'}</span>
+          <span className="block text-xs text-suave">{activa ? 'Dos estudiantes juegan juntos, cada uno en su dispositivo.' : 'Ningún estudiante los ve.'}</span>
+        </p>
+        <button type="button" className={`${btn} border border-borde hover:bg-marca-50`} onClick={() => abrir('/pareja')}>
+          Probar como estudiante
+        </button>
+      </div>
+
+      <div className={`overflow-hidden rounded-2xl border border-borde bg-superficie shadow-tarjeta ${activa ? '' : 'pointer-events-none opacity-50'}`} aria-disabled={!activa}>
+        <div className="hidden grid-cols-[1fr_240px_120px_64px] gap-3 border-b border-borde px-4 py-2.5 text-xs font-bold text-suave md:grid">
+          <span>Juego</span>
+          <span>Lo ven</span>
+          <span className="text-right">Tus preguntas</span>
+          <span className="text-right">Activo</span>
         </div>
-        <ol className="mt-4 grid gap-2 text-sm font-bold sm:grid-cols-3">
-          <li className="rounded-xl bg-white/15 px-3 py-2">① Activa o apaga cada juego con su interruptor.</li>
-          <li className="rounded-xl bg-white/15 px-3 py-2">② En «Configurar» elige qué grados lo ven.</li>
-          <li className="rounded-xl bg-white/15 px-3 py-2">③ Pulsa «Publicar cambios» arriba para que lo vean.</li>
-        </ol>
+        <ul className="divide-y divide-borde">
+          {ORDEN_JUEGOS.map((id) => {
+            const m = JUEGOS[id];
+            const c = configJuego(data, id);
+            const nombre = c.nombre || m.nombre;
+            const propias = totalPropias(id, c);
+            return (
+              <li key={id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 text-sm transition hover:bg-marca-50/60 md:grid-cols-[1fr_240px_120px_64px]">
+                <button type="button" onClick={() => setEditar(id)} className="min-w-0 text-left">
+                  <span className={`block truncate font-bold ${c.visible ? '' : 'text-suave'}`}>{nombre}</span>
+                  <span className="block truncate text-xs text-suave">
+                    <span className="md:hidden">{c.visible ? textoGrados(data.grados, c.gradosOcultos) : 'Apagado'}</span>
+                    <span className="max-md:hidden">{AJUSTES_JUEGO[id].desde ? 'Para jóvenes · ' : ''}Configurar</span>
+                  </span>
+                </button>
+                <span className="truncate text-suave max-md:hidden">{c.visible ? textoGrados(data.grados, c.gradosOcultos) : '—'}</span>
+                <span className="text-right text-suave tabular-nums max-md:hidden">{propias || '—'}</span>
+                <span className="flex justify-end">
+                  <Interruptor activo={c.visible} etiqueta={`${nombre}: ${c.visible ? 'activo, toca para apagar' : 'apagado, toca para activar'}`} onClick={() => setData(conConfigJuego(data, id, { visible: !c.visible }))} />
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       </div>
-      {!activa && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800">Los juegos en pareja están apagados: ningún estudiante los ve. Activa el interruptor de arriba para volver a mostrarlos.</p>}
-      <div className={activa ? 'space-y-3' : 'pointer-events-none space-y-3 opacity-50'} aria-disabled={!activa}>
-        {ORDEN_JUEGOS.map((id) => (
-          <TarjetaJuego key={id} id={id} data={data} setData={setData} abierto={abierto === id} onAlternar={() => setAbierto(abierto === id ? '' : id)} />
-        ))}
-      </div>
+
+      {editar && <ConfigJuego key={editar} id={editar} data={data} setData={setData} onCerrar={() => setEditar('')} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+import { useState } from 'react';
 import { EmojiInput } from './ui.jsx';
 
 // ============================================================================
@@ -9,7 +9,8 @@ import { EmojiInput } from './ui.jsx';
 // ============================================================================
 
 export const inp = 'w-full rounded-lg border border-borde bg-white px-3 py-2 text-sm';
-const btnMini = 'inline-flex items-center gap-1 rounded-md bg-slate-200 px-2.5 py-1.5 text-xs font-bold';
+const btnMini = 'inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-bold text-marca-700 hover:bg-marca-50';
+const btnQuitar = 'shrink-0 rounded-md px-2 text-lg leading-none text-suave hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30';
 const IDIOMAS = [['es-EC', 'Español'], ['en-US', 'Inglés']];
 const clon = (o) => JSON.parse(JSON.stringify(o));
 const mover = (arr, i, d) => {
@@ -99,28 +100,35 @@ function ListaStrs({ f, valor = [], onChange, num }) {
             ) : (
               <input className={inp} type={num ? 'number' : 'text'} step={num ? 0.1 : undefined} value={v} onChange={(e) => set(i, num ? Number(e.target.value) : f.upper ? e.target.value.toUpperCase() : e.target.value)} />
             )}
-            <button type="button" aria-label="Quitar" className="text-rose-600" onClick={() => onChange(quitar(valor, i))}><Trash2 className="size-4" /></button>
+            <button type="button" aria-label="Quitar" className={btnQuitar} onClick={() => onChange(quitar(valor, i))}>×</button>
           </div>
         ))}
-        <button type="button" className={btnMini} onClick={() => onChange([...valor, f.opts ? f.opts[0][0] : num ? 0 : ''])}><Plus className="size-3.5" />{f.add || 'Agregar'}</button>
+        <button type="button" className={btnMini} onClick={() => onChange([...valor, f.opts ? f.opts[0][0] : num ? 0 : ''])}>+ {f.add || 'Agregar'}</button>
       </div>
     </Etiqueta>
   );
 }
 
-function Opciones({ obj, onChange, rotulo = 'Opciones (marca la correcta)' }) {
+function Opciones({ obj, onChange, rotulo = 'Respuestas (toca «Correcta» en la buena)' }) {
   const ops = obj.opciones || [];
   return (
     <Etiqueta l={rotulo}>
       <div className="space-y-1.5">
         {ops.map((o, k) => (
           <div key={k} className="flex items-center gap-2">
-            <input type="radio" checked={obj.correcta === k} onChange={() => onChange({ ...obj, correcta: k })} title="Respuesta correcta" />
-            <input className={inp} placeholder={`Opción ${k + 1}`} value={o} onChange={(e) => onChange({ ...obj, opciones: ops.map((y, m) => (m === k ? e.target.value : y)) })} />
-            <button type="button" aria-label="Quitar opción" disabled={ops.length <= 2} onClick={() => onChange({ ...obj, opciones: quitar(ops, k), correcta: obj.correcta === k ? 0 : obj.correcta > k ? obj.correcta - 1 : obj.correcta })}><Trash2 className="size-3.5" /></button>
+            <input className={`${inp} ${obj.correcta === k ? 'border-[#059669] ring-1 ring-[#059669]' : ''}`} placeholder={`Respuesta ${k + 1}`} value={o} onChange={(e) => onChange({ ...obj, opciones: ops.map((y, m) => (m === k ? e.target.value : y)) })} />
+            <button
+              type="button"
+              aria-pressed={obj.correcta === k}
+              onClick={() => onChange({ ...obj, correcta: k })}
+              className={`w-24 shrink-0 rounded-lg px-2 py-2 text-xs font-bold transition ${obj.correcta === k ? 'bg-[#059669] text-white' : 'text-suave ring-1 ring-borde hover:bg-emerald-50'}`}
+            >
+              {obj.correcta === k ? '✓ Correcta' : 'Correcta'}
+            </button>
+            <button type="button" aria-label="Quitar respuesta" className={btnQuitar} disabled={ops.length <= 2} onClick={() => onChange({ ...obj, opciones: quitar(ops, k), correcta: obj.correcta === k ? 0 : obj.correcta > k ? obj.correcta - 1 : obj.correcta })}>×</button>
           </div>
         ))}
-        <button type="button" className={btnMini} onClick={() => onChange({ ...obj, opciones: [...ops, ''] })}><Plus className="size-3.5" />Opción</button>
+        {ops.length < 4 && <button type="button" className={btnMini} onClick={() => onChange({ ...obj, opciones: [...ops, ''] })}>+ Otra respuesta</button>}
       </div>
     </Etiqueta>
   );
@@ -195,16 +203,35 @@ function Lista({ f, valor = [], onChange, raiz }) {
           <div key={i} className="rounded-lg border border-borde bg-white p-3">
             <div className="mb-2 flex items-center gap-2">
               <span className="flex-1 truncate text-xs font-black text-suave">{i + 1}. {f.tit?.(it) || ''}</span>
-              <button type="button" aria-label="Subir" onClick={() => onChange(mover(valor, i, -1))}><ArrowUp className="size-3.5" /></button>
-              <button type="button" aria-label="Bajar" onClick={() => onChange(mover(valor, i, 1))}><ArrowDown className="size-3.5" /></button>
-              <button type="button" aria-label="Borrar" className="text-rose-600" onClick={() => onChange(quitar(valor, i))}><Trash2 className="size-3.5" /></button>
+              <button type="button" aria-label="Subir" className="rounded px-1.5 text-suave hover:bg-marca-50 disabled:opacity-30" disabled={i === 0} onClick={() => onChange(mover(valor, i, -1))}>↑</button>
+              <button type="button" aria-label="Bajar" className="rounded px-1.5 text-suave hover:bg-marca-50 disabled:opacity-30" disabled={i === valor.length - 1} onClick={() => onChange(mover(valor, i, 1))}>↓</button>
+              <button type="button" className="rounded px-1.5 text-xs font-bold text-suave hover:bg-rose-50 hover:text-rose-600" onClick={() => onChange(quitar(valor, i))}>Quitar</button>
             </div>
             <Campos campos={f.campos} obj={it} onChange={(o) => set(i, o)} raiz={raiz} />
           </div>
         ))}
-        <button type="button" className={btnMini} onClick={() => onChange([...valor, clon(f.nuevo)])}><Plus className="size-3.5" />{f.add || 'Agregar'}</button>
+        <button type="button" className={btnMini} onClick={() => onChange([...valor, clon(f.nuevo)])}>+ {f.add || 'Agregar'}</button>
       </div>
     </div>
+  );
+}
+
+const esOpcional = (f) => f.k === 'text' && /\(opcional/i.test(f.l || '');
+const sinOpcional = (l) => l.replace(/\s*\(opcional[^)]*\)/i, '');
+
+/** Texto opcional: se muestra como «+ Explicación» y se despliega al tocarlo (o si ya tiene valor). */
+function TextoOpcional({ f, v, onChange }) {
+  const [abierto, setAbierto] = useState(false);
+  if (!abierto && !v)
+    return (
+      <button type="button" className={btnMini} onClick={() => setAbierto(true)}>
+        + {sinOpcional(f.l)}
+      </button>
+    );
+  return (
+    <Etiqueta l={f.l}>
+      <input className={inp} placeholder={f.ph} value={v ?? ''} onChange={(e) => onChange(e.target.value)} autoFocus={abierto && !v} />
+    </Etiqueta>
   );
 }
 
@@ -220,6 +247,7 @@ export function Campos({ campos, obj, onChange, raiz = obj }) {
           case 'emoji':
             return <Etiqueta key={key} l={f.l}><EmojiInput className={inp} placeholder={f.ph} value={v} onChange={(x) => set(f.n, x)} /></Etiqueta>;
           case 'text':
+            if (esOpcional(f)) return <TextoOpcional key={key} f={f} v={v} onChange={(x) => set(f.n, x)} />;
             return <Etiqueta key={key} l={f.l}><input className={inp} placeholder={f.ph} value={v ?? ''} onChange={(e) => set(f.n, e.target.value)} /></Etiqueta>;
           case 'area':
             return <Etiqueta key={key} l={f.l}><textarea className={`${inp} min-h-24`} value={v ?? ''} onChange={(e) => set(f.n, e.target.value)} /></Etiqueta>;
@@ -263,10 +291,10 @@ export function Campos({ campos, obj, onChange, raiz = obj }) {
                     <div key={i} className="flex gap-2">
                       <input className={inp} placeholder={f.a} value={p[0]} onChange={(e) => set(f.n, v.map((x, j) => (j === i ? [e.target.value, x[1]] : x)))} />
                       <input className={inp} placeholder={f.b} value={p[1]} onChange={(e) => set(f.n, v.map((x, j) => (j === i ? [x[0], e.target.value] : x)))} />
-                      <button type="button" aria-label="Quitar" className="text-rose-600" onClick={() => set(f.n, quitar(v, i))}><Trash2 className="size-4" /></button>
+                      <button type="button" aria-label="Quitar" className={btnQuitar} onClick={() => set(f.n, quitar(v, i))}>×</button>
                     </div>
                   ))}
-                  <button type="button" className={btnMini} onClick={() => set(f.n, [...(v || []), ['', '']])}><Plus className="size-3.5" />Agregar pareja</button>
+                  <button type="button" className={btnMini} onClick={() => set(f.n, [...(v || []), ['', '']])}>+ Agregar pareja</button>
                 </div>
               </div>
             );
@@ -297,7 +325,7 @@ export function Campos({ campos, obj, onChange, raiz = obj }) {
           }
           case 'lista':
             if (f.opcional && v === undefined)
-              return <button key={key} type="button" className={btnMini} onClick={() => set(f.n, [clon(f.nuevo)])}><Plus className="size-3.5" />{f.l}</button>;
+              return <button key={key} type="button" className={btnMini} onClick={() => set(f.n, [clon(f.nuevo)])}>+ {f.l}</button>;
             return <Lista key={key} f={f} valor={v} onChange={(x) => set(f.n, x)} raiz={raiz} />;
           default:
             return null;

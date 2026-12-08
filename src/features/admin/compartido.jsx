@@ -1,6 +1,6 @@
 // Piezas compartidas por los paneles del docente (contexto de acciones, estilos, ayudas).
-import { createContext, useContext } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { createContext, useContext, useEffect } from 'react';
+import { Eye, EyeOff, X } from 'lucide-react';
 import { esVisible, impactoOcultar } from '../../dominio/contenido/visibilidad.js';
 
 export { inp } from './formularios.jsx';
@@ -73,6 +73,69 @@ export const conVisible = (obj, v) => {
   else copia.visible = false;
   return copia;
 };
+
+/** Etiqueta de estado para las tablas: verde = visible, gris = oculto, ámbar = aviso. */
+export const Estado = ({ tono = 'ok', children }) => (
+  <span
+    className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap ${
+      tono === 'ok' ? 'bg-emerald-50 text-emerald-700' : tono === 'aviso' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-suave'
+    }`}
+  >
+    <span className={`size-1.5 rounded-full ${tono === 'ok' ? 'bg-emerald-500' : tono === 'aviso' ? 'bg-amber-500' : 'bg-slate-400'}`} aria-hidden="true" />
+    {children}
+  </span>
+);
+
+/** Panel lateral de edición (se abre desde la derecha). Los cambios se aplican al escribir. */
+export function PanelEdicion({ titulo, subtitulo, onCerrar, children, pie }) {
+  useEffect(() => {
+    const f = (e) => e.key === 'Escape' && !document.querySelector('[role="dialog"][aria-modal="true"]:not([data-edicion])') && onCerrar();
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [onCerrar]);
+  return (
+    <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={titulo} data-edicion>
+      <button type="button" className="absolute inset-0 bg-slate-900/30" aria-label="Cerrar" onClick={onCerrar} />
+      <aside className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-superficie shadow-elevada" style={{ animation: 'entrar 0.2s ease-out' }}>
+        <header className="flex items-start gap-3 border-b border-borde px-5 py-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate font-display text-lg font-black">{titulo}</h2>
+            {subtitulo && <p className="text-xs text-suave">{subtitulo}</p>}
+          </div>
+          <button type="button" onClick={onCerrar} className="rounded-lg p-1.5 text-suave hover:bg-marca-50" aria-label="Cerrar">
+            <X className="size-5" />
+          </button>
+        </header>
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">{children}</div>
+        {pie && <footer className="flex flex-wrap items-center gap-2 border-t border-borde px-5 py-3">{pie}</footer>}
+      </aside>
+    </div>
+  );
+}
+
+/** Interruptor compacto (para filas de tabla). */
+export function Interruptor({ activo, onClick, etiqueta }) {
+  return (
+    <button type="button" role="switch" aria-checked={activo} aria-label={etiqueta} title={etiqueta} onClick={onClick} className={`relative h-6 w-11 shrink-0 rounded-full transition ${activo ? 'bg-[#059669]' : 'bg-slate-300'}`}>
+      <span className={`absolute top-0.5 size-5 rounded-full bg-[#fff] shadow transition-all ${activo ? 'left-[22px]' : 'left-0.5'}`} />
+    </button>
+  );
+}
+
+/** Interruptor «Visible para los estudiantes». */
+export function InterruptorVisible({ visible, onClick, texto = 'Visible para los estudiantes' }) {
+  return (
+    <button type="button" role="switch" aria-checked={visible} onClick={onClick} className="flex w-full items-center justify-between gap-3 rounded-xl border border-borde px-3 py-2.5 text-left text-sm font-bold">
+      <span>
+        {texto}
+        <span className="block text-xs font-normal text-suave">{visible ? 'Los estudiantes lo ven.' : 'Oculto: no se borra nada.'}</span>
+      </span>
+      <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${visible ? 'bg-[#059669]' : 'bg-slate-300'}`}>
+        <span className={`absolute top-0.5 size-5 rounded-full bg-[#fff] shadow transition-all ${visible ? 'left-[22px]' : 'left-0.5'}`} />
+      </span>
+    </button>
+  );
+}
 
 // Texto sin tildes ni mayúsculas (para buscar) y como identificador (para ids nuevos).
 export const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();

@@ -127,8 +127,8 @@ const ICONO_TIPO = {
   'detective-ortografia': '🕵️', 'lectura-karaoke': '🎤', pronunciacion: '🗣️', escucha: '👂', dictado: '✍️', respiracion: '🌬️', robot: '🤖', senas: '🤟', simulador: '🔬',
 };
 
-/** Botón que abre un panel con las actividades por categorías, iconos y buscador. */
-export function SelectorActividad({ tipos, onElegir }) {
+/** Botón que abre un panel con las actividades por categorías y buscador. `onVer(id)` abre la vista previa. */
+export function SelectorActividad({ tipos, onElegir, onVer }) {
   const [abierto, setAbierto] = useState(false);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('todas');
@@ -139,6 +139,24 @@ export function SelectorActividad({ tipos, onElegir }) {
       .filter((c) => c.items.length);
   }, [q, cat, tipos]);
   const sueltos = Object.keys(tipos).filter((id) => !CATEGORIAS.some((c) => c.tipos.includes(id)));
+  const elegir = (id) => {
+    onElegir(id);
+    setAbierto(false);
+    setQ('');
+  };
+  const Tarjeta = ({ id }) => (
+    <div className="flex items-start gap-2 rounded-xl border border-borde p-3 transition hover:border-marca-400">
+      <button type="button" onClick={() => elegir(id)} className="min-w-0 flex-1 text-left">
+        <span className="block text-sm font-black">{tipos[id].nombre}</span>
+        <span className="line-clamp-2 block text-xs text-suave">{tipos[id].ayuda}</span>
+      </button>
+      {onVer && (
+        <button type="button" onClick={() => { setAbierto(false); onVer(id); }} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-marca-700 hover:bg-marca-50" aria-label={`Ver cómo se juega: ${tipos[id].nombre}`}>
+          Ver
+        </button>
+      )}
+    </div>
+  );
   return (
     <>
       <button type="button" onClick={() => setAbierto(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-marca-600 px-3 py-2 text-sm font-bold text-white hover:bg-marca-700">
@@ -149,41 +167,32 @@ export function SelectorActividad({ tipos, onElegir }) {
           <div className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-t-3xl bg-white p-4 shadow-elevada sm:rounded-3xl">
             <div className="mb-3 flex items-center gap-2">
               <h2 className="flex-1 text-lg font-black">¿Qué actividad quieres agregar?</h2>
-              <button type="button" aria-label="Cerrar" onClick={() => setAbierto(false)} className="rounded-full bg-slate-200 p-1.5"><X className="size-4" /></button>
+              <button type="button" aria-label="Cerrar" onClick={() => setAbierto(false)} className="rounded-full p-1.5 text-suave hover:bg-slate-100"><X className="size-4" /></button>
             </div>
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" />
               <input autoFocus className="w-full rounded-xl border border-borde bg-white py-2.5 pr-3 pl-9 text-sm" placeholder="Buscar: globos, unir, memoria…" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {[{ id: 'todas', nombre: 'Todas', icono: '✨' }, ...CATEGORIAS].map((c) => (
-                <button key={c.id} type="button" onClick={() => setCat(c.id)} className={`rounded-full px-3 py-1 text-xs font-extrabold ${cat === c.id ? 'bg-marca-600 text-white' : 'bg-slate-100 text-suave'}`}>{c.icono} {c.nombre}</button>
+            <div className="mt-2 flex flex-wrap gap-1">
+              {[{ id: 'todas', nombre: 'Todas' }, ...CATEGORIAS].map((c) => (
+                <button key={c.id} type="button" onClick={() => setCat(c.id)} className={`rounded-lg px-3 py-1 text-xs font-extrabold ${cat === c.id ? 'bg-marca-600 text-white' : 'text-suave hover:bg-slate-100'}`}>{c.nombre}</button>
               ))}
             </div>
+            {onVer && <p className="mt-2 text-xs text-suave">Toca una actividad para agregarla, o «Ver» para probarla antes.</p>}
             <div className="mt-3 flex-1 space-y-4 overflow-y-auto pr-1">
               {lista.map((c) => (
                 <section key={c.id}>
-                  <h3 className="mb-1.5 text-xs font-extrabold tracking-wider text-suave uppercase">{c.icono} {c.nombre}</h3>
+                  <h3 className="mb-1.5 text-xs font-extrabold tracking-wider text-suave uppercase">{c.nombre}</h3>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    {c.items.map((id) => (
-                      <button key={id} type="button" onClick={() => { onElegir(id); setAbierto(false); setQ(''); }} className="flex items-start gap-3 rounded-xl border border-borde p-3 text-left hover:border-marca-400 hover:bg-marca-50">
-                        <span className="text-2xl" aria-hidden="true">{ICONO_TIPO[id] || '🧩'}</span>
-                        <span className="min-w-0">
-                          <span className="block text-sm font-black">{tipos[id].nombre}</span>
-                          <span className="block text-xs text-suave">{tipos[id].ayuda}</span>
-                        </span>
-                      </button>
-                    ))}
+                    {c.items.map((id) => <Tarjeta key={id} id={id} />)}
                   </div>
                 </section>
               ))}
               {cat === 'todas' && !q && sueltos.length > 0 && (
                 <section>
-                  <h3 className="mb-1.5 text-xs font-extrabold tracking-wider text-suave uppercase">🧩 Más</h3>
+                  <h3 className="mb-1.5 text-xs font-extrabold tracking-wider text-suave uppercase">Más</h3>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    {sueltos.map((id) => (
-                      <button key={id} type="button" onClick={() => { onElegir(id); setAbierto(false); }} className="rounded-xl border border-borde p-3 text-left text-sm font-black hover:border-marca-400">{tipos[id].nombre}</button>
-                    ))}
+                    {sueltos.map((id) => <Tarjeta key={id} id={id} />)}
                   </div>
                 </section>
               )}
@@ -195,4 +204,4 @@ export function SelectorActividad({ tipos, onElegir }) {
     </>
   );
 }
-export { ICONO_TIPO };
+export { CATEGORIAS, ICONO_TIPO };

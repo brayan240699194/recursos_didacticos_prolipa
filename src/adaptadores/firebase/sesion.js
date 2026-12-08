@@ -23,6 +23,14 @@ export async function entrar(email, clave) {
   await f.authMod.signInWithEmailAndPassword(f.auth, email, clave);
 }
 
+/** Envía al correo un enlace de Firebase para crear una contraseña nueva. */
+export async function recuperarClave(email) {
+  const f = await obtenerFirebase();
+  if (!f) throw new Error('sin Firebase');
+  f.auth.languageCode = 'es';
+  await f.authMod.sendPasswordResetEmail(f.auth, email);
+}
+
 export async function salir() {
   const f = await obtenerFirebase();
   if (f) await f.authMod.signOut(f.auth);

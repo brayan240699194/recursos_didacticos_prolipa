@@ -5,12 +5,12 @@
 // Las pantallas solo importan este archivo; los detalles de cada proveedor viven en adaptadores/.
 import { modoFirebase } from '../adaptadores/firebase/cliente.js';
 import { contenidoFirestore } from '../adaptadores/firebase/contenidoFirestore.js';
-import { entrar, esAdminEnServidor, observarSesion, salir } from '../adaptadores/firebase/sesion.js';
+import { entrar, esAdminEnServidor, observarSesion, recuperarClave, salir } from '../adaptadores/firebase/sesion.js';
 import { CLAVE_BORRADOR, contenidoLocal, leerBorrador } from '../adaptadores/local/contenidoLocal.js';
 import { cargarBase } from '../adaptadores/web/curriculoBase.js';
 import { conDemos, esCurriculoValido } from '../dominio/contenido/curriculo.js';
 
-export { CLAVE_BORRADOR, cargarBase, entrar, esCurriculoValido, modoFirebase, observarSesion, salir };
+export { CLAVE_BORRADOR, cargarBase, entrar, esCurriculoValido, modoFirebase, observarSesion, recuperarClave, salir };
 
 /** Repositorio vigente (puertos/contenido.js): Firestore o este navegador. */
 const repositorio = async () => ((await modoFirebase()) ? contenidoFirestore : contenidoLocal);

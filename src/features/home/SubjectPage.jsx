@@ -108,7 +108,7 @@ export default function SubjectPage() {
           </div>
           <div className="w-full sm:w-48">
             <p className="mb-1.5 text-sm font-extrabold">
-              {hechas} de {lista.length} {lista.length === 1 ? 'lección' : 'lecciones'}
+              {hechas} de {lista.length} {lista.length === 1 ? 'tema' : 'temas'}
             </p>
             <div className="h-2.5 overflow-hidden rounded-full bg-white/25">
               <div className="siempre-blanco h-full rounded-full bg-white transition-[width]" style={{ width: `${lista.length ? (hechas / lista.length) * 100 : 0}%` }} />
@@ -120,7 +120,7 @@ export default function SubjectPage() {
       {/* Pestañas */}
       <div className="flex gap-1 border-b border-borde" role="tablist">
         {[
-          ['lecciones', 'Lecciones', lista.length],
+          ['lecciones', 'Temas', lista.length],
           ['recursos', 'Recursos', lista.reduce((n, { leccion }) => n + leccion.actividades.length, 0)],
         ].map(([id, texto, n]) => (
           <button
@@ -137,7 +137,7 @@ export default function SubjectPage() {
         ))}
       </div>
 
-      {!lista.length && <p className="tarjeta text-center text-suave">Esta asignatura aún no tiene lecciones para {grado.nombre}.</p>}
+      {!lista.length && <p className="tarjeta text-center text-suave">Esta asignatura aún no tiene temas para {grado.nombre}.</p>}
 
       {vista === 'lecciones' ? (
         <div className="space-y-6" role="tabpanel">
@@ -154,7 +154,7 @@ export default function SubjectPage() {
         </div>
       ) : (
         <div role="tabpanel">
-          <p className="mb-4 font-semibold text-suave">Practica cualquier recurso de las lecciones que ya desbloqueaste. Cada práctica suma +5 XP.</p>
+          <p className="mb-4 font-semibold text-suave">Practica cualquier recurso de los temas que ya desbloqueaste. Cada práctica suma +5 XP.</p>
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {lista.flatMap(({ leccion }) => {
               const abierta = estaDesbloqueada(leccion.id, progreso.lecciones);
