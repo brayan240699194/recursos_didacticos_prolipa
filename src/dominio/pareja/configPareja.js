@@ -10,7 +10,9 @@
 //        nombre, emoji, descripcion,       // vacíos = los del juego
 //        cantidad: 8,                      // preguntas (o parejas en memoria) por partida
 //        materias: ['matematica'],         // de dónde salen las preguntas ([] = todas)
-//        preguntas: { g1: [{ pregunta, opciones, correcta }] }, // propias de cada grado (memoria usa `pares`)
+//        preguntas: { todos: [{ pregunta, opciones, correcta }] }, // propias del docente (memoria usa `pares`)
+//                                          // «todos» = para todos los grados que ven el juego; las claves
+//                                          // de un grado (g1…) son de versiones anteriores y se siguen usando
 //        soloPropias: false,               // true = no completa con las de las lecciones
 //      }, …
 //    }
@@ -36,6 +38,11 @@ export const MINIMO_PROPIAS = { cohetes: 4, cuerda: 10, memoria: 4, raya: 9, pul
 const texto = (v) => (typeof v === 'string' && v.trim() ? v.trim() : '');
 const acotar = (n, a) => (Number.isFinite(n) ? Math.min(a.max, Math.max(a.min, Math.round(n))) : a.cantidad);
 const porGrado = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+/** Clave de las preguntas propias que valen para todos los grados. */
+export const TODOS_LOS_GRADOS = 'todos';
+const lista = (v) => (Array.isArray(v) ? v : []);
+/** Propias que recibe un grado: las comunes y las que se escribieron solo para él. */
+const propiasDe = (listas, gradoId) => [...lista(listas[TODOS_LOS_GRADOS]), ...(gradoId === TODOS_LOS_GRADOS ? [] : lista(listas[gradoId]))];
 
 /** Grados ocultos por defecto: los juegos para jóvenes no se muestran antes de su grado. */
 export function gradosOcultosPorDefecto(data, id) {
@@ -61,8 +68,8 @@ export function configJuego(data, id, gradoId) {
     descripcion: texto(c.descripcion),
     cantidad: acotar(Number(c.cantidad), a),
     materias: Array.isArray(c.materias) ? c.materias : [],
-    preguntas: gradoId === undefined ? preguntas : Array.isArray(preguntas[gradoId]) ? preguntas[gradoId] : [],
-    pares: gradoId === undefined ? pares : Array.isArray(pares[gradoId]) ? pares[gradoId] : [],
+    preguntas: gradoId === undefined ? preguntas : propiasDe(preguntas, gradoId),
+    pares: gradoId === undefined ? pares : propiasDe(pares, gradoId),
     soloPropias: c.soloPropias === true,
   };
 }
@@ -116,7 +123,7 @@ export function conConfigJuego(data, id, cambios) {
   return { ...data, pareja: { ...(data?.pareja || {}), juegos } };
 }
 
-/** Cambia las preguntas (o parejas) propias de un grado. */
+/** Cambia las preguntas (o parejas) propias de un grado (o de todos, con `TODOS_LOS_GRADOS`). */
 export function conPropiasDeGrado(data, id, gradoId, lista) {
   const campo = AJUSTES_JUEGO[id]?.tipo === 'pares' ? 'pares' : 'preguntas';
   const actual = { ...porGrado(data?.pareja?.juegos?.[id]?.[campo]) };
@@ -143,7 +150,7 @@ export const parValido = (p) => Array.isArray(p) && p.length === 2 && p.every((x
 /** Problemas de la configuración (para la validación antes de publicar). */
 export function problemasPareja(data) {
   const out = [];
-  const nombreGrado = (gid) => data?.grados?.find((g) => g.id === gid)?.corto || gid;
+  const nombreGrado = (gid) => (gid === TODOS_LOS_GRADOS ? 'Tus preguntas' : data?.grados?.find((g) => g.id === gid)?.corto || gid);
   for (const id of ORDEN_JUEGOS) {
     const c = data?.pareja?.juegos?.[id];
     if (!c) continue;

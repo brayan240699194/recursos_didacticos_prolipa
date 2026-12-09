@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Campos } from './formularios.jsx';
 import { EmojiInput } from './ui.jsx';
 import { Campo, Interruptor, InterruptorVisible, btn, inp } from './compartido.jsx';
-import { AJUSTES_JUEGO, ORDEN_JUEGOS, configJuego, conConfigJuego, conParejaActiva, conPropiasDeGrado, parValido, parejaActiva, preguntaValida } from '../../dominio/pareja/configPareja.js';
+import { AJUSTES_JUEGO, ORDEN_JUEGOS, TODOS_LOS_GRADOS, configJuego, conConfigJuego, conParejaActiva, conPropiasDeGrado, parValido, parejaActiva, preguntaValida } from '../../dominio/pareja/configPareja.js';
 import { recolectarPares, recolectarPreguntas } from '../../dominio/pareja/parejaLogica.js';
 import { JUEGOS } from '../pareja/juegos/index.js';
 
@@ -55,10 +55,11 @@ function ConfigJuego({ id, data, setData, onCerrar }) {
   const cambiar = (cambios) => setData(conConfigJuego(data, id, cambios));
   const esPares = esParesDe(id);
   const campo = esPares ? 'pares' : 'preguntas';
-  const propiasDe = (gid) => validas(id, c[campo][gid]);
+  const comunes = Array.isArray(c[campo][TODOS_LOS_GRADOS]) ? c[campo][TODOS_LOS_GRADOS] : [];
+  const propiasDe = (gid) => validas(id, comunes) + validas(id, c[campo][gid]);
   const total = totalPropias(id, c);
-  const [gradoPropias, setGradoPropias] = useState(() => (data.grados.find((g) => !c.gradosOcultos.includes(g.id)) || data.grados[0])?.id);
-  const listaGrado = Array.isArray(c[campo][gradoPropias]) ? c[campo][gradoPropias] : [];
+  // Preguntas que se guardaron antes para un grado concreto (siguen usándose en ese grado).
+  const deGrados = total - validas(id, comunes);
 
   // Asignaturas que tienen contenido para este juego.
   const materiasUtiles = useMemo(
@@ -182,16 +183,9 @@ function ConfigJuego({ id, data, setData, onCerrar }) {
 
       <section className="min-w-0 space-y-2 lg:border-l lg:border-borde lg:pl-6">
         <h3 className="text-sm font-black">{esPares ? 'Tus parejas de cartas' : 'Tus preguntas'} (opcional)</h3>
-        <p className="text-xs text-suave">Aparecen primero en las partidas del grado elegido.</p>
-        <select className={inp} value={gradoPropias} onChange={(e) => setGradoPropias(e.target.value)} aria-label="Grado de tus preguntas">
-          {data.grados.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.nombre}
-              {propiasDe(g.id) ? ` · ${propiasDe(g.id)} tuyas` : ''}
-            </option>
-          ))}
-        </select>
-        <Campos key={gradoPropias} campos={esPares ? CAMPOS_PARES : CAMPOS_PREGUNTAS} obj={{ [campo]: listaGrado }} onChange={(o) => setData(conPropiasDeGrado(data, id, gradoPropias, o[campo]))} />
+        <p className="text-xs text-suave">Aparecen primero en las partidas de los grados que ven este juego.</p>
+        {deGrados > 0 && <p className="text-xs text-suave">Además, hay {deGrados} guardadas antes para grados específicos; se siguen usando en esos grados.</p>}
+        <Campos campos={esPares ? CAMPOS_PARES : CAMPOS_PREGUNTAS} obj={{ [campo]: comunes }} onChange={(o) => setData(conPropiasDeGrado(data, id, TODOS_LOS_GRADOS, o[campo]))} />
         {total > 0 && (
           <label className="flex items-start gap-2 text-sm font-bold">
             <input type="checkbox" className="mt-0.5 size-4" checked={c.soloPropias} onChange={(e) => cambiar({ soloPropias: e.target.checked })} />

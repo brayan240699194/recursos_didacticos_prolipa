@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { AJUSTES_JUEGO, MINIMO_PROPIAS as MINIMO_PROPIAS_DE, configJuego, conConfigJuego, conParejaActiva, conPropiasDeGrado, juegosDelGrado, parejaActiva, presentarJuego, problemasPareja, resumenPareja } from '../src/dominio/pareja/configPareja.js';
+import { AJUSTES_JUEGO, MINIMO_PROPIAS as MINIMO_PROPIAS_DE, configJuego, conConfigJuego, conParejaActiva, conPropiasDeGrado, TODOS_LOS_GRADOS, juegosDelGrado, parejaActiva, presentarJuego, problemasPareja, resumenPareja } from '../src/dominio/pareja/configPareja.js';
 import {
   META_PULSADOR, TURNOS_TERRITORIOS, crearPulsador, crearTerritorios, elegirTerritorio, finPulsador, finTerritorios, gradosCercanos, paresParaMemoria, preguntasParaDuelo, pulsar, puntosApuesta,
   puntosTerritorios, recolectarPreguntas, responderTerritorio, resultadoApuesta, siguientePulsador,
@@ -170,4 +170,14 @@ test('cada juego en pareja está en los tres registros: módulos, ajustes y regl
   const lista = reglas.match(/d\.juego in \[([^\]]*)\]/)[1].match(/'([^']+)'/g).map((x) => x.slice(1, -1)).sort();
   assert.deepEqual(lista, ids, 'firestore.rules (juego in [...])');
   for (const id of ids) assert.ok(MINIMO_PROPIAS_DE[id] > 0, `MINIMO_PROPIAS.${id}`);
+});
+
+test('preguntas propias para todos los grados: se suman a las de cada grado', () => {
+  let d = conPropiasDeGrado(data, 'cohetes', TODOS_LOS_GRADOS, [P('¿Común?')]);
+  d = conPropiasDeGrado(d, 'cohetes', 'g1', [P('¿Solo de primero?')]);
+  assert.deepEqual(configJuego(d, 'cohetes', 'g1').preguntas.map((p) => p.pregunta), ['¿Común?', '¿Solo de primero?']);
+  assert.deepEqual(configJuego(d, 'cohetes', 'bgu3').preguntas.map((p) => p.pregunta), ['¿Común?']);
+  assert.equal(conPropiasDeGrado(d, 'cohetes', TODOS_LOS_GRADOS, []).pareja.juegos.cohetes.preguntas.todos, undefined);
+  const malo = conPropiasDeGrado(data, 'cohetes', TODOS_LOS_GRADOS, [{ pregunta: '', opciones: ['a'], correcta: 0 }]);
+  assert.ok(problemasPareja(malo).some((t) => t.includes('Tus preguntas')));
 });
