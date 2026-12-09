@@ -1,28 +1,14 @@
 // Sección «Juegos en pareja»: tabla con un interruptor por juego. Al tocar un juego se configura
-// a página completa (grados, asignaturas, preguntas propias y ajustes). Todo se guarda con lo demás.
+// a página completa (grados, asignaturas y ajustes). Todo se guarda con lo demás.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Campos } from './formularios.jsx';
 import { EmojiInput } from './ui.jsx';
 import { Campo, Interruptor, InterruptorVisible, btn, inp } from './compartido.jsx';
-import { AJUSTES_JUEGO, ORDEN_JUEGOS, configJuego, conConfigJuego, conParejaActiva, conPropiasDeGrado, parValido, parejaActiva, preguntaValida } from '../../dominio/pareja/configPareja.js';
+import { AJUSTES_JUEGO, ORDEN_JUEGOS, configJuego, conConfigJuego, conParejaActiva, parValido, parejaActiva, preguntaValida } from '../../dominio/pareja/configPareja.js';
 import { recolectarPares, recolectarPreguntas } from '../../dominio/pareja/parejaLogica.js';
 import { JUEGOS } from '../pareja/juegos/index.js';
 
 const chip = (activo) => `rounded-lg px-2.5 py-1.5 text-sm font-bold ring-1 transition ${activo ? 'bg-marca-600 text-white ring-marca-600' : 'text-suave ring-borde hover:bg-marca-50'}`;
 const atajo = 'rounded-md px-2 py-1 text-xs font-bold text-marca-700 hover:bg-marca-50';
-
-const CAMPOS_PREGUNTAS = [
-  {
-    k: 'lista',
-    n: 'preguntas',
-    l: 'Mis preguntas',
-    add: 'Agregar una pregunta',
-    nuevo: { pregunta: '', opciones: ['', ''], correcta: 0 },
-    tit: (p) => p.pregunta,
-    campos: [{ k: 'text', n: 'pregunta', l: 'Escribe la pregunta' }, { k: 'opc' }],
-  },
-];
-const CAMPOS_PARES = [{ k: 'pares', n: 'pares', l: 'Mis parejas de cartas', a: 'Carta 1 (ej. Perro)', b: 'Carta 2 (ej. Dog)' }];
 
 const numero = (g, i) => Number(g.numero) || i + 1;
 
@@ -44,7 +30,6 @@ function textoGrados(grados, ocultos) {
 
 const esParesDe = (id) => AJUSTES_JUEGO[id].tipo === 'pares';
 const validas = (id, lista) => (Array.isArray(lista) ? lista.filter(esParesDe(id) ? parValido : preguntaValida).length : 0);
-const totalPropias = (id, c) => Object.values(c[esParesDe(id) ? 'pares' : 'preguntas']).reduce((t, l) => t + validas(id, l), 0);
 
 /** Configuración de un juego a página completa (dos columnas en pantallas anchas). */
 function ConfigJuego({ id, data, setData, onCerrar }) {
@@ -56,9 +41,6 @@ function ConfigJuego({ id, data, setData, onCerrar }) {
   const esPares = esParesDe(id);
   const campo = esPares ? 'pares' : 'preguntas';
   const propiasDe = (gid) => validas(id, c[campo][gid]);
-  const total = totalPropias(id, c);
-  const [gradoPropias, setGradoPropias] = useState(() => (data.grados.find((g) => !c.gradosOcultos.includes(g.id)) || data.grados[0])?.id);
-  const listaGrado = Array.isArray(c[campo][gradoPropias]) ? c[campo][gradoPropias] : [];
 
   // Asignaturas que tienen contenido para este juego.
   const materiasUtiles = useMemo(
@@ -112,8 +94,7 @@ function ConfigJuego({ id, data, setData, onCerrar }) {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-      <div className="min-w-0 space-y-5">
+      <div className="space-y-5">
       <InterruptorVisible visible={c.visible} texto="Juego activo" onClick={() => cambiar({ visible: !c.visible })} />
 
       <section className="space-y-2">
@@ -179,31 +160,6 @@ function ConfigJuego({ id, data, setData, onCerrar }) {
         </div>
       </details>
       </div>
-
-      <section className="min-w-0 space-y-2 lg:border-l lg:border-borde lg:pl-6">
-        <h3 className="text-sm font-black">{esPares ? 'Tus parejas de cartas' : 'Tus preguntas'} (opcional)</h3>
-        <p className="text-xs text-suave">Aparecen primero en las partidas del grado elegido.</p>
-        <select className={inp} value={gradoPropias} onChange={(e) => setGradoPropias(e.target.value)} aria-label="Grado de tus preguntas">
-          {data.grados.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.nombre}
-              {propiasDe(g.id) ? ` · ${propiasDe(g.id)} tuyas` : ''}
-            </option>
-          ))}
-        </select>
-        <Campos key={gradoPropias} campos={esPares ? CAMPOS_PARES : CAMPOS_PREGUNTAS} obj={{ [campo]: listaGrado }} onChange={(o) => setData(conPropiasDeGrado(data, id, gradoPropias, o[campo]))} />
-        {total > 0 && (
-          <label className="flex items-start gap-2 text-sm font-bold">
-            <input type="checkbox" className="mt-0.5 size-4" checked={c.soloPropias} onChange={(e) => cambiar({ soloPropias: e.target.checked })} />
-            <span>
-              Usar solo mis {esPares ? 'parejas' : 'preguntas'}
-              <span className="block text-xs font-normal text-suave">En los grados donde escribiste las tuyas, no se agregan las de las lecciones.</span>
-            </span>
-          </label>
-        )}
-      </section>
-
-      </div>
     </div>
   );
 }
@@ -227,10 +183,9 @@ export default function PanelPareja({ data, setData, abrir }) {
       </div>
 
       <div className={`overflow-hidden rounded-2xl border border-borde bg-superficie shadow-tarjeta ${activa ? '' : 'pointer-events-none opacity-50'}`} aria-disabled={!activa}>
-        <div className="hidden grid-cols-[1fr_240px_120px_64px] gap-3 border-b border-borde px-4 py-2.5 text-xs font-bold text-suave md:grid">
+        <div className="hidden grid-cols-[1fr_280px_64px] gap-3 border-b border-borde px-4 py-2.5 text-xs font-bold text-suave md:grid">
           <span>Juego</span>
           <span>Lo ven</span>
-          <span className="text-right">Tus preguntas</span>
           <span className="text-right">Activo</span>
         </div>
         <ul className="divide-y divide-borde">
@@ -238,9 +193,8 @@ export default function PanelPareja({ data, setData, abrir }) {
             const m = JUEGOS[id];
             const c = configJuego(data, id);
             const nombre = c.nombre || m.nombre;
-            const propias = totalPropias(id, c);
             return (
-              <li key={id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 text-sm transition hover:bg-marca-50/60 md:grid-cols-[1fr_240px_120px_64px]">
+              <li key={id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 text-sm transition hover:bg-marca-50/60 md:grid-cols-[1fr_280px_64px]">
                 <button type="button" onClick={() => setEditar(id)} className="min-w-0 text-left">
                   <span className={`block truncate font-bold ${c.visible ? '' : 'text-suave'}`}>{nombre}</span>
                   <span className="block truncate text-xs text-suave">
@@ -249,7 +203,6 @@ export default function PanelPareja({ data, setData, abrir }) {
                   </span>
                 </button>
                 <span className="truncate text-suave max-md:hidden">{c.visible ? textoGrados(data.grados, c.gradosOcultos) : '—'}</span>
-                <span className="text-right text-suave tabular-nums max-md:hidden">{propias || '—'}</span>
                 <span className="flex justify-end">
                   <Interruptor activo={c.visible} etiqueta={`${nombre}: ${c.visible ? 'activo, toca para apagar' : 'apagado, toca para activar'}`} onClick={() => setData(conConfigJuego(data, id, { visible: !c.visible }))} />
                 </span>

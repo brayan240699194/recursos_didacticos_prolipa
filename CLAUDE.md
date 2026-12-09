@@ -245,7 +245,8 @@ export default {
   - `PanelGrados` y `PanelMaterias`: tabla + `PanelEdicion` (panel lateral de `compartido.jsx`, con `Estado`,
     `Interruptor` e `InterruptorVisible`). Cada sección administra solo lo suyo: ocultar una asignatura en un
     grado se hace desde el panel del grado (`materiasOcultas`).
-  - `PanelPareja`: tabla con un interruptor por juego; al tocar uno, su configuración se abre a todo el ancho (dos columnas).
+  - `PanelPareja`: tabla con un interruptor por juego; al tocar uno, su configuración (activo, grados, asignaturas y «Más ajustes») se abre a todo el ancho.
+    La pantalla ya no permite escribir preguntas propias; las que estén guardadas en `data.pareja` se siguen usando.
   - El menú del perfil (encabezado de `MarcoAdmin`) tiene «Ver como estudiante», «Modo nocturno», «Descargar/Cargar una copia»
     y «Cerrar sesión». Para el docente, publicar se llama **«Guardar»** (botón «Guardar» / «Guardado», aviso «Sin guardar»
     en el encabezado y «Descartar» junto al botón); no hay banner de borrador que tape el contenido. Las actividades se editan solo con formularios
