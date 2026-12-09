@@ -169,3 +169,22 @@ export function palabraEnTiempo(inicios, t) {
   for (let i = 0; i < inicios.length && inicios[i] <= t; i++) k = i;
   return k;
 }
+
+/**
+ * Acorta un texto para un globo pequeño: toma frases enteras mientras quepan en `max`
+ * caracteres (al menos la primera). Si la primera ya es más larga, la corta en una palabra con «…».
+ */
+export function frasesCortas(texto = '', max = 140) {
+  const limpio = String(texto).replace(/\s+/g, ' ').trim();
+  if (limpio.length <= max) return limpio;
+  const frases = limpio.match(/[^.!?…]+[.!?…]+["»)]*\s*|[^.!?…]+$/g) || [limpio];
+  let r = '';
+  for (const f of frases) {
+    if (r && (r + f).trim().length > max) break;
+    r += f;
+  }
+  r = r.trim();
+  if (r.length <= max) return r;
+  const corte = r.slice(0, max - 1);
+  return `${corte.slice(0, corte.lastIndexOf(' ') > 0 ? corte.lastIndexOf(' ') : corte.length).replace(/[,;:\s]+$/, '')}…`;
+}

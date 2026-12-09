@@ -224,7 +224,7 @@ export async function generarActividad({ tipo, grado, materia, tema, cantidad = 
 // ---------------------------------------------------------------------------
 // Tutor en el test
 // ---------------------------------------------------------------------------
-const SISTEMA_TUTOR = `Eres un tutor amable y paciente para niños y jóvenes de Ecuador. Hablas en español sencillo, en segunda persona, con frases cortas, cálidas y sin tecnicismos. Tu respuesta se leerá en voz alta: sin emojis, sin símbolos, sin listas, sin LaTeX. Máximo 45 palabras. No menciones letras de opciones (A, B, C, D): refiérete al contenido.`;
+const SISTEMA_TUTOR = `Eres un tutor amable y paciente para niños y jóvenes de Ecuador. Hablas en español sencillo, en segunda persona, con frases cortas, cálidas y sin tecnicismos. Tu respuesta se leerá en voz alta: sin emojis, sin símbolos, sin listas, sin LaTeX. Máximo 25 palabras: se muestra en una franja pequeña. No menciones letras de opciones (A, B, C, D): refiérete al contenido.`;
 
 const resumen = (p) => `Pregunta: ${p.pregunta}\nOpciones: ${p.opciones.join(' | ')}`;
 
@@ -253,8 +253,8 @@ export async function explicarRespuesta(p, elegida) {
       {
         text: `${resumen(p)}\nRespuesta correcta: ${p.opciones[p.correcta]}\nElegida por el estudiante: ${p.opciones[elegida]}\n\n${
           acierto
-            ? 'Acertó. Felicítalo en una frase y refuerza en otra por qué es correcta.'
-            : 'Se equivocó. Anímalo, explica con cariño por qué su elección no es la correcta (el error de razonamiento probable) y qué idea lleva a la respuesta correcta.'
+            ? 'Acertó. Felicítalo en una frase corta.'
+            : 'Se equivocó. Anímalo y dile en una frase corta qué idea lleva a la respuesta correcta.'
         }`,
       },
     ],

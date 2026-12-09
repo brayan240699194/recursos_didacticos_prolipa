@@ -247,18 +247,19 @@ export default function Swipe({ actividad, onComplete }) {
     <div className="tarjeta swp overflow-hidden">
       <Confetti key={confeti} activo={confeti > 0} />
 
-      <div className="escenario [--ratio:1.25] [--reservado:19rem] max-sm:[--ratio:1] pointer-coarse:[--reservado:21rem]">
+      <div className="mx-auto w-full max-w-5xl">
         <div
           ref={arenaRef}
-          className="swp-arena @container relative aspect-[5/4] overflow-hidden rounded-3xl text-[#ffffff] select-none max-sm:aspect-square"
+          className="swp-arena @container relative h-[clamp(18rem,calc(100dvh-18rem),34rem)] overflow-hidden rounded-3xl text-[#ffffff] select-none pointer-coarse:h-[clamp(18rem,calc(100dvh-14rem),34rem)]"
           style={{ '--p': 0 }}
           role="group"
-          aria-label="Escenario: portal falso a la izquierda, portal verdadero a la derecha"
+          aria-label="Lado izquierdo: falso. Lado derecho: verdadero."
         >
-          <Fondo />
+          <Zona lado="izq" ref={portalIzq} />
+          <Zona lado="der" ref={portalDer} />
 
-          {/* Marcador neón */}
-          <div className="absolute inset-x-[3%] top-[3%] z-30 flex items-center gap-1.5 text-[clamp(.75rem,3.2cqw,1.05rem)] font-black">
+          {/* Marcador */}
+          <div className="absolute inset-x-3 top-3 z-30 flex items-center gap-1.5 text-[clamp(.8rem,2.4cqw,1.05rem)] font-black">
             <span key={st.puntos} className="swp-chip swp-puntos tabular-nums" aria-label={`${st.puntos} puntos`}>
               ⚡ {st.puntos}
             </span>
@@ -267,6 +268,10 @@ export default function Swipe({ actividad, onComplete }) {
                 🔥 ×{mult}
               </span>
             )}
+            <span className="flex-1" />
+            <span className="swp-chip tabular-nums" aria-label={`Tarjeta ${i + 1} de ${total}`}>
+              {i + 1} / {total}
+            </span>
             <span className="flex-1" />
             {st.escudo && (
               <span className="swp-chip swp-escudo-hud" aria-label="Tienes un escudo">
@@ -282,11 +287,8 @@ export default function Swipe({ actividad, onComplete }) {
             </span>
           </div>
 
-          <Portal lado="izq" ref={portalIzq} />
-          <Portal lado="der" ref={portalDer} />
-
           {/* Mazo + carta */}
-          <div className="swp-ranura absolute inset-x-[22%] top-[19%] bottom-[17%] z-20">
+          <div className="swp-ranura absolute top-[17%] bottom-[8%] left-1/2 z-20 w-[min(42rem,64%)] -translate-x-1/2 max-sm:w-[76%]">
             {quedan > 0 &&
               Array.from({ length: Math.min(3, quedan) }, (_, k) => (
                 <div key={k} className="swp-dorso absolute inset-0 rounded-3xl" style={{ transform: `translateY(${(k + 1) * 7}px) scale(${1 - (k + 1) * 0.045})`, zIndex: -1 - k }} aria-hidden="true" />
@@ -307,10 +309,6 @@ export default function Swipe({ actividad, onComplete }) {
             )}
           </div>
 
-          <span className="swp-chip absolute bottom-[3.5%] left-1/2 z-30 -translate-x-1/2 text-[clamp(.7rem,2.8cqw,.95rem)] font-extrabold tabular-nums">
-            🃏 quedan {quedan}
-          </span>
-
           {/* Efectos del último golpe */}
           {fx && <Efectos key={fx.id} fx={fx} reducida={reducida} />}
         </div>
@@ -320,7 +318,7 @@ export default function Swipe({ actividad, onComplete }) {
         {aviso}
       </p>
 
-      <div className="mt-4 grid grid-cols-2 gap-3">
+      <div className="mx-auto mt-4 grid w-full max-w-5xl grid-cols-2 gap-3">
         <button type="button" onClick={() => decidir(false)} disabled={bloqueado} className="swp-boton swp-boton-falso" aria-label="Falso">
           <span aria-hidden="true">✗</span> Falso
           {!tactil && <kbd aria-hidden="true">←</kbd>}
@@ -341,26 +339,17 @@ export default function Swipe({ actividad, onComplete }) {
   );
 }
 
-/** Escenario estático (luces y suelo): memo para no repintarlo nunca. */
-const Fondo = memo(function Fondo() {
-  return (
-    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-      <div className="swp-foco swp-foco-a" />
-      <div className="swp-foco swp-foco-b" />
-      <div className="swp-suelo" />
-    </div>
-  );
-});
-
-const Portal = memo(function Portal({ lado, ref }) {
+/** Franja lateral: izquierda «Falso», derecha «Verdadero». Se enciende al arrastrar hacia ella (--p). */
+const Zona = memo(function Zona({ lado, ref }) {
   const der = lado === 'der';
   return (
-    <div ref={ref} className={`swp-portal ${der ? 'swp-portal-der right-[2%]' : 'swp-portal-izq left-[2%]'} pointer-events-none absolute top-[20%] bottom-[24%] z-10 w-[18%]`} aria-hidden="true">
-      <div className="swp-aro">
-        <div className="swp-remolino" />
-        <span className="swp-simbolo">{der ? '✓' : '✗'}</span>
-      </div>
-      <span className="swp-rotulo">{der ? 'VERDADERO ✓' : 'FALSO ✗'}</span>
+    <div
+      ref={ref}
+      className={`swp-zona ${der ? 'swp-zona-der right-0' : 'swp-zona-izq left-0'} pointer-events-none absolute inset-y-0 z-10 flex w-[18%] flex-col items-center justify-center gap-1 max-sm:w-[12%]`}
+      aria-hidden="true"
+    >
+      <span className="swp-zona-icono">{der ? '✓' : '✗'}</span>
+      <span className="swp-zona-texto">{der ? 'Verdadero' : 'Falso'}</span>
     </div>
   );
 });
@@ -381,7 +370,7 @@ const Carta = memo(function Carta({ texto, fuego, escudo, relojRef, anilloRef })
         </svg>
         <span className="swp-rayo">⚡</span>
       </span>
-      <p className="px-1 text-[clamp(1rem,4.6cqw,1.75rem)] leading-snug font-extrabold text-balance">{texto}</p>
+      <p className="px-1 text-[clamp(1.15rem,3.6cqw,2.25rem)] leading-snug font-extrabold text-balance">{texto}</p>
       <span className="swp-pista" aria-hidden="true">
         <span className="swp-pista-izq">←</span> desliza <span className="swp-pista-der">→</span>
       </span>
@@ -438,17 +427,9 @@ function Efectos({ fx, reducida }) {
 }
 
 const ESTILOS = `
-.swp-arena { background: radial-gradient(ellipse at 50% -10%, #4c1d95 0%, #1e1b4b 40%, #0b1020 80%); box-shadow: inset 0 0 0 3px #312e81, 0 10px 30px -10px #1e1b4b; perspective: 900px; }
-.swp-foco { position: absolute; top: -20%; width: 40%; height: 120%; background: linear-gradient(to bottom, rgb(196 181 253 / .22), transparent 70%); clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); transform-origin: 50% 0; }
-.swp-foco-a { left: 8%; animation: swp-foco 6s ease-in-out infinite alternate; }
-.swp-foco-b { right: 8%; animation: swp-foco 7s ease-in-out infinite alternate-reverse; }
-@keyframes swp-foco { from { transform: rotate(-14deg) } to { transform: rotate(14deg) } }
-.swp-suelo { position: absolute; inset: 68% -30% -10%; transform: perspective(300px) rotateX(55deg); background:
-  repeating-linear-gradient(90deg, rgb(167 139 250 / .35) 0 2px, transparent 2px 48px),
-  repeating-linear-gradient(0deg, rgb(167 139 250 / .35) 0 2px, transparent 2px 32px);
-  mask-image: linear-gradient(to bottom, transparent, #000 40%); }
+.swp-arena { background: linear-gradient(160deg, #1e293b, #0f172a); box-shadow: inset 0 0 0 2px #334155; perspective: 900px; }
 
-.swp-chip { display: inline-flex; align-items: center; gap: .3em; border-radius: 999px; padding: .2em .65em; background: rgb(15 23 42 / .82); color: #ffffff; box-shadow: 0 0 0 2px rgb(129 140 248 / .55); }
+.swp-chip { display: inline-flex; align-items: center; gap: .3em; border-radius: 999px; padding: .2em .7em; background: rgb(15 23 42 / .85); color: #ffffff; box-shadow: 0 0 0 1.5px #475569; }
 .swp-puntos { animation: swp-pop .35s ease-out .45s both; }
 .swp-mult { background: #9a3412; box-shadow: 0 0 0 2px #fb923c, 0 0 14px #f97316; animation: swp-pop .35s ease-out; }
 .swp-escudo-hud { background: #075985; box-shadow: 0 0 0 2px #38bdf8, 0 0 12px #0ea5e9; animation: swp-pop .35s ease-out; }
@@ -456,23 +437,21 @@ const ESTILOS = `
 .swp-vida-off { color: #475569; text-shadow: none; transform: scale(.8); }
 @keyframes swp-pop { 0% { transform: scale(1) } 40% { transform: scale(1.3) } 100% { transform: scale(1) } }
 
-/* Portales: --q (0→1) sale de --p, que el arrastre escribe en la arena */
-.swp-portal { display: flex; flex-direction: column; align-items: center; gap: 6%; transition: transform .1s ease-out, opacity .1s; transform: scale(calc(1 + var(--q) * .22)); opacity: calc(.62 + var(--q) * .38); }
-.swp-portal-izq { --q: clamp(0, calc(var(--p, 0) * -1), 1); --c1: #f43f5e; --c2: #9f1239; --c3: #fda4af; transform-origin: 0% 50%; }
-.swp-portal-der { --q: clamp(0, var(--p, 0), 1); --c1: #22c55e; --c2: #047857; --c3: #86efac; transform-origin: 100% 50%; }
-.swp-aro { position: relative; flex: 1; width: 100%; border-radius: 999px; overflow: hidden; border: 3px solid var(--c3); box-shadow: 0 0 10px var(--c1), inset 0 0 14px var(--c1); background: #0b1020; }
-.swp-aro::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 30px 8px var(--c1); opacity: var(--q); }
-.swp-remolino { position: absolute; inset: -40%; background: conic-gradient(from 0deg, var(--c2), var(--c1), #0b1020, var(--c2), var(--c1), #0b1020, var(--c2)); animation: swp-gira 4s linear infinite; opacity: .75; }
-@keyframes swp-gira { to { transform: rotate(360deg) } }
-.swp-simbolo { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(1.4rem, 9cqw, 3.4rem); font-weight: 900; color: #ffffff; text-shadow: 0 0 10px var(--c1), 0 2px 0 #0b1020; }
-.swp-rotulo { white-space: nowrap; border-radius: 999px; padding: .15em .55em; background: var(--c2); color: #ffffff; font-weight: 900; font-size: clamp(.58rem, 2.5cqw, .95rem); letter-spacing: .02em; box-shadow: 0 0 0 2px var(--c3), 0 0 12px var(--c1); }
-.swp-traga .swp-aro { animation: swp-traga .45s ease-out; }
-@keyframes swp-traga { 0% { transform: scale(1) } 35% { transform: scale(1.15); filter: brightness(1.8) } 100% { transform: scale(1) } }
+/* Franjas laterales: --q (0→1) sale de --p, que el arrastre escribe en la arena */
+.swp-zona-izq { --q: clamp(0, calc(var(--p, 0) * -1), 1); --c: 225 29 72; --claro: #fda4af; }
+.swp-zona-der { --q: clamp(0, var(--p, 0), 1); --c: 5 150 105; --claro: #6ee7b7; }
+.swp-zona-izq { background: linear-gradient(to right, rgb(var(--c) / calc(.22 + var(--q) * .55)), transparent); }
+.swp-zona-der { background: linear-gradient(to left, rgb(var(--c) / calc(.22 + var(--q) * .55)), transparent); }
+.swp-zona-icono { font-size: clamp(1.6rem, 6cqw, 3.4rem); font-weight: 900; line-height: 1; color: var(--claro); transform: scale(calc(1 + var(--q) * .3)); transition: transform .1s ease-out; }
+.swp-zona-texto { font-size: clamp(.62rem, 1.9cqw, 1rem); font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: var(--claro); }
+@container (max-width: 30rem) { .swp-zona-texto { display: none } }
+.swp-traga { animation: swp-traga .45s ease-out; }
+@keyframes swp-traga { 35% { filter: brightness(1.9) } }
 
 /* Mazo y carta */
 .swp-dorso { background: repeating-linear-gradient(45deg, #4338ca 0 10px, #3730a3 10px 20px); border: 3px solid #a5b4fc; box-shadow: 0 6px 18px rgb(0 0 0 / .4); }
 .swp-arrastre { will-change: transform; }
-.swp-carta { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14% 6% 12%; text-align: center; border-radius: 1.5rem; background: #ffffff; color: #0f172a; border: 3px solid #e0e7ff; box-shadow: 0 14px 30px rgb(0 0 0 / .45), 0 0 0 3px rgb(129 140 248 / .5); animation: swp-volteo .45s cubic-bezier(.2,.8,.3,1.2) both; backface-visibility: hidden; }
+.swp-carta { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: clamp(2.8rem, 9cqh, 4rem) clamp(.9rem, 3cqw, 2rem) 2.4rem; text-align: center; border-radius: 1.5rem; background: #ffffff; color: #0f172a; border: 3px solid #e0e7ff; box-shadow: 0 14px 30px rgb(0 0 0 / .45), 0 0 0 3px rgb(129 140 248 / .5); animation: swp-volteo .45s cubic-bezier(.2,.8,.3,1.2) both; backface-visibility: hidden; }
 @keyframes swp-volteo { 0% { transform: rotateY(95deg) translateY(10px) scale(.9); opacity: .2 } 100% { transform: none; opacity: 1 } }
 .swp-carta::before { content: ''; position: absolute; inset: -10px; z-index: -1; border-radius: 2rem; opacity: 0; background: radial-gradient(ellipse at 50% 100%, #facc15, #f97316 45%, #dc2626 75%, transparent 80%); filter: blur(10px); }
 .swp-fuego-1::before { opacity: .55; animation: swp-llama .5s ease-in-out infinite alternate; }
@@ -480,7 +459,7 @@ const ESTILOS = `
 .swp-fuego-3::before { opacity: 1; inset: -18px; animation: swp-llama .3s ease-in-out infinite alternate; }
 @keyframes swp-llama { from { transform: scale(1, 1) } to { transform: scale(1.04, 1.09) translateY(-4px) } }
 .swp-con-escudo { border-color: #38bdf8; box-shadow: 0 14px 30px rgb(0 0 0 / .45), 0 0 0 3px #38bdf8, 0 0 18px #0ea5e9; }
-.swp-sello { position: absolute; top: 9%; border-radius: .5rem; border: 4px solid; background: #ffffff; padding: 0 .35em; font-weight: 900; font-size: clamp(.75rem, 3.3cqw, 1.15rem); pointer-events: none; }
+.swp-sello { position: absolute; top: 22%; border-radius: .5rem; border: 4px solid; background: #ffffff; padding: 0 .35em; font-weight: 900; font-size: clamp(.75rem, 3.3cqw, 1.15rem); pointer-events: none; }
 .swp-sello-falso { left: 6%; rotate: -12deg; border-color: #e11d48; color: #be123c; opacity: clamp(0, calc(var(--p, 0) * -1), 1); }
 .swp-sello-verdadero { right: 6%; rotate: 12deg; border-color: #10b981; color: #047857; opacity: clamp(0, var(--p, 0), 1); }
 .swp-reloj { position: absolute; left: 50%; top: 4%; translate: -50% 0; width: clamp(1.9rem, 8cqw, 2.6rem); aspect-ratio: 1; transition: opacity .4s; }
@@ -538,7 +517,7 @@ const ESTILOS = `
 .swp button:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .swp-foco, .swp-remolino, .swp-carta, .swp-carta::before, .swp-pista-izq, .swp-pista-der, .swp-sacude, .swp-agotado, .swp-traga .swp-aro { animation: none !important; }
+  .swp-carta, .swp-carta::before, .swp-pista-izq, .swp-pista-der, .swp-sacude, .swp-agotado, .swp-traga { animation: none !important; }
   .swp-vuela, .swp-rompe, .swp-destello-ok, .swp-destello-animo { display: none; }
   .swp-letrero { animation: swp-aparece 1.3s linear forwards !important; animation-duration: 1.3s !important; }
   @keyframes swp-aparece { 0%, 85% { opacity: 1 } 100% { opacity: 0 } }

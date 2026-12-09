@@ -101,7 +101,8 @@ function PruebaCamara({ actividad, onComplete, onSinCamara }) {
   const [i, setI] = useState(0);
   const [eleccion, setEleccion] = useState(null);
   const [detalle, setDetalle] = useState([]);
-  const [conTutor, setConTutor] = useTutorActivo();
+  const [tutorElegido, setConTutor] = useTutorActivo();
+  const conTutor = actividad.tutor !== false && tutorElegido;
   const p = preguntas[i];
   const verificado = eleccion != null;
   const correcta = eleccion === p.correcta;
@@ -121,7 +122,8 @@ function PruebaCamara({ actividad, onComplete, onSinCamara }) {
   return (
     <div>
       <Encabezado tipo="Prueba con cámara" titulo={actividad.titulo} />
-      <SelectorTutor activo={conTutor} onChange={setConTutor} />
+      {actividad.tutor !== false && <SelectorTutor activo={conTutor} onChange={setConTutor} />}
+      {conTutor && <TutorAyuda pregunta={p} eleccion={eleccion} verificado={verificado} lang={actividad.idioma} />}
       <p className="mb-1 text-sm font-bold text-suave">Pregunta {i + 1} de {preguntas.length}</p>
       <p className="mb-3 text-xl font-black">{p.pregunta}</p>
       <Pregunta p={p} i={i} onResponder={responder} onSinCamara={onSinCamara} />
@@ -135,7 +137,6 @@ function PruebaCamara({ actividad, onComplete, onSinCamara }) {
           {p.explicacion}
         </Retroalimentacion>
       )}
-      {conTutor && <TutorAyuda pregunta={p} eleccion={eleccion} verificado={verificado} lang={actividad.idioma} />}
     </div>
   );
 }
@@ -150,7 +151,7 @@ export default function TestVision({ actividad, onComplete }) {
         ) : (
           <>
             <Encabezado tipo="Preguntas" titulo={actividad.titulo} />
-            <Preguntas preguntas={actividad.preguntas} lang={actividad.idioma} onFin={onComplete} />
+            <Preguntas preguntas={actividad.preguntas} lang={actividad.idioma} tutor={actividad.tutor !== false} onFin={onComplete} />
           </>
         )
       }

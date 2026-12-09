@@ -19,7 +19,7 @@ const COLORES = ['bg-violet-600', 'bg-blue-600', 'bg-pink-600', 'bg-slate-600'];
  * onFin({ aciertos, total, detalle: [{ pregunta, elegida, correcta }], puntos, mejorRacha, sinVidas, tiempoMedio })
  * Tocar una opción responde (también teclas 1-4 / A-D); Enter o «Continuar» pasa a la siguiente.
  */
-export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = null }) {
+export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = null, tutor = true }) {
   const tactil = useMemo(esTactil, []);
   const reducido = useMemo(prefiereReducido, []);
   const [i, setI] = useState(0);
@@ -33,9 +33,10 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
   const [ganados, setGanados] = useState(0);
   const [aviso, setAviso] = useState(null);
   const [confeti, setConfeti] = useState(0);
-  const [conTutor, setConTutor] = useTutorActivo();
-  // Con el tutor flotante (abajo a la derecha), lleva la retroalimentación al centro para que
-  // su globo no tape el botón «Continuar» en celulares.
+  const [tutorElegido, setConTutor] = useTutorActivo();
+  // El docente puede apagar el patito en la actividad (`tutor: false`); si no, elige el estudiante.
+  const conTutor = tutor && tutorElegido;
+  // Tras responder, lleva la retroalimentación al centro para que se vea el botón «Continuar».
   const zonaRespuesta = useRef(null);
   useEffect(() => {
     if (!verificado || !conTutor) return;
@@ -138,7 +139,8 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
         </ol>
       )}
       <BarraBonus duracion={OBJETIVO_RAPIDEZ} reinicio={i} activo={!verificado} reducido={reducido} />
-      <SelectorTutor activo={conTutor} onChange={setConTutor} />
+      {tutor && <SelectorTutor activo={conTutor} onChange={setConTutor} />}
+      {conTutor && <TutorAyuda pregunta={p} eleccion={eleccion} verificado={verificado} lang={lang} />}
 
       <div key={`p-${i}`} className="arc-entra mb-4 flex items-start gap-2">
         <BotonEscuchar texto={`${p.pregunta}. ${p.opciones.join('. ')}`} lang={lang} etiqueta="Escuchar pregunta" />
@@ -182,7 +184,7 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
         })}
       </div>
 
-      <div ref={zonaRespuesta} className="scroll-mb-56">
+      <div ref={zonaRespuesta} className="scroll-mb-8">
       {verificado ? (
         <Retroalimentacion
           tipo={correcta ? 'ok' : 'error'}
@@ -202,7 +204,6 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
       </div>
       <AyudasJuego racha={racha} tactil={tactil} teclas={verificado ? 'Enter para continuar' : `Teclas 1-${maxTeclas} o A-${letraOpcion(maxTeclas - 1)}`} />
 
-      {conTutor && <TutorAyuda pregunta={p} eleccion={eleccion} verificado={verificado} lang={lang} />}
     </div>
   );
 }
@@ -264,6 +265,7 @@ function PreguntasArcade({ actividad, onComplete }) {
   return (
     <div className="tarjeta">
       <Preguntas
+        tutor={actividad.tutor !== false}
         key={partida}
         preguntas={preguntas}
         lang={actividad.idioma}

@@ -93,6 +93,7 @@ export default function PanelIA({ data, setData }) {
   const [cantidad, setCantidad] = useState(5);
   const [dificultad, setDificultad] = useState('media');
   const [vision, setVision] = useState(false);
+  const [conTutor, setConTutor] = useState(true);
   const [tipo, setTipo] = useState('opcion');
   const [tipoGenerado, setTipoGenerado] = useState('opcion');
   const [grupoGen, setGrupoGen] = useState(GRUPOS_GEN[0]);
@@ -167,6 +168,7 @@ export default function PanelIA({ data, setData }) {
           : {
               tipo: 'opcion-multiple',
               ...(vision ? { vision: true } : {}),
+              ...(conTutor ? {} : { tutor: false }),
               titulo,
               preguntas: preguntas.map(({ pregunta, opciones, correcta, explicacion, pista }) => ({ pregunta, opciones, correcta, explicacion, ...(pista ? { pista } : {}) })),
             },
@@ -239,7 +241,7 @@ export default function PanelIA({ data, setData }) {
           </div>
         </Paso>
         <p className="rounded-2xl bg-marca-50 p-4 text-sm text-marca-800">
-          <b>Tutor en los tests:</b> el estudiante elige «Con tutor» al empezar. El tutor da pistas, explica por qué se equivocó y habla con subtítulos. Sin clave sigue funcionando con las explicaciones de cada pregunta.
+          <b>Patito tutor:</b> se enciende o apaga en cada prueba («Mostrar el patito tutor»). Si está encendido, el estudiante puede elegir «Con tutor» o «Sin tutor». El tutor da pistas, explica por qué se equivocó y habla con subtítulos. Sin clave sigue funcionando con las explicaciones de cada pregunta.
         </p>
       </div>
 
@@ -436,6 +438,10 @@ export default function PanelIA({ data, setData }) {
                   {unidad.lecciones.map((l, i) => <option key={l.id} value={i}>{l.titulo}</option>)}
                 </select>
               </div>
+              {tipoGenerado === 'opcion' && <label className="mt-3 flex items-center gap-2 text-sm font-bold">
+                <input type="checkbox" checked={conTutor} onChange={(e) => setConTutor(e.target.checked)} />
+                🦆 Mostrar el patito tutor (da pistas y anima)
+              </label>}
               {tipoGenerado === 'opcion' && <label className="mt-3 flex items-center gap-2 text-sm font-bold">
                 <input type="checkbox" checked={vision} onChange={(e) => setVision(e.target.checked)} />
                 Que el estudiante responda con visión artificial (cámara)
