@@ -1,52 +1,13 @@
-import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BookMarked, Check, ChevronRight, Lock, Play, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Lock, Play, RotateCcw } from 'lucide-react';
 import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
 import { useProgress } from '../../app/contexto/ProgressContext.jsx';
 import { Estrellas } from '../../ui/componentes/Comunes.jsx';
 import { IconoActividad, IconoMateria, tinte } from '../../ui/componentes/Iconos.jsx';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { NOMBRES_TIPO } from '../lesson/ActivityRenderer.jsx';
-import { materiasConBanco } from '../../aplicacion/cuentas.js';
-import { materiaConBanco } from '../../dominio/cuentas/cuentas.js';
 
 const nombreTipo = (a) => (a.tipo === 'simulador' && a.simulador === 'monedas' ? 'Simulador de dinero' : NOMBRES_TIPO[a.tipo] || a.tipo);
-
-/** true si el banco de preguntas de la base tiene preguntas de esta asignatura (consulta en segundo plano). */
-function useHayBanco(grado, materiaId) {
-  const [hay, setHay] = useState(false);
-  useEffect(() => {
-    let vigente = true;
-    setHay(false);
-    materiasConBanco(grado)
-      .then((lista) => vigente && setHay(materiaConBanco(lista, materiaId)))
-      .catch(() => {}); // sin API o sin conexión: no se muestra nada
-    return () => {
-      vigente = false;
-    };
-  }, [grado, materiaId]);
-  return hay;
-}
-
-/** Tarjeta «Preguntas de tus libros Prolipa» (pestaña Recursos). */
-function TarjetaBanco({ materia }) {
-  return (
-    <Link
-      to={`/banco/${materia.id}`}
-      className="tarjeta mb-4 flex items-center gap-3 border-2 p-4 transition hover:-translate-y-0.5 hover:shadow-elevada sm:p-5"
-      style={{ borderColor: tinte(materia.color, 0.35) }}
-    >
-      <span className="flex size-12 shrink-0 items-center justify-center rounded-xl" style={{ background: tinte(materia.color), color: materia.color }}>
-        <BookMarked className="size-6" aria-hidden="true" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-black">Preguntas de tus libros Prolipa</span>
-        <span className="block text-sm font-semibold text-suave">10 preguntas nuevas cada vez · +5 XP · Necesita internet</span>
-      </span>
-      <ChevronRight className="size-5 shrink-0 text-suave" aria-hidden="true" />
-    </Link>
-  );
-}
 
 function FilaLeccion({ leccion, numero, materia }) {
   const { estaDesbloqueada } = useCurriculum();
@@ -112,7 +73,6 @@ export default function SubjectPage() {
   const grado = getGrado(perfil.grado);
   const materia = getMateria(materiaId);
   const lista = leccionesDeMateria(grado.id, materiaId);
-  const hayBanco = useHayBanco(grado.id, materiaId);
 
   if (!materias.some((m) => m.id === materiaId)) return <Navigate to="/" replace />;
 
@@ -194,7 +154,6 @@ export default function SubjectPage() {
         </div>
       ) : (
         <div role="tabpanel">
-          {hayBanco && <TarjetaBanco materia={materia} />}
           <p className="mb-4 font-semibold text-suave">Practica cualquier recurso de los temas que ya desbloqueaste. Cada práctica suma +5 XP.</p>
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {lista.flatMap(({ leccion }) => {

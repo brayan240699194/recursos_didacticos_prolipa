@@ -1,5 +1,5 @@
 // Reglas puras de las cuentas Prolipa: perfil local a partir de la cuenta, qué progreso gana
-// (local o en la nube) y conversión del banco de preguntas en una actividad «opcion-multiple».
+// (local o en la nube) y grado del perfil.
 
 const COLOR_HEX = /^#[0-9a-f]{6}$/i;
 const fecha = (iso) => {
@@ -62,30 +62,3 @@ export const progresoDesdeRemoto = (base, remoto) => ({ ...base, ...remoto.datos
 
 /** Marca el progreso como cambiado ahora (para saber cuál es más reciente). */
 export const marcarActualizado = (progreso, ahora = new Date()) => (progreso ? { ...progreso, actualizado: ahora.toISOString() } : progreso);
-
-/** Preguntas válidas del banco, en el formato de «opcion-multiple» (las opciones no se mezclan). */
-export function preguntasValidas(lista) {
-  const ok = [];
-  for (const p of Array.isArray(lista) ? lista : []) {
-    const pregunta = String(p?.pregunta ?? '').trim();
-    const opciones = Array.isArray(p?.opciones) ? p.opciones.map((o) => String(o ?? '').trim()) : [];
-    if (!pregunta || opciones.length < 2 || opciones.length > 6 || opciones.some((o) => !o)) continue;
-    if (!Number.isInteger(p.correcta) || p.correcta < 0 || p.correcta >= opciones.length) continue;
-    const explicacion = String(p.explicacion ?? '').trim();
-    ok.push({ pregunta, opciones, correcta: p.correcta, ...(explicacion ? { explicacion } : {}) });
-  }
-  return ok;
-}
-
-/** Actividad lista para ActivityRenderer con las preguntas del banco. */
-export function actividadDesdeBanco(lista, nombreMateria = '') {
-  return {
-    tipo: 'opcion-multiple',
-    titulo: 'Preguntas de tus libros Prolipa',
-    instruccion: `Responde preguntas de ${nombreMateria ? `tus libros de ${nombreMateria}` : 'tus libros'}. ¡Rápido y en racha ganas más puntos!`,
-    preguntas: preguntasValidas(lista),
-  };
-}
-
-/** ¿La materia tiene preguntas en el banco? (respuesta de materiasBanco) */
-export const materiaConBanco = (materias, materiaId) => (Array.isArray(materias) ? materias : []).some((m) => m?.id === materiaId && Number(m.preguntas) > 0);

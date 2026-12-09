@@ -1,9 +1,7 @@
-// Casos de uso de las cuentas Prolipa: iniciar sesión, sincronizar el progreso y practicar con el
-// banco de preguntas. La API vive en adaptadores/api/servidorApi.js y cumple puertos/cuentas.js.
+// Casos de uso de las cuentas Prolipa: iniciar sesión y sincronizar el progreso. La API vive en adaptadores/api/servidorApi.js y cumple puertos/cuentas.js.
 // El token de cada perfil se guarda aparte (aa:token:<perfilId>): nunca va en el respaldo exportable.
 import * as api from '../adaptadores/api/servidorApi.js';
 import { local } from '../adaptadores/local/almacenamiento.js';
-import { actividadDesdeBanco } from '../dominio/cuentas/cuentas.js';
 
 const claveToken = (perfilId) => `token:${perfilId}`;
 
@@ -25,23 +23,3 @@ export function entrar(usuario, clave) {
 
 export const traerProgreso = (token) => api.leerProgreso(token);
 export const subirProgreso = (token, datos, actualizado) => api.guardarProgreso(token, datos, actualizado);
-
-// Materias con banco por grado: una consulta por grado y sesión de la app (si falla, se reintenta luego).
-const cacheMaterias = new Map();
-export function materiasConBanco(grado) {
-  if (!grado) return Promise.resolve([]);
-  if (!cacheMaterias.has(grado)) {
-    const p = api.materiasBanco(grado).then((r) => r.materias);
-    p.catch(() => cacheMaterias.delete(grado));
-    cacheMaterias.set(grado, p);
-  }
-  return cacheMaterias.get(grado);
-}
-
-/** Actividad «opcion-multiple» con preguntas nuevas del banco. Lanza si no hay preguntas válidas. */
-export async function practicaDelBanco({ grado, materia, nombreMateria, cantidad = 10 }) {
-  const { preguntas } = await api.preguntasBanco({ grado, materia, cantidad });
-  const actividad = actividadDesdeBanco(preguntas, nombreMateria);
-  if (!actividad.preguntas.length) throw new Error('Todavía no hay preguntas de tus libros para esta asignatura.');
-  return actividad;
-}

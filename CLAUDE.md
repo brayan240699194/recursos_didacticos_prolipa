@@ -296,8 +296,10 @@ export default {
   en 15 min → 429 durante 15 min.
 - **App:** puerto `puertos/cuentas.js` → `adaptadores/api/servidorApi.js` → `aplicacion/cuentas.js`.
   «Entrar con mi cuenta Prolipa» (`EntrarCuenta.jsx`) crea un perfil local con `cuenta`; el token va en
-  `aa:token:<perfilId>` y el progreso se sube con debounce (`ProgressContext`). Sin API todo sigue local.
-  Práctica del banco: `#/banco/:materiaId` (`features/banco/BancoPractica.jsx`).
+  `aa:token:<perfilId>` y el progreso se sube con debounce (`ProgressContext`). Solo se entra con cuenta
+  (sin «Crea tu perfil»); el grado de un estudiante lo asigna su curso (`gradoEditable`, `gradoAlEntrar`).
+  El banco de preguntas de la base NO se muestra en la app (solo los temas creados en el panel); la API
+  `banco`/`banco-materias` sigue disponible.
 - **Datos de prueba:** `node scripts/bd-datos-prueba.mjs` (idempotente). Usuarios `est.g4`, `est.g8`,
   `docente.prueba`, `admin.prueba`… con clave `Prueba2026`. No copiar la tabla `usuario` de `local_prolipa`.
 

@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  actividadDesdeBanco, datosCuenta, elegirProgreso, marcarActualizado, materiaConBanco, perfilDeCuenta,
-  gradoAlEntrar, gradoEditable, perfilDesdeCuenta, preguntasValidas, progresoDesdeRemoto,
+  datosCuenta, elegirProgreso, marcarActualizado, perfilDeCuenta,
+  gradoAlEntrar, gradoEditable, perfilDesdeCuenta, progresoDesdeRemoto,
 } from '../src/dominio/cuentas/cuentas.js';
 import * as api from '../src/adaptadores/api/servidorApi.js';
 
@@ -60,34 +60,6 @@ test('progresoDesdeRemoto completa campos y marcarActualizado pone la fecha', ()
   assert.deepEqual(p, { xp: 9, monedas: 20, ajustes: {}, actualizado: '2026-03-01T00:00:00.000Z' });
   assert.equal(marcarActualizado({ xp: 1 }, new Date('2026-04-01T00:00:00Z')).actualizado, '2026-04-01T00:00:00.000Z');
   assert.equal(marcarActualizado(null), null);
-});
-
-test('actividadDesdeBanco arma una «opcion-multiple» y descarta preguntas mal formadas', () => {
-  const a = actividadDesdeBanco(
-    [
-      { pregunta: ' ¿2 + 2? ', opciones: ['3', '4'], correcta: 1, explicacion: 'Suma.', tema: 'Sumas', libro: 'Mate 4' },
-      { pregunta: '', opciones: ['a', 'b'], correcta: 0 },
-      { pregunta: 'x', opciones: ['a'], correcta: 0 },
-      { pregunta: 'x', opciones: ['a', 'b'], correcta: 2 },
-      { pregunta: 'x', opciones: ['a', ''], correcta: 0 },
-      { pregunta: '¿Color del cielo?', opciones: ['Azul', 'Verde', 'Rojo'], correcta: 0 },
-    ],
-    'Matemática',
-  );
-  assert.equal(a.tipo, 'opcion-multiple');
-  assert.match(a.instruccion, /Matemática/);
-  assert.deepEqual(a.preguntas, [
-    { pregunta: '¿2 + 2?', opciones: ['3', '4'], correcta: 1, explicacion: 'Suma.' },
-    { pregunta: '¿Color del cielo?', opciones: ['Azul', 'Verde', 'Rojo'], correcta: 0 },
-  ]);
-  assert.deepEqual(preguntasValidas(null), []);
-});
-
-test('materiaConBanco solo es true si la materia tiene preguntas', () => {
-  const lista = [{ id: 'matematica', preguntas: 12 }, { id: 'lengua', preguntas: 0 }];
-  assert.equal(materiaConBanco(lista, 'matematica'), true);
-  assert.equal(materiaConBanco(lista, 'lengua'), false);
-  assert.equal(materiaConBanco(null, 'matematica'), false);
 });
 
 // ---------- Adaptador con fetch simulado ----------
