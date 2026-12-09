@@ -42,10 +42,10 @@ export default function PanelResumen({ data, sucio, errores, setTab }) {
       >
         <p className="text-sm font-semibold">
           {errores.length
-            ? `Hay ${errores.length} problema(s) por corregir antes de publicar. Usa «Ver todos» arriba para ir a cada uno.`
+            ? `Hay ${errores.length} problema(s) por corregir antes de guardar. Usa «Ver todos» arriba para ir a cada uno.`
             : sucio
-              ? 'Tienes cambios guardados como borrador. Los estudiantes los verán cuando pulses «Publicar cambios».'
-              : 'Todo está publicado: los estudiantes ven lo último que guardaste.'}
+              ? 'Tienes cambios sin guardar. Los estudiantes los verán cuando pulses «Guardar».'
+              : 'Todo está guardado: los estudiantes ven lo último que guardaste.'}
         </p>
       </div>
 

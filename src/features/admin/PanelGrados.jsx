@@ -38,7 +38,7 @@ export default function PanelGrados({ data, setData }) {
     if (data.grados.length <= 1) return pedir({ soloAceptar: true, titulo: 'No se puede borrar', texto: 'Debe quedar al menos un grado.' });
     pedir({
       titulo: '¿Borrar el grado?',
-      texto: `Se borrará «${g.nombre}» con ${g.unidades.length} unidades y ${leccionesDe(g)} lecciones. Al publicar queda un respaldo automático. Si solo quieres que no se vea, ocúltalo.`,
+      texto: `Se borrará «${g.nombre}» con ${g.unidades.length} unidades y ${leccionesDe(g)} lecciones. Al guardar queda una copia automática. Si solo quieres que no se vea, ocúltalo.`,
       boton: 'Borrar grado',
       onSi: () => {
         setEditar(null);

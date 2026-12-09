@@ -48,7 +48,7 @@ export default function Login() {
         <div className="relative max-w-sm text-center">
           <Logo compacto sobreColor />
           <h1 className="mt-6 font-display text-4xl font-black">Prolipa</h1>
-          <p className="mt-2 text-sm text-white/70">Recursos didácticos · Panel del docente</p>
+          <p className="mt-2 text-sm text-white/70">Recursos didácticos</p>
           <hr className="mx-auto my-8 w-12 border-white/25" />
           <h2 className="text-lg font-extrabold">Crea y administra el contenido</h2>
           <p className="mt-2 text-sm leading-relaxed text-white/70">Lecciones, juegos y actividades para tus estudiantes, de 1.º de Básica a 3.º de Bachillerato. Todo lo que publiques llega a la app al instante.</p>
@@ -62,8 +62,8 @@ export default function Login() {
             <span className="lg:hidden">
               <Logo compacto />
             </span>
-            <h1 className="mt-4 font-display text-2xl font-black sm:text-3xl">Bienvenido al panel</h1>
-            <p className="mt-1 text-sm text-suave">Ingresa con tu cuenta de administrador</p>
+            <h1 className="mt-4 font-display text-2xl font-black sm:text-3xl">Bienvenido</h1>
+            <p className="mt-1 text-sm text-suave">Ingresa con tu correo y contraseña</p>
           </div>
 
           <div className="mt-8 space-y-3">

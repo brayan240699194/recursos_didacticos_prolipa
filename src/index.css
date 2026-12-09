@@ -205,38 +205,46 @@
    ============================================================ */
 :root.oscuro {
   color-scheme: dark;
-  --color-fondo: #0b1220;
-  --color-lateral: #101a2c;
-  --color-superficie: #152036;
-  --color-borde: #263453;
-  --color-tinta: #e8eefb;
-  --color-suave: #9fb0cc;
+  /* Grafito neutro (sin tinte azul) para que el azul de la marca resalte solo donde importa */
+  --color-fondo: #0f1013;
+  --color-lateral: #16181c;
+  --color-superficie: #1a1c21;
+  --color-borde: #2b2f37;
+  --color-tinta: #eceef2;
+  --color-suave: #a2a8b4;
 
-  --color-marca-50: #10203d;
-  --color-marca-100: #15294d;
-  --color-marca-200: #1d3a69;
-  --color-marca-300: #2d5c9f;
+  --color-marca-50: #1a2233;
+  --color-marca-100: #1f2a40;
+  --color-marca-200: #283a5e;
+  --color-marca-300: #36568e;
+
+  /* Grises de Tailwind (slate) también neutros en oscuro: fondos de botones y chips */
+  --color-slate-50: #141518;
+  --color-slate-100: #1e2025;
+  --color-slate-200: #272a31;
+  --color-slate-300: #353943;
+  --color-slate-400: #4b505b;
 
   --shadow-tarjeta: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 14px rgb(0 0 0 / 0.25);
   --shadow-elevada: 0 14px 34px -12px rgb(0 0 0 / 0.6);
 }
 :root.oscuro body::before {
   background-image:
-    radial-gradient(circle at 8% 12%, rgb(250 204 21 / 0.06) 0, transparent 22rem),
-    radial-gradient(circle at 92% 8%, rgb(236 72 153 / 0.07) 0, transparent 24rem),
-    radial-gradient(circle at 85% 85%, rgb(16 185 129 / 0.06) 0, transparent 26rem),
-    radial-gradient(circle at 15% 90%, rgb(59 130 246 / 0.1) 0, transparent 24rem);
+    radial-gradient(circle at 8% 12%, rgb(250 204 21 / 0.03) 0, transparent 22rem),
+    radial-gradient(circle at 92% 8%, rgb(236 72 153 / 0.04) 0, transparent 24rem),
+    radial-gradient(circle at 85% 85%, rgb(16 185 129 / 0.03) 0, transparent 26rem),
+    radial-gradient(circle at 15% 90%, rgb(59 130 246 / 0.05) 0, transparent 24rem);
 }
 /* Superficies blancas → superficie oscura (las translúcidas sobre color se conservan) */
 :root.oscuro .bg-white { background-color: var(--color-superficie); }
-:root.oscuro .bg-white\/95 { background-color: rgb(21 32 54 / 0.95); }
-:root.oscuro .bg-white\/90 { background-color: rgb(21 32 54 / 0.9); }
-:root.oscuro .bg-white\/85 { background-color: rgb(21 32 54 / 0.85); }
-:root.oscuro .bg-white\/80 { background-color: rgb(21 32 54 / 0.8); }
-:root.oscuro .bg-white\/70 { background-color: rgb(21 32 54 / 0.7); }
-:root.oscuro .bg-white\/60 { background-color: rgb(21 32 54 / 0.6); }
-:root.oscuro .bg-fondo\/90 { background-color: rgb(11 18 32 / 0.9); }
-:root.oscuro .bg-fondo\/95 { background-color: rgb(11 18 32 / 0.95); }
+:root.oscuro .bg-white\/95 { background-color: rgb(26 28 33 / 0.95); }
+:root.oscuro .bg-white\/90 { background-color: rgb(26 28 33 / 0.9); }
+:root.oscuro .bg-white\/85 { background-color: rgb(26 28 33 / 0.85); }
+:root.oscuro .bg-white\/80 { background-color: rgb(26 28 33 / 0.8); }
+:root.oscuro .bg-white\/70 { background-color: rgb(26 28 33 / 0.7); }
+:root.oscuro .bg-white\/60 { background-color: rgb(26 28 33 / 0.6); }
+:root.oscuro .bg-fondo\/90 { background-color: rgb(15 16 19 / 0.9); }
+:root.oscuro .bg-fondo\/95 { background-color: rgb(15 16 19 / 0.95); }
 :root.oscuro .border-white { border-color: var(--color-borde); }
 /* El azul de la marca como texto necesita más luz sobre fondo oscuro */
 :root.oscuro .text-marca-600,

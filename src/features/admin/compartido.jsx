@@ -59,7 +59,7 @@ export function useAlternarVisible() {
     const detalle = [unidades && `${unidades} unidad(es)`, lecciones && `${lecciones} lección(es)`].filter(Boolean).join(' y ');
     pedir({
       titulo: `¿Ocultar «${nombre}»?`,
-      texto: `Los estudiantes dejarán de verlo${detalle ? `, junto con ${detalle}` : ''}. No se borra nada: el progreso se conserva y puedes volver a mostrarlo cuando quieras (recuerda publicar).`,
+      texto: `Los estudiantes dejarán de verlo${detalle ? `, junto con ${detalle}` : ''}. No se borra nada: el progreso se conserva y puedes volver a mostrarlo cuando quieras (recuerda guardar).`,
       boton: 'Ocultar',
       tono: 'normal',
       onSi: () => aplicar(false),

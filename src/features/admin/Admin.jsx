@@ -1,9 +1,9 @@
 // Panel del docente: sesión, borrador con deshacer/rehacer, publicación y pestañas.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Bot, CircleCheck, GraduationCap, LayoutDashboard, LayoutTemplate, Redo2, Save, ShieldCheck, Tags, TriangleAlert, Undo2, Users, X } from 'lucide-react';
+import { BookOpen, Bot, CircleCheck, GraduationCap, House, LayoutDashboard, LayoutTemplate, Redo2, Save, Settings, ShieldCheck, Tags, TriangleAlert, Undo2, Users, X } from 'lucide-react';
 import {
-  CLAVE_BORRADOR, adminLocalPermitido, cargarCurriculo, esCurriculoValido, guardarCurriculo, leerRespaldo, modoFirebase, observarSesion, salir,
+  CLAVE_BORRADOR, adminLocalPermitido, cargarCurriculo, esCurriculoValido, guardarCurriculo, modoFirebase, observarSesion, salir,
 } from '../../aplicacion/contenido.js';
 import { migrarCatalogo } from '../../dominio/contenido/catalogo.js';
 import { validarCurriculo } from '../../dominio/contenido/validacion.js';
@@ -16,7 +16,6 @@ import PanelIA from './PanelIA.jsx';
 import PanelMaterias from './PanelMaterias.jsx';
 import PanelPareja from './PanelPareja.jsx';
 import PanelPlantillas from './PanelPlantillas.jsx';
-import PanelRespaldos from './PanelRespaldos.jsx';
 import PanelResumen from './PanelResumen.jsx';
 import { Confirmar } from './ui.jsx';
 
@@ -26,10 +25,17 @@ const SECCIONES = {
   contenido: { grupo: 'Contenido', nombre: 'Lecciones y actividades', Icono: BookOpen, ayuda: 'Elige el grado y la asignatura; luego toca una lección para cambiar sus actividades, preguntas y juegos.' },
   plantillas: { grupo: 'Contenido', nombre: 'Plantillas', Icono: LayoutTemplate, ayuda: 'Prueba cada tipo de actividad tal como lo verá el estudiante y úsalo en una lección con un clic.' },
   pareja: { grupo: 'Contenido', nombre: 'Juegos en pareja', Icono: Users, ayuda: 'Enciende o apaga cada juego y elige qué grados lo ven. Opcional: agrega tus propias preguntas.' },
-  asignaturas: { grupo: 'Organización', nombre: 'Asignaturas', Icono: Tags, ayuda: 'Toca una asignatura para cambiar su nombre, ícono o color, u ocultarla sin borrar nada. Filtra por grado para ocultarla solo en ese grado.' },
+  asignaturas: { grupo: 'Organización', nombre: 'Asignaturas', Icono: Tags, ayuda: 'Toca una asignatura para cambiar su nombre, ícono o color, u ocultarla sin borrar nada. Para ocultarla solo en un grado, hazlo desde Grados.' },
   grados: { grupo: 'Organización', nombre: 'Grados', Icono: GraduationCap, ayuda: 'Toca un grado para cambiar su nombre, color u orden, u ocultarlo sin borrar su contenido.' },
   ia: { grupo: 'Organización', nombre: 'Tutor IA', Icono: Bot, ayuda: 'Configura el asistente que da pistas y explicaciones a los estudiantes.' },
 };
+
+/** Áreas de la barra de iconos; cada sección pertenece a una por su `grupo`. */
+const GRUPOS = [
+  { id: 'General', nombre: 'Inicio', Icono: House },
+  { id: 'Contenido', nombre: 'Contenido', Icono: BookOpen },
+  { id: 'Organización', nombre: 'Organización', Icono: Settings },
+];
 
 const INACTIVIDAD_MS = 30 * 60 * 1000; // cierre de sesión automático tras 30 min sin actividad
 
@@ -43,7 +49,6 @@ export default function Admin() {
   const [msg, setMsg] = useState('');
   const [conf, setConf] = useState(null);
   const [irA, setIrA] = useState(null);
-  const [verRespaldos, setVerRespaldos] = useState(false);
   const [publicando, setPublicando] = useState(false);
   const [verErrores, setVerErrores] = useState(false);
   const archivoRef = useRef(null);
@@ -87,7 +92,7 @@ export default function Admin() {
       clearTimeout(t);
       t = setTimeout(async () => {
         await salir();
-        setMsg('Se cerró la sesión por inactividad. Tus cambios sin publicar siguen guardados como borrador.');
+        setMsg('Se cerró la sesión por inactividad. Tus cambios sin guardar se conservan en este navegador.');
       }, INACTIVIDAD_MS);
     };
     const eventos = ['pointerdown', 'keydown', 'scroll'];
@@ -107,8 +112,8 @@ export default function Admin() {
           if (b && esCurriculoValido(b)) {
             setData(d);
             setConf({
-              titulo: 'Hay cambios sin publicar',
-              texto: 'Encontramos cambios de tu última sesión que no se publicaron. ¿Quieres recuperarlos?',
+              titulo: 'Hay cambios sin guardar',
+              texto: 'Encontramos cambios de tu última sesión que no se guardaron. ¿Quieres recuperarlos?',
               boton: 'Recuperar cambios',
               tono: 'normal',
               onSi: () => {
@@ -195,7 +200,7 @@ export default function Admin() {
     if (publicando || !sucio) return;
     if (errores.length) {
       setVerErrores(true);
-      return setMsg(`Corrige antes de publicar: ${errores[0].texto}`);
+      return setMsg(`Corrige antes de guardar: ${errores[0].texto}`);
     }
     setPublicando(true);
     setMsg('Verificando permisos y creando respaldo…');
@@ -208,7 +213,7 @@ export default function Admin() {
       } catch {
         /* ignorar */
       }
-      setMsg(`${firebaseOn ? 'Publicado en Firebase ✔ (respaldo de la versión anterior guardado)' : 'Guardado en este navegador ✔ (modo local)'} · ${new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })}`);
+      setMsg(`${firebaseOn ? 'Guardado ✔ Los estudiantes ya ven los cambios' : 'Guardado en este navegador ✔ (modo de prueba)'} · ${new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })}`);
     } catch (e) {
       setMsg(`Error al guardar: ${e.message}`);
     } finally {
@@ -260,27 +265,16 @@ export default function Admin() {
       const probs = validarCurriculo(d);
       setConf({
         titulo: 'Importar contenido',
-        texto: `Se reemplazará lo que estás editando por «${f.name}» (${d.grados.length} grados, ${d.materias.length} asignaturas)${probs.length ? `. Atención: tiene ${probs.length} problema(s) que deberás corregir antes de publicar` : ''}. No se publica hasta que pulses «Publicar».`,
-        boton: 'Importar como borrador',
+        texto: `Se reemplazará lo que estás editando por «${f.name}» (${d.grados.length} grados, ${d.materias.length} asignaturas)${probs.length ? `. Atención: tiene ${probs.length} problema(s) que deberás corregir antes de guardar` : ''}. Los estudiantes no lo verán hasta que pulses «Guardar».`,
+        boton: 'Cargar copia',
         tono: 'normal',
         onSi: () => {
           cambiar(d);
-          setMsg(`Contenido importado desde ${f.name}. Revísalo y publica.`);
+          setMsg(`Contenido cargado desde ${f.name}. Revísalo y pulsa «Guardar».`);
         },
       });
     } catch (err) {
       setConf({ soloAceptar: true, titulo: 'No se pudo importar', texto: `El archivo no es válido: ${err.message}.` });
-    }
-  };
-  const restaurarRespaldo = async (id) => {
-    try {
-      const d = await leerRespaldo(id);
-      if (!esCurriculoValido(d)) throw new Error('el respaldo está dañado');
-      setVerRespaldos(false);
-      cambiar(d);
-      setMsg('Respaldo cargado como borrador. Revísalo y pulsa «Publicar» para aplicarlo.');
-    } catch (e) {
-      setMsg(`No se pudo restaurar: ${e.message}`);
     }
   };
   /** Descarta lo editado sin publicar y vuelve a cargar lo último publicado. */
@@ -293,7 +287,7 @@ export default function Admin() {
     clearTimeout(timerBorrador.current);
     limpiarHistorial();
     setSucio(false);
-    setMsg('Se descartaron los cambios sin publicar.');
+    setMsg('Se descartaron los cambios sin guardar.');
     setData(null);
   };
   /** Vista previa: abre la actividad en la app. Con cambios sin publicar, muestra el borrador (no lo publica). */
@@ -359,14 +353,24 @@ export default function Admin() {
       <button type="button" className="rounded-lg p-2 text-suave hover:bg-marca-50 disabled:opacity-30" onClick={rehacer} disabled={!futuro.current.length} aria-label="Rehacer" title="Rehacer (Ctrl+Shift+Z)">
         <Redo2 className="size-4" />
       </button>
+      {sucio && !publicando && (
+        <button
+          type="button"
+          className="rounded-lg px-2 py-2 text-xs font-bold text-suave hover:bg-rose-50 hover:text-rose-700"
+          title="Quitar lo que editaste desde la última vez que guardaste"
+          onClick={() => setConf({ titulo: '¿Descartar los cambios?', texto: 'Se perderá todo lo que editaste desde la última vez que guardaste. Esta acción no se puede deshacer.', boton: 'Descartar cambios', onSi: descartar })}
+        >
+          Descartar
+        </button>
+      )}
       <button
         className={`${btn} ${sucio ? 'bg-marca-600 text-white shadow-azul hover:bg-marca-700' : 'bg-transparent text-suave'}`}
         disabled={!sucio || publicando}
         onClick={publicar}
-        title="Publicar (Ctrl+S)"
+        title="Guardar (Ctrl+S)"
       >
         {sucio ? <Save className={`size-4 ${publicando ? 'animate-pulse' : ''}`} /> : <CircleCheck className="size-4 text-emerald-600" />}
-        {publicando ? 'Publicando…' : sucio ? 'Publicar cambios' : 'Publicado'}
+        {publicando ? 'Guardando…' : sucio ? 'Guardar' : 'Guardado'}
       </button>
     </div>
   );
@@ -379,24 +383,12 @@ export default function Admin() {
           Modo de prueba: los cambios se guardan solo en este navegador y no llegan a los estudiantes.
         </p>
       )}
-      {sucio && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#fcd34d] bg-[#fff8e1] px-3 py-2 text-sm text-[#5a3b00] dark:border-[#78350f] dark:bg-[#33240a] dark:text-[#fde68a]" role="status">
-          <p className="mr-auto font-bold">Cambios guardados como borrador. Los estudiantes aún no los ven.</p>
-          <button
-            type="button"
-            className="rounded-lg px-2 py-1 text-xs font-bold underline hover:bg-[#fde7b0]"
-            onClick={() => setConf({ titulo: '¿Descartar los cambios?', texto: 'Se perderá todo lo que editaste desde la última publicación. Esta acción no se puede deshacer.', boton: 'Descartar cambios', onSi: descartar })}
-          >
-            Descartar cambios
-          </button>
-        </div>
-      )}
       {errores.length > 0 && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
           <button type="button" className="flex w-full items-center gap-2 text-left font-bold" onClick={() => setVerErrores(!verErrores)} aria-expanded={verErrores}>
             <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
             <span className="flex-1">
-              {errores.length} problema(s) por corregir antes de publicar{verErrores ? '' : `: ${errores[0].texto}`}
+              {errores.length} problema(s) por corregir antes de guardar{verErrores ? '' : `: ${errores[0].texto}`}
             </span>
             <span className="text-xs underline">{verErrores ? 'Ocultar' : 'Ver todos'}</span>
           </button>
@@ -421,7 +413,6 @@ export default function Admin() {
 
   const herramientas = (
     <>
-      <input ref={archivoRef} type="file" accept="application/json,.json" className="hidden" onChange={importarArchivo} />
       <Herramienta onClick={descargar}>
         Descargar una copia del contenido
       </Herramienta>
@@ -435,12 +426,12 @@ export default function Admin() {
     <Acciones.Provider value={acciones}>
       <MarcoAdmin
         secciones={SECCIONES}
+        grupos={GRUPOS}
         tab={tab}
         setTab={setTab}
         usuario={usuario}
         firebaseOn={firebaseOn}
         sucio={sucio}
-        onVersiones={() => setVerRespaldos(true)}
         herramientas={herramientas}
         onSalir={firebaseOn ? salir : null}
         acciones={accionesTitulo}
@@ -454,6 +445,7 @@ export default function Admin() {
         {tab === 'asignaturas' && <PanelMaterias data={data} setData={cambiar} />}
         {tab === 'pareja' && <PanelPareja data={data} setData={cambiar} pedir={setConf} abrir={abrirRuta} />}
       </MarcoAdmin>
+      <input ref={archivoRef} type="file" accept="application/json,.json" className="hidden" onChange={importarArchivo} />
       {msg && (
         <div
           role={tipoMsg === 'error' ? 'alert' : 'status'}
@@ -467,7 +459,6 @@ export default function Admin() {
           </button>
         </div>
       )}
-      <PanelRespaldos abierto={verRespaldos} onCerrar={() => setVerRespaldos(false)} onRestaurar={restaurarRespaldo} />
       <Confirmar pedir={conf} onCerrar={() => setConf(null)} />
     </Acciones.Provider>
   );

@@ -115,88 +115,155 @@ export function EmojiInput({ value, onChange, className = '', placeholder }) {
 
 /* ---------------- Selector visual de actividades ---------------- */
 const CATEGORIAS = [
-  { id: 'camara', nombre: 'Cámara', icono: '📷', tipos: ['camara-dedos', 'camara-globos', 'camara-clasificar'] },
   { id: 'preguntas', nombre: 'Preguntas', icono: '❓', tipos: ['opcion-multiple', 'desliza', 'completar-letra', 'detective-ortografia', 'calculo-rapido'] },
-  { id: 'juegos', nombre: 'Juegos', icono: '🎮', tipos: ['laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa', 'catapulta', 'pesca', 'alimenta', 'carrera-carriles', 'linterna', 'chat-misterio', 'ritmo', 'caja-fuerte', 'emergencias', 'stream-chat', 'oferta-relampago', 'dj-mezclas', 'kart', 'zona-segura', 'globos', 'carrera', 'atrapar', 'sopa-letras', 'unir', 'memoria', 'clasificar', 'ordenar', 'ordenar-palabras', 'patron'] },
+  { id: 'juegos', nombre: 'Juegos', icono: '🎮', tipos: ['globos', 'carrera', 'atrapar', 'sopa-letras', 'unir', 'memoria', 'clasificar', 'ordenar', 'ordenar-palabras', 'patron', 'laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa', 'catapulta', 'pesca', 'alimenta', 'carrera-carriles', 'linterna', 'chat-misterio', 'ritmo', 'caja-fuerte', 'emergencias', 'stream-chat', 'oferta-relampago', 'dj-mezclas', 'kart', 'zona-segura'] },
   { id: 'lectura', nombre: 'Lectura y voz', icono: '📖', tipos: ['lectura-karaoke', 'pronunciacion', 'escucha', 'dictado'] },
+  { id: 'camara', nombre: 'Cámara', icono: '📷', tipos: ['camara-dedos', 'camara-globos', 'camara-clasificar'] },
   { id: 'otros', nombre: 'Otros', icono: '🧩', tipos: ['respiracion', 'robot', 'senas', 'simulador'] },
 ];
+/** Actividades más usadas por los docentes: se muestran primero. */
+const MAS_USADAS = ['opcion-multiple', 'desliza', 'unir', 'memoria', 'sopa-letras', 'globos', 'ordenar', 'completar-letra'];
 const ICONO_TIPO = {
   'camara-dedos': '🖐️', 'camara-globos': '🎈', 'camara-clasificar': '🤏', 'opcion-multiple': '🔘', desliza: '✅', 'completar-letra': '🔤', 'calculo-rapido': '🧮', 'laberinto-sensor': '⚽', 'sopla': '🌬️', 'sintonizador': '📻', 'esquiva-atrapa': '🚀', 'catapulta': '🎯', 'pesca': '🎣', 'alimenta': '👾', 'carrera-carriles': '🏃', linterna: '🔦', 'zona-segura': '🪂', kart: '🏎️', 'dj-mezclas': '🎧', 'oferta-relampago': '🛒', 'stream-chat': '📺', emergencias: '🚨', 'caja-fuerte': '🔐', ritmo: '🎵', 'chat-misterio': '💬',
   globos: '🎈', carrera: '🏁', atrapar: '🧺', 'sopa-letras': '🔍', unir: '🔗', memoria: '🃏', clasificar: '🗂️', ordenar: '↕️', 'ordenar-palabras': '🧱', patron: '🔁',
   'detective-ortografia': '🕵️', 'lectura-karaoke': '🎤', pronunciacion: '🗣️', escucha: '👂', dictado: '✍️', respiracion: '🌬️', robot: '🤖', senas: '🤟', simulador: '🔬',
 };
 
-/** Botón que abre un panel con las actividades por categorías y buscador. `onVer(id)` abre la vista previa. */
+/**
+ * Botón «+ Agregar actividad»: abre un selector simple. Pestañas (empieza en «Más usadas»), buscador
+ * y tarjetas compactas; al tocar una se elige y la barra de abajo ofrece «Ver cómo se juega» y «Agregar».
+ * Doble clic agrega de inmediato. `onVer(id)` abre la vista previa.
+ */
 export function SelectorActividad({ tipos, onElegir, onVer }) {
   const [abierto, setAbierto] = useState(false);
   const [q, setQ] = useState('');
-  const [cat, setCat] = useState('todas');
-  const lista = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    return CATEGORIAS.filter((c) => cat === 'todas' || cat === c.id)
-      .map((c) => ({ ...c, items: c.tipos.filter((id) => tipos[id] && (!t || tipos[id].nombre.toLowerCase().includes(t) || id.includes(t))) }))
-      .filter((c) => c.items.length);
-  }, [q, cat, tipos]);
-  const sueltos = Object.keys(tipos).filter((id) => !CATEGORIAS.some((c) => c.tipos.includes(id)));
-  const elegir = (id) => {
-    onElegir(id);
+  const [cat, setCat] = useState('usadas');
+  const [sel, setSel] = useState('');
+  const pestanas = useMemo(() => {
+    const sueltos = Object.keys(tipos).filter((id) => !CATEGORIAS.some((c) => c.tipos.includes(id)));
+    return [
+      { id: 'usadas', nombre: 'Más usadas', tipos: MAS_USADAS },
+      ...CATEGORIAS,
+      { id: 'mas', nombre: 'Más', tipos: sueltos },
+      { id: 'todas', nombre: 'Todas', tipos: Object.keys(tipos) },
+    ]
+      .map((c) => ({ ...c, tipos: c.tipos.filter((id) => tipos[id]) }))
+      .filter((c) => c.tipos.length);
+  }, [tipos]);
+  const t = q.trim().toLowerCase();
+  const visibles = t
+    ? Object.keys(tipos).filter((id) => tipos[id].nombre.toLowerCase().includes(t) || (tipos[id].ayuda || '').toLowerCase().includes(t) || id.includes(t))
+    : (pestanas.find((c) => c.id === cat) || pestanas[0]).tipos;
+  const cerrar = () => {
     setAbierto(false);
     setQ('');
+    setSel('');
+    setCat('usadas');
   };
-  const Tarjeta = ({ id }) => (
-    <div className="flex items-start gap-2 rounded-xl border border-borde p-3 transition hover:border-marca-400">
-      <button type="button" onClick={() => elegir(id)} className="min-w-0 flex-1 text-left">
-        <span className="block text-sm font-black">{tipos[id].nombre}</span>
-        <span className="line-clamp-2 block text-xs text-suave">{tipos[id].ayuda}</span>
-      </button>
-      {onVer && (
-        <button type="button" onClick={() => { setAbierto(false); onVer(id); }} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-marca-700 hover:bg-marca-50" aria-label={`Ver cómo se juega: ${tipos[id].nombre}`}>
-          Ver
-        </button>
-      )}
-    </div>
-  );
+  const agregar = (id) => {
+    onElegir(id);
+    cerrar();
+  };
+  useEffect(() => {
+    if (!abierto) return undefined;
+    const f = (e) => e.key === 'Escape' && cerrar();
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [abierto]);
+
   return (
     <>
       <button type="button" onClick={() => setAbierto(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-marca-600 px-3 py-2 text-sm font-bold text-white hover:bg-marca-700">
         + Agregar actividad
       </button>
       {abierto && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Elegir actividad">
-          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-t-3xl bg-white p-4 shadow-elevada sm:rounded-3xl">
-            <div className="mb-3 flex items-center gap-2">
-              <h2 className="flex-1 text-lg font-black">¿Qué actividad quieres agregar?</h2>
-              <button type="button" aria-label="Cerrar" onClick={() => setAbierto(false)} className="rounded-full p-1.5 text-suave hover:bg-slate-100"><X className="size-4" /></button>
-            </div>
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" />
-              <input autoFocus className="w-full rounded-xl border border-borde bg-white py-2.5 pr-3 pl-9 text-sm" placeholder="Buscar: globos, unir, memoria…" value={q} onChange={(e) => setQ(e.target.value)} />
-            </div>
-            <div className="mt-2 flex flex-wrap gap-1">
-              {[{ id: 'todas', nombre: 'Todas' }, ...CATEGORIAS].map((c) => (
-                <button key={c.id} type="button" onClick={() => setCat(c.id)} className={`rounded-lg px-3 py-1 text-xs font-extrabold ${cat === c.id ? 'bg-marca-600 text-white' : 'text-suave hover:bg-slate-100'}`}>{c.nombre}</button>
-              ))}
-            </div>
-            {onVer && <p className="mt-2 text-xs text-suave">Toca una actividad para agregarla, o «Ver» para probarla antes.</p>}
-            <div className="mt-3 flex-1 space-y-4 overflow-y-auto pr-1">
-              {lista.map((c) => (
-                <section key={c.id}>
-                  <h3 className="mb-1.5 text-xs font-extrabold tracking-wider text-suave uppercase">{c.nombre}</h3>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {c.items.map((id) => <Tarjeta key={id} id={id} />)}
-                  </div>
-                </section>
-              ))}
-              {cat === 'todas' && !q && sueltos.length > 0 && (
-                <section>
-                  <h3 className="mb-1.5 text-xs font-extrabold tracking-wider text-suave uppercase">Más</h3>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {sueltos.map((id) => <Tarjeta key={id} id={id} />)}
-                  </div>
-                </section>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Elegir actividad">
+          <button type="button" className="absolute inset-0 cursor-default" aria-label="Cerrar" tabIndex={-1} onClick={cerrar} />
+          <div className="relative flex h-[88dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl bg-superficie shadow-elevada sm:h-[min(640px,90dvh)] sm:rounded-2xl" style={{ animation: 'entrar 0.2s ease-out' }}>
+            <div className="border-b border-borde px-4 pt-4 pb-3 sm:px-5">
+              <div className="flex items-center gap-2">
+                <h2 className="flex-1 font-display text-lg font-black">Agregar actividad</h2>
+                <button type="button" aria-label="Cerrar" onClick={cerrar} className="rounded-full p-1.5 text-suave hover:bg-marca-50">
+                  <X className="size-5" />
+                </button>
+              </div>
+              <div className="relative mt-3">
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" aria-hidden="true" />
+                <input
+                  autoFocus
+                  className="w-full rounded-lg border border-borde bg-fondo py-2.5 pr-3 pl-9 text-sm outline-none focus:border-marca-500 focus:bg-superficie"
+                  placeholder="Buscar actividad…"
+                  aria-label="Buscar actividad"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+              </div>
+              {!t && (
+                <div className="-mx-1 mt-3 flex gap-1 overflow-x-auto px-1 pb-0.5" role="tablist" aria-label="Tipos de actividad">
+                  {pestanas.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={cat === c.id}
+                      onClick={() => setCat(c.id)}
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap transition ${cat === c.id ? 'bg-[#16264f] text-white dark:bg-marca-600' : 'bg-fondo text-tinta/80 hover:bg-marca-50'}`}
+                    >
+                      {c.nombre} <span className={cat === c.id ? 'text-white/70' : 'text-suave'}>{c.tipos.length}</span>
+                    </button>
+                  ))}
+                </div>
               )}
-              {!lista.length && <p className="py-6 text-center text-sm text-suave">No hay actividades con ese nombre.</p>}
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+              {t && <p className="mb-2 px-1 text-xs text-suave">{visibles.length} resultado(s) para «{q.trim()}»</p>}
+              <div className="grid gap-2 sm:grid-cols-2">
+                {visibles.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={sel === id}
+                    onClick={() => setSel(id)}
+                    onDoubleClick={() => agregar(id)}
+                    className={`rounded-xl border px-3.5 py-3 text-left transition ${sel === id ? 'border-marca-500 bg-marca-50 ring-1 ring-marca-500' : 'border-borde hover:border-marca-300 hover:bg-fondo'}`}
+                  >
+                    <span className="block text-sm font-black">{tipos[id].nombre}</span>
+                    <span className="mt-0.5 line-clamp-1 block text-xs text-suave">{tipos[id].ayuda}</span>
+                  </button>
+                ))}
+              </div>
+              {!visibles.length && <p className="py-10 text-center text-sm text-suave">No hay actividades con ese nombre. Prueba con otra palabra.</p>}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 border-t border-borde bg-superficie px-4 py-3 sm:flex-nowrap sm:px-5">
+              <div className="min-w-0 flex-1 basis-full sm:basis-auto">
+                {sel ? (
+                  <>
+                    <p className="truncate text-sm font-black">{tipos[sel].nombre}</p>
+                    <p className="line-clamp-2 text-xs text-suave sm:line-clamp-1">{tipos[sel].ayuda}</p>
+                  </>
+                ) : (
+                  <p className="text-sm text-suave">Toca una actividad para elegirla.</p>
+                )}
+              </div>
+              {onVer && (
+                <button
+                  type="button"
+                  disabled={!sel}
+                  onClick={() => {
+                    const id = sel;
+                    cerrar();
+                    onVer(id);
+                  }}
+                  className="rounded-lg px-3 py-2 text-sm font-bold text-marca-700 hover:bg-marca-50 disabled:opacity-40"
+                >
+                  Ver cómo se juega
+                </button>
+              )}
+              <button type="button" disabled={!sel} onClick={() => agregar(sel)} className="ml-auto rounded-lg bg-marca-600 px-4 py-2 text-sm font-bold text-white hover:bg-marca-700 disabled:opacity-40 sm:ml-0">
+                Agregar
+              </button>
             </div>
           </div>
         </div>
@@ -204,4 +271,4 @@ export function SelectorActividad({ tipos, onElegir, onVer }) {
     </>
   );
 }
-export { CATEGORIAS, ICONO_TIPO };
+export { CATEGORIAS, ICONO_TIPO, MAS_USADAS };

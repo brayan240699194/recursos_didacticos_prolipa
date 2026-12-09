@@ -179,7 +179,7 @@ export default function PanelIA({ data, setData }) {
           : { ...g, unidades: g.unidades.map((u) => (u.id !== unidad.id ? u : { ...u, lecciones: u.lecciones.map((l) => (l.id !== leccion.id ? l : { ...l, actividades: [...l.actividades, ...nuevas] })) })) },
       ),
     });
-    setAviso(`${nuevas.length === 1 ? 'Actividad agregada' : `${nuevas.length} actividades agregadas`} a «${leccion.titulo}». Pulsa «Publicar» (arriba) para que la vean los estudiantes.`);
+    setAviso(`${nuevas.length === 1 ? 'Actividad agregada' : `${nuevas.length} actividades agregadas`} a «${leccion.titulo}». Pulsa «Guardar» (arriba) para que la vean los estudiantes.`);
     setPreguntas([]);
     setActividades([]);
   };

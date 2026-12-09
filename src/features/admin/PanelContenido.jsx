@@ -104,7 +104,7 @@ function EditorLeccion({ leccion, data, onChange, abrirPrimera }) {
           onVista={() => vista(leccion.id, i)}
           act={a}
           onChange={(o) => set('actividades', acts.map((x, j) => (j === i ? o : x)))}
-          onBorrar={() => pedir({ titulo: '¿Borrar esta actividad?', texto: `Se quitará la actividad ${i + 1} de esta lección. Podrás deshacerlo descartando los cambios sin publicar.`, boton: 'Borrar', onSi: () => set('actividades', acts.filter((_, j) => j !== i)) })}
+          onBorrar={() => pedir({ titulo: '¿Borrar esta actividad?', texto: `Se quitará la actividad ${i + 1} de esta lección. Podrás deshacerlo descartando los cambios sin guardar.`, boton: 'Borrar', onSi: () => set('actividades', acts.filter((_, j) => j !== i)) })}
           onMover={(d) => set('actividades', mover(acts, i, d))}
           onDuplicar={() => set('actividades', [...acts.slice(0, i + 1), clon(a), ...acts.slice(i + 1)])}
         />

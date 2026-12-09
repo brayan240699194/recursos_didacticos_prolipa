@@ -3,9 +3,7 @@ import { useState } from 'react';
 import { Modal } from '../../ui/componentes/Comunes.jsx';
 import { TIPOS } from './formularios.jsx';
 import { Campo, btn, inp } from './compartido.jsx';
-
-/** Actividades más usadas: se muestran primero. */
-const RAPIDAS = ['opcion-multiple', 'desliza', 'unir', 'memoria', 'sopa-letras', 'globos', 'ordenar', 'completar-letra'];
+import { MAS_USADAS as RAPIDAS } from './ui.jsx';
 
 export default function NuevaLeccion({ materia, destino, onCrear, onCerrar }) {
   const [titulo, setTitulo] = useState('');
