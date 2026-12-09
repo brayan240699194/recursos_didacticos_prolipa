@@ -1,4 +1,4 @@
-// Rutas de la API, independientes del framework:
+// Rutas de la API (salud, sesion, progreso, mi-curso, cursos, banco…), independientes del framework:
 //   manejar({ metodo, ruta, consulta, cuerpo, cabeceras }) → { estado, datos, cabeceras? }
 // Las usan las funciones de Vercel (api/*.js) y el middleware de Vite (servidor/vite.js).
 // `crearApi({ bd, ahora, aleatorio })` permite inyectar una base falsa en las pruebas.
@@ -22,7 +22,13 @@ export const MENSAJES = {
   noExiste: 'No encontramos lo que buscas.',
   interno: 'Ocurrió un error en el servidor. Intenta de nuevo.',
   configuracion: 'El servidor no está configurado todavía.',
+  soloDocentes: 'Esta sección es solo para docentes.',
+  cursoAjeno: 'Ese curso no está entre los tuyos.',
+  materiasCurso: 'La lista de asignaturas no es válida.',
 };
+
+export const MAX_MATERIAS_CURSO = 60;
+const ROLES_DOCENTES = new Set(['docente', 'admin']);
 
 // Hash bcrypt de una clave que nadie conoce: si el usuario no existe se compara igual contra él,
 // así la respuesta tarda lo mismo y no revela qué usuarios existen.
@@ -60,6 +66,17 @@ export function validarProgreso(cuerpo, ahora = Date.now()) {
   return { datos: cuerpo.datos, texto, fecha };
 }
 
+/** Lee `{ curso, materias }` del cuerpo del PUT /cursos. Devuelve `{ error }` o `{ curso, materias }`. */
+export function validarMateriasCurso(cuerpo) {
+  const curso = Number(cuerpo?.curso);
+  if (!Number.isInteger(curso) || curso <= 0) return { error: MENSAJES.cursoAjeno };
+  const lista = cuerpo?.materias;
+  if (!Array.isArray(lista) || lista.length > MAX_MATERIAS_CURSO || !lista.every(materiaConFormato)) {
+    return { error: MENSAJES.materiasCurso };
+  }
+  return { curso, materias: [...new Set(lista)].sort() };
+}
+
 const textoCampo = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatorio = Math.random } = {}) {
@@ -69,6 +86,43 @@ export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatori
   function sesionDe(cabeceras) {
     const token = tokenDeCabecera(cabeceras?.authorization);
     return token ? verificarToken(token, { ahora: ahora() }) : null;
+  }
+
+  /**
+   * Curso más reciente del usuario: `{ grado, materias }`. `materias` es la lista que asignó el
+   * docente, o null si no asignó ninguna (el curso ve todas las asignaturas del grado).
+   */
+  async function cursoDe(uid) {
+    const [curso] = await consultar(
+      `SELECT c.id, c.grado_id FROM curso_usuarios cu JOIN cursos c ON c.id = cu.curso_id
+        WHERE cu.usuario_id = ? ORDER BY c.periodo DESC, c.id DESC LIMIT 1`,
+      [uid],
+    );
+    if (!curso) return { grado: null, materias: null };
+    const filas = await consultar('SELECT materia_id FROM curso_materias WHERE curso_id = ? ORDER BY materia_id', [curso.id]);
+    return { grado: curso.grado_id || null, materias: filas.length ? filas.map((f) => f.materia_id) : null };
+  }
+
+  /** Usuario activo de la sesión con su rol (leído de la base, no del token) o `{ respuesta }` de error. */
+  async function usuarioDeSesion(cabeceras) {
+    const yo = sesionDe(cabeceras);
+    if (!yo) return { respuesta: error(401, MENSAJES.sesion, SIN_CACHE) };
+    const [u] = await consultar(
+      `SELECT u.activo, u.institucion_id, r.codigo AS rol
+         FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`,
+      [yo.uid],
+    );
+    if (!u || Number(u.activo) !== 1) return { respuesta: error(401, MENSAJES.sesion, SIN_CACHE) };
+    return { uid: yo.uid, rol: u.rol, institucion: u.institucion_id ?? null };
+  }
+
+  /**
+   * Condición SQL con los cursos que administra la persona: el docente, los suyos
+   * (curso_usuarios); el administrador, todos los de su institución.
+   */
+  function cursosQueAdministra({ uid, rol, institucion }) {
+    if (rol === 'admin') return institucion == null ? { sql: '1 = 1', p: [] } : { sql: 'c.institucion_id = ?', p: [institucion] };
+    return { sql: 'c.id IN (SELECT curso_id FROM curso_usuarios WHERE usuario_id = ?)', p: [uid] };
   }
 
   async function salud(metodo) {
@@ -131,11 +185,7 @@ export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatori
     }
     // Acierto: se perdonan los fallos de ese usuario (los de la IP siguen contando).
     if (intentos.usuario) await consultar('DELETE FROM intentos_acceso WHERE clave = ?', [claves.usuario]);
-    const [curso] = await consultar(
-      `SELECT c.grado_id FROM curso_usuarios cu JOIN cursos c ON c.id = cu.curso_id
-        WHERE cu.usuario_id = ? ORDER BY c.periodo DESC, c.id DESC LIMIT 1`,
-      [fila.id],
-    );
+    const curso = await cursoDe(fila.id);
     await consultar('UPDATE usuarios SET ultimo_ingreso = NOW() WHERE id = ?', [fila.id]);
     const token = crearToken({ uid: fila.id, rol: fila.rol }, { ahora: ahora() });
     return respuesta(200, {
@@ -146,7 +196,8 @@ export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatori
         nombres: fila.nombres,
         apellidos: fila.apellidos,
         rol: fila.rol,
-        grado: curso?.grado_id || null,
+        grado: curso.grado,
+        materias: curso.materias,
         avatar: fila.avatar || null,
         emoji: fila.emoji || null,
       },
@@ -186,6 +237,75 @@ export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatori
         [yo.uid, valido.texto, valido.fecha],
       );
       return respuesta(200, { guardado: true, actualizado: valido.fecha.toISOString() }, SIN_CACHE);
+    });
+  }
+
+  async function miCurso(metodo, cabeceras) {
+    if (metodo !== 'GET') return metodoNoPermitido(['GET']);
+    const yo = await usuarioDeSesion(cabeceras);
+    if (yo.respuesta) return yo.respuesta;
+    return respuesta(200, await cursoDe(yo.uid), SIN_CACHE);
+  }
+
+  /** GET: cursos del docente con sus asignaturas · PUT { curso, materias }: reemplaza las asignaturas. */
+  async function cursos(metodo, cuerpo, cabeceras) {
+    if (metodo !== 'GET' && metodo !== 'PUT') return metodoNoPermitido(['GET', 'PUT']);
+    const yo = await usuarioDeSesion(cabeceras);
+    if (yo.respuesta) return yo.respuesta;
+    if (!ROLES_DOCENTES.has(yo.rol)) return error(403, MENSAJES.soloDocentes, SIN_CACHE);
+    const alcance = cursosQueAdministra(yo);
+
+    if (metodo === 'GET') {
+      const filas = await consultar(
+        `SELECT c.id, c.grado_id, g.nombre AS grado_nombre, c.paralelo, c.periodo, i.nombre AS institucion,
+                (SELECT COUNT(*) FROM curso_usuarios cu
+                   JOIN usuarios u ON u.id = cu.usuario_id AND u.activo = 1
+                   JOIN roles r ON r.id = u.rol_id AND r.codigo = 'estudiante'
+                  WHERE cu.curso_id = c.id) AS estudiantes
+           FROM cursos c
+           JOIN grados g ON g.id = c.grado_id
+           JOIN instituciones i ON i.id = c.institucion_id
+          WHERE ${alcance.sql}
+          ORDER BY c.periodo DESC, g.numero, c.paralelo
+          LIMIT 200`,
+        alcance.p,
+      );
+      const asignadas = new Map(filas.map((f) => [f.id, []]));
+      if (filas.length) {
+        const materias = await consultar(
+          'SELECT curso_id, materia_id FROM curso_materias WHERE curso_id IN (?) ORDER BY materia_id',
+          [filas.map((f) => f.id)],
+        );
+        for (const m of materias) asignadas.get(m.curso_id)?.push(m.materia_id);
+      }
+      return respuesta(200, {
+        rol: yo.rol,
+        cursos: filas.map((f) => ({
+          id: f.id,
+          grado: f.grado_id,
+          gradoNombre: f.grado_nombre,
+          paralelo: f.paralelo,
+          periodo: f.periodo,
+          institucion: f.institucion,
+          estudiantes: Number(f.estudiantes) || 0,
+          materias: asignadas.get(f.id) || [],
+        })),
+      }, SIN_CACHE);
+    }
+
+    const valido = validarMateriasCurso(cuerpo);
+    if (valido.error) return error(400, valido.error, SIN_CACHE);
+    return transaccion(async (q) => {
+      const [curso] = await q(`SELECT c.id FROM cursos c WHERE c.id = ? AND ${alcance.sql} LIMIT 1`, [valido.curso, ...alcance.p]);
+      if (!curso) return error(404, MENSAJES.cursoAjeno, SIN_CACHE);
+      await q('DELETE FROM curso_materias WHERE curso_id = ?', [valido.curso]);
+      if (valido.materias.length) {
+        await q(
+          'INSERT INTO curso_materias (curso_id, materia_id, asignado_por) VALUES ?',
+          [valido.materias.map((m) => [valido.curso, m, yo.uid])],
+        );
+      }
+      return respuesta(200, { curso: valido.curso, materias: valido.materias }, SIN_CACHE);
     });
   }
 
@@ -260,6 +380,8 @@ export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatori
     '/salud': ({ metodo }) => salud(metodo),
     '/sesion': ({ metodo, cuerpo, cabeceras, ip }) => sesion(metodo, cuerpo, cabeceras, ip),
     '/progreso': ({ metodo, cuerpo, cabeceras }) => progreso(metodo, cuerpo, cabeceras),
+    '/mi-curso': ({ metodo, cabeceras }) => miCurso(metodo, cabeceras),
+    '/cursos': ({ metodo, cuerpo, cabeceras }) => cursos(metodo, cuerpo, cabeceras),
     '/banco': ({ metodo, consulta }) => banco(metodo, consulta),
     '/banco-materias': ({ metodo, consulta }) => bancoMaterias(metodo, consulta),
   };

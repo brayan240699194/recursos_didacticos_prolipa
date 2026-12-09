@@ -3,13 +3,13 @@
 -- de la app Recursos didácticos.
 --   Catálogos: roles, grados, materias, series, tipos_pregunta, tipos_juego, instituciones
 --   Contenido: libros → temas → preguntas → opciones · juegos → juego_elementos → juego_opciones
---   Personas:  usuarios · cursos (institución + grado + paralelo + periodo) · curso_usuarios · progresos
+--   Personas:  usuarios · cursos (institución + grado + paralelo + periodo) · curso_usuarios · curso_materias · progresos
 -- Cada fila importada conserva su id de origen («id_origen») para reimportar sin duplicar.
 -- Este script BORRA y vuelve a crear todas las tablas.
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS importaciones, intentos_acceso, progresos, curso_usuarios, cursos, usuarios, instituciones, roles,
+DROP TABLE IF EXISTS importaciones, intentos_acceso, progresos, curso_materias, curso_usuarios, cursos, usuarios, instituciones, roles,
   juego_opciones, juego_elementos, juego_temas, juegos, tipos_juego,
   opciones, preguntas, tipos_pregunta, temas, libros, series, materias, grados;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -205,6 +205,19 @@ CREATE TABLE curso_usuarios (
   KEY ix_cu_usuario (usuario_id),
   CONSTRAINT fk_cu_curso   FOREIGN KEY (curso_id)   REFERENCES cursos(id)   ON DELETE CASCADE,
   CONSTRAINT fk_cu_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Asignaturas que el docente asignó a cada curso (panel «Mis cursos»). Sin filas = el curso ve todas.
+-- materia_id es el id de la asignatura en la app (materias[].id); no lleva clave foránea porque el
+-- panel puede crear asignaturas nuevas que no están en la tabla «materias».
+CREATE TABLE IF NOT EXISTS curso_materias (
+  curso_id    INT UNSIGNED NOT NULL,
+  materia_id  VARCHAR(32)  NOT NULL,
+  asignado    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  asignado_por INT UNSIGNED NULL,
+  PRIMARY KEY (curso_id, materia_id),
+  CONSTRAINT fk_cm_curso   FOREIGN KEY (curso_id)     REFERENCES cursos(id)   ON DELETE CASCADE,
+  CONSTRAINT fk_cm_usuario FOREIGN KEY (asignado_por) REFERENCES usuarios(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Progreso del estudiante en la app (el mismo objeto que guarda localStorage «aa:progreso:<id>»).

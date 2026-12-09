@@ -287,11 +287,13 @@ export default {
 - **Base:** `innovacion_prolipa` (MariaDB 10.6, remota). Esquema normalizado en `basedatos/esquema.sql`
   (lo **borra y recrea todo**). Contenido tomado de la base local de Laragon `local_prolipa`
   (libros → temas → preguntas → opciones, juegos) + usuarios **provisionales de prueba** (bcrypt).
+  - Cambios sobre la base existente: archivos idempotentes en `basedatos/migraciones/*.sql`, aplicados con
+    `node scripts/bd-migrar.mjs` (no borra nada). Agrega cada tabla nueva también a `esquema.sql`.
 - **Credenciales:** solo en `.env.local` (ignorado por git) y en las variables de Vercel:
   `BD_HOST, BD_PUERTO, BD_USUARIO, BD_CLAVE, BD_NOMBRE, SESION_SECRETO` (+ `ORIGEN_*` para el script).
 - **API** (`servidor/` + `api/*.js`): el mismo código corre como funciones de Vercel y como middleware
   de Vite en `npm run dev`/`preview` (`servidor/vite.js`). Rutas: `salud`, `sesion`, `progreso`
-  (GET/PUT, 409 si el servidor tiene uno más reciente), `banco`, `banco-materias`.
+  (GET/PUT, 409 si el servidor tiene uno más reciente), `mi-curso`, `cursos` (GET/PUT), `banco`, `banco-materias`.
   Límite de intentos (`servidor/limite.js`, tabla `intentos_acceso`): 5 fallos por usuario o 20 por IP
   en 15 min → 429 durante 15 min.
 - **App:** puerto `puertos/cuentas.js` → `adaptadores/api/servidorApi.js` → `aplicacion/cuentas.js`.
@@ -300,6 +302,16 @@ export default {
   (sin «Crea tu perfil»); el grado de un estudiante lo asigna su curso (`gradoEditable`, `gradoAlEntrar`).
   El banco de preguntas de la base NO se muestra en la app (solo los temas creados en el panel); la API
   `banco`/`banco-materias` sigue disponible.
+- **«Mis cursos» (asignaturas por curso):** tabla `curso_materias` (`materia_id` = id de la app, sin FK).
+  - Panel: el docente entra en `#/admin` con «Soy docente» (cuenta Prolipa, `entrarPanel`, sesión en
+    `aa:sesion-panel`) y ve solo `PanelCursos.jsx` (fase `'docente'` de `Admin.jsx`). El admin de Firebase
+    también tiene la sección «Mis cursos» (pide la cuenta Prolipa ahí mismo). Se guarda al momento con
+    `PUT /api/cursos`, no con «Guardar».
+  - Alcance (servidor, rol leído de la base): docente = sus cursos (`curso_usuarios`); admin = los de su
+    institución. Estudiantes → 403.
+  - Estudiante: `sesion` y `GET /api/mi-curso` devuelven `materias` (null = el docente no eligió → ve todas).
+    Se guarda en `perfil.materiasCurso` y `CurriculoDelCurso` (`App.jsx`) aplica `soloMateriasDelCurso`
+    solo en el grado del curso. Docentes y vista previa (borrador) ven todo.
 - **Datos de prueba:** `node scripts/bd-datos-prueba.mjs` (idempotente). Usuarios `est.g4`, `est.g8`,
   `docente.prueba`, `admin.prueba`… con clave `Prueba2026`. No copiar la tabla `usuario` de `local_prolipa`.
 

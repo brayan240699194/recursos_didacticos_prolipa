@@ -1,8 +1,9 @@
 import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CircleAlert } from 'lucide-react';
-import { CurriculumProvider, useCurriculum } from './contexto/CurriculumContext.jsx';
+import { CurriculoDelCurso, CurriculumProvider, useCurriculum } from './contexto/CurriculumContext.jsx';
 import { ProgressProvider, useProgress } from './contexto/ProgressContext.jsx';
+import { filtroDeCurso } from '../dominio/cuentas/cuentas.js';
 import AppShell from '../ui/layout/AppShell.jsx';
 import Cargando from '../ui/componentes/Cargando.jsx';
 import ProfileSelect from '../features/profile/ProfileSelect.jsx';
@@ -62,13 +63,25 @@ function Rutas() {
   );
 }
 
+/** El estudiante solo ve las asignaturas que su docente asignó a su curso (si asignó alguna). */
+function ContenidoDelCurso({ children }) {
+  const { perfil } = useProgress();
+  return (
+    <CurriculoDelCurso grado={perfil?.grado} materias={filtroDeCurso(perfil)}>
+      {children}
+    </CurriculoDelCurso>
+  );
+}
+
 export default function App() {
   return (
     // HashRouter: funciona en cualquier hosting estático, subcarpeta o servidor escolar sin configurar rutas.
     <HashRouter>
       <CurriculumProvider>
         <ProgressProvider>
-          <Rutas />
+          <ContenidoDelCurso>
+            <Rutas />
+          </ContenidoDelCurso>
         </ProgressProvider>
       </CurriculumProvider>
     </HashRouter>

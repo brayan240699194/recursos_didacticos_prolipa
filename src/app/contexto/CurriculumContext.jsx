@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 const CurriculumContext = createContext(null);
 
 import { cargarCurriculo, esVistaBorrador } from '../../aplicacion/contenido.js';
-import { soloVisible } from '../../dominio/contenido/visibilidad.js';
+import { soloMateriasDelCurso, soloVisible } from '../../dominio/contenido/visibilidad.js';
 const clave = (gradoId, materiaId) => `${gradoId}|${materiaId}`;
 
 function indexar(data) {
@@ -42,49 +42,66 @@ export function CurriculumProvider({ children }) {
     };
   }, []);
 
-  const valor = useMemo(() => {
-    if (!data) return { data: null, error, cargando: !error };
-    const idx = indexar(data);
-    const materias = data.materias || [];
-    const getMateria = (id) => materias.find((m) => m.id === id) || { id, nombre: id, icono: '📘', color: '#6366f1' };
-    const leccionesDeMateria = (gradoId, materiaId) => idx.porMateria.get(clave(gradoId, materiaId)) || [];
-
-    /**
-     * Desbloqueo secuencial DENTRO de cada asignatura y grado: la primera lección de cada
-     * asignatura está abierta y las demás se abren al completar la anterior.
-     * El JSON puede forzar "desbloqueada": true.
-     */
-    const estaDesbloqueada = (leccionId, completadas) => {
-      const info = idx.lecciones.get(leccionId);
-      if (!info) return false;
-      if (info.leccion.desbloqueada) return true;
-      const lista = leccionesDeMateria(info.grado.id, info.leccion.modulo);
-      const i = lista.findIndex((x) => x.leccion.id === leccionId);
-      return i <= 0 || Boolean(completadas?.[lista[i - 1].leccion.id]);
-    };
-
-    return {
-      data,
-      error: null,
-      cargando: false,
-      grados: data.grados,
-      insignias: data.insignias || [],
-      materias,
-      getMateria,
-      modulosPorLeccion: idx.modulos,
-      getGrado: (id) => data.grados.find((g) => g.id === id) || data.grados[0],
-      getLeccion: (id) => idx.lecciones.get(id) || null,
-      leccionesDeMateria,
-      /** Materias que tienen contenido en el grado, en el orden del catálogo. */
-      materiasDeGrado: (gradoId) => materias.filter((m) => idx.porMateria.has(clave(gradoId, m.id))),
-      estaDesbloqueada,
-      /** Siguiente lección pendiente y disponible de una materia (o null si terminó). */
-      siguienteDeMateria: (gradoId, materiaId, completadas) =>
-        leccionesDeMateria(gradoId, materiaId).find(({ leccion }) => !completadas?.[leccion.id] && estaDesbloqueada(leccion.id, completadas))?.leccion || null,
-    };
-  }, [data, error]);
+  const valor = useMemo(() => (data ? construirValor(data) : { data: null, error, cargando: !error }), [data, error]);
 
   return <CurriculumContext.Provider value={valor}>{children}</CurriculumContext.Provider>;
+}
+
+/**
+ * Limita el currículo a las asignaturas que el docente asignó al curso del estudiante (panel
+ * «Mis cursos»). Va dentro de CurriculumProvider; sin `materias` (null) no cambia nada.
+ * En la vista previa del docente (borrador) no se filtra.
+ */
+export function CurriculoDelCurso({ grado, materias, children }) {
+  const base = useCurriculum();
+  const aplicar = Boolean(base.data && grado && materias?.length && !esVistaBorrador());
+  const lista = aplicar ? materias.join(',') : '';
+  const valor = useMemo(
+    () => (aplicar ? construirValor(soloMateriasDelCurso(base.data, grado, lista.split(','))) : base),
+    [aplicar, base, grado, lista],
+  );
+  return <CurriculumContext.Provider value={valor}>{children}</CurriculumContext.Provider>;
+}
+
+function construirValor(data) {
+  const idx = indexar(data);
+  const materias = data.materias || [];
+  const getMateria = (id) => materias.find((m) => m.id === id) || { id, nombre: id, icono: '📘', color: '#6366f1' };
+  const leccionesDeMateria = (gradoId, materiaId) => idx.porMateria.get(clave(gradoId, materiaId)) || [];
+
+  /**
+   * Desbloqueo secuencial DENTRO de cada asignatura y grado: la primera lección de cada
+   * asignatura está abierta y las demás se abren al completar la anterior.
+   * El JSON puede forzar "desbloqueada": true.
+   */
+  const estaDesbloqueada = (leccionId, completadas) => {
+    const info = idx.lecciones.get(leccionId);
+    if (!info) return false;
+    if (info.leccion.desbloqueada) return true;
+    const lista = leccionesDeMateria(info.grado.id, info.leccion.modulo);
+    const i = lista.findIndex((x) => x.leccion.id === leccionId);
+    return i <= 0 || Boolean(completadas?.[lista[i - 1].leccion.id]);
+  };
+
+  return {
+    data,
+    error: null,
+    cargando: false,
+    grados: data.grados,
+    insignias: data.insignias || [],
+    materias,
+    getMateria,
+    modulosPorLeccion: idx.modulos,
+    getGrado: (id) => data.grados.find((g) => g.id === id) || data.grados[0],
+    getLeccion: (id) => idx.lecciones.get(id) || null,
+    leccionesDeMateria,
+    /** Materias que tienen contenido en el grado, en el orden del catálogo. */
+    materiasDeGrado: (gradoId) => materias.filter((m) => idx.porMateria.has(clave(gradoId, m.id))),
+    estaDesbloqueada,
+    /** Siguiente lección pendiente y disponible de una materia (o null si terminó). */
+    siguienteDeMateria: (gradoId, materiaId, completadas) =>
+      leccionesDeMateria(gradoId, materiaId).find(({ leccion }) => !completadas?.[leccion.id] && estaDesbloqueada(leccion.id, completadas))?.leccion || null,
+  };
 }
 
 export function useCurriculum() {

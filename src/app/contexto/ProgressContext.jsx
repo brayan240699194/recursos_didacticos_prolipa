@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { local, historial } from '../../aplicacion/almacenamiento.js';
 import {
-  borrarToken, entrar, esSesionVencida, esSinConexion, guardarToken, leerToken, subirProgreso, traerProgreso,
+  borrarToken, entrar, esSesionVencida, esSinConexion, guardarToken, leerToken, subirProgreso, traerMiCurso, traerProgreso,
 } from '../../aplicacion/cuentas.js';
 import {
-  datosCuenta, elegirProgreso, gradoAlEntrar, marcarActualizado, perfilDeCuenta, perfilDesdeCuenta, progresoDesdeRemoto,
+  conMateriasCurso, datosCuenta, elegirProgreso, gradoAlEntrar, marcarActualizado, perfilDeCuenta, perfilDesdeCuenta, progresoDesdeRemoto,
 } from '../../dominio/cuentas/cuentas.js';
 import {
   calcularRecompensa, evaluarInsignias, progresoInicial, sumarXp, hoy,
@@ -15,7 +15,7 @@ import { setSonidoHabilitado } from '../../ui/sonido.js';
 // (computadoras compartidas en el laboratorio escolar).
 //
 // localStorage:
-//   aa:perfiles          [{ id, nombre, avatar, grado, creado, cuenta?: { id, usuario, rol } }]
+//   aa:perfiles          [{ id, nombre, avatar, grado, creado, cuenta?: { id, usuario, rol }, materiasCurso?: [id…] }]
 //   aa:perfil-activo     id
 //   aa:progreso:<id>     { xp, monedas, racha, xpHoy, lecciones, insignias, inventario, ajustes, actualizado }
 //   aa:token:<id>        token de la cuenta Prolipa (solo perfiles con cuenta; no va en el respaldo)
@@ -129,6 +129,34 @@ export function ProgressProvider({ children }) {
     sincronizar(true);
   }, [perfilId, cuentaId, versionSesion, sincronizar]);
 
+  // Asignaturas que el docente asignó al curso (panel «Mis cursos»): se refrescan al entrar y al
+  // volver la conexión. Sin conexión se conserva la última lista guardada en el perfil.
+  useEffect(() => {
+    if (cuentaId == null) return undefined;
+    const id = perfilId;
+    let cancelado = false;
+    const refrescar = async () => {
+      const token = leerToken(id);
+      if (!token) return;
+      try {
+        const { materias } = await traerMiCurso(token);
+        if (cancelado) return;
+        setPerfiles((ps) => {
+          const nuevos = ps.map((p) => (p.id === id ? conMateriasCurso(p, materias) : p));
+          return nuevos.some((p, i) => p !== ps[i]) ? nuevos : ps;
+        });
+      } catch {
+        /* sin conexión o sesión vencida (lo informa la sincronización del progreso) */
+      }
+    };
+    refrescar();
+    window.addEventListener('online', refrescar);
+    return () => {
+      cancelado = true;
+      window.removeEventListener('online', refrescar);
+    };
+  }, [perfilId, cuentaId, versionSesion]);
+
   // Cada cambio del progreso se sube a los 3 s (los cambios seguidos se juntan).
   const actualizado = progreso?.actualizado;
   useEffect(() => {
@@ -174,7 +202,7 @@ export function ProgressProvider({ children }) {
       if (existente) {
         guardarToken(existente.id, token);
         setPerfiles((ps) => ps.map((p) => (p.id === existente.id
-          ? { ...p, cuenta: datosCuenta(datos), grado: gradoAlEntrar(p, datos, gradosValidos) }
+          ? conMateriasCurso({ ...p, cuenta: datosCuenta(datos), grado: gradoAlEntrar(p, datos, gradosValidos) }, datos.materias)
           : p)));
         if (existente.id === perfilIdRef.current) setVersionSesion((v) => v + 1);
         else seleccionarPerfil(existente.id);

@@ -24,6 +24,22 @@ export function soloVisible(data) {
   return { ...data, materias, grados };
 }
 
+/**
+ * Asignaturas del curso (panel «Mis cursos» del docente): en el grado `gradoId` deja solo las
+ * lecciones de `materias`. Sin lista (null/undefined) no cambia nada; los demás grados quedan igual.
+ * Una lista vacía no se aplica: significa que el docente aún no eligió (el curso ve todas).
+ */
+export function soloMateriasDelCurso(data, gradoId, materias) {
+  if (!data || !gradoId || !Array.isArray(materias) || !materias.length) return data;
+  const permitidas = new Set(materias);
+  return {
+    ...data,
+    grados: (data.grados || []).map((g) =>
+      g.id !== gradoId ? g : { ...g, unidades: (g.unidades || []).map((u) => ({ ...u, lecciones: (u.lecciones || []).filter((l) => permitidas.has(l.modulo)) })) },
+    ),
+  };
+}
+
 /** Cuenta lo que quedaría oculto en cascada al ocultar un elemento (para avisar al admin). */
 export function impactoOcultar(data, tipo, id) {
   let unidades = 0;

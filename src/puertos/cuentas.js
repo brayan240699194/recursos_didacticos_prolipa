@@ -11,6 +11,7 @@
  * @property {string} apellidos
  * @property {'estudiante'|'docente'|'admin'} rol
  * @property {string|null} grado     p. ej. 'g4'
+ * @property {string[]|null} [materias] asignaturas que el docente asignó a su curso (null = todas)
  * @property {string} [avatar]
  * @property {string} [emoji]
  */
@@ -26,15 +27,30 @@
  */
 
 /**
+ * @typedef {Object} CursoDocente
+ * @property {number} id
+ * @property {string} grado          p. ej. 'g4'
+ * @property {string} gradoNombre
+ * @property {string} paralelo
+ * @property {string} periodo        '2026-2027'
+ * @property {string} institucion
+ * @property {number} estudiantes
+ * @property {string[]} materias     asignaturas asignadas ([] = aún no eligió: ve todas)
+ */
+
+/**
  * Contrato (todas asíncronas). Los errores llevan `estado` (código HTTP o 0 sin conexión):
  *  salud()                                           → { ok, bd }
  *  iniciarSesion(usuario, clave)                     → { token, usuario: UsuarioCuenta }
  *  leerProgreso(token)                               → { datos: object|null, actualizado: string|null }
  *  guardarProgreso(token, datos, actualizado)        → { guardado: true, actualizado }
  *                                                      | { conflicto: true, datos, actualizado } (el servidor tiene uno más reciente)
+ *  miCurso(token)                                    → { grado, materias: string[]|null }
+ *  cursosDocente(token)                              → { rol, cursos: CursoDocente[] } (403 si no es docente)
+ *  guardarMateriasCurso(token, curso, materias)      → { curso, materias } ([] = el curso ve todas)
  *  preguntasBanco({ grado, materia, cantidad })      → { preguntas: PreguntaBanco[], total }
  *  materiasBanco(grado)                              → { materias: [{ id, nombre, preguntas }] }
  */
 
 /** Funciones que todo adaptador de cuentas debe exportar (lo comprueba tests/arquitectura.test.mjs). */
-export const FUNCIONES_CUENTAS = ['salud', 'iniciarSesion', 'leerProgreso', 'guardarProgreso', 'preguntasBanco', 'materiasBanco'];
+export const FUNCIONES_CUENTAS = ['salud', 'iniciarSesion', 'leerProgreso', 'guardarProgreso', 'miCurso', 'cursosDocente', 'guardarMateriasCurso', 'preguntasBanco', 'materiasBanco'];

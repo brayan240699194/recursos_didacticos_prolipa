@@ -70,6 +70,21 @@ export async function guardarProgreso(token, datos, actualizado) {
   return { guardado: true, actualizado: cuerpo.actualizado ?? actualizado };
 }
 
+export async function miCurso(token) {
+  const { cuerpo } = await pedir('mi-curso', { token });
+  return { grado: cuerpo.grado ?? null, materias: Array.isArray(cuerpo.materias) ? cuerpo.materias : null };
+}
+
+export async function cursosDocente(token) {
+  const { cuerpo } = await pedir('cursos', { token });
+  return { rol: cuerpo.rol || 'docente', cursos: Array.isArray(cuerpo.cursos) ? cuerpo.cursos : [] };
+}
+
+export async function guardarMateriasCurso(token, curso, materias) {
+  const { cuerpo } = await pedir('cursos', { metodo: 'PUT', token, cuerpo: { curso, materias } });
+  return { curso: cuerpo.curso ?? curso, materias: Array.isArray(cuerpo.materias) ? cuerpo.materias : materias };
+}
+
 export async function preguntasBanco({ grado, materia, cantidad = 10 }) {
   const q = new URLSearchParams({ grado, materia, cantidad: String(cantidad) });
   const { cuerpo } = await pedir(`banco?${q}`);

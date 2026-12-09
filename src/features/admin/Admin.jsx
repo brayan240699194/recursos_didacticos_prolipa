@@ -1,16 +1,19 @@
 // Panel del docente: sesión, borrador con deshacer/rehacer, publicación y pestañas.
+// Dos formas de entrar: administrador con Firebase (panel completo) o docente con su cuenta Prolipa
+// (fase 'docente': solo «Mis cursos», que se guarda en la base MariaDB).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { BookOpen, Bot, CircleCheck, GraduationCap, House, LayoutDashboard, LayoutTemplate, Redo2, Save, Settings, ShieldCheck, Tags, TriangleAlert, Undo2, Users, X } from 'lucide-react';
+import { BookOpen, Bot, CircleCheck, GraduationCap, House, LayoutDashboard, LayoutTemplate, Redo2, Save, School, Settings, Tags, TriangleAlert, Undo2, Users, X } from 'lucide-react';
 import {
   CLAVE_BORRADOR, adminLocalPermitido, cargarCurriculo, esCurriculoValido, guardarCurriculo, modoFirebase, observarSesion, salir,
 } from '../../aplicacion/contenido.js';
+import { borrarSesionPanel, leerSesionPanel } from '../../aplicacion/cuentas.js';
 import { migrarCatalogo } from '../../dominio/contenido/catalogo.js';
 import { validarCurriculo } from '../../dominio/contenido/validacion.js';
 import { Acciones, btn } from './compartido.jsx';
 import Login from './Login.jsx';
 import MarcoAdmin, { Herramienta } from './MarcoAdmin.jsx';
 import PanelContenido from './PanelContenido.jsx';
+import PanelCursos from './PanelCursos.jsx';
 import PanelGrados from './PanelGrados.jsx';
 import PanelIA from './PanelIA.jsx';
 import PanelMaterias from './PanelMaterias.jsx';
@@ -26,6 +29,7 @@ const SECCIONES = {
   plantillas: { grupo: 'Contenido', nombre: 'Plantillas', Icono: LayoutTemplate, ayuda: 'Prueba cada tipo de actividad tal como lo verá el estudiante y úsalo en una lección con un clic.' },
   pareja: { grupo: 'Contenido', nombre: 'Juegos en pareja', Icono: Users, ayuda: 'Enciende o apaga cada juego y elige qué grados lo ven. Opcional: agrega tus propias preguntas.' },
   asignaturas: { grupo: 'Organización', nombre: 'Asignaturas', Icono: Tags, ayuda: 'Toca una asignatura para cambiar su nombre, ícono o color, u ocultarla sin borrar nada. Para ocultarla solo en un grado, hazlo desde Grados.' },
+  cursos: { grupo: 'Organización', nombre: 'Mis cursos', Icono: School, ayuda: 'Toca un curso para elegir qué asignaturas ven sus estudiantes.' },
   grados: { grupo: 'Organización', nombre: 'Grados', Icono: GraduationCap, ayuda: 'Toca un grado para cambiar su nombre, color u orden, u ocultarlo sin borrar su contenido.' },
   ia: { grupo: 'Organización', nombre: 'Tutor IA', Icono: Bot, ayuda: 'Configura el asistente que da pistas y explicaciones a los estudiantes.' },
 };
@@ -37,10 +41,18 @@ const GRUPOS = [
   { id: 'Organización', nombre: 'Organización', Icono: Settings },
 ];
 
+/** Panel del docente con cuenta Prolipa: solo sus cursos. */
+const SECCIONES_DOCENTE = {
+  cursos: { grupo: 'Cursos', nombre: 'Mis cursos', Icono: School, ayuda: 'Toca un curso para elegir qué asignaturas ven sus estudiantes. Se guarda al pulsar «Guardar asignaturas».' },
+};
+const GRUPOS_DOCENTE = [{ id: 'Cursos', nombre: 'Mis cursos', Icono: School }];
+const ROL_TEXTO = { docente: 'Docente', admin: 'Administrador' };
+
 const INACTIVIDAD_MS = 30 * 60 * 1000; // cierre de sesión automático tras 30 min sin actividad
 
 export default function Admin() {
-  const [fase, setFase] = useState('cargando'); // cargando | login | listo | denegado | bloqueado
+  const [fase, setFase] = useState('cargando'); // cargando | login | listo | denegado | docente
+  const [sesionPanel, setSesionPanel] = useState(leerSesionPanel); // cuenta Prolipa del docente
   const [firebaseOn, setFirebaseOn] = useState(false);
   const [usuario, setUsuario] = useState(null);
   const [data, setData] = useState(null);
@@ -75,22 +87,39 @@ export default function Admin() {
     (async () => {
       const fb = await modoFirebase();
       setFirebaseOn(fb);
-      if (!fb) return setFase(adminLocalPermitido() ? 'listo' : 'bloqueado');
+      // Sin Firebase (y fuera de un entorno local permitido) solo pueden entrar los docentes.
+      if (!fb) return setFase(adminLocalPermitido() ? 'listo' : leerSesionPanel() ? 'docente' : 'login');
       off = await observarSesion((u) => {
         setUsuario(u);
-        setFase(!u ? 'login' : u.admin ? 'listo' : 'denegado');
+        setFase(!u ? (leerSesionPanel() ? 'docente' : 'login') : u.admin ? 'listo' : 'denegado');
       });
     })();
     return () => typeof off === 'function' && off();
   }, []);
 
-  // Cierre de sesión automático por inactividad (solo con Firebase). El borrador queda guardado.
+  /** Sesión del docente con cuenta Prolipa: al entrar, al vencer (null) o al salir. */
+  const cambiarSesionPanel = (s) => {
+    setSesionPanel(s);
+    if (!s) {
+      borrarSesionPanel();
+      if (fase === 'docente') setFase('login');
+    } else if (fase === 'login') setFase('docente');
+  };
+
+  // Cierre de sesión automático por inactividad (Firebase o cuenta del docente). El borrador queda guardado.
   useEffect(() => {
-    if (!firebaseOn || fase !== 'listo') return undefined;
+    const docente = fase === 'docente';
+    if (!docente && (!firebaseOn || fase !== 'listo')) return undefined;
     let t;
     const reiniciar = () => {
       clearTimeout(t);
       t = setTimeout(async () => {
+        if (docente) {
+          borrarSesionPanel();
+          setSesionPanel(null);
+          setFase('login');
+          return;
+        }
         await salir();
         setMsg('Se cerró la sesión por inactividad. Tus cambios sin guardar se conservan en este navegador.');
       }, INACTIVIDAD_MS);
@@ -105,6 +134,7 @@ export default function Admin() {
   }, [firebaseOn, fase]);
 
   useEffect(() => {
+    if (fase === 'docente' && !data) cargarCurriculo().then(setData);
     if (fase === 'listo' && !data)
       cargarCurriculo().then((d) => {
         try {
@@ -311,20 +341,7 @@ export default function Admin() {
   };
 
   if (fase === 'cargando') return <p className="p-8">Cargando…</p>;
-  if (fase === 'bloqueado')
-    return (
-      <div className="mx-auto mt-16 max-w-md rounded-2xl bg-white p-6 text-center shadow-tarjeta">
-        <ShieldCheck className="mx-auto size-10 text-marca-600" aria-hidden="true" />
-        <h1 className="mt-3 text-lg font-black">Panel de administración no disponible</h1>
-        <p className="mt-2 text-sm text-suave">
-          Por seguridad, el panel solo funciona con Firebase configurado (inicio de sesión de administradores). Configura <code>public/firebase-config.json</code>; ver README-ADMIN.md.
-        </p>
-        <Link to="/" className={`${btn} mt-4 bg-slate-200`}>
-          Volver a la app
-        </Link>
-      </div>
-    );
-  if (fase === 'login') return <Login />;
+  if (fase === 'login') return <Login conCorreo={firebaseOn} onDocente={cambiarSesionPanel} />;
   if (fase === 'denegado')
     return (
       <div className="mx-auto mt-16 max-w-md rounded-2xl bg-white p-6 text-center shadow-tarjeta">
@@ -336,6 +353,23 @@ export default function Admin() {
           Salir
         </button>
       </div>
+    );
+  if (fase === 'docente')
+    return data ? (
+      <MarcoAdmin
+        secciones={SECCIONES_DOCENTE}
+        grupos={GRUPOS_DOCENTE}
+        tab="cursos"
+        setTab={() => {}}
+        usuario={{ nombre: sesionPanel?.usuario?.nombres?.split(' ')[0] || sesionPanel?.usuario?.usuario, rolTexto: ROL_TEXTO[sesionPanel?.usuario?.rol] || 'Docente' }}
+        firebaseOn
+        mostrarEstado={false}
+        onSalir={() => cambiarSesionPanel(null)}
+      >
+        <PanelCursos data={data} sesion={sesionPanel} onSesion={cambiarSesionPanel} />
+      </MarcoAdmin>
+    ) : (
+      <p className="p-8">Cargando…</p>
     );
   if (!data)
     return (
@@ -441,6 +475,7 @@ export default function Admin() {
         {tab === 'plantillas' && <PanelPlantillas data={data} setData={cambiar} />}
         {tab === 'contenido' && <PanelContenido key={irA?.k || 0} inicial={irA} data={data} setData={cambiar} />}
         {tab === 'grados' && <PanelGrados data={data} setData={cambiar} />}
+        {tab === 'cursos' && <PanelCursos data={data} sesion={sesionPanel} onSesion={cambiarSesionPanel} />}
         {tab === 'ia' && <PanelIA data={data} setData={cambiar} />}
         {tab === 'asignaturas' && <PanelMaterias data={data} setData={cambiar} />}
         {tab === 'pareja' && <PanelPareja data={data} setData={cambiar} pedir={setConf} abrir={abrirRuta} />}

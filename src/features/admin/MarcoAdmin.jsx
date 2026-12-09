@@ -93,7 +93,7 @@ function MenuMovil({ grupos, secciones, tab, elegir, herramientas, onCerrar }) {
  * cada sección pertenece a un área por su `grupo`. `acciones` va a la derecha del título
  * (deshacer, guardar…) y `avisos` debajo (cambios sin guardar, problemas).
  */
-export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, firebaseOn, sucio, herramientas, onSalir, acciones, avisos, children }) {
+export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, firebaseOn, sucio, herramientas, onSalir, acciones, avisos, mostrarEstado = true, children }) {
   const [menu, setMenu] = useState(false);
   const s = secciones[tab];
   const area = grupos.find((g) => g.id === s?.grupo) || grupos[0];
@@ -103,7 +103,9 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
     setMenu(false);
     window.scrollTo({ top: 0 });
   };
-  const nombre = usuario?.email ? usuario.email.split('@')[0] : 'Docente';
+  // `usuario`: el de Firebase ({ email }) o el de la cuenta Prolipa ({ nombre, rolTexto }).
+  const nombre = usuario?.nombre || (usuario?.email ? usuario.email.split('@')[0] : 'Docente');
+  const rol = usuario?.rolTexto || (firebaseOn ? 'Administrador' : 'Modo de prueba');
 
   return (
     <div className="min-h-dvh bg-linear-to-br from-[#e8effa] via-fondo to-[#f8eef5] lg:pl-16 dark:from-fondo dark:to-fondo">
@@ -138,8 +140,8 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
           </span>
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-          <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap ${sucio ? 'bg-[#fbbf24] text-[#422006]' : 'hidden bg-superficie text-suave ring-1 ring-borde sm:inline'}`}>{sucio ? 'Sin guardar' : 'Guardado'}</span>
-          <MenuDocente nombre={nombre} rol={firebaseOn ? 'Administrador' : 'Modo de prueba'} email={usuario?.email} onSalir={onSalir} herramientas={herramientas} />
+          {mostrarEstado && <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap ${sucio ? 'bg-[#fbbf24] text-[#422006]' : 'hidden bg-superficie text-suave ring-1 ring-borde sm:inline'}`}>{sucio ? 'Sin guardar' : 'Guardado'}</span>}
+          <MenuDocente nombre={nombre} rol={rol} email={usuario?.email} onSalir={onSalir} herramientas={herramientas} />
         </div>
       </header>
 

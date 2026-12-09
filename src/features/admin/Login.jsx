@@ -1,16 +1,75 @@
-// Ingreso de administradores (solo con Firebase): panel de marca a la izquierda y formulario a la derecha.
+// Ingreso al panel: panel de marca a la izquierda y formulario a la derecha. Dos formas de entrar:
+//  - Docente con su cuenta Prolipa (usuario + contraseña de la base): abre «Mis cursos».
+//  - Administrador con correo (Firebase): abre el panel completo. Solo si Firebase está configurado.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
 import { Logo } from '../../ui/componentes/Iconos.jsx';
 import { entrar, recuperarClave } from '../../aplicacion/contenido.js';
+import { entrarPanel } from '../../aplicacion/cuentas.js';
 
 const campo = 'w-full rounded-xl border border-borde bg-white py-3 pr-11 pl-11 text-sm shadow-tarjeta outline-none transition focus:border-marca-400 focus:ring-4 focus:ring-marca-100';
+const BOTON_ENTRAR = 'mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#1b1f3b] to-[#0e3a72] px-4 py-3.5 text-sm font-extrabold text-white shadow-elevada transition hover:brightness-110 disabled:opacity-60';
 
-export default function Login() {
+/** Campo de contraseña con el botón para mostrarla u ocultarla. */
+function CampoClave({ valor, onCambio }) {
+  const [ver, setVer] = useState(false);
+  return (
+    <label className="relative block">
+      <span className="sr-only">Contraseña</span>
+      <Lock className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-suave" aria-hidden="true" />
+      <input className={campo} type={ver ? 'text' : 'password'} autoComplete="current-password" placeholder="Contraseña" value={valor} onChange={(e) => onCambio(e.target.value)} required />
+      <button type="button" onClick={() => setVer(!ver)} className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1.5 text-suave hover:text-tinta" aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
+        {ver ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </button>
+    </label>
+  );
+}
+
+/**
+ * «Entrar con mi cuenta Prolipa» para docentes. `onListo({ token, usuario })` al entrar.
+ * Lo usan la pantalla de ingreso y la sección «Mis cursos» del panel completo.
+ */
+export function FormularioProlipa({ onListo, compacto = false }) {
+  const [usuario, setUsuario] = useState('');
+  const [clave, setClave] = useState('');
+  const [err, setErr] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const enviar = async (e) => {
+    e.preventDefault();
+    setErr('');
+    setEnviando(true);
+    try {
+      onListo(await entrarPanel(usuario, clave));
+    } catch (error) {
+      setErr(error.message || 'No se pudo entrar. Intenta de nuevo.');
+      setEnviando(false);
+    }
+  };
+  return (
+    <form onSubmit={enviar} className={compacto ? 'max-w-sm' : ''}>
+      <div className="space-y-3">
+        <label className="relative block">
+          <span className="sr-only">Usuario</span>
+          <User className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-suave" aria-hidden="true" />
+          <input className={campo} autoComplete="username" autoCapitalize="none" spellCheck="false" placeholder="Usuario" value={usuario} onChange={(e) => setUsuario(e.target.value)} required />
+        </label>
+        <CampoClave valor={clave} onCambio={setClave} />
+      </div>
+      {err && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{err}</p>}
+      <button disabled={enviando} className={BOTON_ENTRAR}>
+        <ArrowRight className="size-4" aria-hidden="true" />
+        {enviando ? 'Entrando…' : 'Entrar con mi cuenta Prolipa'}
+      </button>
+    </form>
+  );
+}
+
+/** `conCorreo`: muestra también el ingreso de administradores (Firebase). */
+export default function Login({ conCorreo = true, onDocente }) {
+  const [modo, setModo] = useState('prolipa'); // prolipa | correo
   const [email, setEmail] = useState('');
   const [clave, setClave] = useState('');
-  const [ver, setVer] = useState(false);
   const [err, setErr] = useState('');
   const [aviso, setAviso] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -57,50 +116,61 @@ export default function Login() {
 
       {/* Formulario */}
       <main className="flex items-center justify-center px-5 py-10">
-        <form onSubmit={enviar} className="w-full max-w-sm">
+        <div className="w-full max-w-sm">
           <div className="text-center">
             <span className="lg:hidden">
               <Logo compacto />
             </span>
             <h1 className="mt-4 font-display text-2xl font-black sm:text-3xl">Bienvenido</h1>
-            <p className="mt-1 text-sm text-suave">Ingresa con tu correo y contraseña</p>
+            <p className="mt-1 text-sm text-suave">{modo === 'correo' && conCorreo ? 'Administradores: ingresa con tu correo y contraseña' : 'Docentes: entra con el usuario y la contraseña de tu cuenta Prolipa'}</p>
           </div>
 
-          <div className="mt-8 space-y-3">
-            <label className="relative block">
-              <span className="sr-only">Correo</span>
-              <Mail className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-suave" aria-hidden="true" />
-              <input className={campo} type="email" autoComplete="username" placeholder="Correo" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            </label>
-            <label className="relative block">
-              <span className="sr-only">Contraseña</span>
-              <Lock className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-suave" aria-hidden="true" />
-              <input className={campo} type={ver ? 'text' : 'password'} autoComplete="current-password" placeholder="Contraseña" value={clave} onChange={(e) => setClave(e.target.value)} required />
-              <button type="button" onClick={() => setVer(!ver)} className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1.5 text-suave hover:text-tinta" aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
-                {ver ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          {conCorreo && (
+            <div className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-fondo p-1 ring-1 ring-borde" role="tablist" aria-label="Forma de entrar">
+              {[['prolipa', 'Soy docente'], ['correo', 'Administrador']].map(([id, texto]) => (
+                <button key={id} type="button" role="tab" aria-selected={modo === id} onClick={() => setModo(id)} className={`rounded-lg px-3 py-2 text-sm font-extrabold transition ${modo === id ? 'bg-superficie text-tinta shadow-tarjeta' : 'text-suave hover:text-tinta'}`}>
+                  {texto}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {modo === 'prolipa' || !conCorreo ? (
+            <div className="mt-6">
+              <FormularioProlipa onListo={onDocente} />
+              <Link to="/" className="mt-3 inline-block text-sm font-semibold text-suave hover:text-tinta">
+                ← Volver a la app
+              </Link>
+            </div>
+          ) : (
+            <form onSubmit={enviar}>
+              <div className="mt-6 space-y-3">
+                <label className="relative block">
+                  <span className="sr-only">Correo</span>
+                  <Mail className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-suave" aria-hidden="true" />
+                  <input className={campo} type="email" autoComplete="username" placeholder="Correo" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                </label>
+                <CampoClave valor={clave} onCambio={setClave} />
+              </div>
+
+              {err && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{err}</p>}
+              {aviso && <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">{aviso}</p>}
+
+              <button disabled={enviando} className={BOTON_ENTRAR}>
+                <ArrowRight className="size-4" aria-hidden="true" />
+                {enviando ? 'Entrando…' : 'Iniciar sesión'}
               </button>
-            </label>
-          </div>
-
-          {err && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{err}</p>}
-          {aviso && <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">{aviso}</p>}
-
-          <button
-            disabled={enviando}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#1b1f3b] to-[#0e3a72] px-4 py-3.5 text-sm font-extrabold text-white shadow-elevada transition hover:brightness-110 disabled:opacity-60"
-          >
-            <ArrowRight className="size-4" aria-hidden="true" />
-            {enviando ? 'Entrando…' : 'Iniciar sesión'}
-          </button>
-          <div className="mt-3 flex justify-between text-sm">
-            <Link to="/" className="font-semibold text-suave hover:text-tinta">
-              ← Volver a la app
-            </Link>
-            <button type="button" onClick={olvide} className="font-semibold text-marca-600 hover:underline">
-              Olvidé mi contraseña
-            </button>
-          </div>
-        </form>
+              <div className="mt-3 flex justify-between text-sm">
+                <Link to="/" className="font-semibold text-suave hover:text-tinta">
+                  ← Volver a la app
+                </Link>
+                <button type="button" onClick={olvide} className="font-semibold text-marca-600 hover:underline">
+                  Olvidé mi contraseña
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
       </main>
     </div>
   );

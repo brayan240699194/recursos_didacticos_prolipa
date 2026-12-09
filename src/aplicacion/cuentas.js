@@ -23,3 +23,31 @@ export function entrar(usuario, clave) {
 
 export const traerProgreso = (token) => api.leerProgreso(token);
 export const subirProgreso = (token, datos, actualizado) => api.guardarProgreso(token, datos, actualizado);
+
+/** Asignaturas que el docente asignó al curso del estudiante: { grado, materias: string[]|null }. */
+export const traerMiCurso = (token) => api.miCurso(token);
+
+// ---------- Panel del docente con la cuenta Prolipa («Mis cursos») ----------
+// La sesión del panel es aparte de los perfiles de estudiante: { token, usuario }.
+const CLAVE_SESION_PANEL = 'sesion-panel';
+const ROLES_PANEL = ['docente', 'admin'];
+
+export const leerSesionPanel = () => {
+  const s = local.get(CLAVE_SESION_PANEL, null);
+  return s?.token && s?.usuario ? s : null;
+};
+export const borrarSesionPanel = () => local.remove(CLAVE_SESION_PANEL);
+
+/** Entra al panel con la cuenta Prolipa. Solo docentes y administradores. Devuelve { token, usuario }. */
+export async function entrarPanel(usuario, clave) {
+  const sesion = await entrar(usuario, clave);
+  if (!ROLES_PANEL.includes(sesion.usuario?.rol)) {
+    throw new Error('Esta cuenta es de estudiante. El panel es solo para docentes.');
+  }
+  const datos = { token: sesion.token, usuario: sesion.usuario };
+  local.set(CLAVE_SESION_PANEL, datos);
+  return datos;
+}
+
+export const cursosDocente = (token) => api.cursosDocente(token);
+export const guardarMateriasCurso = (token, curso, materias) => api.guardarMateriasCurso(token, curso, materias);

@@ -9,7 +9,7 @@ process.env.SESION_SECRETO = 'secreto-de-prueba-0123456789';
 const { crearToken, verificarToken, tokenDeCabecera, VIGENCIA_SEGUNDOS } = await import('../servidor/token.js');
 const { preguntaDeFilas, leerCantidad, valorVerdadero, limpiarTexto, gradoValido, materiaConFormato, mezclar } =
   await import('../servidor/banco.js');
-const { crearApi, validarProgreso, MENSAJES, MAX_PROGRESO_BYTES } = await import('../servidor/rutas.js');
+const { crearApi, validarProgreso, validarMateriasCurso, MENSAJES, MAX_PROGRESO_BYTES, MAX_MATERIAS_CURSO } = await import('../servidor/rutas.js');
 const { REGLAS, bloqueoRestante, clavesDeIntento, ipDe, mensajeBloqueo, trasFallo } = await import('../servidor/limite.js');
 const { leerCuerpo, atenderNode } = await import('../servidor/nodo.js');
 
@@ -120,7 +120,17 @@ function baseFalsa() {
     usuarios: [
       { id: 1, usuario: 'est.g4', clave_hash: HASH, nombres: 'Ana', apellidos: 'Paz', avatar: '#ff0000', emoji: '🦊', activo: 1, rol: 'estudiante', grado: 'g4' },
       { id: 2, usuario: 'inactivo', clave_hash: HASH, nombres: 'X', apellidos: 'Y', avatar: null, emoji: null, activo: 0, rol: 'docente', grado: null },
+      { id: 3, usuario: 'docente', clave_hash: HASH, nombres: 'Lucía', apellidos: 'Ríos', avatar: null, emoji: null, activo: 1, rol: 'docente', institucion_id: 1 },
+      { id: 4, usuario: 'admin', clave_hash: HASH, nombres: 'Ad', apellidos: 'Min', avatar: null, emoji: null, activo: 1, rol: 'admin', institucion_id: 1 },
     ],
+    // Cursos: 10 = 4.º A (institución 1, de la docente 3 y la estudiante 1) · 11 = 8.º A (inst. 1, sin docente) · 12 = inst. 2
+    cursos: [
+      { id: 10, grado_id: 'g4', grado_nombre: '4.º de Básica', paralelo: 'A', periodo: '2026-2027', institucion_id: 1, institucion: 'Los Andes' },
+      { id: 11, grado_id: 'g8', grado_nombre: '8.º de Básica', paralelo: 'A', periodo: '2026-2027', institucion_id: 1, institucion: 'Los Andes' },
+      { id: 12, grado_id: 'bgu1', grado_nombre: '1.º de Bachillerato', paralelo: 'A', periodo: '2026-2027', institucion_id: 2, institucion: 'Costa' },
+    ],
+    cursoUsuarios: [[10, 1], [10, 3]],
+    cursoMaterias: [],
     progresos: new Map(),
     ingresos: [],
     intentos: new Map(),
@@ -134,9 +144,42 @@ function baseFalsa() {
     }
     if (sql.startsWith('DELETE FROM intentos_acceso')) { estado.intentos.delete(p[0]); return { affectedRows: 1 }; }
     if (sql.includes('WHERE u.usuario = ?')) return estado.usuarios.filter((u) => u.usuario === p[0]);
-    if (sql.includes('FROM curso_usuarios')) {
-      const u = estado.usuarios.find((x) => x.id === p[0]);
-      return u?.grado ? [{ grado_id: u.grado }] : [];
+    // Curso más reciente del usuario (sesión y mi-curso)
+    if (sql.includes('FROM curso_usuarios cu JOIN cursos c')) {
+      const ids = estado.cursoUsuarios.filter(([, u]) => u === p[0]).map(([c]) => c);
+      return estado.cursos.filter((c) => ids.includes(c.id)).map((c) => ({ id: c.id, grado_id: c.grado_id }));
+    }
+    if (sql.startsWith('SELECT materia_id FROM curso_materias')) {
+      return estado.cursoMaterias.filter(([c]) => c === p[0]).map(([, m]) => ({ materia_id: m })).sort((a, b) => a.materia_id.localeCompare(b.materia_id));
+    }
+    if (sql.includes('FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE u.id = ?')) {
+      return estado.usuarios.filter((u) => u.id === p[0]).map((u) => ({ activo: u.activo, institucion_id: u.institucion_id ?? null, rol: u.rol }));
+    }
+    // Cursos que administra (lista y comprobación antes de guardar)
+    const enAlcance = (c, sqlTexto, params) => {
+      if (sqlTexto.includes('usuario_id = ?')) return estado.cursoUsuarios.some(([cid, u]) => cid === c.id && u === params.at(-1));
+      if (sqlTexto.includes('c.institucion_id = ?')) return c.institucion_id === params.at(-1);
+      return true;
+    };
+    if (sql.includes('FROM cursos c') && sql.includes('AS estudiantes')) {
+      return estado.cursos.filter((c) => enAlcance(c, sql, p)).map((c) => ({
+        ...c,
+        estudiantes: estado.cursoUsuarios.filter(([cid, u]) => cid === c.id && estado.usuarios.find((x) => x.id === u)?.rol === 'estudiante').length,
+      }));
+    }
+    if (sql.startsWith('SELECT c.id FROM cursos c WHERE c.id = ?')) {
+      return estado.cursos.filter((c) => c.id === p[0] && enAlcance(c, sql, p)).map((c) => ({ id: c.id }));
+    }
+    if (sql.startsWith('SELECT curso_id, materia_id FROM curso_materias')) {
+      return estado.cursoMaterias.filter(([c]) => p[0].includes(c)).map(([curso_id, materia_id]) => ({ curso_id, materia_id }));
+    }
+    if (sql.startsWith('DELETE FROM curso_materias')) {
+      estado.cursoMaterias = estado.cursoMaterias.filter(([c]) => c !== p[0]);
+      return { affectedRows: 1 };
+    }
+    if (sql.startsWith('INSERT INTO curso_materias')) {
+      for (const [c, m, por] of p[0]) estado.cursoMaterias.push([c, m, por]);
+      return { affectedRows: p[0].length };
     }
     if (sql.startsWith('UPDATE usuarios')) { estado.ingresos.push(p[0]); return { affectedRows: 1 }; }
     if (sql.includes('LEFT JOIN progresos')) {
@@ -179,7 +222,7 @@ test('rutas: sesión', async () => {
   const api = crearApi({ bd });
   const ok = await api({ metodo: 'POST', ruta: '/sesion', cuerpo: { usuario: ' est.g4 ', clave: 'Prueba2026' } });
   assert.equal(ok.estado, 200);
-  assert.deepEqual(ok.datos.usuario, { id: 1, usuario: 'est.g4', nombres: 'Ana', apellidos: 'Paz', rol: 'estudiante', grado: 'g4', avatar: '#ff0000', emoji: '🦊' });
+  assert.deepEqual(ok.datos.usuario, { id: 1, usuario: 'est.g4', nombres: 'Ana', apellidos: 'Paz', rol: 'estudiante', grado: 'g4', materias: null, avatar: '#ff0000', emoji: '🦊' });
   assert.equal(verificarToken(ok.datos.token).uid, 1);
   assert.equal(ok.cabeceras['Cache-Control'], 'no-store');
   assert.deepEqual(estado.ingresos, [1]);
@@ -291,4 +334,65 @@ test('nodo: cuerpo con límite y JSON inválido', async () => {
   assert.equal(res.statusCode, 400);
   assert.match(res.headers['Content-Type'], /application\/json/);
   assert.ok(JSON.parse(res.cuerpo).error);
+});
+
+test('validarMateriasCurso', () => {
+  assert.deepEqual(validarMateriasCurso({ curso: 10, materias: ['matematica', 'arte', 'matematica'] }), { curso: 10, materias: ['arte', 'matematica'] });
+  assert.deepEqual(validarMateriasCurso({ curso: '10', materias: [] }), { curso: 10, materias: [] });
+  assert.ok(validarMateriasCurso({ curso: 0, materias: [] }).error);
+  assert.ok(validarMateriasCurso({ curso: 'x', materias: [] }).error);
+  assert.ok(validarMateriasCurso({ curso: 10 }).error);
+  assert.ok(validarMateriasCurso({ curso: 10, materias: ["x' OR 1=1"] }).error);
+  assert.ok(validarMateriasCurso({ curso: 10, materias: Array.from({ length: MAX_MATERIAS_CURSO + 1 }, (_, i) => `m${i}`) }).error);
+  assert.ok(validarMateriasCurso(null).error);
+});
+
+test('rutas: cursos del docente y asignaturas por curso', async () => {
+  const { bd, estado } = baseFalsa();
+  const api = crearApi({ bd });
+  const cab = (uid, rol) => ({ authorization: `Bearer ${crearToken({ uid, rol })}` });
+
+  assert.equal((await api({ metodo: 'GET', ruta: '/cursos' })).estado, 401);
+  assert.equal((await api({ metodo: 'DELETE', ruta: '/cursos', cabeceras: cab(3, 'docente') })).estado, 405);
+  // El rol se lee de la base: un token de estudiante que dice «admin» no sirve.
+  const est = await api({ metodo: 'GET', ruta: '/cursos', cabeceras: cab(1, 'admin') });
+  assert.equal(est.estado, 403);
+  assert.deepEqual(est.datos, { error: MENSAJES.soloDocentes });
+  assert.equal((await api({ metodo: 'GET', ruta: '/cursos', cabeceras: cab(2, 'docente') })).estado, 401, 'inactivo');
+
+  // La docente solo ve sus cursos; sin asignaturas asignadas todavía.
+  const lista = await api({ metodo: 'GET', ruta: '/cursos', cabeceras: cab(3, 'docente') });
+  assert.equal(lista.estado, 200);
+  assert.equal(lista.datos.rol, 'docente');
+  assert.deepEqual(lista.datos.cursos, [{ id: 10, grado: 'g4', gradoNombre: '4.º de Básica', paralelo: 'A', periodo: '2026-2027', institucion: 'Los Andes', estudiantes: 1, materias: [] }]);
+
+  // El administrador ve los cursos de su institución.
+  const deAdmin = await api({ metodo: 'GET', ruta: '/cursos', cabeceras: cab(4, 'admin') });
+  assert.deepEqual(deAdmin.datos.cursos.map((c) => c.id), [10, 11]);
+
+  // Guardar: valida el cuerpo, el alcance y reemplaza la lista.
+  const put = (uid, rol, cuerpo) => api({ metodo: 'PUT', ruta: '/cursos', cabeceras: cab(uid, rol), cuerpo });
+  assert.equal((await put(3, 'docente', { curso: 10, materias: 'matematica' })).estado, 400);
+  const ajeno = await put(3, 'docente', { curso: 11, materias: ['matematica'] });
+  assert.equal(ajeno.estado, 404, 'curso de otro docente');
+  assert.deepEqual(ajeno.datos, { error: MENSAJES.cursoAjeno });
+  assert.equal((await put(4, 'admin', { curso: 12, materias: ['arte'] })).estado, 404, 'curso de otra institución');
+
+  const ok = await put(3, 'docente', { curso: 10, materias: ['matematica', 'comunicacion'] });
+  assert.deepEqual(ok.datos, { curso: 10, materias: ['comunicacion', 'matematica'] });
+  assert.deepEqual(estado.cursoMaterias, [[10, 'comunicacion', 3], [10, 'matematica', 3]]);
+  assert.deepEqual((await api({ metodo: 'GET', ruta: '/cursos', cabeceras: cab(3, 'docente') })).datos.cursos[0].materias, ['comunicacion', 'matematica']);
+
+  // La estudiante de ese curso recibe sus asignaturas al entrar y en /mi-curso.
+  const sesion = await api({ metodo: 'POST', ruta: '/sesion', cuerpo: { usuario: 'est.g4', clave: 'Prueba2026' } });
+  assert.deepEqual(sesion.datos.usuario.materias, ['comunicacion', 'matematica']);
+  assert.deepEqual((await api({ metodo: 'GET', ruta: '/mi-curso', cabeceras: cab(1, 'estudiante') })).datos, { grado: 'g4', materias: ['comunicacion', 'matematica'] });
+  assert.equal((await api({ metodo: 'GET', ruta: '/mi-curso' })).estado, 401);
+  assert.equal((await api({ metodo: 'PUT', ruta: '/mi-curso', cabeceras: cab(1, 'estudiante') })).estado, 405);
+
+  // Lista vacía = el curso vuelve a ver todas las asignaturas.
+  assert.deepEqual((await put(4, 'admin', { curso: 10, materias: [] })).datos, { curso: 10, materias: [] });
+  assert.deepEqual(estado.cursoMaterias, []);
+  assert.deepEqual((await api({ metodo: 'GET', ruta: '/mi-curso', cabeceras: cab(1, 'estudiante') })).datos, { grado: 'g4', materias: null });
+  assert.deepEqual((await api({ metodo: 'GET', ruta: '/mi-curso', cabeceras: cab(4, 'admin') })).datos, { grado: null, materias: null });
 });

@@ -118,3 +118,16 @@ test('servidorApi: banco y materias arman la consulta', async () => {
     assert.match(llamadas[0].url, /\/api\/banco-materias\?grado=g4$/);
   });
 });
+
+test('asignaturas del curso: se guardan en el perfil y solo limitan a estudiantes', async () => {
+  const { conMateriasCurso, filtroDeCurso, materiasDeCurso } = await import('../src/dominio/cuentas/cuentas.js');
+  const p = perfilDesdeCuenta({ ...USUARIO, materias: ['matematica', 'arte', 'arte'] }, { gradosValidos: ['g4'], id: 'p1' });
+  assert.deepEqual(p.materiasCurso, ['matematica', 'arte']);
+  assert.deepEqual(filtroDeCurso(p), ['matematica', 'arte']);
+  assert.equal(filtroDeCurso({ ...p, cuenta: { ...p.cuenta, rol: 'docente' } }), null, 'el docente ve todo');
+  assert.equal(materiasDeCurso([]), null);
+  assert.equal(materiasDeCurso('x'), null);
+  assert.equal(conMateriasCurso(p, ['matematica', 'arte']), p, 'sin cambios: el mismo objeto');
+  assert.deepEqual(conMateriasCurso(p, ['ingles']).materiasCurso, ['ingles']);
+  assert.equal('materiasCurso' in conMateriasCurso(p, null), false, 'null = vuelve a ver todas');
+});

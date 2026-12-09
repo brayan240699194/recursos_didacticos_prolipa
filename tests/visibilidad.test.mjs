@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { impactoOcultar, soloVisible } from '../src/dominio/contenido/visibilidad.js';
+import { impactoOcultar, soloMateriasDelCurso, soloVisible } from '../src/dominio/contenido/visibilidad.js';
 
 const datos = () => ({
   materias: [{ id: 'mat' }, { id: 'len', visible: false }],
@@ -52,4 +52,21 @@ test('un grado puede ocultar una asignatura solo para él', () => {
   assert.deepEqual(v.grados[1].unidades[0].lecciones.map((l) => l.id), ['l4']);
   assert.deepEqual(v.materias.map((m) => m.id), ['mat']);
   assert.deepEqual(impactoOcultar(d, 'materia-grado', { grado: 'g1', materia: 'mat' }), { unidades: 0, lecciones: 2 });
+});
+
+test('soloMateriasDelCurso deja en el grado del curso solo sus asignaturas', () => {
+  const d = {
+    materias: [{ id: 'mat' }, { id: 'len' }, { id: 'arte' }],
+    grados: [
+      { id: 'g4', unidades: [{ id: 'u1', lecciones: [{ id: 'a', modulo: 'mat' }, { id: 'b', modulo: 'len' }, { id: 'c', modulo: 'arte' }] }] },
+      { id: 'g5', unidades: [{ id: 'u2', lecciones: [{ id: 'd', modulo: 'len' }] }] },
+    ],
+  };
+  const f = soloMateriasDelCurso(d, 'g4', ['mat', 'arte']);
+  assert.deepEqual(f.grados[0].unidades[0].lecciones.map((l) => l.id), ['a', 'c']);
+  assert.equal(f.grados[1], d.grados[1], 'los otros grados no cambian');
+  assert.equal(d.grados[0].unidades[0].lecciones.length, 3, 'no modifica el original');
+  assert.equal(soloMateriasDelCurso(d, 'g4', null), d, 'sin lista no filtra');
+  assert.equal(soloMateriasDelCurso(d, 'g4', []), d, 'lista vacía = el docente aún no eligió');
+  assert.equal(soloMateriasDelCurso(d, null, ['mat']), d);
 });

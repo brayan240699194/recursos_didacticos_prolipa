@@ -22,7 +22,28 @@ export function perfilDesdeCuenta(usuario, { gradosValidos = [], id, ahora = new
     ...(emoji ? { emoji } : {}),
     creado: ahora.toISOString(),
     cuenta: datosCuenta(usuario),
+    ...(materiasDeCurso(usuario?.materias) ? { materiasCurso: materiasDeCurso(usuario.materias) } : {}),
   };
+}
+
+/** Lista limpia de asignaturas del curso, o null si el docente no asignó ninguna (ve todas). */
+export function materiasDeCurso(lista) {
+  if (!Array.isArray(lista)) return null;
+  const limpia = [...new Set(lista.filter((m) => typeof m === 'string' && m))];
+  return limpia.length ? limpia : null;
+}
+
+/** Asignaturas a las que se limita el perfil (null = todas). Solo aplica a estudiantes. */
+export const filtroDeCurso = (perfil) => (perfil?.cuenta?.rol === 'estudiante' ? materiasDeCurso(perfil.materiasCurso) : null);
+
+/** Perfil con las asignaturas de su curso. Devuelve el mismo objeto si no cambiaron. */
+export function conMateriasCurso(perfil, lista) {
+  const nueva = materiasDeCurso(lista);
+  const actual = materiasDeCurso(perfil?.materiasCurso);
+  if (JSON.stringify(nueva) === JSON.stringify(actual)) return perfil;
+  if (nueva) return { ...perfil, materiasCurso: nueva };
+  const { materiasCurso: _, ...sin } = perfil;
+  return sin;
 }
 
 /** Lo que el perfil local guarda de la cuenta (nunca el token). */
