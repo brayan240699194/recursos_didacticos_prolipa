@@ -7,8 +7,11 @@ import { IconoMateria } from '../componentes/Iconos.jsx';
 
 const limpiar = (t = '') => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-/** Buscador rápido de temas: busca lecciones del grado del estudiante (título, unidad, materia y actividades). */
-export default function BuscadorTemas() {
+/**
+ * Buscador rápido de temas: busca lecciones del grado del estudiante (título, unidad, materia y actividades).
+ * `enMenu`: versión compacta para la barra lateral; los resultados se muestran debajo, dentro del menú.
+ */
+export default function BuscadorTemas({ enMenu = false }) {
   const { getGrado, getMateria, estaDesbloqueada } = useCurriculum();
   const { perfil, progreso } = useProgress();
   const navigate = useNavigate();
@@ -67,8 +70,8 @@ export default function BuscadorTemas() {
   };
 
   return (
-    <div ref={caja} className="relative min-w-0 flex-1 sm:max-w-md" role="search">
-      <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-suave" aria-hidden="true" />
+    <div ref={caja} className={enMenu ? 'relative w-full' : 'relative min-w-0 flex-1 sm:max-w-md'} role="search">
+      <Search className={`pointer-events-none absolute -translate-y-1/2 text-suave ${enMenu ? 'top-5 left-2.5 size-5 text-tinta/75' : 'top-1/2 left-3.5 size-4.5'}`} aria-hidden="true" />
       <input
         type="search"
         value={q}
@@ -78,19 +81,19 @@ export default function BuscadorTemas() {
         }}
         onFocus={() => setAbierto(true)}
         onKeyDown={teclas}
-        placeholder="Buscar: colores, sumas, vocales…"
+        placeholder={enMenu ? 'Buscar un tema…' : 'Buscar: colores, sumas, vocales…'}
         aria-label="Buscar temas"
         autoComplete="off"
-        className="h-11 w-full rounded-full border border-borde bg-fondo py-2 pr-9 pl-10 text-sm font-semibold text-tinta placeholder:text-suave focus:border-marca-500 focus:outline-none"
+        className={`w-full border border-borde bg-fondo py-2 pr-9 text-sm [&::-webkit-search-cancel-button]:appearance-none font-semibold text-tinta placeholder:text-suave focus:border-marca-500 focus:outline-none ${enMenu ? 'h-10 cursor-pointer rounded-lg border-transparent bg-transparent pl-10 placeholder:opacity-0 hover:bg-marca-50 focus:cursor-text group-hover/riel:border-borde group-hover/riel:bg-fondo group-hover/riel:placeholder:opacity-100 group-has-[:focus-visible]/riel:border-borde group-has-[:focus-visible]/riel:bg-fondo group-has-[:focus-visible]/riel:placeholder:opacity-100' : 'h-11 rounded-full pl-10'}`}
       />
       {q && (
-        <button type="button" onClick={() => setQ('')} aria-label="Borrar búsqueda" className="absolute top-1/2 right-2.5 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-suave hover:bg-slate-100">
+        <button type="button" onClick={() => setQ('')} aria-label="Borrar búsqueda" className={`absolute right-2.5 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-suave hover:bg-slate-100 ${enMenu ? 'top-5' : 'top-1/2'}`}>
           <X className="size-4" aria-hidden="true" />
         </button>
       )}
 
       {abierto && q.trim() && (
-        <div className="fixed inset-x-3 top-[76px] z-30 overflow-hidden sm:absolute sm:inset-x-0 sm:top-full sm:mt-2 rounded-2xl border border-borde bg-superficie shadow-elevada">
+        <div className={`overflow-hidden rounded-2xl border border-borde bg-superficie ${enMenu ? 'mt-2 hidden group-hover/riel:block group-has-[:focus-visible]/riel:block' : 'fixed inset-x-3 top-[76px] z-30 shadow-elevada sm:absolute sm:inset-x-0 sm:top-full sm:mt-2'}`}>
           {resultados.length ? (
             <ul role="listbox" aria-label="Resultados">
               {resultados.map((f, i) => {

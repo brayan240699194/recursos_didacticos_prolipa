@@ -1,0 +1,82 @@
+// Barra de iconos (escritorio) compartida por el panel del docente y la app del estudiante.
+// Cerrada mide 64 px y muestra solo los iconos; al pasar el mouse (o con Tab) se despliega sobre
+// el contenido y cada área muestra siempre sus secciones debajo.
+import { Link } from 'react-router-dom';
+
+export const ACTIVO = 'bg-[#16264f] text-white dark:bg-marca-600';
+
+/** Texto que solo se ve con la barra desplegada. */
+export const soloAbierta = 'opacity-0 transition-opacity duration-150 group-hover/riel:opacity-100 group-has-[:focus-visible]/riel:opacity-100';
+
+/** Enlace (si trae `to`) o botón (si trae `onClick`). */
+function Destino({ to, onClick, children, ...props }) {
+  return to ? (
+    <Link to={to} {...props}>
+      {children}
+    </Link>
+  ) : (
+    <button type="button" onClick={onClick} {...props}>
+      {children}
+    </button>
+  );
+}
+
+/**
+ * `grupos`: [{ clave, nombre, Icono, activo, to | onClick, hijos?: [{ clave, nombre, activo, to | onClick, color? }] }].
+ * Un grupo con hijos se marca suave cuando está activo; el hijo activo, en azul oscuro.
+ * `arriba` va antes de las secciones (p. ej. el buscador); `pie` se muestra al fondo solo con la barra desplegada.
+ */
+export default function Riel({ grupos, etiqueta = 'Menú principal', arriba, pie }) {
+  return (
+    <aside
+      aria-label={etiqueta}
+      className="group/riel fixed inset-y-0 left-0 z-40 hidden w-16 flex-col overflow-x-hidden overflow-y-auto border-r border-borde bg-superficie px-3 py-4 transition-[width,box-shadow] duration-200 hover:w-64 hover:shadow-elevada hover:delay-75 has-[:focus-visible]:w-64 has-[:focus-visible]:shadow-elevada lg:flex"
+    >
+      <div className="mb-5 flex h-10 shrink-0 items-center gap-3 px-1">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#16264f] font-display text-sm font-black text-white dark:bg-marca-600">P</span>
+        <span className={`truncate text-sm leading-tight font-black whitespace-nowrap ${soloAbierta}`}>
+          Prolipa
+          <span className="block text-[11px] font-semibold text-suave">Recursos didácticos</span>
+        </span>
+      </div>
+      {arriba && <div className="mb-3 shrink-0">{arriba}</div>}
+      <nav aria-label="Secciones" className="space-y-1">
+        {grupos.map(({ clave, nombre, Icono, activo, to, onClick, hijos = [] }) => {
+          const varias = hijos.length > 0;
+          return (
+            <div key={clave}>
+              <Destino
+                to={to}
+                onClick={onClick}
+                aria-current={!varias && activo ? 'page' : undefined}
+                className={`flex h-10 w-full items-center gap-3 rounded-lg px-2.5 text-left text-sm font-bold whitespace-nowrap transition-colors ${
+                  activo ? (varias ? 'bg-marca-50 text-marca-700' : ACTIVO) : 'text-tinta/75 hover:bg-marca-50 hover:text-marca-700'
+                }`}
+              >
+                <Icono className="size-5 shrink-0" aria-hidden="true" />
+                <span className={`flex-1 truncate ${soloAbierta}`}>{nombre}</span>
+              </Destino>
+              {varias && (
+                <div className="mt-0.5 mb-1 hidden space-y-0.5 pl-[2.6rem] group-hover/riel:block group-has-[:focus-visible]/riel:block">
+                  {hijos.map((h) => (
+                    <Destino
+                      key={h.clave}
+                      to={h.to}
+                      onClick={h.onClick}
+                      aria-current={h.activo ? 'page' : undefined}
+                      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] font-bold whitespace-nowrap transition-colors ${h.activo ? ACTIVO : 'text-tinta/75 hover:bg-marca-50 hover:text-marca-700'}`}
+                    >
+                      {h.color && <span className="size-2 shrink-0 rounded-full" style={{ background: h.color }} aria-hidden="true" />}
+                      <span className="truncate">{h.nombre}</span>
+                    </Destino>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </nav>
+      {pie && <div className="mt-auto hidden pt-4 group-hover/riel:block group-has-[:focus-visible]/riel:block">{pie}</div>}
+    </aside>
+  );
+}

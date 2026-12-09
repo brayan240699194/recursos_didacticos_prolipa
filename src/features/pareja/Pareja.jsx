@@ -178,7 +178,7 @@ export default function Pareja() {
         {!disponibles.length && (
           <p className="tarjeta text-center font-bold text-suave">Por ahora no hay juegos para crear en tu grado. Si un compañero te pasa un código, puedes entrar a su sala.</p>
         )}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {disponibles.map((j) => (
             <button
               key={j.id}
@@ -363,14 +363,14 @@ export default function Pareja() {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-20 border-b border-borde bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center gap-3 px-3 py-3">
+        <div className="flex w-full items-center gap-3 px-3 py-3 sm:px-6 lg:px-8">
           <button type="button" onClick={salir} className="rounded-xl p-2 hover:bg-slate-100" aria-label="Salir">
             <ArrowLeft className="size-6" />
           </button>
           <p className="min-w-0 flex-1 truncate font-black">{codigo ? `${juego.emoji} ${juego.nombre} · sala ${codigo}` : 'Juegos en pareja'}</p>
         </div>
       </header>
-      <main className="mx-auto max-w-2xl px-3 py-4">
+      <main className="w-full px-3 py-4 sm:px-6 lg:px-8">
         {error && (
           <p role="alert" className="mb-3 flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700">
             <WifiOff className="size-4 shrink-0" aria-hidden="true" /> {error}

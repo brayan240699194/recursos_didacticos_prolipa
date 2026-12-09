@@ -1,6 +1,6 @@
 import {
   BookOpen, BookOpenText, Bot, Brain, FlaskConical, Hand, HeartHandshake, Languages, Leaf, PiggyBank,
-  Puzzle, ShieldCheck, Sparkles, SpellCheck, Mic, Headphones, ListChecks, Shapes, Blocks, Microscope, Wind,
+  Puzzle, ShieldCheck, SpellCheck, Mic, Headphones, ListChecks, Shapes, Blocks, Microscope, Wind,
   LayoutGrid, Layers, Coins, GraduationCap, PartyPopper, CloudRain, Grid3x3, Cable, Rocket, Hand as Mano, ListOrdered, Calculator, Sigma, Landmark,
 } from 'lucide-react';
 import logoClaro from '../../assets/prolipa-logo-claro.png';
@@ -21,7 +21,7 @@ const POR_MATERIA = {
   ciudadania: ShieldCheck,
   ia: Brain,
   ecologia: Leaf,
-  mixta: Sparkles,
+  mixta: Shapes,
   matematica: Sigma,
   sociales: Landmark,
 };

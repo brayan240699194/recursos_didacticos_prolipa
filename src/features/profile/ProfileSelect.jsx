@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Calculator, Camera, Dices, FolderOpen, Globe2, Hand, Mic, Plus, ScanFace, Sparkles } from 'lucide-react';
+import { ArrowRight, Calculator, Camera, Dices, FolderOpen, Globe2, Hand, Mic, Plus, ScanFace } from 'lucide-react';
 import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
 import { useProgress } from '../../app/contexto/ProgressContext.jsx';
 import Boton from '../../ui/componentes/Boton.jsx';
@@ -96,7 +96,7 @@ function PanelBienvenida({ color, gradoObj, nombre, creando }) {
                     <span className="block text-sm leading-tight font-black">{a.titulo}</span>
                     {a.especial && (
                       <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase">
-                        <Sparkles className="size-3" aria-hidden="true" />Nuevo · IA
+                        Nuevo · IA
                       </span>
                     )}
                   </span>

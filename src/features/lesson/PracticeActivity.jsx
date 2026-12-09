@@ -33,7 +33,7 @@ function Practica({ leccionId, indice }) {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-20 border-b border-borde bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-4xl items-center gap-3 px-4">
+        <div className="flex h-16 w-full items-center gap-3 px-4 sm:px-6 lg:px-8">
           <button type="button" onClick={volver} className="rounded-xl p-2 text-suave hover:bg-slate-100" aria-label="Volver a recursos">
             <ArrowLeft className="size-6" />
           </button>
@@ -47,7 +47,7 @@ function Practica({ leccionId, indice }) {
         </div>
       </header>
 
-      <main className={`mx-auto max-w-4xl ${!hecho && esJuego(actividad?.tipo) ? 'px-2 py-3 sm:px-4 sm:py-5' : 'px-4 py-6'}`}>
+      <main className={`w-full ${!hecho && esJuego(actividad?.tipo) ? 'px-2 py-3 sm:px-4 sm:py-5' : 'px-4 py-6 sm:px-6 lg:px-8'}`}>
         {hecho ? (
           <div className="tarjeta mx-auto mt-8 max-w-sm animate-pop text-center shadow-elevada">
             <Confetti activo />

@@ -44,7 +44,7 @@ features/ · app/ · ui/  →  aplicacion/  →  puertos/  ←  adaptadores/ (Fi
 | `src/adaptadores/` | `firebase/` (cliente, contenidoFirestore, sesion, ajustes, salas) · `local/` (almacenamiento, contenidoLocal) · `web/` (curriculoBase) · `ia/` (gemini) | `dominio/`, `puertos/`, `adaptadores/`, paquetes |
 | `src/aplicacion/` | Casos de uso: `contenido.js` (cargar, publicar, respaldos, sesión), `ia.js`, `salas.js`, `almacenamiento.js` | Todo menos pantallas |
 | `src/app/` | `App.jsx` (rutas), PWA, tema, instalación, `contexto/` (CurriculumContext, ProgressContext) | `aplicacion/`, `dominio/`, `ui/`, `features/` |
-| `src/ui/` | `componentes/`, `layout/`, `hooks/` (voz), `sonido.js` (Web Audio + vibración) | — |
+| `src/ui/` | `componentes/`, `layout/` (`Riel.jsx`: barra de iconos compartida por el panel y la app del estudiante; `AppShell.jsx`: marco del estudiante), `hooks/` (voz, `useCerrarFuera`), `sonido.js` (Web Audio + vibración) | — |
 | `src/features/` | Pantallas por módulo (admin, home, lesson, games, pareja, camara, reading, robotics, science, signs, spelling, finance, topics, profile) | `aplicacion/`, `dominio/`, `ui/` |
 
 **`tests/arquitectura.test.mjs` hace cumplir estas reglas:** dominio puro, pantallas sin
@@ -237,7 +237,7 @@ export default {
   numerados. Interfaz limpia: botones con texto antes que iconos sueltos, listas en tabla y edición en panel lateral. Las opciones avanzadas van plegadas en `<details>` («Más ajustes», «Más opciones»).
 - **Archivos:**
   - `Admin.jsx`: sesión, borrador con deshacer y rehacer, publicar y secciones (`SECCIONES`, con `grupo` para el menú).
-  - `MarcoAdmin.jsx` (estilo «suite»): barra de iconos de 64 px; al pasar el mouse (o con Tab) se despliega sobre el contenido y cada área de `GRUPOS` (Inicio, Contenido, Organización) muestra siempre sus secciones debajo (sin acordeón). No hay columna secundaria: el contenido va en una tarjeta a todo el ancho, con título fijo. En celulares: ☰ con todo el menú y pestañas de las secciones del área.
+  - `MarcoAdmin.jsx` (estilo «suite», el mismo de la app del estudiante): barra de iconos de 64 px (`ui/layout/Riel.jsx`); al pasar el mouse (o con Tab) se despliega sobre el contenido y cada área de `GRUPOS` (Inicio, Contenido, Organización) muestra siempre sus secciones debajo (sin acordeón). No hay columna secundaria: el contenido va en una tarjeta a todo el ancho, con título fijo. En celulares: ☰ con todo el menú y pestañas de las secciones del área.
   - `PanelResumen.jsx`: pantalla inicial con cifras (`dominio/contenido/resumen.js`) y contenido por grado.
   - `PanelPlantillas.jsx`: catálogo de los tipos de `TIPOS`. «Ver» (`VistaPlantilla`) juega un ejemplo real
     (`ejemploDeTipo`) y «Usar» lo agrega a una lección existente o nueva (`agregarActividad`, `crearLeccionCon`).
@@ -246,7 +246,7 @@ export default {
     `Interruptor` e `InterruptorVisible`). Cada sección administra solo lo suyo: ocultar una asignatura en un
     grado se hace desde el panel del grado (`materiasOcultas`).
   - `PanelPareja`: tabla con un interruptor por juego; al tocar uno, su configuración (activo, grados, asignaturas y «Más ajustes») se abre a todo el ancho.
-    La pantalla ya no permite escribir preguntas propias; las que estén guardadas en `data.pareja` se siguen usando.
+    A la derecha, «Tus preguntas» (o «Tus parejas de cartas») por grado, con «Usar solo mis preguntas»; se guardan en `data.pareja` y aparecen primero en las partidas.
   - El menú del perfil (encabezado de `MarcoAdmin`) tiene «Ver como estudiante», «Modo nocturno», «Descargar/Cargar una copia»
     y «Cerrar sesión». Para el docente, publicar se llama **«Guardar»** (botón «Guardar» / «Guardado», aviso «Sin guardar»
     en el encabezado y «Descartar» junto al botón); no hay banner de borrador que tape el contenido. Las actividades se editan solo con formularios

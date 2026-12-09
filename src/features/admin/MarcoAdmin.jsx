@@ -1,90 +1,12 @@
 // Marco del panel del docente (estilo «suite»): barra de iconos que se despliega al pasar el mouse,
 // menú secundario con las secciones del área y el contenido en una tarjeta a página completa.
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import BotonTema from '../../ui/componentes/BotonTema.jsx';
 import { Logo } from '../../ui/componentes/Iconos.jsx';
-
-/** Cierra un menú flotante al tocar fuera o con Escape. */
-function useCerrarFuera(abierto, cerrar) {
-  const ref = useRef(null);
-  useEffect(() => {
-    if (!abierto) return undefined;
-    const fuera = (e) => !ref.current?.contains(e.target) && cerrar();
-    const tecla = (e) => e.key === 'Escape' && cerrar();
-    document.addEventListener('pointerdown', fuera);
-    document.addEventListener('keydown', tecla);
-    return () => {
-      document.removeEventListener('pointerdown', fuera);
-      document.removeEventListener('keydown', tecla);
-    };
-  }, [abierto, cerrar]);
-  return ref;
-}
-
-const ACTIVO = 'bg-[#16264f] text-white dark:bg-marca-600';
-
-/** Texto que solo se ve con la barra desplegada. */
-const soloAbierta = 'opacity-0 transition-opacity duration-150 group-hover/riel:opacity-100 group-has-[:focus-visible]/riel:opacity-100';
-
-/**
- * Barra de iconos (escritorio). Cerrada muestra solo los iconos de las áreas; al pasar el mouse
- * se despliega sobre el contenido y cada área muestra siempre sus secciones.
- */
-function Riel({ grupos, secciones, tab, area, elegir }) {
-  return (
-    <aside
-      aria-label="Menú principal"
-      className="group/riel fixed inset-y-0 left-0 z-40 hidden w-16 flex-col overflow-x-hidden overflow-y-auto border-r border-borde bg-superficie px-3 py-4 transition-[width,box-shadow] duration-200 hover:w-64 hover:shadow-elevada hover:delay-75 has-[:focus-visible]:w-64 has-[:focus-visible]:shadow-elevada lg:flex"
-    >
-      <div className="mb-5 flex h-10 shrink-0 items-center gap-3 px-1">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#16264f] font-display text-sm font-black text-white dark:bg-marca-600">P</span>
-        <span className={`truncate text-sm leading-tight font-black whitespace-nowrap ${soloAbierta}`}>
-          Prolipa
-          <span className="block text-[11px] font-semibold text-suave">Recursos didácticos</span>
-        </span>
-      </div>
-      <nav aria-label="Secciones del panel" className="space-y-1">
-        {grupos.map((g) => {
-          const hijos = Object.entries(secciones).filter(([, x]) => x.grupo === g.id);
-          const activa = g.id === area;
-          const varias = hijos.length > 1;
-          return (
-            <div key={g.id}>
-              <button
-                type="button"
-                aria-current={!varias && activa ? 'page' : undefined}
-                onClick={() => elegir(hijos[0][0])}
-                className={`flex h-10 w-full items-center gap-3 rounded-lg px-2.5 text-left text-sm font-bold whitespace-nowrap transition-colors ${
-                  activa ? (varias ? 'bg-marca-50 text-marca-700' : ACTIVO) : 'text-tinta/75 hover:bg-marca-50 hover:text-marca-700'
-                }`}
-              >
-                <g.Icono className="size-5 shrink-0" aria-hidden="true" />
-                <span className={`flex-1 truncate ${soloAbierta}`}>{g.nombre}</span>
-              </button>
-              {varias && (
-                <div className="mt-0.5 mb-1 hidden space-y-0.5 pl-[2.6rem] group-hover/riel:block group-has-[:focus-visible]/riel:block">
-                  {hijos.map(([id, x]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-current={tab === id ? 'page' : undefined}
-                      onClick={() => elegir(id)}
-                      className={`flex w-full rounded-lg px-3 py-2 text-left text-[13px] font-bold whitespace-nowrap transition-colors ${tab === id ? ACTIVO : 'text-tinta/75 hover:bg-marca-50 hover:text-marca-700'}`}
-                    >
-                      {x.nombre}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </nav>
-    </aside>
-  );
-}
+import Riel, { ACTIVO } from '../../ui/layout/Riel.jsx';
+import useCerrarFuera from '../../ui/hooks/useCerrarFuera.js';
 
 /** Botón de las herramientas de «Más opciones» (para pasar como `herramientas`). */
 export function Herramienta({ children, peligro = false, ...props }) {
@@ -194,7 +116,19 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
 
   return (
     <div className="min-h-dvh bg-linear-to-br from-[#e8effa] via-fondo to-[#f8eef5] lg:pl-16 dark:from-fondo dark:to-fondo">
-      <Riel grupos={grupos} secciones={secciones} tab={tab} area={area.id} elegir={elegir} />
+      <Riel
+        grupos={grupos.map((g) => {
+          const hijos = Object.entries(secciones).filter(([, x]) => x.grupo === g.id);
+          return {
+            clave: g.id,
+            nombre: g.nombre,
+            Icono: g.Icono,
+            activo: g.id === area.id,
+            onClick: () => elegir(hijos[0][0]),
+            hijos: hijos.length > 1 ? hijos.map(([id, x]) => ({ clave: id, nombre: x.nombre, activo: tab === id, onClick: () => elegir(id) })) : [],
+          };
+        })}
+      />
       {menu && (
         <MenuMovil grupos={grupos} secciones={secciones} tab={tab} elegir={elegir} herramientas={herramientas} onCerrar={() => setMenu(false)} />
       )}

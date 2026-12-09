@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, Check, Eye, EyeOff, FileUp, KeyRound, Loader2, Plus, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
+import { Bot, Check, Eye, EyeOff, FileUp, KeyRound, Loader2, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { MODELO_DEFECTO, borrarConfigIA, cargarConfigIA, generarActividad, generarPrueba, guardarConfigIA, iaConfigurada, probarClave } from '../../aplicacion/ia.js';
 import { GENERADORES, GRUPOS_GEN } from '../../dominio/ia/actividades.js';
 import { Campos, TIPOS } from './formularios.jsx';
@@ -334,7 +334,7 @@ export default function PanelIA({ data, setData }) {
           {aviso && <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-800">{aviso}</p>}
 
           <button className={`${btn} mt-4 w-full bg-marca-600 py-3 text-base text-white`} onClick={generar} disabled={!conectada || generando}>
-            {generando ? <><Loader2 className="size-5 animate-spin" />Generando…</> : <><Sparkles className="size-5" />Generar: {defTipo.nombre}</>}
+            {generando ? <><Loader2 className="size-5 animate-spin" />Generando…</> : <><Plus className="size-5" />Generar: {defTipo.nombre}</>}
           </button>
         </Paso>
 

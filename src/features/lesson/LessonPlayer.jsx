@@ -66,7 +66,7 @@ function Reproductor({ leccionId }) {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-20 border-b border-borde bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-4xl items-center gap-4 px-4">
+        <div className="flex h-16 w-full items-center gap-4 px-4 sm:px-6 lg:px-8">
           <button type="button" onClick={() => setConfirmarSalida(true)} className="rounded-xl p-2 text-suave hover:bg-slate-100" aria-label="Salir de la lección">
             <X className="size-6" />
           </button>
@@ -87,7 +87,7 @@ function Reproductor({ leccionId }) {
         </div>
       </header>
 
-      <main className={`mx-auto max-w-4xl ${esJuego(actividades[indice]?.tipo) ? 'px-2 py-3 sm:px-4 sm:py-5' : 'px-4 py-6'}`}>
+      <main className={`w-full ${esJuego(actividades[indice]?.tipo) ? 'px-2 py-3 sm:px-4 sm:py-5' : 'px-4 py-6 sm:px-6 lg:px-8'}`}>
         <div key={indice} className="animate-entrar">
           <ActivityRenderer actividad={actividades[indice]} onComplete={alCompletar} />
         </div>
