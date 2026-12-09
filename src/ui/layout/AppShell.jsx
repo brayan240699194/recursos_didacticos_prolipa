@@ -1,6 +1,7 @@
 // Marco de la app del estudiante: el mismo estilo «suite» del panel del docente.
 // Escritorio: barra de iconos (Riel) que se despliega al pasar el mouse, con las asignaturas del
 // grado siempre visibles. Celulares y tablets: barra inferior de pestañas.
+import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { BookOpen, Flame, House, LogOut, Trophy, UserRound, Users, Zap } from 'lucide-react';
 import { useProgress } from '../../app/contexto/ProgressContext.jsx';
@@ -12,25 +13,60 @@ import { Logo } from '../componentes/Iconos.jsx';
 import MenuPerfil, { FilaModoNocturno, ITEM_MENU } from '../componentes/MenuPerfil.jsx';
 import BuscadorTemas from './BuscadorTemas.jsx';
 import Riel from './Riel.jsx';
+import useCerrarFuera from '../hooks/useCerrarFuera.js';
 import { ToastHost } from '../componentes/Toast.jsx';
 import BotonInstalar, { AvisoInstalar } from '../componentes/BotonInstalar.jsx';
 
-// Indicadores de racha y XP en el encabezado (única ubicación: no se repiten en el inicio)
+// Indicadores de racha y XP en el encabezado (única ubicación: no se repiten en el inicio).
+// Al tocarlos se abre una ayuda corta que explica cómo ganar cada uno.
 function Indicadores() {
   const { progreso } = useProgress();
   const racha = rachaVigente(progreso.racha);
+  const [abierto, setAbierto] = useState(false);
+  const ref = useCerrarFuera(abierto, () => setAbierto(false));
   return (
-    <div className="flex shrink-0 items-center gap-1.5">
-      <span className={`chip px-2 sm:px-2.5 ${racha ? 'bg-orange-100 text-orange-600' : 'bg-slate-100 text-suave'}`} title="Días seguidos aprendiendo">
-        <Flame className="size-4" aria-hidden="true" />
-        <span className="sr-only">Racha:</span>
-        <span className="text-tinta tabular-nums">{racha}</span>
-      </span>
-      <span className="chip bg-amber-100 px-2 text-amber-600 sm:px-2.5" title="Puntos de experiencia">
-        <Zap className="size-4" aria-hidden="true" />
-        <span className="sr-only">XP:</span>
-        <span className="text-tinta tabular-nums">{progreso.xp}</span>
-      </span>
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        className="flex items-center gap-1.5 rounded-full"
+        aria-expanded={abierto}
+        aria-haspopup="dialog"
+        title="¿Cómo gano días seguidos y XP?"
+        onClick={() => setAbierto((a) => !a)}
+      >
+        <span className={`chip px-2 sm:px-2.5 ${racha ? 'bg-orange-100 text-orange-600' : 'bg-slate-100 text-suave'}`}>
+          <Flame className="size-4" aria-hidden="true" />
+          <span className="sr-only">Días seguidos:</span>
+          <span className="text-tinta tabular-nums">{racha}</span>
+        </span>
+        <span className="chip bg-amber-100 px-2 text-amber-600 sm:px-2.5">
+          <Zap className="size-4" aria-hidden="true" />
+          <span className="sr-only">Puntos de experiencia:</span>
+          <span className="text-tinta tabular-nums">{progreso.xp}</span>
+        </span>
+      </button>
+      {abierto && (
+        <div
+          role="dialog"
+          aria-label="Cómo ganar días seguidos y puntos"
+          className="absolute right-0 z-40 mt-2 w-72 max-w-[calc(100vw-1.5rem)] space-y-3 rounded-2xl border border-borde bg-superficie p-4 text-sm shadow-xl"
+        >
+          <p className="flex gap-2.5">
+            <Flame className="mt-0.5 size-5 shrink-0 text-orange-500" aria-hidden="true" />
+            <span>
+              <strong className="block text-tinta">Días seguidos</strong>
+              <span className="text-suave">Completa al menos una lección cada día. Si dejas pasar un día, vuelves a empezar desde 0.</span>
+            </span>
+          </p>
+          <p className="flex gap-2.5">
+            <Zap className="mt-0.5 size-5 shrink-0 text-amber-500" aria-hidden="true" />
+            <span>
+              <strong className="block text-tinta">Puntos de experiencia (XP)</strong>
+              <span className="text-suave">Gánalos al terminar lecciones y juegos. Con 3 estrellas ganas más; al repetir una lección, ganas la mitad.</span>
+            </span>
+          </p>
+        </div>
+      )}
     </div>
   );
 }
