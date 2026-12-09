@@ -7,6 +7,7 @@ import { Campos, TIPOS } from './formularios.jsx';
 import { EmojiInput, SelectorActividad } from './ui.jsx';
 import { VistaPlantilla } from './PanelPlantillas.jsx';
 import NuevaLeccion from './NuevaLeccion.jsx';
+import { mostrarToast, ocultarToast } from '../../ui/componentes/Toast.jsx';
 import { crearLeccionCon } from '../../dominio/contenido/plantillas.js';
 import { BotonVisible, Campo, EtiquetaOculto, btn, clon, conVisible, inp, mover, norm, nuevoId, useAcciones, useAlternarVisible } from './compartido.jsx';
 
@@ -115,7 +116,34 @@ function EditorLeccion({ leccion, data, onChange, abrirPrimera }) {
   );
 }
 
+// Aviso de ayuda con el orden de trabajo: se muestra una vez por sesión al abrir esta sección.
+const CLAVE_AYUDA = 'aa:admin-ayuda-contenido';
+function useAyudaOrden() {
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(CLAVE_AYUDA)) return undefined;
+    } catch {
+      /* sin sessionStorage: se muestra igual */
+    }
+    // Se espera un instante: el contenedor de avisos se monta después de esta sección.
+    const t = setTimeout(() => {
+      try {
+        sessionStorage.setItem(CLAVE_AYUDA, '1');
+      } catch {
+        /* ignorar */
+      }
+      mostrarToast('Para empezar: 1) elige el grado y la asignatura, 2) crea una unidad y 3) agrega lecciones con sus actividades.', { tipo: 'info' });
+    }, 400);
+    // Al salir de la sección, el aviso se va con ella.
+    return () => {
+      clearTimeout(t);
+      ocultarToast();
+    };
+  }, []);
+}
+
 export default function PanelContenido({ data, setData, inicial }) {
+  useAyudaOrden();
   const { pedir, vista } = useAcciones();
   const alternarVisible = useAlternarVisible();
   // Filtro jerárquico obligatorio: Grado → Asignatura. Sin ambos, el árbol queda oculto.

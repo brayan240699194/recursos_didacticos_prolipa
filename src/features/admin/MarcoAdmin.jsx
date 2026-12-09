@@ -6,6 +6,7 @@ import { Menu, X } from 'lucide-react';
 import { Logo } from '../../ui/componentes/Iconos.jsx';
 import MenuPerfil, { FilaModoNocturno, ITEM_MENU } from '../../ui/componentes/MenuPerfil.jsx';
 import Riel, { ACTIVO } from '../../ui/layout/Riel.jsx';
+import { ToastHost } from '../../ui/componentes/Toast.jsx';
 
 /** Botón de las herramientas de «Más opciones» (para pasar como `herramientas`). */
 export function Herramienta({ children, peligro = false, ...props }) {
@@ -168,6 +169,7 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
           </div>
         </div>
       </div>
+      <ToastHost />
     </div>
   );
 }
