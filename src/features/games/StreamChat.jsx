@@ -65,7 +65,7 @@ export default function StreamChat({ actividad, onComplete }) {
   const [mensajes, setMensajes] = useState([]);
   const [marcas, setMarcas] = useState({}); // id → 'falso' | 'nada'
   const [fijado, setFijado] = useState(null);
-  const [linea, setLinea] = useState({ texto: 'Chat, ¿alguien sabe…?', expresion: 'normal', id: 0 });
+  const [linea, setLinea] = useState({ texto: '', expresion: 'normal', id: 0 });
   const [hablando, setHablando] = useState(false);
   const [espectadores, setEspectadores] = useState(() => 1180 + Math.floor(Math.random() * 600));
   const [partida, setPartida] = useState(0);
@@ -134,7 +134,7 @@ export default function StreamChat({ actividad, onComplete }) {
     setIntento((n) => n + 1);
     setEstado('jugar');
     estadoRef.current = 'jugar';
-    decir('Chat, ¿alguien sabe…?');
+    decir('');
   };
 
   const siguiente = () => {
@@ -409,17 +409,20 @@ export default function StreamChat({ actividad, onComplete }) {
 
           {/* Pregunta del streamer */}
           <div className="mt-2 rounded-2xl bg-[#151a26] p-3 ring-1 ring-[#ffffff]/10">
-            <p key={linea.id} className="stc-linea flex items-center gap-2 text-sm font-bold text-[#a5f3fc]">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#0e7490] text-[11px] font-black text-[#ffffff]" aria-hidden="true">
-                {streamer.slice(0, 1).toUpperCase()}
-              </span>
-              <span className="min-w-0">
-                <span className="text-[#e6e9f2]">{streamer}:</span> {linea.texto}
-              </span>
-            </p>
-            <div className="mt-1.5 flex items-start gap-2">
+            {/* Reacción del streamer (al acertar o fallar); al empezar la ronda solo se ve la pregunta */}
+            {linea.texto && (
+              <p key={linea.id} className="stc-linea mb-1.5 flex items-center gap-2 text-sm font-bold text-[#a5f3fc]">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#0e7490] text-[11px] font-black text-[#ffffff]" aria-hidden="true">
+                  {streamer.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="min-w-0">
+                  <span className="text-[#e6e9f2]">{streamer}:</span> {linea.texto}
+                </span>
+              </p>
+            )}
+            <div className="flex items-start gap-2">
               <h2 className="flex-1 text-lg leading-snug font-black text-[#ffffff] sm:text-xl">{ronda.pregunta}</h2>
-              <BotonEscuchar texto={`Chat, ¿alguien sabe? ${ronda.pregunta}`} etiqueta="Escuchar pregunta" />
+              <BotonEscuchar texto={`Chat, ${ronda.pregunta}`} etiqueta="Escuchar pregunta" />
             </div>
           </div>
         </div>
