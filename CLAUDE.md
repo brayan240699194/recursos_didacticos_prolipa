@@ -237,7 +237,7 @@ export default {
   numerados. Interfaz limpia: botones con texto antes que iconos sueltos, listas en tabla y edición en panel lateral. Las opciones avanzadas van plegadas en `<details>` («Más ajustes», «Más opciones»).
 - **Archivos:**
   - `Admin.jsx`: sesión, borrador con deshacer y rehacer, publicar y secciones (`SECCIONES`, con `grupo` para el menú).
-  - `MarcoAdmin.jsx` (estilo «suite»): barra de iconos de 64 px que se despliega al pasar el mouse con las áreas de `GRUPOS` (Inicio, Contenido, Organización); un menú secundario con las secciones del área (en celulares, pestañas y un cajón con todo); y el contenido en una tarjeta con título fijo. La barra se despliega con el mouse o con Tab (no con el foco de un clic).
+  - `MarcoAdmin.jsx` (estilo «suite»): barra de iconos de 64 px; al pasar el mouse (o con Tab) se despliega sobre el contenido y cada área de `GRUPOS` (Inicio, Contenido, Organización) muestra siempre sus secciones debajo (sin acordeón). No hay columna secundaria: el contenido va en una tarjeta a todo el ancho, con título fijo. En celulares: ☰ con todo el menú y pestañas de las secciones del área.
   - `PanelResumen.jsx`: pantalla inicial con cifras (`dominio/contenido/resumen.js`) y contenido por grado.
   - `PanelPlantillas.jsx`: catálogo de los tipos de `TIPOS`. «Ver» (`VistaPlantilla`) juega un ejemplo real
     (`ejemploDeTipo`) y «Usar» lo agrega a una lección existente o nueva (`agregarActividad`, `crearLeccionCon`).

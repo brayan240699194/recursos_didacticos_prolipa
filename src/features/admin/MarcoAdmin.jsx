@@ -25,43 +25,62 @@ function useCerrarFuera(abierto, cerrar) {
 
 const ACTIVO = 'bg-[#16264f] text-white dark:bg-marca-600';
 
-/** Elemento de la barra de iconos: el texto aparece cuando la barra se despliega. */
-function ItemRiel({ Icono, texto, activo, as: Comp = 'button', ...props }) {
-  return (
-    <Comp
-      {...(Comp === 'button' ? { type: 'button' } : {})}
-      aria-current={activo ? 'page' : undefined}
-      className={`flex h-10 w-full items-center gap-3 rounded-lg px-2.5 text-left text-sm font-bold whitespace-nowrap transition-colors ${
-        activo ? ACTIVO : 'text-tinta/75 hover:bg-marca-50 hover:text-marca-700'
-      }`}
-      {...props}
-    >
-      <Icono className="size-5 shrink-0" aria-hidden="true" />
-      <span className="truncate opacity-0 transition-opacity duration-150 group-hover/riel:opacity-100 group-has-[:focus-visible]/riel:opacity-100">
-        {texto}
-      </span>
-    </Comp>
-  );
-}
+/** Texto que solo se ve con la barra desplegada. */
+const soloAbierta = 'opacity-0 transition-opacity duration-150 group-hover/riel:opacity-100 group-has-[:focus-visible]/riel:opacity-100';
 
-/** Barra de iconos (escritorio): las áreas del panel. Se despliega sobre el contenido al pasar el mouse. */
-function Riel({ grupos, areaActiva, irArea }) {
+/**
+ * Barra de iconos (escritorio). Cerrada muestra solo los iconos de las áreas; al pasar el mouse
+ * se despliega sobre el contenido y cada área muestra siempre sus secciones.
+ */
+function Riel({ grupos, secciones, tab, area, elegir }) {
   return (
     <aside
       aria-label="Menú principal"
-      className="group/riel fixed inset-y-0 left-0 z-40 hidden w-16 flex-col overflow-hidden border-r border-borde bg-superficie px-3 py-4 transition-[width,box-shadow] duration-200 hover:w-60 hover:shadow-elevada hover:delay-75 has-[:focus-visible]:w-60 has-[:focus-visible]:shadow-elevada lg:flex"
+      className="group/riel fixed inset-y-0 left-0 z-40 hidden w-16 flex-col overflow-x-hidden overflow-y-auto border-r border-borde bg-superficie px-3 py-4 transition-[width,box-shadow] duration-200 hover:w-64 hover:shadow-elevada hover:delay-75 has-[:focus-visible]:w-64 has-[:focus-visible]:shadow-elevada lg:flex"
     >
-      <div className="mb-5 flex h-10 items-center gap-3 px-1">
+      <div className="mb-5 flex h-10 shrink-0 items-center gap-3 px-1">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#16264f] font-display text-sm font-black text-white dark:bg-marca-600">P</span>
-        <span className="truncate text-sm leading-tight font-black whitespace-nowrap opacity-0 transition-opacity group-hover/riel:opacity-100 group-has-[:focus-visible]/riel:opacity-100">
+        <span className={`truncate text-sm leading-tight font-black whitespace-nowrap ${soloAbierta}`}>
           Prolipa
           <span className="block text-[11px] font-semibold text-suave">Recursos didácticos</span>
         </span>
       </div>
-      <nav aria-label="Áreas del panel" className="flex-1 space-y-1">
-        {grupos.map((g) => (
-          <ItemRiel key={g.id} Icono={g.Icono} texto={g.nombre} activo={g.id === areaActiva} onClick={() => irArea(g)} />
-        ))}
+      <nav aria-label="Secciones del panel" className="space-y-1">
+        {grupos.map((g) => {
+          const hijos = Object.entries(secciones).filter(([, x]) => x.grupo === g.id);
+          const activa = g.id === area;
+          const varias = hijos.length > 1;
+          return (
+            <div key={g.id}>
+              <button
+                type="button"
+                aria-current={!varias && activa ? 'page' : undefined}
+                onClick={() => elegir(hijos[0][0])}
+                className={`flex h-10 w-full items-center gap-3 rounded-lg px-2.5 text-left text-sm font-bold whitespace-nowrap transition-colors ${
+                  activa ? (varias ? 'bg-marca-50 text-marca-700' : ACTIVO) : 'text-tinta/75 hover:bg-marca-50 hover:text-marca-700'
+                }`}
+              >
+                <g.Icono className="size-5 shrink-0" aria-hidden="true" />
+                <span className={`flex-1 truncate ${soloAbierta}`}>{g.nombre}</span>
+              </button>
+              {varias && (
+                <div className="mt-0.5 mb-1 hidden space-y-0.5 pl-[2.6rem] group-hover/riel:block group-has-[:focus-visible]/riel:block">
+                  {hijos.map(([id, x]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-current={tab === id ? 'page' : undefined}
+                      onClick={() => elegir(id)}
+                      className={`flex w-full rounded-lg px-3 py-2 text-left text-[13px] font-bold whitespace-nowrap transition-colors ${tab === id ? ACTIVO : 'text-tinta/75 hover:bg-marca-50 hover:text-marca-700'}`}
+                    >
+                      {x.nombre}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </nav>
     </aside>
   );
@@ -119,27 +138,6 @@ function MenuPerfil({ nombre, rol, email, onSalir, herramientas }) {
   );
 }
 
-/** Menú secundario (escritorio): las secciones del área elegida. */
-function MenuArea({ area, secciones, tab, elegir }) {
-  return (
-    <aside aria-label={`Secciones de ${area.nombre}`} className="sticky top-4 hidden w-56 shrink-0 self-start lg:block">
-      <nav className="space-y-0.5 pt-1">
-        {secciones.map(([id, s]) => (
-          <button
-            key={id}
-            type="button"
-            aria-current={tab === id ? 'page' : undefined}
-            onClick={() => elegir(id)}
-            className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-bold transition ${tab === id ? ACTIVO : 'text-tinta/80 hover:bg-superficie hover:text-tinta'}`}
-          >
-            {s.nombre}
-          </button>
-        ))}
-      </nav>
-    </aside>
-  );
-}
-
 /** Menú completo para celulares (cajón lateral). */
 function MenuMovil({ grupos, secciones, tab, elegir, herramientas, onCerrar }) {
   return (
@@ -184,24 +182,19 @@ function MenuMovil({ grupos, secciones, tab, elegir, herramientas, onCerrar }) {
  */
 export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, firebaseOn, sucio, herramientas, onSalir, acciones, avisos, children }) {
   const [menu, setMenu] = useState(false);
-  const ultima = useRef({}); // última sección visitada de cada área
   const s = secciones[tab];
   const area = grupos.find((g) => g.id === s?.grupo) || grupos[0];
   const delArea = Object.entries(secciones).filter(([, x]) => x.grupo === area.id);
-  useEffect(() => {
-    if (s) ultima.current[s.grupo] = tab;
-  }, [s, tab]);
   const elegir = (id) => {
     setTab(id);
     setMenu(false);
     window.scrollTo({ top: 0 });
   };
-  const irArea = (g) => elegir(ultima.current[g.id] || Object.entries(secciones).find(([, x]) => x.grupo === g.id)[0]);
   const nombre = usuario?.email ? usuario.email.split('@')[0] : 'Docente';
 
   return (
     <div className="min-h-dvh bg-linear-to-br from-[#e8effa] via-fondo to-[#f8eef5] lg:pl-16 dark:from-fondo dark:to-fondo">
-      <Riel grupos={grupos} areaActiva={area.id} irArea={irArea} />
+      <Riel grupos={grupos} secciones={secciones} tab={tab} area={area.id} elegir={elegir} />
       {menu && (
         <MenuMovil grupos={grupos} secciones={secciones} tab={tab} elegir={elegir} herramientas={herramientas} onCerrar={() => setMenu(false)} />
       )}
@@ -225,7 +218,6 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
       </header>
 
       <div className="flex gap-5 px-2 pb-3 sm:px-5 sm:pb-5 lg:px-6">
-        {delArea.length > 1 && <MenuArea area={area} secciones={delArea} tab={tab} elegir={elegir} />}
         <div className="min-h-[calc(100dvh-5.5rem)] min-w-0 flex-1 rounded-2xl border border-borde bg-superficie shadow-tarjeta">
           <div className="z-20 rounded-t-2xl sm:sticky sm:top-0 border-b border-borde bg-superficie/95 px-4 pt-3 pb-3 backdrop-blur sm:px-6 sm:pt-4">
             {delArea.length > 1 && (
