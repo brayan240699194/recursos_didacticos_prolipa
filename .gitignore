@@ -6,3 +6,7 @@ release
 # Generados por scripts/setup-mediapipe.mjs (pesados, se regeneran solos)
 public/mediapipe/
 preview.log
+
+# Credenciales locales (base de datos, secretos)
+.env.local
+.env.*.local

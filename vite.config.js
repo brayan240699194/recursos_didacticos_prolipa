@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import basicSsl from '@vitejs/plugin-basic-ssl';
+import { apiProlipa } from './servidor/vite.js';
 
 // base './' permite servir la app desde cualquier subcarpeta (servidor escolar, USB + servidor local, GitHub Pages…)
 // npm run dev:movil / serve:movil (--mode movil) sirve por HTTPS en la red local: los navegadores
@@ -11,6 +12,7 @@ export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [
     mode === 'movil' && basicSsl({ name: 'prolipa-local' }),
+    apiProlipa(), // API /api/* (misma lógica que las funciones de Vercel en api/)
     react(),
     tailwindcss(),
     VitePWA({
@@ -41,6 +43,7 @@ export default defineConfig(({ mode }) => ({
         // MediaPipe (~22 MB) tampoco se precachea: solo lo descarga quien usa Lengua de señas.
         globIgnores: ['**/curriculo-data.json', '**/mediapipe/**'],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//], // la API nunca se responde con la app
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.endsWith('/curriculo-data.json'),

@@ -12,6 +12,7 @@ import { Avatar, COLORES_AVATAR, Donut, Modal } from '../../ui/componentes/Comun
 import { IconoMateria } from '../../ui/componentes/Iconos.jsx';
 import { mostrarToast } from '../../ui/componentes/Toast.jsx';
 import { AVATARES, desbloqueado, textoRequisito } from '../../dominio/perfil/avatares.js';
+import CuentaNube from './CuentaNube.jsx';
 
 // Perfil en cuadrícula tipo Bento: 4 tarjetas (perfil · progreso · accesibilidad · datos)
 // que caben en una pantalla de escritorio sin scroll extenso.
@@ -404,9 +405,22 @@ export default function Profile() {
           <div className="flex gap-2.5 rounded-2xl border border-sky-200 bg-sky-50 p-3 text-sky-900" role="note">
             <Info className="mt-0.5 size-5 shrink-0 text-sky-600" aria-hidden="true" />
             <p className="text-sm font-semibold">
-              <span className="font-black">Tu progreso se guarda solo en este equipo.</span> Descarga un respaldo de vez en cuando por si cambias de computadora o se borran los datos del navegador.
+              {perfil.cuenta ? (
+                <>
+                  <span className="font-black">Tu progreso se guarda en este equipo y en la nube con tu cuenta Prolipa.</span> En otro equipo, entra con tu cuenta y lo verás.
+                </>
+              ) : (
+                <>
+                  <span className="font-black">Tu progreso se guarda solo en este equipo.</span> Descarga un respaldo de vez en cuando por si cambias de computadora o se borran los datos del navegador.
+                </>
+              )}
             </p>
           </div>
+          {perfil.cuenta && (
+            <div className="mt-3">
+              <CuentaNube />
+            </div>
+          )}
           <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
             <Boton variante="primario" onClick={descargarRespaldo}>
               <Download className="size-4" aria-hidden="true" /> Exportar respaldo

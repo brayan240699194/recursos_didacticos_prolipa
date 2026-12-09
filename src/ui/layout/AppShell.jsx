@@ -3,7 +3,7 @@
 // grado siempre visibles. Celulares y tablets: barra inferior de pestañas.
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BookOpen, Flame, House, LogOut, Trophy, UserRound, Users, Zap } from 'lucide-react';
+import { BookOpen, Flame, House, KeyRound, LogOut, Trophy, UserRound, Users, Zap } from 'lucide-react';
 import { useProgress } from '../../app/contexto/ProgressContext.jsx';
 import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
 import { rachaVigente } from '../../dominio/progreso/gamificacion.js';
@@ -74,7 +74,8 @@ function Indicadores() {
 
 /** Menú del perfil (encabezado): datos del estudiante, accesos, modo nocturno y cambiar de estudiante. */
 function MenuEstudiante({ perfil, grado }) {
-  const { seleccionarPerfil } = useProgress();
+  const { seleccionarPerfil, sync } = useProgress();
+  const volverAEntrar = sync === 'vencida' || sync === 'sinSesion';
   return (
     <MenuPerfil
       etiqueta={`Perfil: ${perfil.nombre}`}
@@ -95,6 +96,11 @@ function MenuEstudiante({ perfil, grado }) {
           <Link role="menuitem" to="/perfil" className={ITEM_MENU} onClick={cerrar}>
             <UserRound className="size-4 text-suave" aria-hidden="true" /> Mi perfil
           </Link>
+          {volverAEntrar && (
+            <Link role="menuitem" to="/perfil" className={`${ITEM_MENU} text-rose-700`} onClick={cerrar}>
+              <KeyRound className="size-4" aria-hidden="true" /> Cuenta Prolipa: vuelve a entrar
+            </Link>
+          )}
           <FilaModoNocturno />
           <button role="menuitem" type="button" className={`${ITEM_MENU} border-t border-borde`} onClick={() => seleccionarPerfil(null)}>
             <LogOut className="size-4 text-suave" aria-hidden="true" /> Cambiar de estudiante

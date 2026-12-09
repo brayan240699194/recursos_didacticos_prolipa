@@ -16,6 +16,7 @@ const Profile = lazy(() => import('../features/profile/Profile.jsx'));
 const LessonPlayer = lazy(() => import('../features/lesson/LessonPlayer.jsx'));
 const PracticeActivity = lazy(() => import('../features/lesson/PracticeActivity.jsx'));
 const Pareja = lazy(() => import('../features/pareja/Pareja.jsx'));
+const BancoPractica = lazy(() => import('../features/banco/BancoPractica.jsx'));
 
 function Rutas() {
   const { cargando, error } = useCurriculum();
@@ -53,6 +54,7 @@ function Rutas() {
         </Route>
         <Route path="leccion/:leccionId" element={<LessonPlayer />} />
         <Route path="practica/:leccionId/:indice" element={<PracticeActivity />} />
+        <Route path="banco/:materiaId" element={<BancoPractica />} />
         <Route path="pareja" element={<Pareja />} />
         <Route path="pareja/:codigo" element={<Pareja />} />
         <Route path="*" element={<Navigate to="/" replace />} />

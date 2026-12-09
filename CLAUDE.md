@@ -282,6 +282,25 @@ export default {
   (`adaptadores/firebase/cliente.js` llama a `connectFirestoreEmulator`).
 - **No** leas ni escribas los datos de producción con el token de la CLI.
 
+## Base MariaDB (cuentas y banco Prolipa)
+
+- **Base:** `innovacion_prolipa` (MariaDB 10.6, remota). Esquema normalizado en `basedatos/esquema.sql`
+  (lo **borra y recrea todo**). Contenido tomado de la base local de Laragon `local_prolipa`
+  (libros → temas → preguntas → opciones, juegos) + usuarios **provisionales de prueba** (bcrypt).
+- **Credenciales:** solo en `.env.local` (ignorado por git) y en las variables de Vercel:
+  `BD_HOST, BD_PUERTO, BD_USUARIO, BD_CLAVE, BD_NOMBRE, SESION_SECRETO` (+ `ORIGEN_*` para el script).
+- **API** (`servidor/` + `api/*.js`): el mismo código corre como funciones de Vercel y como middleware
+  de Vite en `npm run dev`/`preview` (`servidor/vite.js`). Rutas: `salud`, `sesion`, `progreso`
+  (GET/PUT, 409 si el servidor tiene uno más reciente), `banco`, `banco-materias`.
+  Límite de intentos (`servidor/limite.js`, tabla `intentos_acceso`): 5 fallos por usuario o 20 por IP
+  en 15 min → 429 durante 15 min.
+- **App:** puerto `puertos/cuentas.js` → `adaptadores/api/servidorApi.js` → `aplicacion/cuentas.js`.
+  «Entrar con mi cuenta Prolipa» (`EntrarCuenta.jsx`) crea un perfil local con `cuenta`; el token va en
+  `aa:token:<perfilId>` y el progreso se sube con debounce (`ProgressContext`). Sin API todo sigue local.
+  Práctica del banco: `#/banco/:materiaId` (`features/banco/BancoPractica.jsx`).
+- **Datos de prueba:** `node scripts/bd-datos-prueba.mjs` (idempotente). Usuarios `est.g4`, `est.g8`,
+  `docente.prueba`, `admin.prueba`… con clave `Prueba2026`. No copiar la tabla `usuario` de `local_prolipa`.
+
 ## IA (Gemini)
 
 - La clave la configura el docente en «Tutor IA». Se guarda en localStorage y, si el docente lo

@@ -1,21 +1,21 @@
 // Pantalla de inicio: elegir o crear estudiante (computadoras compartidas del laboratorio).
 // Mismo estilo que el acceso del docente (Login.jsx): panel de marca sobrio y formulario limpio.
 import { useRef, useState } from 'react';
-import { ArrowRight, BookOpenCheck, Dices, FolderOpen, Plus, ShieldCheck, WifiOff } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, Cloud, Dices, FolderOpen, KeyRound, Plus, ShieldCheck, WifiOff } from 'lucide-react';
 import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
 import { useProgress } from '../../app/contexto/ProgressContext.jsx';
 import { Avatar, COLORES_AVATAR } from '../../ui/componentes/Comunes.jsx';
 import { Logo } from '../../ui/componentes/Iconos.jsx';
-import { etiquetaGrado } from '../home/Home.jsx';
 import BotonTema from '../../ui/componentes/BotonTema.jsx';
 import { PERSONAJES } from '../../dominio/perfil/avatares.js';
+import EntrarCuenta, { BOTON_PRINCIPAL, BOTON_SECUNDARIO, ElegirGrado } from './EntrarCuenta.jsx';
 
 const PERSONAJES_LIBRES = PERSONAJES.filter((a) => !a.req);
 
 const VENTAJAS = [
   { Icono: BookOpenCheck, texto: 'Lecciones y juegos de 1.º de Básica a 3.º de Bachillerato.' },
   { Icono: WifiOff, texto: 'Funciona también sin internet.' },
-  { Icono: ShieldCheck, texto: 'Tu progreso se guarda solo en este equipo.' },
+  { Icono: ShieldCheck, texto: 'Sin cuenta, tu progreso se guarda en este equipo; con tu cuenta Prolipa, en la nube.' },
 ];
 
 // Generador de apodos: sustantivo + adjetivo invariable (sirve para cualquier género).
@@ -26,10 +26,6 @@ export function apodoAleatorio(azar = Math.random) {
   const b = APODO_B[Math.floor(azar() * APODO_B.length)];
   return `${a} ${b}`.slice(0, 20);
 }
-
-const BOTON_PRINCIPAL =
-  'flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#1b1f3b] to-[#0e3a72] px-4 py-3.5 text-sm font-extrabold text-[#ffffff] shadow-elevada transition hover:brightness-110 disabled:opacity-50 disabled:hover:brightness-100';
-const BOTON_SECUNDARIO = 'flex items-center justify-center gap-2 rounded-xl border border-borde bg-superficie px-4 py-3.5 text-sm font-extrabold text-tinta transition hover:bg-slate-50';
 
 /** Panel de marca (solo en pantallas anchas). */
 function PanelMarca() {
@@ -58,6 +54,21 @@ function PanelMarca() {
   );
 }
 
+const TITULOS = {
+  lista: ['¿Quién va a aprender hoy?', 'Elige tu perfil para continuar.'],
+  crear: ['Crea tu perfil', 'Solo te tomará un momento.'],
+  cuenta: ['Entrar con mi cuenta Prolipa', 'Tu progreso se guardará en la nube y lo verás en cualquier equipo.'],
+};
+
+/** Opción secundaria para entrar con una cuenta Prolipa. */
+function BotonCuenta({ onClick }) {
+  return (
+    <button type="button" className={`${BOTON_SECUNDARIO} mt-3 w-full`} onClick={onClick}>
+      <KeyRound className="size-4" aria-hidden="true" /> Entrar con mi cuenta Prolipa
+    </button>
+  );
+}
+
 /** Título de un paso del formulario: «1  Tu nombre». */
 function Paso({ n, titulo, extra, children }) {
   return (
@@ -75,14 +86,14 @@ function Paso({ n, titulo, extra, children }) {
 export default function ProfileSelect() {
   const { perfiles, seleccionarPerfil, crearPerfil, importar } = useProgress();
   const { grados } = useCurriculum();
-  const [creando, setCreando] = useState(perfiles.length === 0);
+  const [modo, setModo] = useState(perfiles.length === 0 ? 'crear' : 'lista'); // lista | crear | cuenta
+  const creando = modo === 'crear';
   const [nombre, setNombre] = useState('');
   const [grado, setGrado] = useState(grados[0]?.id);
   const [color, setColor] = useState(COLORES_AVATAR[0]);
   const [personaje, setPersonaje] = useState('');
   const [error, setError] = useState(null);
   const archivoRef = useRef(null);
-  const niveles = [...new Set(grados.map((g) => g.nivel || 'Educación General Básica'))];
 
   const importarArchivo = async (e) => {
     const f = e.target.files?.[0];
@@ -108,11 +119,15 @@ export default function ProfileSelect() {
             <span className="lg:hidden">
               <Logo compacto />
             </span>
-            <h1 className="mt-4 font-display text-2xl font-black sm:text-3xl">{creando ? 'Crea tu perfil' : '¿Quién va a aprender hoy?'}</h1>
-            <p className="mt-1 text-sm text-suave">{creando ? 'Solo te tomará un momento.' : 'Elige tu perfil para continuar.'}</p>
+            <h1 className="mt-4 font-display text-2xl font-black sm:text-3xl">{TITULOS[modo][0]}</h1>
+            <p className="mt-1 text-sm text-suave">{TITULOS[modo][1]}</p>
           </div>
 
-          {!creando ? (
+          {modo === 'cuenta' ? (
+            <div className="mt-8">
+              <EntrarCuenta onCancelar={() => setModo(perfiles.length ? 'lista' : 'crear')} />
+            </div>
+          ) : !creando ? (
             <section className="mt-8" aria-label="Perfiles de este equipo">
               <ul className="divide-y divide-borde overflow-hidden rounded-2xl border border-borde bg-superficie shadow-tarjeta">
                 {perfiles.map((p) => (
@@ -121,16 +136,24 @@ export default function ProfileSelect() {
                       <Avatar nombre={p.nombre} color={p.avatar} emoji={p.emoji} tamano="size-11 text-base" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-extrabold">{p.nombre}</span>
-                        <span className="block text-sm text-suave">{grados.find((g) => g.id === p.grado)?.nombre}</span>
+                        <span className="flex flex-wrap items-center gap-x-2 text-sm text-suave">
+                          {grados.find((g) => g.id === p.grado)?.nombre}
+                          {p.cuenta && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-bold text-sky-800">
+                              <Cloud className="size-3" aria-hidden="true" /> Cuenta Prolipa
+                            </span>
+                          )}
+                        </span>
                       </span>
                       <ArrowRight className="size-4 text-suave transition group-hover:translate-x-0.5" aria-hidden="true" />
                     </button>
                   </li>
                 ))}
               </ul>
-              <button type="button" className={`${BOTON_SECUNDARIO} mt-3 w-full`} onClick={() => setCreando(true)}>
+              <button type="button" className={`${BOTON_SECUNDARIO} mt-3 w-full`} onClick={() => setModo('crear')}>
                 <Plus className="size-4" aria-hidden="true" /> Nuevo estudiante
               </button>
+              <BotonCuenta onClick={() => setModo('cuenta')} />
             </section>
           ) : (
             <form
@@ -199,37 +222,12 @@ export default function ProfileSelect() {
               </Paso>
 
               <Paso n={3} titulo="Tu grado">
-                <div className="space-y-2.5">
-                  {niveles.map((nivel) => (
-                    <div key={nivel}>
-                      {niveles.length > 1 && <p className="mb-1.5 text-xs font-bold text-suave">{nivel}</p>}
-                      <div className="flex flex-wrap gap-1.5">
-                        {grados
-                          .filter((g) => (g.nivel || 'Educación General Básica') === nivel)
-                          .map((g) => (
-                            <button
-                              key={g.id}
-                              type="button"
-                              onClick={() => setGrado(g.id)}
-                              aria-pressed={grado === g.id}
-                              aria-label={g.nombre}
-                              title={g.nombre}
-                              className={`min-w-12 rounded-lg px-3 py-2 text-sm font-extrabold transition ${
-                                grado === g.id ? 'bg-[#16264f] text-[#ffffff] shadow-sm dark:bg-marca-600' : 'bg-superficie text-tinta ring-1 ring-borde hover:ring-marca-400'
-                              }`}
-                            >
-                              {etiquetaGrado(g)}
-                            </button>
-                          ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <ElegirGrado grado={grado} onElegir={setGrado} />
               </Paso>
 
               <div className="flex gap-2 pt-1">
                 {perfiles.length > 0 && (
-                  <button type="button" className={BOTON_SECUNDARIO} onClick={() => setCreando(false)}>
+                  <button type="button" className={BOTON_SECUNDARIO} onClick={() => setModo('lista')}>
                     Volver
                   </button>
                 )}
@@ -237,6 +235,7 @@ export default function ProfileSelect() {
                   Comenzar <ArrowRight className="size-4" aria-hidden="true" />
                 </button>
               </div>
+              <BotonCuenta onClick={() => setModo('cuenta')} />
             </form>
           )}
 

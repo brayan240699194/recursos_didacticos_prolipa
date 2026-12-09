@@ -1,0 +1,294 @@
+// Pruebas de la API (servidor/) sin base de datos: reglas puras y rutas con una base falsa.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Readable } from 'node:stream';
+import bcrypt from 'bcryptjs';
+
+process.env.SESION_SECRETO = 'secreto-de-prueba-0123456789';
+
+const { crearToken, verificarToken, tokenDeCabecera, VIGENCIA_SEGUNDOS } = await import('../servidor/token.js');
+const { preguntaDeFilas, leerCantidad, valorVerdadero, limpiarTexto, gradoValido, materiaConFormato, mezclar } =
+  await import('../servidor/banco.js');
+const { crearApi, validarProgreso, MENSAJES, MAX_PROGRESO_BYTES } = await import('../servidor/rutas.js');
+const { REGLAS, bloqueoRestante, clavesDeIntento, ipDe, mensajeBloqueo, trasFallo } = await import('../servidor/limite.js');
+const { leerCuerpo, atenderNode } = await import('../servidor/nodo.js');
+
+// Generador repetible (LCG) para las pruebas.
+const semilla = (s = 1) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
+
+test('token: firma, vigencia de 30 días y rechazo de alteraciones', () => {
+  const ahora = Date.UTC(2026, 0, 1);
+  const t = crearToken({ uid: 7, rol: 'estudiante' }, { ahora });
+  assert.deepEqual(verificarToken(t, { ahora }), { uid: 7, rol: 'estudiante', exp: ahora / 1000 + VIGENCIA_SEGUNDOS });
+  assert.equal(verificarToken(t, { ahora: ahora + VIGENCIA_SEGUNDOS * 1000 }), null, 'vencido');
+  const [cuerpo, firma] = t.split('.');
+  const falso = Buffer.from(JSON.stringify({ uid: 1, rol: 'admin', exp: 9e9 })).toString('base64url');
+  assert.equal(verificarToken(`${falso}.${firma}`, { ahora }), null, 'payload cambiado');
+  assert.equal(verificarToken(`${cuerpo}.x${firma.slice(1)}`, { ahora }), null);
+  assert.equal(verificarToken(t, { ahora, clave: 'otro-secreto-0123456789' }), null);
+  assert.equal(verificarToken('basura', { ahora }), null);
+  assert.equal(verificarToken(undefined), null);
+  assert.equal(tokenDeCabecera('Bearer abc.def'), 'abc.def');
+  assert.equal(tokenDeCabecera('Basic abc'), null);
+  assert.throws(() => crearToken({ uid: 1 }, { clave: 'corto' }), /SESION_SECRETO/);
+});
+
+test('banco: parámetros', () => {
+  assert.equal(leerCantidad(undefined), 10);
+  assert.equal(leerCantidad(''), 10);
+  assert.equal(leerCantidad('50'), 30);
+  assert.equal(leerCantidad('0'), 1);
+  assert.equal(leerCantidad('7.9'), 7);
+  assert.equal(leerCantidad('abc'), null);
+  assert.ok(gradoValido('g4') && gradoValido('bgu3'));
+  assert.ok(!gradoValido('g11') && !gradoValido(undefined));
+  assert.ok(materiaConFormato('matematica'));
+  assert.ok(!materiaConFormato("x' OR 1=1") && !materiaConFormato(''));
+});
+
+test('banco: limpiarTexto y valorVerdadero', () => {
+  assert.equal(limpiarTexto('<p>Hola&nbsp; <b>mundo</b></p>'), 'Hola mundo');
+  assert.equal(limpiarTexto(null), '');
+  assert.equal(valorVerdadero('Verdadero'), 0);
+  assert.equal(valorVerdadero('V'), 0);
+  assert.equal(valorVerdadero('a) Falso.'), 1);
+  assert.equal(valorVerdadero('Cierto'), 0);
+  assert.equal(valorVerdadero('Tal vez'), null);
+});
+
+test('banco: selección simple mezcla, conserva la correcta y deja máximo 4 opciones', () => {
+  const fila = { enunciado: '¿2 + 2?', explicacion: ' Suma básica ', tipo: 'simple', tema: 'Sumas', libro: 'Mate 4' };
+  const opciones = ['1', '2', '3', '4', '5', '6'].map((texto, i) => ({ texto, correcta: texto === '4' ? 1 : 0, orden: i }));
+  for (let s = 1; s < 30; s++) {
+    const p = preguntaDeFilas(fila, opciones, semilla(s));
+    assert.equal(p.opciones.length, 4);
+    assert.equal(p.opciones[p.correcta], '4');
+    assert.equal(new Set(p.opciones).size, 4);
+    assert.equal(p.explicacion, 'Suma básica');
+    assert.equal(p.tema, 'Sumas');
+    assert.equal(p.libro, 'Mate 4');
+  }
+  // La correcta no siempre queda en el mismo lugar.
+  const lugares = new Set(Array.from({ length: 30 }, (_, s) => preguntaDeFilas(fila, opciones, semilla(s + 1)).correcta));
+  assert.ok(lugares.size > 1);
+});
+
+test('banco: descarta preguntas mal formadas', () => {
+  const base = { enunciado: '¿?', tipo: 'simple', tema: 't', libro: 'l' };
+  assert.equal(preguntaDeFilas(base, [{ texto: 'a', correcta: 0 }, { texto: 'b', correcta: 0 }]), null, 'sin correcta');
+  assert.equal(preguntaDeFilas(base, [{ texto: 'a', correcta: 1 }, { texto: 'b', correcta: 1 }]), null, 'dos correctas');
+  assert.equal(preguntaDeFilas(base, [{ texto: 'a', correcta: 1 }]), null, 'una sola opción');
+  assert.equal(preguntaDeFilas(base, [{ texto: 'a', correcta: 1 }, { texto: 'A', correcta: 0 }]), null, 'opciones repetidas');
+  assert.equal(preguntaDeFilas({ ...base, enunciado: '  ' }, [{ texto: 'a', correcta: 1 }, { texto: 'b', correcta: 0 }]), null);
+  assert.equal(preguntaDeFilas({ ...base, tipo: 'abierta' }, [{ texto: 'a', correcta: 1 }, { texto: 'b', correcta: 0 }]), null);
+  const sinExpl = preguntaDeFilas(base, [{ texto: 'a', correcta: 1 }, { texto: 'b', correcta: 0 }], semilla());
+  assert.equal('explicacion' in sinExpl, false);
+});
+
+test('banco: verdadero o falso usa la opción marcada', () => {
+  const fila = { enunciado: 'El sol es una estrella', tipo: 'vf', tema: 't', libro: 'l' };
+  const v = preguntaDeFilas(fila, [{ texto: 'Verdadero', correcta: 1 }, { texto: 'Falso', correcta: 0 }]);
+  assert.deepEqual({ o: v.opciones, c: v.correcta }, { o: ['Verdadero', 'Falso'], c: 0 });
+  const f = preguntaDeFilas(fila, [{ texto: 'Verdadero', correcta: 0 }, { texto: 'Falso', correcta: 1 }]);
+  assert.equal(f.correcta, 1);
+  assert.equal(preguntaDeFilas(fila, [{ texto: 'Quizás', correcta: 1 }]), null);
+});
+
+test('mezclar no modifica el original', () => {
+  const l = [1, 2, 3, 4];
+  const m = mezclar(l, semilla(3));
+  assert.deepEqual(l, [1, 2, 3, 4]);
+  assert.deepEqual([...m].sort(), [1, 2, 3, 4]);
+});
+
+test('validarProgreso', () => {
+  const ahora = Date.UTC(2026, 5, 1);
+  assert.ok(validarProgreso({ datos: { xp: 1 }, actualizado: new Date(ahora).toISOString() }, ahora).fecha);
+  assert.ok(validarProgreso({ datos: [1], actualizado: '2026-01-01T00:00:00Z' }, ahora).error);
+  assert.ok(validarProgreso({ datos: null, actualizado: '2026-01-01T00:00:00Z' }, ahora).error);
+  assert.ok(validarProgreso({ datos: {}, actualizado: 'ayer' }, ahora).error);
+  assert.ok(validarProgreso({ datos: {}, actualizado: '2027-01-01T00:00:00Z' }, ahora).error, 'fecha del futuro');
+  assert.ok(validarProgreso({ datos: { x: 'a'.repeat(MAX_PROGRESO_BYTES) }, actualizado: '2026-01-01T00:00:00Z' }, ahora).error);
+});
+
+// ---------- Rutas con una base falsa ----------
+
+const HASH = bcrypt.hashSync('Prueba2026', 4);
+
+function baseFalsa() {
+  const estado = {
+    usuarios: [
+      { id: 1, usuario: 'est.g4', clave_hash: HASH, nombres: 'Ana', apellidos: 'Paz', avatar: '#ff0000', emoji: '🦊', activo: 1, rol: 'estudiante', grado: 'g4' },
+      { id: 2, usuario: 'inactivo', clave_hash: HASH, nombres: 'X', apellidos: 'Y', avatar: null, emoji: null, activo: 0, rol: 'docente', grado: null },
+    ],
+    progresos: new Map(),
+    ingresos: [],
+    intentos: new Map(),
+  };
+  const consultar = async (sql, p = []) => {
+    if (/SELECT 1 AS ok$/.test(sql.trim())) return [{ ok: 1 }];
+    if (sql.includes('FROM intentos_acceso WHERE clave IN')) return p[0].filter((c) => estado.intentos.has(c)).map((c) => ({ clave: c, ...estado.intentos.get(c) }));
+    if (sql.includes('INSERT INTO intentos_acceso')) {
+      estado.intentos.set(p[0], { fallos: p[1], primer_fallo: p[2], bloqueado_hasta: p[3] });
+      return { affectedRows: 1 };
+    }
+    if (sql.startsWith('DELETE FROM intentos_acceso')) { estado.intentos.delete(p[0]); return { affectedRows: 1 }; }
+    if (sql.includes('WHERE u.usuario = ?')) return estado.usuarios.filter((u) => u.usuario === p[0]);
+    if (sql.includes('FROM curso_usuarios')) {
+      const u = estado.usuarios.find((x) => x.id === p[0]);
+      return u?.grado ? [{ grado_id: u.grado }] : [];
+    }
+    if (sql.startsWith('UPDATE usuarios')) { estado.ingresos.push(p[0]); return { affectedRows: 1 }; }
+    if (sql.includes('LEFT JOIN progresos')) {
+      const u = estado.usuarios.find((x) => x.id === p[0]);
+      if (!u) return [];
+      const pr = estado.progresos.get(u.id);
+      return [{ activo: u.activo, datos: pr?.datos ?? null, actualizado: pr?.actualizado ?? null }];
+    }
+    if (sql.startsWith('SELECT activo FROM usuarios')) return estado.usuarios.filter((u) => u.id === p[0]);
+    if (sql.includes('FROM progresos WHERE')) {
+      const pr = estado.progresos.get(p[0]);
+      return pr ? [pr] : [];
+    }
+    if (sql.startsWith('INSERT INTO progresos')) {
+      estado.progresos.set(p[0], { datos: p[1], actualizado: p[2] });
+      return { affectedRows: 1 };
+    }
+    throw new Error(`Consulta no prevista: ${sql}`);
+  };
+  return { estado, bd: { consultar, transaccion: (fn) => fn(consultar) } };
+}
+
+test('rutas: salud, 404 y 405', async () => {
+  const { bd } = baseFalsa();
+  const api = crearApi({ bd });
+  assert.deepEqual((await api({ metodo: 'GET', ruta: '/salud' })).datos, { ok: true, bd: true });
+  assert.equal((await api({ metodo: 'POST', ruta: '/salud' })).estado, 405);
+  assert.equal((await api({ metodo: 'GET', ruta: '/sesion' })).estado, 405);
+  assert.equal((await api({ metodo: 'DELETE', ruta: '/progreso' })).estado, 405);
+  assert.equal((await api({ metodo: 'GET', ruta: '/nada' })).estado, 404);
+  const caida = crearApi({ bd: { consultar: async () => { throw Object.assign(new Error('x'), { code: 'ECONNREFUSED' }); } } });
+  const r = await caida({ metodo: 'GET', ruta: '/salud' });
+  assert.equal(r.estado, 503);
+  assert.deepEqual(r.datos, { ok: false, error: MENSAJES.bd });
+  assert.equal((await caida({ metodo: 'GET', ruta: '/banco-materias', consulta: { grado: 'g4' } })).estado, 503);
+});
+
+test('rutas: sesión', async () => {
+  const { bd, estado } = baseFalsa();
+  const api = crearApi({ bd });
+  const ok = await api({ metodo: 'POST', ruta: '/sesion', cuerpo: { usuario: ' est.g4 ', clave: 'Prueba2026' } });
+  assert.equal(ok.estado, 200);
+  assert.deepEqual(ok.datos.usuario, { id: 1, usuario: 'est.g4', nombres: 'Ana', apellidos: 'Paz', rol: 'estudiante', grado: 'g4', avatar: '#ff0000', emoji: '🦊' });
+  assert.equal(verificarToken(ok.datos.token).uid, 1);
+  assert.equal(ok.cabeceras['Cache-Control'], 'no-store');
+  assert.deepEqual(estado.ingresos, [1]);
+  assert.equal(JSON.stringify(ok.datos).includes('clave_hash'), false);
+
+  for (const cuerpo of [{ usuario: 'est.g4', clave: 'mala' }, { usuario: 'nadie', clave: 'Prueba2026' }, { usuario: 'inactivo', clave: 'Prueba2026' }]) {
+    const r = await api({ metodo: 'POST', ruta: '/sesion', cuerpo });
+    assert.equal(r.estado, 401);
+    assert.deepEqual(r.datos, { error: MENSAJES.credenciales });
+  }
+  assert.equal((await api({ metodo: 'POST', ruta: '/sesion', cuerpo: { usuario: 'est.g4' } })).estado, 400);
+  assert.equal((await api({ metodo: 'POST', ruta: '/sesion', cuerpo: null })).estado, 400);
+});
+
+test('límite de intentos: lógica pura', () => {
+  const regla = REGLAS.usuario;
+  const t0 = Date.parse('2026-12-09T10:00:00Z');
+  let fila;
+  for (let i = 1; i < regla.maxFallos; i++) {
+    fila = trasFallo(fila, t0 + i * 1000, regla);
+    assert.equal(fila.fallos, i);
+    assert.equal(fila.bloqueado_hasta, null);
+  }
+  fila = trasFallo(fila, t0 + 10_000, regla);
+  assert.equal(fila.fallos, regla.maxFallos);
+  assert.equal(bloqueoRestante(fila, t0 + 10_000), regla.bloqueoMs);
+  assert.equal(bloqueoRestante(fila, t0 + 10_000 + regla.bloqueoMs), 0);
+  // Pasado el bloqueo, o fuera de la ventana, la cuenta vuelve a empezar.
+  assert.equal(trasFallo(fila, t0 + 10_000 + regla.bloqueoMs, regla).fallos, 1);
+  assert.equal(trasFallo({ fallos: 3, primer_fallo: new Date(t0), bloqueado_hasta: null }, t0 + regla.ventanaMs + 1, regla).fallos, 1);
+  assert.equal(mensajeBloqueo(61_000), 'Demasiados intentos. Espera 2 minutos e intenta de nuevo.');
+  assert.equal(mensajeBloqueo(10_000), 'Demasiados intentos. Espera 1 minuto e intenta de nuevo.');
+  assert.equal(ipDe({ 'x-forwarded-for': '1.2.3.4, 10.0.0.1' }, '::1'), '1.2.3.4');
+  assert.equal(ipDe({}, '::1'), '::1');
+  assert.deepEqual(clavesDeIntento('Est.G4', null), { usuario: 'u:est.g4' });
+});
+
+test('rutas: sesión bloqueada tras varios fallos', async () => {
+  const { bd, estado } = baseFalsa();
+  let reloj = Date.parse('2026-12-09T10:00:00Z');
+  const api = crearApi({ bd, ahora: () => reloj });
+  const entrar = (clave, ip = '9.9.9.9') => api({ metodo: 'POST', ruta: '/sesion', cuerpo: { usuario: 'est.g4', clave }, ip });
+
+  // Un fallo y luego un acierto: se perdonan los fallos del usuario.
+  assert.equal((await entrar('mala')).estado, 401);
+  assert.equal((await entrar('Prueba2026')).estado, 200);
+  assert.equal(estado.intentos.has('u:est.g4'), false);
+
+  for (let i = 0; i < REGLAS.usuario.maxFallos; i++) assert.equal((await entrar('mala')).estado, 401);
+  const bloqueada = await entrar('Prueba2026');
+  assert.equal(bloqueada.estado, 429);
+  assert.match(bloqueada.datos.error, /Demasiados intentos/);
+  assert.equal(bloqueada.cabeceras['Retry-After'], String(REGLAS.usuario.bloqueoMs / 1000));
+
+  reloj += REGLAS.usuario.bloqueoMs;
+  assert.equal((await entrar('Prueba2026')).estado, 200);
+
+  // Por IP: muchos fallos contra usuarios distintos bloquean la IP.
+  for (let i = 0; i < REGLAS.ip.maxFallos; i++) {
+    await api({ metodo: 'POST', ruta: '/sesion', cuerpo: { usuario: `nadie${i}`, clave: 'x' }, ip: '7.7.7.7' });
+  }
+  assert.equal((await entrar('Prueba2026', '7.7.7.7')).estado, 429);
+  assert.equal((await entrar('Prueba2026', '8.8.8.8')).estado, 200);
+});
+
+test('rutas: progreso con conflicto por fecha', async () => {
+  const { bd } = baseFalsa();
+  const api = crearApi({ bd });
+  const token = crearToken({ uid: 1, rol: 'estudiante' });
+  const cab = { authorization: `Bearer ${token}` };
+  assert.equal((await api({ metodo: 'GET', ruta: '/progreso' })).estado, 401);
+  assert.deepEqual((await api({ metodo: 'GET', ruta: '/progreso', cabeceras: { authorization: 'Bearer x.y' } })).datos, { error: MENSAJES.sesion });
+
+  assert.deepEqual((await api({ metodo: 'GET', ruta: '/progreso', cabeceras: cab })).datos, { datos: null, actualizado: null });
+  const t1 = '2026-03-01T10:00:00.000Z';
+  const put = await api({ metodo: 'PUT', ruta: '/progreso', cabeceras: cab, cuerpo: { datos: { xp: 10 }, actualizado: t1 } });
+  assert.deepEqual(put.datos, { guardado: true, actualizado: t1 });
+  assert.deepEqual((await api({ metodo: 'GET', ruta: '/progreso', cabeceras: cab })).datos, { datos: { xp: 10 }, actualizado: t1 });
+
+  const viejo = await api({ metodo: 'PUT', ruta: '/progreso', cabeceras: cab, cuerpo: { datos: { xp: 1 }, actualizado: '2026-02-01T00:00:00Z' } });
+  assert.equal(viejo.estado, 409);
+  assert.deepEqual(viejo.datos, { datos: { xp: 10 }, actualizado: t1 });
+
+  const igual = await api({ metodo: 'PUT', ruta: '/progreso', cabeceras: cab, cuerpo: { datos: { xp: 11 }, actualizado: t1 } });
+  assert.equal(igual.estado, 200, 'la misma fecha también se guarda');
+  assert.equal((await api({ metodo: 'PUT', ruta: '/progreso', cabeceras: cab, cuerpo: { datos: 'x', actualizado: t1 } })).estado, 400);
+
+  const inactivo = { authorization: `Bearer ${crearToken({ uid: 2, rol: 'docente' })}` };
+  assert.equal((await api({ metodo: 'GET', ruta: '/progreso', cabeceras: inactivo })).estado, 401);
+});
+
+test('rutas: banco valida grado, asignatura y cantidad antes de consultar', async () => {
+  const api = crearApi({ bd: { consultar: async () => { throw new Error('no debería consultar'); } } });
+  assert.equal((await api({ metodo: 'GET', ruta: '/banco', consulta: { grado: 'g99', materia: 'matematica' } })).estado, 400);
+  assert.equal((await api({ metodo: 'GET', ruta: '/banco', consulta: { grado: 'g4', materia: 'a b' } })).estado, 400);
+  assert.equal((await api({ metodo: 'GET', ruta: '/banco', consulta: { grado: 'g4', materia: 'matematica', cantidad: 'x' } })).estado, 400);
+  assert.equal((await api({ metodo: 'GET', ruta: '/banco-materias', consulta: {} })).estado, 400);
+});
+
+test('nodo: cuerpo con límite y JSON inválido', async () => {
+  assert.deepEqual(await leerCuerpo(Readable.from([Buffer.from('{"a":1}')])), { a: 1 });
+  assert.equal(await leerCuerpo(Readable.from([])), null);
+  await assert.rejects(leerCuerpo(Readable.from([Buffer.from('{malo')])), (e) => e.estado === 400);
+  await assert.rejects(leerCuerpo(Readable.from([Buffer.alloc(20)]), 10), (e) => e.estado === 413);
+
+  const req = Object.assign(Readable.from([Buffer.from('{no json')]), { method: 'POST', url: '/api/sesion', headers: {} });
+  const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(c) { this.cuerpo = c; } };
+  await atenderNode(req, res, '/sesion');
+  assert.equal(res.statusCode, 400);
+  assert.match(res.headers['Content-Type'], /application\/json/);
+  assert.ok(JSON.parse(res.cuerpo).error);
+});

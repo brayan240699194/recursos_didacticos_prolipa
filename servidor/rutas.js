@@ -1,0 +1,298 @@
+// Rutas de la API, independientes del framework:
+//   manejar({ metodo, ruta, consulta, cuerpo, cabeceras }) → { estado, datos, cabeceras? }
+// Las usan las funciones de Vercel (api/*.js) y el middleware de Vite (servidor/vite.js).
+// `crearApi({ bd, ahora, aleatorio })` permite inyectar una base falsa en las pruebas.
+import bcrypt from 'bcryptjs';
+import { bdPorDefecto } from './bd.js';
+import { crearToken, verificarToken, tokenDeCabecera } from './token.js';
+import { REGLAS, bloqueoRestante, clavesDeIntento, ipDe, mensajeBloqueo, trasFallo } from './limite.js';
+import {
+  agruparOpciones, gradoValido, leerCantidad, materiaConFormato, mezclar, preguntaDeFilas,
+} from './banco.js';
+
+export const MAX_PROGRESO_BYTES = 500 * 1024;
+const MARGEN_FUTURO_MS = 24 * 60 * 60 * 1000; // un reloj adelantado más de un día no se acepta
+
+export const MENSAJES = {
+  bd: 'No se pudo conectar con la base de datos.',
+  credenciales: 'Usuario o contraseña incorrectos.',
+  faltanCredenciales: 'Escribe tu usuario y tu contraseña.',
+  sesion: 'Tu sesión terminó. Vuelve a entrar.',
+  metodo: 'Esta acción no está permitida.',
+  noExiste: 'No encontramos lo que buscas.',
+  interno: 'Ocurrió un error en el servidor. Intenta de nuevo.',
+  configuracion: 'El servidor no está configurado todavía.',
+};
+
+// Hash bcrypt de una clave que nadie conoce: si el usuario no existe se compara igual contra él,
+// así la respuesta tarda lo mismo y no revela qué usuarios existen.
+const HASH_FICTICIO = '$2b$10$UzWsDIP5wbtwc83d1dbrV.8uRjPhXdqG0b0pavveiWP1h8R6Kq7r2';
+
+const SIN_CACHE = { 'Cache-Control': 'no-store' };
+const respuesta = (estado, datos, cabeceras) => ({ estado, datos, ...(cabeceras ? { cabeceras } : {}) });
+const error = (estado, mensaje, cabeceras) => respuesta(estado, { error: mensaje }, cabeceras);
+const metodoNoPermitido = (permitidos) =>
+  error(405, MENSAJES.metodo, { Allow: permitidos.join(', '), ...SIN_CACHE });
+
+const CODIGOS_CONEXION = new Set([
+  'ECONNREFUSED', 'ETIMEDOUT', 'ENOTFOUND', 'EHOSTUNREACH', 'ECONNRESET', 'EAI_AGAIN',
+  'PROTOCOL_CONNECTION_LOST', 'ER_ACCESS_DENIED_ERROR', 'ER_BAD_DB_ERROR', 'ER_CON_COUNT_ERROR',
+  'POOL_CLOSED', 'PROTOCOL_SEQUENCE_TIMEOUT',
+]);
+export const esErrorDeConexion = (e) => Boolean(e && (CODIGOS_CONEXION.has(e.code) || e.fatal === true));
+
+const esObjetoPlano = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const aISO = (v) => (v ? new Date(v).toISOString() : null);
+
+/** Lee `{ datos, actualizado }` del cuerpo del PUT. Devuelve `{ error }` o `{ datos, fecha }`. */
+export function validarProgreso(cuerpo, ahora = Date.now()) {
+  if (!esObjetoPlano(cuerpo) || !esObjetoPlano(cuerpo.datos)) {
+    return { error: 'El progreso no tiene el formato esperado.' };
+  }
+  const texto = JSON.stringify(cuerpo.datos);
+  if (Buffer.byteLength(texto, 'utf8') >= MAX_PROGRESO_BYTES) {
+    return { error: 'El progreso es demasiado grande para guardarlo.' };
+  }
+  const fecha = typeof cuerpo.actualizado === 'string' ? new Date(cuerpo.actualizado) : null;
+  if (!fecha || Number.isNaN(fecha.getTime()) || fecha.getTime() > ahora + MARGEN_FUTURO_MS) {
+    return { error: 'La fecha del progreso no es válida.' };
+  }
+  return { datos: cuerpo.datos, texto, fecha };
+}
+
+const textoCampo = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatorio = Math.random } = {}) {
+  const { consultar, transaccion } = bd;
+
+  /** Usuario de la sesión o null. */
+  function sesionDe(cabeceras) {
+    const token = tokenDeCabecera(cabeceras?.authorization);
+    return token ? verificarToken(token, { ahora: ahora() }) : null;
+  }
+
+  async function salud(metodo) {
+    if (metodo !== 'GET') return metodoNoPermitido(['GET']);
+    try {
+      await consultar('SELECT 1 AS ok');
+      return respuesta(200, { ok: true, bd: true }, SIN_CACHE);
+    } catch (e) {
+      console.error('[api] salud:', e.code || e.message);
+      return respuesta(503, { ok: false, error: MENSAJES.bd }, SIN_CACHE);
+    }
+  }
+
+  /** Lee los contadores de fallos de las claves del intento: { usuario?: fila, ip?: fila }. */
+  async function leerIntentos(claves) {
+    const filas = await consultar(
+      'SELECT clave, fallos, primer_fallo, bloqueado_hasta FROM intentos_acceso WHERE clave IN (?)',
+      [Object.values(claves)],
+    );
+    return Object.fromEntries(Object.entries(claves).map(([tipo, clave]) => [tipo, filas.find((f) => f.clave === clave)]));
+  }
+
+  async function registrarFallo(claves, filas) {
+    for (const [tipo, clave] of Object.entries(claves)) {
+      const nuevo = trasFallo(filas[tipo], ahora(), REGLAS[tipo]);
+      await consultar(
+        `INSERT INTO intentos_acceso (clave, fallos, primer_fallo, bloqueado_hasta) VALUES (?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE fallos = VALUES(fallos), primer_fallo = VALUES(primer_fallo),
+                                 bloqueado_hasta = VALUES(bloqueado_hasta)`,
+        [clave, nuevo.fallos, nuevo.primer_fallo, nuevo.bloqueado_hasta],
+      );
+    }
+  }
+
+  async function sesion(metodo, cuerpo, cabeceras, ipSocket) {
+    if (metodo !== 'POST') return metodoNoPermitido(['POST']);
+    const usuario = textoCampo(cuerpo?.usuario, 40);
+    const clave = typeof cuerpo?.clave === 'string' ? cuerpo.clave.slice(0, 200) : '';
+    if (!usuario || !clave) return error(400, MENSAJES.faltanCredenciales, SIN_CACHE);
+
+    // Límite de intentos: si el usuario o la IP están bloqueados, ni se revisa la contraseña.
+    const claves = clavesDeIntento(usuario, ipDe(cabeceras, ipSocket));
+    const intentos = await leerIntentos(claves);
+    const restante = Math.max(...Object.values(intentos).map((f) => bloqueoRestante(f, ahora())), 0);
+    if (restante > 0) {
+      return error(429, mensajeBloqueo(restante), { ...SIN_CACHE, 'Retry-After': String(Math.ceil(restante / 1000)) });
+    }
+
+    const [fila] = await consultar(
+      `SELECT u.id, u.usuario, u.clave_hash, u.nombres, u.apellidos, u.avatar, u.emoji, u.activo,
+              r.codigo AS rol
+         FROM usuarios u JOIN roles r ON r.id = u.rol_id
+        WHERE u.usuario = ? LIMIT 1`,
+      [usuario],
+    );
+    const coincide = await bcrypt.compare(clave, fila?.clave_hash || HASH_FICTICIO);
+    if (!fila || !coincide || Number(fila.activo) !== 1) {
+      await registrarFallo(claves, intentos);
+      return error(401, MENSAJES.credenciales, SIN_CACHE);
+    }
+    // Acierto: se perdonan los fallos de ese usuario (los de la IP siguen contando).
+    if (intentos.usuario) await consultar('DELETE FROM intentos_acceso WHERE clave = ?', [claves.usuario]);
+    const [curso] = await consultar(
+      `SELECT c.grado_id FROM curso_usuarios cu JOIN cursos c ON c.id = cu.curso_id
+        WHERE cu.usuario_id = ? ORDER BY c.periodo DESC, c.id DESC LIMIT 1`,
+      [fila.id],
+    );
+    await consultar('UPDATE usuarios SET ultimo_ingreso = NOW() WHERE id = ?', [fila.id]);
+    const token = crearToken({ uid: fila.id, rol: fila.rol }, { ahora: ahora() });
+    return respuesta(200, {
+      token,
+      usuario: {
+        id: fila.id,
+        usuario: fila.usuario,
+        nombres: fila.nombres,
+        apellidos: fila.apellidos,
+        rol: fila.rol,
+        grado: curso?.grado_id || null,
+        avatar: fila.avatar || null,
+        emoji: fila.emoji || null,
+      },
+    }, SIN_CACHE);
+  }
+
+  async function progreso(metodo, cuerpo, cabeceras) {
+    if (metodo !== 'GET' && metodo !== 'PUT') return metodoNoPermitido(['GET', 'PUT']);
+    const yo = sesionDe(cabeceras);
+    if (!yo) return error(401, MENSAJES.sesion, SIN_CACHE);
+
+    if (metodo === 'GET') {
+      const [fila] = await consultar(
+        `SELECT u.activo, p.datos, p.actualizado
+           FROM usuarios u LEFT JOIN progresos p ON p.usuario_id = u.id
+          WHERE u.id = ? LIMIT 1`,
+        [yo.uid],
+      );
+      if (!fila || Number(fila.activo) !== 1) return error(401, MENSAJES.sesion, SIN_CACHE);
+      return respuesta(200, { datos: leerDatos(fila.datos), actualizado: aISO(fila.actualizado) }, SIN_CACHE);
+    }
+
+    const valido = validarProgreso(cuerpo, ahora());
+    if (valido.error) return error(400, valido.error, SIN_CACHE);
+    return transaccion(async (q) => {
+      const [usuario] = await q('SELECT activo FROM usuarios WHERE id = ? LIMIT 1', [yo.uid]);
+      if (!usuario || Number(usuario.activo) !== 1) return error(401, MENSAJES.sesion, SIN_CACHE);
+      const [actual] = await q(
+        'SELECT datos, actualizado FROM progresos WHERE usuario_id = ? FOR UPDATE', [yo.uid],
+      );
+      if (actual && new Date(actual.actualizado).getTime() > valido.fecha.getTime()) {
+        return respuesta(409, { datos: leerDatos(actual.datos), actualizado: aISO(actual.actualizado) }, SIN_CACHE);
+      }
+      await q(
+        `INSERT INTO progresos (usuario_id, datos, actualizado) VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE datos = VALUES(datos), actualizado = VALUES(actualizado)`,
+        [yo.uid, valido.texto, valido.fecha],
+      );
+      return respuesta(200, { guardado: true, actualizado: valido.fecha.toISOString() }, SIN_CACHE);
+    });
+  }
+
+  async function materiaExiste(id) {
+    const [fila] = await consultar('SELECT 1 AS ok FROM materias WHERE id = ? LIMIT 1', [id]);
+    return Boolean(fila);
+  }
+
+  // Condiciones comunes: preguntas aptas, jugables, de libros activos del grado.
+  const DESDE_PREGUNTAS = `
+      FROM preguntas p
+      JOIN tipos_pregunta tp ON tp.id = p.tipo_id AND tp.para_juego = 1
+      JOIN temas t ON t.id = p.tema_id
+      JOIN libros l ON l.id = t.libro_id AND l.activo = 1
+     WHERE p.estado = 'apta' AND l.grado_id = ?`;
+
+  async function banco(metodo, consulta) {
+    if (metodo !== 'GET') return metodoNoPermitido(['GET']);
+    const { grado, materia } = consulta;
+    const cantidad = leerCantidad(consulta.cantidad);
+    if (!gradoValido(grado)) return error(400, 'Ese grado no existe.');
+    if (!materiaConFormato(materia)) return error(400, 'Esa asignatura no existe.');
+    if (cantidad === null) return error(400, 'La cantidad debe ser un número entre 1 y 30.');
+    if (!(await materiaExiste(materia))) return error(400, 'Esa asignatura no existe.');
+
+    const [{ total = 0 } = {}] = await consultar(
+      `SELECT COUNT(*) AS total ${DESDE_PREGUNTAS} AND l.materia_id = ?`, [grado, materia],
+    );
+    // Se piden algunas de más por si alguna resulta mal formada al convertirla.
+    const filas = await consultar(
+      `SELECT p.id, p.enunciado, p.explicacion, tp.codigo AS tipo, t.nombre AS tema, l.nombre AS libro
+         ${DESDE_PREGUNTAS} AND l.materia_id = ?
+        ORDER BY RAND() LIMIT ?`,
+      [grado, materia, Math.min(cantidad * 2, 60)],
+    );
+    let preguntas = [];
+    if (filas.length) {
+      const opciones = agruparOpciones(await consultar(
+        `SELECT pregunta_id, orden, texto, correcta FROM opciones
+          WHERE pregunta_id IN (?) ORDER BY pregunta_id, orden, id`,
+        [filas.map((f) => f.id)],
+      ));
+      preguntas = mezclar(filas, aleatorio)
+        .map((f) => preguntaDeFilas(f, opciones.get(f.id) || [], aleatorio))
+        .filter(Boolean)
+        .slice(0, cantidad);
+    }
+    return respuesta(200, { preguntas, total: Number(total) }, SIN_CACHE);
+  }
+
+  async function bancoMaterias(metodo, consulta) {
+    if (metodo !== 'GET') return metodoNoPermitido(['GET']);
+    if (!gradoValido(consulta.grado)) return error(400, 'Ese grado no existe.');
+    const filas = await consultar(
+      `SELECT m.id, m.nombre, COUNT(*) AS preguntas
+         FROM preguntas p
+         JOIN tipos_pregunta tp ON tp.id = p.tipo_id AND tp.para_juego = 1
+         JOIN temas t ON t.id = p.tema_id
+         JOIN libros l ON l.id = t.libro_id AND l.activo = 1
+         JOIN materias m ON m.id = l.materia_id
+        WHERE p.estado = 'apta' AND l.grado_id = ?
+        GROUP BY m.id, m.nombre
+        ORDER BY m.nombre`,
+      [consulta.grado],
+    );
+    return respuesta(200, {
+      materias: filas.map((f) => ({ id: f.id, nombre: f.nombre, preguntas: Number(f.preguntas) })),
+    }, { 'Cache-Control': 'public, max-age=300' });
+  }
+
+  const RUTAS = {
+    '/salud': ({ metodo }) => salud(metodo),
+    '/sesion': ({ metodo, cuerpo, cabeceras, ip }) => sesion(metodo, cuerpo, cabeceras, ip),
+    '/progreso': ({ metodo, cuerpo, cabeceras }) => progreso(metodo, cuerpo, cabeceras),
+    '/banco': ({ metodo, consulta }) => banco(metodo, consulta),
+    '/banco-materias': ({ metodo, consulta }) => bancoMaterias(metodo, consulta),
+  };
+
+  return async function manejar({ metodo = 'GET', ruta = '/', consulta = {}, cuerpo = null, cabeceras = {}, ip = null }) {
+    const limpia = `/${String(ruta).replace(/^\/+|\/+$/g, '')}`;
+    const fn = RUTAS[limpia];
+    if (!fn) return error(404, MENSAJES.noExiste);
+    try {
+      return await fn({ metodo: String(metodo).toUpperCase(), consulta: consulta || {}, cuerpo, cabeceras: cabeceras || {}, ip });
+    } catch (e) {
+      if (e?.code === 'SIN_CONFIGURACION') {
+        console.error('[api] configuración:', e.message);
+        return error(503, MENSAJES.configuracion, SIN_CACHE);
+      }
+      if (esErrorDeConexion(e)) {
+        console.error('[api] base de datos:', e.code || e.message);
+        return error(503, MENSAJES.bd, SIN_CACHE);
+      }
+      console.error('[api] error:', e);
+      return error(500, MENSAJES.interno, SIN_CACHE);
+    }
+  };
+}
+
+function leerDatos(valor) {
+  if (valor === null || valor === undefined) return null;
+  if (typeof valor === 'object' && !Buffer.isBuffer(valor)) return valor;
+  try {
+    return JSON.parse(String(valor));
+  } catch {
+    return null;
+  }
+}
+
+export const manejar = crearApi();
