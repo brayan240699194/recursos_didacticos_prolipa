@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { META_DIARIA_XP, hoy, rachaVigente } from '../../dominio/progreso/gamificacion.js';
 import { guardarVoz, useSpeechSynthesis, vocesDisponibles, vozGuardada } from '../../ui/hooks/useSpeechSynthesis.js';
+import { gradoEditable } from '../../dominio/cuentas/cuentas.js';
 import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
 import { useProgress } from '../../app/contexto/ProgressContext.jsx';
 import { useTema } from '../../app/tema.js';
@@ -253,16 +254,26 @@ export default function Profile() {
           </dl>
 
           <div className="mt-auto space-y-4 pt-5">
-            <label className="block">
-              <span className="etiqueta mb-1.5 block">Grado</span>
-              <select value={perfil.grado} onChange={(e) => e.target.value !== perfil.grado && setGradoNuevo(e.target.value)} className={selectCls}>
-                {grados.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.nombre}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {gradoEditable(perfil) ? (
+              <label className="block">
+                <span className="etiqueta mb-1.5 block">Grado</span>
+                <select value={perfil.grado} onChange={(e) => e.target.value !== perfil.grado && setGradoNuevo(e.target.value)} className={selectCls}>
+                  {grados.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.nombre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <div>
+                <span className="etiqueta mb-1.5 block">Grado</span>
+                <p className="flex items-center gap-2 rounded-xl border border-borde bg-slate-50 px-3 py-2.5 font-extrabold">
+                  <Lock className="size-4 shrink-0 text-suave" aria-hidden="true" /> {gradoActual.nombre}
+                </p>
+                <p className="mt-1 text-xs font-semibold text-suave">Lo asigna tu curso. Si no es correcto, avisa a tu docente.</p>
+              </div>
+            )}
             <fieldset>
               <legend className="etiqueta mb-1.5">Color del avatar</legend>
               <div className="flex flex-wrap gap-2">

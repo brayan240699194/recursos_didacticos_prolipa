@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   actividadDesdeBanco, datosCuenta, elegirProgreso, marcarActualizado, materiaConBanco, perfilDeCuenta,
-  perfilDesdeCuenta, preguntasValidas, progresoDesdeRemoto,
+  gradoAlEntrar, gradoEditable, perfilDesdeCuenta, preguntasValidas, progresoDesdeRemoto,
 } from '../src/dominio/cuentas/cuentas.js';
 import * as api from '../src/adaptadores/api/servidorApi.js';
 
@@ -16,6 +16,17 @@ test('perfilDesdeCuenta usa el primer nombre, el grado válido y guarda solo dat
     cuenta: { id: 7, usuario: 'est.g4', rol: 'estudiante' },
   });
   assert.equal('token' in p.cuenta, false);
+});
+
+test('el grado de un estudiante con cuenta lo asigna su curso', () => {
+  const estudiante = { grado: 'g4', cuenta: { id: 7, usuario: 'est.g4', rol: 'estudiante' } };
+  assert.equal(gradoEditable(estudiante), false);
+  assert.equal(gradoEditable({ grado: 'g4', cuenta: { id: 1, usuario: 'docente', rol: 'docente' } }), true);
+  assert.equal(gradoEditable({ grado: 'g4' }), true);
+  // Al volver a entrar se toma el grado del curso (cambia cada año); si no viene uno válido, se conserva.
+  assert.equal(gradoAlEntrar(estudiante, { grado: 'g5' }, ['g4', 'g5']), 'g5');
+  assert.equal(gradoAlEntrar(estudiante, { grado: null }, ['g4', 'g5']), 'g4');
+  assert.equal(gradoAlEntrar(estudiante, { grado: 'g99' }, ['g4', 'g5']), 'g4');
 });
 
 test('perfilDesdeCuenta deja el grado en null si no existe y usa el color por defecto', () => {

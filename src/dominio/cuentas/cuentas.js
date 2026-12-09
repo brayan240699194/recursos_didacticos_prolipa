@@ -28,6 +28,16 @@ export function perfilDesdeCuenta(usuario, { gradosValidos = [], id, ahora = new
 /** Lo que el perfil local guarda de la cuenta (nunca el token). */
 export const datosCuenta = (usuario) => ({ id: usuario.id, usuario: usuario.usuario, rol: usuario.rol || 'estudiante' });
 
+/**
+ * ¿Puede el perfil cambiar su grado a mano? Los estudiantes con cuenta no: su grado lo asigna su
+ * curso. Docentes y administradores sí (para revisar otros grados).
+ */
+export const gradoEditable = (perfil) => !perfil?.cuenta || perfil.cuenta.rol !== 'estudiante';
+
+/** Grado del perfil al volver a entrar: el del curso si es válido (cambia cada año); si no, el que tenía. */
+export const gradoAlEntrar = (perfil, usuario, gradosValidos = []) =>
+  gradosValidos.includes(usuario?.grado) ? usuario.grado : perfil?.grado;
+
 /** Busca el perfil local enlazado a una cuenta. */
 export const perfilDeCuenta = (perfiles, usuario) => perfiles.find((p) => p.cuenta && String(p.cuenta.id) === String(usuario?.id)) || null;
 

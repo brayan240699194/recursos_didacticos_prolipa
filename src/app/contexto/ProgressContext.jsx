@@ -4,7 +4,7 @@ import {
   borrarToken, entrar, esSesionVencida, esSinConexion, guardarToken, leerToken, subirProgreso, traerProgreso,
 } from '../../aplicacion/cuentas.js';
 import {
-  datosCuenta, elegirProgreso, marcarActualizado, perfilDeCuenta, perfilDesdeCuenta, progresoDesdeRemoto,
+  datosCuenta, elegirProgreso, gradoAlEntrar, marcarActualizado, perfilDeCuenta, perfilDesdeCuenta, progresoDesdeRemoto,
 } from '../../dominio/cuentas/cuentas.js';
 import {
   calcularRecompensa, evaluarInsignias, progresoInicial, sumarXp, hoy,
@@ -173,7 +173,9 @@ export function ProgressProvider({ children }) {
       const existente = perfilDeCuenta(perfilesRef.current, datos);
       if (existente) {
         guardarToken(existente.id, token);
-        setPerfiles((ps) => ps.map((p) => (p.id === existente.id ? { ...p, cuenta: datosCuenta(datos) } : p)));
+        setPerfiles((ps) => ps.map((p) => (p.id === existente.id
+          ? { ...p, cuenta: datosCuenta(datos), grado: gradoAlEntrar(p, datos, gradosValidos) }
+          : p)));
         if (existente.id === perfilIdRef.current) setVersionSesion((v) => v + 1);
         else seleccionarPerfil(existente.id);
         return { perfil: existente };
