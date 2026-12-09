@@ -13,6 +13,7 @@ import { Logo } from '../componentes/Iconos.jsx';
 import MenuPerfil, { FilaModoNocturno, ITEM_MENU } from '../componentes/MenuPerfil.jsx';
 import BuscadorTemas from './BuscadorTemas.jsx';
 import Riel from './Riel.jsx';
+import Campana from './Campana.jsx';
 import useCerrarFuera from '../hooks/useCerrarFuera.js';
 import { ToastHost } from '../componentes/Toast.jsx';
 import BotonInstalar, { AvisoInstalar } from '../componentes/BotonInstalar.jsx';
@@ -49,7 +50,7 @@ function Indicadores() {
         <div
           role="dialog"
           aria-label="Cómo ganar días seguidos y puntos"
-          className="absolute right-0 z-40 mt-2 w-72 max-w-[calc(100vw-1.5rem)] space-y-3 rounded-2xl border border-borde bg-superficie p-4 text-sm shadow-xl"
+          className="fixed inset-x-3 top-16 z-40 space-y-3 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-72 rounded-2xl border border-borde bg-superficie p-4 text-sm shadow-xl"
         >
           <p className="flex gap-2.5">
             <Flame className="mt-0.5 size-5 shrink-0 text-orange-500" aria-hidden="true" />
@@ -152,6 +153,7 @@ export default function AppShell() {
             <BuscadorTemas />
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+            <Campana perfilId={perfil.id} grado={grado} />
             <Indicadores />
             <span className="hidden h-7 w-px bg-borde sm:block" aria-hidden="true" />
             <MenuEstudiante perfil={perfil} grado={grado} />
