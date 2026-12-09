@@ -1,31 +1,20 @@
-// Pantalla de inicio: elegir o crear estudiante (computadoras compartidas del laboratorio).
+// Pantalla de inicio: solo se entra con la cuenta Prolipa. Los estudiantes que ya entraron en este
+// equipo aparecen en una lista para volver con un toque (computadoras compartidas del laboratorio).
 // Mismo estilo que el acceso del docente (Login.jsx): panel de marca sobrio y formulario limpio.
-import { useRef, useState } from 'react';
-import { ArrowRight, BookOpenCheck, Cloud, Dices, FolderOpen, KeyRound, Plus, ShieldCheck, WifiOff } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, BookOpenCheck, Cloud, KeyRound, UserPlus, WifiOff } from 'lucide-react';
 import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
 import { useProgress } from '../../app/contexto/ProgressContext.jsx';
-import { Avatar, COLORES_AVATAR } from '../../ui/componentes/Comunes.jsx';
+import { Avatar } from '../../ui/componentes/Comunes.jsx';
 import { Logo } from '../../ui/componentes/Iconos.jsx';
 import BotonTema from '../../ui/componentes/BotonTema.jsx';
-import { PERSONAJES } from '../../dominio/perfil/avatares.js';
-import EntrarCuenta, { BOTON_PRINCIPAL, BOTON_SECUNDARIO, ElegirGrado } from './EntrarCuenta.jsx';
-
-const PERSONAJES_LIBRES = PERSONAJES.filter((a) => !a.req);
+import EntrarCuenta, { BOTON_SECUNDARIO } from './EntrarCuenta.jsx';
 
 const VENTAJAS = [
   { Icono: BookOpenCheck, texto: 'Lecciones y juegos de 1.º de Básica a 3.º de Bachillerato.' },
-  { Icono: WifiOff, texto: 'Funciona también sin internet.' },
-  { Icono: ShieldCheck, texto: 'Sin cuenta, tu progreso se guarda en este equipo; con tu cuenta Prolipa, en la nube.' },
+  { Icono: Cloud, texto: 'Tu progreso se guarda en tu cuenta Prolipa y lo ves en cualquier equipo.' },
+  { Icono: WifiOff, texto: 'Después de entrar, también funciona sin internet.' },
 ];
-
-// Generador de apodos: sustantivo + adjetivo invariable (sirve para cualquier género).
-const APODO_A = ['Cometa', 'Robot', 'Búho', 'Estrella', 'Panda', 'Dragón', 'Píxel', 'Astro', 'Delfín', 'Rayo', 'Volcán', 'Colibrí', 'Cóndor', 'Galaxia', 'Tortuga', 'Jaguar'];
-const APODO_B = ['Veloz', 'Feliz', 'Genial', 'Brillante', 'Valiente', 'Lunar', 'Solar', 'Estelar', 'Gigante', 'Audaz'];
-export function apodoAleatorio(azar = Math.random) {
-  const a = APODO_A[Math.floor(azar() * APODO_A.length)];
-  const b = APODO_B[Math.floor(azar() * APODO_B.length)];
-  return `${a} ${b}`.slice(0, 20);
-}
 
 /** Panel de marca (solo en pantallas anchas). */
 function PanelMarca() {
@@ -55,55 +44,16 @@ function PanelMarca() {
 }
 
 const TITULOS = {
-  lista: ['¿Quién va a aprender hoy?', 'Elige tu perfil para continuar.'],
-  crear: ['Crea tu perfil', 'Solo te tomará un momento.'],
-  cuenta: ['Entrar con mi cuenta Prolipa', 'Tu progreso se guardará en la nube y lo verás en cualquier equipo.'],
+  lista: ['¿Quién va a aprender hoy?', 'Elige tu perfil o entra con otra cuenta.'],
+  cuenta: ['Entra con tu cuenta Prolipa', 'Usa el usuario y la contraseña que te dio tu docente.'],
 };
 
-/** Opción secundaria para entrar con una cuenta Prolipa. */
-function BotonCuenta({ onClick }) {
-  return (
-    <button type="button" className={`${BOTON_SECUNDARIO} mt-3 w-full`} onClick={onClick}>
-      <KeyRound className="size-4" aria-hidden="true" /> Entrar con mi cuenta Prolipa
-    </button>
-  );
-}
-
-/** Título de un paso del formulario: «1  Tu nombre». */
-function Paso({ n, titulo, extra, children }) {
-  return (
-    <fieldset className="min-w-0">
-      <legend className="mb-2.5 flex items-center gap-2 text-sm font-extrabold text-tinta">
-        <span className="grid size-6 place-items-center rounded-full bg-[#16264f] text-xs text-[#ffffff] dark:bg-marca-600" aria-hidden="true">{n}</span>
-        {titulo}
-        {extra && <span className="font-semibold text-suave">{extra}</span>}
-      </legend>
-      {children}
-    </fieldset>
-  );
-}
-
 export default function ProfileSelect() {
-  const { perfiles, seleccionarPerfil, crearPerfil, importar } = useProgress();
+  const { perfiles, seleccionarPerfil } = useProgress();
   const { grados } = useCurriculum();
-  const [modo, setModo] = useState(perfiles.length === 0 ? 'crear' : 'lista'); // lista | crear | cuenta
-  const creando = modo === 'crear';
-  const [nombre, setNombre] = useState('');
-  const [grado, setGrado] = useState(grados[0]?.id);
-  const [color, setColor] = useState(COLORES_AVATAR[0]);
-  const [personaje, setPersonaje] = useState('');
-  const [error, setError] = useState(null);
-  const archivoRef = useRef(null);
-
-  const importarArchivo = async (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    try {
-      await importar(JSON.parse(await f.text()));
-    } catch {
-      setError('Ese archivo no es un respaldo válido de Recursos Didácticos Prolipa.');
-    }
-  };
+  // Solo los perfiles con cuenta: los perfiles locales antiguos se conservan, pero ya no se usan.
+  const conCuenta = perfiles.filter((p) => p.cuenta);
+  const [modo, setModo] = useState(conCuenta.length ? 'lista' : 'cuenta'); // lista | cuenta
 
   return (
     <div className="grid min-h-dvh bg-fondo lg:grid-cols-[42%_1fr]">
@@ -119,30 +69,30 @@ export default function ProfileSelect() {
             <span className="lg:hidden">
               <Logo compacto />
             </span>
+            {modo === 'cuenta' && (
+              <span className="mx-auto mt-4 grid size-12 place-items-center rounded-2xl bg-marca-50 text-marca-700" aria-hidden="true">
+                <KeyRound className="size-6" />
+              </span>
+            )}
             <h1 className="mt-4 font-display text-2xl font-black sm:text-3xl">{TITULOS[modo][0]}</h1>
             <p className="mt-1 text-sm text-suave">{TITULOS[modo][1]}</p>
           </div>
 
           {modo === 'cuenta' ? (
             <div className="mt-8">
-              <EntrarCuenta onCancelar={() => setModo(perfiles.length ? 'lista' : 'crear')} />
+              <EntrarCuenta onCancelar={conCuenta.length ? () => setModo('lista') : undefined} />
             </div>
-          ) : !creando ? (
+          ) : (
             <section className="mt-8" aria-label="Perfiles de este equipo">
               <ul className="divide-y divide-borde overflow-hidden rounded-2xl border border-borde bg-superficie shadow-tarjeta">
-                {perfiles.map((p) => (
+                {conCuenta.map((p) => (
                   <li key={p.id}>
                     <button type="button" onClick={() => seleccionarPerfil(p.id)} className="group flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-slate-50">
                       <Avatar nombre={p.nombre} color={p.avatar} emoji={p.emoji} tamano="size-11 text-base" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-extrabold">{p.nombre}</span>
-                        <span className="flex flex-wrap items-center gap-x-2 text-sm text-suave">
-                          {grados.find((g) => g.id === p.grado)?.nombre}
-                          {p.cuenta && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-bold text-sky-800">
-                              <Cloud className="size-3" aria-hidden="true" /> Cuenta Prolipa
-                            </span>
-                          )}
+                        <span className="block truncate text-sm text-suave">
+                          {grados.find((g) => g.id === p.grado)?.nombre} · {p.cuenta.usuario}
                         </span>
                       </span>
                       <ArrowRight className="size-4 text-suave transition group-hover:translate-x-0.5" aria-hidden="true" />
@@ -150,102 +100,11 @@ export default function ProfileSelect() {
                   </li>
                 ))}
               </ul>
-              <button type="button" className={`${BOTON_SECUNDARIO} mt-3 w-full`} onClick={() => setModo('crear')}>
-                <Plus className="size-4" aria-hidden="true" /> Nuevo estudiante
+              <button type="button" className={`${BOTON_SECUNDARIO} mt-3 w-full`} onClick={() => setModo('cuenta')}>
+                <UserPlus className="size-4" aria-hidden="true" /> Entrar con otra cuenta
               </button>
-              <BotonCuenta onClick={() => setModo('cuenta')} />
             </section>
-          ) : (
-            <form
-              className="mt-8 space-y-6"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (nombre.trim()) crearPerfil({ nombre, grado, avatar: color, emoji: personaje });
-              }}
-            >
-              <Paso n={1} titulo="Tu nombre o apodo">
-                <div className="flex items-center gap-3">
-                  <Avatar nombre={nombre} color={color} emoji={personaje} tamano="size-12 text-base" />
-                  <label className="min-w-0 flex-1">
-                    <span className="sr-only">Tu nombre o apodo</span>
-                    <input
-                      value={nombre}
-                      onChange={(e) => setNombre(e.target.value.slice(0, 20))}
-                      className="w-full rounded-xl border border-borde bg-superficie px-4 py-3 text-base font-semibold transition focus:border-marca-500 focus:ring-4 focus:ring-marca-100 focus:outline-none"
-                      placeholder="Ej.: Sofía"
-                      autoComplete="off"
-                      required
-                      autoFocus
-                    />
-                  </label>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setNombre((actual) => { let n; do n = apodoAleatorio(); while (n === actual); return n; })}
-                  className="mt-2 ml-15 inline-flex items-center gap-1.5 text-sm font-bold text-marca-600 hover:underline"
-                >
-                  <Dices className="size-4" aria-hidden="true" /> Sugerir un apodo
-                </button>
-              </Paso>
-
-              <Paso n={2} titulo="Tu personaje" extra="(opcional)">
-                <div className="grid grid-cols-6 gap-2">
-                  {PERSONAJES_LIBRES.map((a) => (
-                    <button
-                      key={a.emoji}
-                      type="button"
-                      onClick={() => setPersonaje(personaje === a.emoji ? '' : a.emoji)}
-                      aria-pressed={personaje === a.emoji}
-                      aria-label={a.nombre}
-                      title={a.nombre}
-                      className={`flex justify-self-center rounded-full transition ${personaje === a.emoji ? 'ring-[3px] ring-offset-2 ring-offset-fondo' : 'opacity-80 hover:opacity-100'}`}
-                      style={{ '--tw-ring-color': color }}
-                    >
-                      <Avatar color={color} emoji={a.emoji} tamano="size-11 sm:size-12" />
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  <span className="mr-1 text-xs font-bold text-suave">Color</span>
-                  {COLORES_AVATAR.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setColor(c)}
-                      aria-pressed={color === c}
-                      aria-label={`Color ${c}`}
-                      className={`size-7 rounded-full transition ${color === c ? 'ring-[3px] ring-offset-2 ring-offset-fondo' : 'hover:scale-110'}`}
-                      style={{ background: c, '--tw-ring-color': c }}
-                    />
-                  ))}
-                </div>
-              </Paso>
-
-              <Paso n={3} titulo="Tu grado">
-                <ElegirGrado grado={grado} onElegir={setGrado} />
-              </Paso>
-
-              <div className="flex gap-2 pt-1">
-                {perfiles.length > 0 && (
-                  <button type="button" className={BOTON_SECUNDARIO} onClick={() => setModo('lista')}>
-                    Volver
-                  </button>
-                )}
-                <button type="submit" className={BOTON_PRINCIPAL} disabled={!nombre.trim()}>
-                  Comenzar <ArrowRight className="size-4" aria-hidden="true" />
-                </button>
-              </div>
-              <BotonCuenta onClick={() => setModo('cuenta')} />
-            </form>
           )}
-
-          <div className="mt-6 text-center">
-            <button type="button" onClick={() => archivoRef.current?.click()} className="inline-flex items-center gap-1.5 text-sm font-semibold text-suave hover:text-tinta">
-              <FolderOpen className="size-4" aria-hidden="true" /> Cargar respaldo de progreso
-            </button>
-            <input ref={archivoRef} type="file" accept="application/json,.json" className="hidden" onChange={importarArchivo} />
-            {error && <p role="alert" className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{error}</p>}
-          </div>
         </div>
       </main>
     </div>

@@ -41,7 +41,8 @@ function Rutas() {
       </div>
     );
   if (cargando) return <Cargando />;
-  if (!perfil) return <ProfileSelect />;
+  // Solo se entra con la cuenta Prolipa: un perfil local antiguo (sin cuenta) vuelve al inicio.
+  if (!perfil?.cuenta) return <ProfileSelect />;
 
   return (
     <Suspense fallback={<Cargando />}>

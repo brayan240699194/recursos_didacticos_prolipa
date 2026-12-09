@@ -98,7 +98,7 @@ export default function EntrarCuenta({ usuarioInicial = '', onListo, onCancelar 
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="Ej.: est.g4"
+          placeholder="Ej.: ana.perez"
           autoFocus={!usuarioInicial}
         />
       </label>

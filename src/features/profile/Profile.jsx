@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  Accessibility, BookCheck, Check, Database, Download, Flame, FolderOpen, Info, Lock, LogOut, Mic, Moon, Pencil, Play, Target, Trash2, Trophy, Turtle, Type, Volume2, Zap,
+  Accessibility, BookCheck, Check, Database, Download, Flame, Info, Lock, LogOut, Mic, Moon, Pencil, Play, Target, Trash2, Trophy, Turtle, Type, Volume2, Zap,
 } from 'lucide-react';
 import { META_DIARIA_XP, hoy, rachaVigente } from '../../dominio/progreso/gamificacion.js';
 import { guardarVoz, useSpeechSynthesis, vocesDisponibles, vozGuardada } from '../../ui/hooks/useSpeechSynthesis.js';
@@ -126,7 +126,7 @@ function SelectorAvatar({ perfil, xp, racha, onElegir }) {
 }
 
 export default function Profile() {
-  const { perfil, progreso, actualizarPerfil, actualizarAjustes, seleccionarPerfil, eliminarPerfil, exportar, importar } = useProgress();
+  const { perfil, progreso, actualizarPerfil, actualizarAjustes, seleccionarPerfil, eliminarPerfil, exportar } = useProgress();
   const { grados, getGrado, materiasDeGrado, leccionesDeMateria } = useCurriculum();
   const { oscuro, alternar } = useTema();
   const { hablar, hablando, cancelar } = useSpeechSynthesis();
@@ -137,8 +137,6 @@ export default function Profile() {
   const [gradoNuevo, setGradoNuevo] = useState(null);
   const [voces, setVoces] = useState([]);
   const [vozSel, setVozSel] = useState(() => vozGuardada(LANG));
-  const [errorRespaldo, setErrorRespaldo] = useState('');
-  const archivoRef = useRef(null);
 
   const racha = Math.max(rachaVigente(progreso.racha), progreso.racha?.mejor || 0);
   const gradoActual = getGrado(perfil.grado);
@@ -181,20 +179,6 @@ export default function Profile() {
     a.click();
     URL.revokeObjectURL(url);
     mostrarToast('Respaldo descargado');
-  };
-
-  const restaurarRespaldo = async (e) => {
-    const f = e.target.files?.[0];
-    e.target.value = '';
-    if (!f) return;
-    if (f.size > 5 * 1024 * 1024) return setErrorRespaldo('El archivo es demasiado grande para ser un respaldo.');
-    try {
-      await importar(JSON.parse(await f.text()));
-      setErrorRespaldo('');
-      mostrarToast('Respaldo restaurado como perfil nuevo');
-    } catch {
-      setErrorRespaldo('Ese archivo no es un respaldo válido de Recursos Didácticos Prolipa.');
-    }
   };
 
   return (
@@ -421,21 +405,11 @@ export default function Profile() {
               <CuentaNube />
             </div>
           )}
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-            <Boton variante="primario" onClick={descargarRespaldo}>
-              <Download className="size-4" aria-hidden="true" /> Exportar respaldo
+          <div className="mt-4">
+            <Boton variante="secundario" onClick={descargarRespaldo}>
+              <Download className="size-4" aria-hidden="true" /> Descargar una copia de mi progreso
             </Boton>
-            <Boton variante="secundario" onClick={() => archivoRef.current?.click()}>
-              <FolderOpen className="size-4" aria-hidden="true" /> Importar respaldo
-            </Boton>
-            <input ref={archivoRef} type="file" accept="application/json,.json" className="hidden" onChange={restaurarRespaldo} />
           </div>
-          <p className="mt-2 text-xs font-semibold text-suave">Al importar, el respaldo se agrega como un perfil nuevo: no reemplaza este.</p>
-          {errorRespaldo && (
-            <p role="alert" className="mt-2 rounded-xl bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700">
-              {errorRespaldo}
-            </p>
-          )}
           <div className="mt-auto flex flex-wrap gap-2 border-t border-borde pt-4">
             <Boton variante="secundario" tamano="sm" onClick={() => seleccionarPerfil(null)}>
               <LogOut className="size-4" aria-hidden="true" /> Cambiar de estudiante
