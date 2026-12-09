@@ -94,8 +94,6 @@ test('contenidoLocal guarda lo publicado y conserva solo los 2 últimos respaldo
     assert.equal(lista.length, 2);
     assert.deepEqual(Object.keys(lista[0]).sort(), ['autor', 'fecha', 'id']);
     assert.deepEqual(await contenidoLocal.leerRespaldo(lista[0].id), { v: 2 });
-    await contenidoLocal.vaciar();
-    assert.equal(await contenidoLocal.leerPublicado(), null);
   } finally {
     delete globalThis.localStorage;
   }

@@ -251,9 +251,6 @@ if (!MODULOS.length) err('materias', 'falta el catálogo "materias"');
     err(`insignia ${ins.nombre}`, `la materia "${ins.criterio.modulo}" no existe en "materias"`);
 });
 
-const AREAS = (data.areas || []).map((a) => a.id);
-(data.materias || []).forEach((m) => m.area && AREAS.length && !AREAS.includes(m.area) && err(`materia ${m.nombre}`, `el área "${m.area}" no existe en "areas"`));
-
 let totalLecciones = 0;
 (data.grados || []).forEach((g) => {
   idUnico(g.id, `grado ${g.nombre}`);

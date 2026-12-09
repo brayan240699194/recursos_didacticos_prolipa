@@ -18,15 +18,13 @@ export default function PanelMaterias({ data, setData }) {
   const [busca, setBusca] = useState('');
   const [editar, setEditar] = useState(null);
   const [creando, setCreando] = useState(false);
-  const [nueva, setNueva] = useState({ nombre: '', icono: '📘', color: '#6366f1', area: data.areas[0]?.id, descripcion: '' });
-  const [areaNueva, setAreaNueva] = useState('');
+  const [nueva, setNueva] = useState({ nombre: '', icono: '📘', color: '#6366f1', descripcion: '' });
 
   const set = (i, k, v) => setData({ ...data, materias: data.materias.map((m, j) => (j === i ? { ...m, [k]: v } : m)) });
   const usos = (id) => data.grados.reduce((n, g) => n + g.unidades.reduce((t, u) => t + u.lecciones.filter((l) => l.modulo === id).length, 0), 0);
   const unidadesEtiquetadas = (id) => data.grados.reduce((n, g) => n + g.unidades.filter((u) => u.materia === id).length, 0);
-  const area = (id) => data.areas.find((a) => a.id === id)?.nombre || '—';
   const q = norm(busca);
-  const lista = data.materias.map((m, i) => ({ m, i })).filter(({ m }) => !q || norm(`${m.nombre} ${area(m.area)}`).includes(q));
+  const lista = data.materias.map((m, i) => ({ m, i })).filter(({ m }) => !q || norm(m.nombre).includes(q));
   const i = data.materias.findIndex((m) => m.id === editar);
   const m = i >= 0 ? data.materias[i] : null;
   const idNuevo = slug(nueva.nombre);
@@ -37,13 +35,6 @@ export default function PanelMaterias({ data, setData }) {
     setData({ ...data, materias: [...data.materias, { id: idNuevo, ...nueva, nombre: nueva.nombre.trim() }] });
     setNueva({ ...nueva, nombre: '', descripcion: '' });
     setCreando(false);
-  };
-  const crearArea = () => {
-    const id = slug(areaNueva);
-    if (!id || data.areas.some((a) => a.id === id)) return;
-    setData({ ...data, areas: [...data.areas, { id, nombre: areaNueva.trim(), descripcion: '' }] });
-    setNueva({ ...nueva, area: id });
-    setAreaNueva('');
   };
   const borrar = () => {
     // Integridad referencial: no se borra una asignatura que aún usan lecciones o unidades.
@@ -78,26 +69,22 @@ export default function PanelMaterias({ data, setData }) {
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-borde bg-superficie shadow-tarjeta">
-        <div className="hidden grid-cols-[1fr_220px_100px_110px] gap-3 border-b border-borde px-4 py-2.5 text-xs font-bold text-suave md:grid">
+        <div className="hidden grid-cols-[1fr_100px_110px] gap-3 border-b border-borde px-4 py-2.5 text-xs font-bold text-suave md:grid">
           <span>Asignatura</span>
-          <span>Área</span>
           <span className="text-right">Lecciones</span>
           <span>Estado</span>
         </div>
         <ul className="divide-y divide-borde">
           {lista.map(({ m: x }) => (
             <li key={x.id}>
-              <button type="button" onClick={() => setEditar(x.id)} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-2.5 text-left text-sm transition hover:bg-marca-50/60 md:grid-cols-[1fr_220px_100px_110px]">
+              <button type="button" onClick={() => setEditar(x.id)} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-2.5 text-left text-sm transition hover:bg-marca-50/60 md:grid-cols-[1fr_100px_110px]">
                 <span className="flex min-w-0 items-center gap-3">
                   <Muestra m={x} />
                   <span className="min-w-0">
                     <span className={`block truncate font-bold ${esVisible(x) ? '' : 'text-suave'}`}>{x.nombre}</span>
-                    <span className="block truncate text-xs text-suave md:hidden">
-                      {area(x.area)} · {usos(x.id)} lecciones
-                    </span>
+                    <span className="block truncate text-xs text-suave md:hidden">{usos(x.id)} lecciones</span>
                   </span>
                 </span>
-                <span className="truncate text-suave max-md:hidden">{area(x.area)}</span>
                 <span className="text-right text-suave tabular-nums max-md:hidden">{usos(x.id)}</span>
                 <span>{esVisible(x) ? <Estado>Visible</Estado> : <Estado tono="gris">Oculta</Estado>}</span>
               </button>
@@ -134,20 +121,9 @@ export default function PanelMaterias({ data, setData }) {
           <Campo label="Descripción">
             <input className={inp} value={m.descripcion || ''} onChange={(e) => set(i, 'descripcion', e.target.value)} />
           </Campo>
-          <div className="grid grid-cols-[1fr_96px] gap-3">
-            <Campo label="Área">
-              <select className={inp} value={m.area} onChange={(e) => set(i, 'area', e.target.value)}>
-                {data.areas.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.nombre}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-            <Campo label="Color">
-              <input className={`${inp} h-[38px] p-1`} type="color" value={m.color} onChange={(e) => set(i, 'color', e.target.value)} />
-            </Campo>
-          </div>
+          <Campo label="Color">
+            <input className="h-[38px] w-24 rounded-lg border border-borde bg-white p-1" type="color" value={m.color} onChange={(e) => set(i, 'color', e.target.value)} />
+          </Campo>
           <p className="flex items-center gap-2 text-xs text-suave">
             Así se ve:
             <span className="inline-flex items-center gap-2 rounded-2xl px-3 py-1.5 text-sm font-extrabold text-white" style={{ background: m.color }}>
@@ -161,7 +137,7 @@ export default function PanelMaterias({ data, setData }) {
             onClick={() => alternarVisible(data, 'materia', m, (v) => setData({ ...data, materias: data.materias.map((x, j) => (j === i ? conVisible(x, v) : x)) }))}
           />
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="mr-auto text-xs font-bold text-suave">Orden en la lista</span>
+            <span className="mr-auto text-xs font-bold text-suave">Orden en el inicio del estudiante</span>
             <button type="button" className={`${btn} border border-borde`} disabled={i === 0} onClick={() => setData({ ...data, materias: mover(data.materias, i, -1) })}>
               Subir
             </button>
@@ -200,31 +176,9 @@ export default function PanelMaterias({ data, setData }) {
           <Campo label="Descripción">
             <input className={inp} value={nueva.descripcion} onChange={(e) => setNueva({ ...nueva, descripcion: e.target.value })} />
           </Campo>
-          <div className="grid grid-cols-[1fr_96px] gap-3">
-            <Campo label="Área">
-              <select className={inp} value={nueva.area} onChange={(e) => setNueva({ ...nueva, area: e.target.value })}>
-                {data.areas.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.nombre}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-            <Campo label="Color">
-              <input className={`${inp} h-[38px] p-1`} type="color" value={nueva.color} onChange={(e) => setNueva({ ...nueva, color: e.target.value })} />
-            </Campo>
-          </div>
-          <details className="rounded-xl border border-borde p-3 text-sm">
-            <summary className="cursor-pointer font-bold text-suave">¿Falta un área?</summary>
-            <div className="mt-3 flex items-end gap-2">
-              <Campo label="Nombre del área">
-                <input className={inp} placeholder="Ej. Arte y cultura" value={areaNueva} onChange={(e) => setAreaNueva(e.target.value)} />
-              </Campo>
-              <button type="button" className={`${btn} bg-slate-200`} disabled={!slug(areaNueva)} onClick={crearArea}>
-                Crear área
-              </button>
-            </div>
-          </details>
+          <Campo label="Color">
+            <input className="h-[38px] w-24 rounded-lg border border-borde bg-white p-1" type="color" value={nueva.color} onChange={(e) => setNueva({ ...nueva, color: e.target.value })} />
+          </Campo>
         </PanelEdicion>
       )}
     </div>

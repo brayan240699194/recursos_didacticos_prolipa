@@ -3,7 +3,6 @@
 const CON_TILDE = { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú', A: 'Á', E: 'É', I: 'Í', O: 'Ó', U: 'Ú' };
 const SIN_TILDE = Object.fromEntries(Object.entries(CON_TILDE).map(([k, v]) => [v, k]));
 
-export const esVocal = (c) => /[aeiouáéíóúAEIOUÁÉÍÓÚ]/.test(c);
 export const quitarTildes = (s) => [...s].map((c) => SIN_TILDE[c] || c).join('');
 
 /** Coloca la tilde en la posición `i` (y la quita de cualquier otra vocal). i = -1 → sin tilde. */

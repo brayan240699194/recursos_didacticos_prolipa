@@ -2,7 +2,7 @@
 
 PWA educativa gamificada desde **1.º de Educación General Básica hasta 3.º de Bachillerato (BGU)**, 100 % del lado del cliente (sin backend), funciona **sin internet** y está pensada para computadoras escolares de bajos recursos, tablets y celulares.
 
-**Asignaturas** (agrupadas por área en la pantalla de inicio):
+**Asignaturas** (en la pantalla de inicio se muestran directamente, sin agrupar; aquí se listan por tema como referencia):
 
 - **Lenguaje y comunicación:** Lectura · Ortografía · Inglés · Lengua de señas (inclusión)
 - **Ciencia, tecnología y lógica:** Matemática · Ciencias · Robótica · Desarrollo del pensamiento · Inteligencia artificial
@@ -112,7 +112,7 @@ features/ · app/ · ui/   →   aplicacion/   →   puertos/  ←  adaptadores/
 
 ## Guía editorial (`public/curriculo-data.json`)
 
-- `areas` y `materias`: catálogo de áreas y asignaturas (nombre, color, área). Puedes crear asignaturas nuevas.
+- `materias`: catálogo de asignaturas (nombre, ícono, color y descripción), en el orden en que se ven en el inicio. Puedes crear asignaturas nuevas.
 - `grados → unidades → lecciones → actividades`. Cada lección indica su `modulo` (un id de `materias`), `xp` y `monedas`.
 - Tipos de actividad: `lectura-karaoke`, `pronunciacion`, `escucha`, `opcion-multiple`, `globos`, `atrapar`, `sopa-letras`, `construir-palabra`, `unir`, `carrera`, `desliza`, `ordenar`, `calculo-rapido`, `clasificar`, `ordenar-palabras`, `memoria`, `patron`, `dictado`, `completar-letra`, `detective-ortografia` (oraciones con una palabra mal escrita: `frase`, `bien`, `mal`, `otras?`, `regla?`), `tildes`, `entrenar-ia`, `robot`, `simulador` (`circuito`, `ciclo-agua`, `fracciones`, `monedas`), `senas`, `respiracion`. El propio JSON trae la referencia de campos en `_instrucciones`.
 - **Truco:** cualquier `opcion-multiple` con respuestas cortas se vuelve juego cambiando su tipo a `globos`.

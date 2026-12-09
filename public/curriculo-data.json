@@ -1,7 +1,7 @@
 {
   "version": "1.5.0",
   "actualizado": "2026-11-27",
-  "catalogo": 2,
+  "catalogo": 3,
   "_instrucciones": {
     "general": "Archivo editable por el equipo editorial. No cambies los nombres de los campos, solo sus valores. Valida con: npm run validate:data",
     "ids": "Cada grado, unidad y lección necesita un id único. Si cambias un id, el progreso guardado de esa lección se pierde.",
@@ -35,27 +35,14 @@
       "calculo-rapido": "{ titulo, modo: suma|resta|multiplicacion|division|mixto|potencias|raices|ecuaciones|porcentajes|enteros, rango: [min, max], meta, segundos }"
     },
     "senas_aviso": "Las señas incluidas son referenciales. Antes de usarlas en aula, valídalas con docentes o intérpretes de Lengua de Señas Ecuatoriana (LSEC) y la comunidad sorda.",
-    "areas": "Las asignaturas se agrupan en la pantalla de inicio según su \"area\" (catálogo \"areas\"), como las asignaturas básicas del currículo nacional. Si cambias la organización, sube \"catalogo\".",
     "grados": "Cada grado tiene \"nivel\" (Educación General Básica | Bachillerato) y \"corto\" (etiqueta breve: 8.º, 1.º BGU…)."
   },
-  "areas": [
-    { "id": "lengua", "nombre": "Lengua y Literatura", "descripcion": "Lectura, escritura y ortografía en español." },
-    { "id": "matematica", "nombre": "Matemática", "descripcion": "Números, operaciones, lógica y problemas." },
-    { "id": "ciencias", "nombre": "Ciencias Naturales", "descripcion": "Seres vivos, cuerpo, materia, energía y ambiente." },
-    { "id": "sociales", "nombre": "Ciencias Sociales", "descripcion": "Historia, geografía y ciudadanía." },
-    { "id": "extranjera", "nombre": "Lengua Extranjera", "descripcion": "Inglés para comunicarte con el mundo." },
-    { "id": "tecnologia", "nombre": "Tecnología y programación", "descripcion": "Programar, robots, IA y seguridad en internet." },
-    { "id": "inclusion", "nombre": "Inclusión", "descripcion": "Lengua de señas para comunicarnos con todos." },
-    { "id": "vida", "nombre": "Habilidades para la vida", "descripcion": "Emociones, dinero y emprendimiento." },
-    { "id": "proyectos", "nombre": "Proyectos integrados", "descripcion": "Aventuras que combinan varias asignaturas." }
-  ],
   "materias": [
     {
       "id": "comunicacion",
       "nombre": "Lengua y Literatura",
       "icono": "📚",
       "color": "#f59e0b",
-      "area": "lengua",
       "descripcion": "Lectura, escritura, comprensión y literatura."
     },
     {
@@ -63,120 +50,41 @@
       "nombre": "Ortografía",
       "icono": "✍️",
       "color": "#2563eb",
-      "area": "lengua",
       "descripcion": "Dictados, uso de letras (b/v, c/s/z, g/j, ll/y), tildes y mayúsculas."
-    },
-    {
-      "id": "ingles",
-      "nombre": "Inglés",
-      "icono": "🗣️",
-      "color": "#0ea5e9",
-      "area": "extranjera",
-      "descripcion": "Escucha, pronuncia y forma frases en inglés sin miedo."
-    },
-    {
-      "id": "senas",
-      "nombre": "Lengua de señas",
-      "icono": "🤟",
-      "color": "#ec4899",
-      "area": "inclusion",
-      "inclusion": true,
-      "descripcion": "Aprende señas básicas y practícalas con la cámara. Contenido referencial: validar con docentes e intérpretes de LSEC y la comunidad sorda."
     },
     {
       "id": "matematica",
       "nombre": "Matemática",
       "icono": "➗",
       "color": "#ea580c",
-      "area": "matematica",
       "descripcion": "Cálculo mental, álgebra, funciones, trigonometría y estadística."
-    },
-    {
-      "id": "sociales",
-      "nombre": "Estudios Sociales",
-      "icono": "🏛️",
-      "color": "#7e22ce",
-      "area": "sociales",
-      "descripcion": "Familia, comunidad, historia y geografía del Ecuador y el mundo."
-    },
-    {
-      "id": "ciencia",
-      "nombre": "Ciencias Naturales",
-      "icono": "🔬",
-      "color": "#10b981",
-      "area": "ciencias",
-      "descripcion": "Seres vivos, cuerpo humano, materia, energía y ambiente."
-    },
-    {
-      "id": "robotica",
-      "nombre": "Lógica y Robótica",
-      "icono": "⭐",
-      "color": "#8b5cf6",
-      "area": "tecnologia",
-      "descripcion": "Programa robots con bloques: secuencias, giros y bucles."
     },
     {
       "id": "pensamiento",
       "nombre": "Desarrollo del pensamiento",
       "icono": "🧩",
       "color": "#6366f1",
-      "area": "matematica",
       "descripcion": "Patrones, memoria, lógica y resolución de problemas."
     },
     {
-      "id": "ia",
-      "nombre": "Inteligencia artificial",
-      "icono": "🧠",
-      "color": "#7c3aed",
-      "area": "tecnologia",
-      "descripcion": "Cómo aprenden las máquinas y cómo usarlas con responsabilidad."
-    },
-    {
-      "id": "emocional",
-      "nombre": "Inteligencia emocional",
-      "icono": "💛",
-      "color": "#f43f5e",
-      "area": "vida",
-      "descripcion": "Reconoce tus emociones, aprende a calmarte y practica la empatía."
-    },
-    {
-      "id": "finanzas",
-      "nombre": "Educación financiera",
-      "icono": "🪙",
-      "color": "#ca8a04",
-      "area": "vida",
-      "descripcion": "Dinero, ahorro, necesidades y deseos, presupuesto y emprendimiento."
-    },
-    {
-      "id": "ciudadania",
-      "nombre": "Ciudadanía digital",
-      "icono": "🛡️",
-      "color": "#14b8a6",
-      "area": "tecnologia",
-      "descripcion": "Seguridad en internet, convivencia y respeto en línea."
+      "id": "ciencia",
+      "nombre": "Ciencias Naturales",
+      "icono": "🔬",
+      "color": "#10b981",
+      "descripcion": "Seres vivos, cuerpo humano, materia, energía y ambiente."
     },
     {
       "id": "ecologia",
       "nombre": "Ecología",
       "icono": "🌱",
       "color": "#16a34a",
-      "area": "ciencias",
       "descripcion": "Cuidado del planeta, reciclaje y uso responsable del agua."
-    },
-    {
-      "id": "mixta",
-      "nombre": "Aventura integrada",
-      "icono": "🌟",
-      "color": "#d946ef",
-      "area": "proyectos",
-      "descripcion": "Lecciones que combinan varias materias en una sola historia."
     },
     {
       "id": "fisica",
       "nombre": "Física",
       "icono": "⚛️",
       "color": "#0284c7",
-      "area": "ciencias",
       "descripcion": "Movimiento, fuerzas, energía, ondas y electricidad (Bachillerato)."
     },
     {
@@ -184,7 +92,6 @@
       "nombre": "Química",
       "icono": "🧪",
       "color": "#059669",
-      "area": "ciencias",
       "descripcion": "Materia, átomos, reacciones y química orgánica (Bachillerato)."
     },
     {
@@ -192,15 +99,20 @@
       "nombre": "Biología",
       "icono": "🧬",
       "color": "#16a34a",
-      "area": "ciencias",
       "descripcion": "Célula, genética, evolución y ecología (Bachillerato)."
+    },
+    {
+      "id": "sociales",
+      "nombre": "Estudios Sociales",
+      "icono": "🏛️",
+      "color": "#7e22ce",
+      "descripcion": "Familia, comunidad, historia y geografía del Ecuador y el mundo."
     },
     {
       "id": "historia",
       "nombre": "Historia",
       "icono": "📜",
       "color": "#9333ea",
-      "area": "sociales",
       "descripcion": "De las civilizaciones antiguas al mundo contemporáneo (Bachillerato)."
     },
     {
@@ -208,7 +120,6 @@
       "nombre": "Educación para la Ciudadanía",
       "icono": "⚖️",
       "color": "#0f766e",
-      "area": "sociales",
       "descripcion": "Constitución, Estado, democracia y derechos humanos (Bachillerato)."
     },
     {
@@ -216,24 +127,78 @@
       "nombre": "Filosofía",
       "icono": "💭",
       "color": "#6d28d9",
-      "area": "sociales",
       "descripcion": "Pensamiento crítico, lógica, ética y grandes filósofos (1.º y 2.º BGU)."
     },
     {
-      "id": "emprendimiento",
-      "nombre": "Emprendimiento y Gestión",
-      "icono": "💼",
-      "color": "#b45309",
-      "area": "vida",
-      "descripcion": "Ideas de negocio, costos, marketing y plan de negocios (2.º y 3.º BGU)."
+      "id": "ingles",
+      "nombre": "Inglés",
+      "icono": "🗣️",
+      "color": "#0ea5e9",
+      "descripcion": "Escucha, pronuncia y forma frases en inglés sin miedo."
+    },
+    {
+      "id": "robotica",
+      "nombre": "Lógica y Robótica",
+      "icono": "⭐",
+      "color": "#8b5cf6",
+      "descripcion": "Programa robots con bloques: secuencias, giros y bucles."
+    },
+    {
+      "id": "ia",
+      "nombre": "Inteligencia artificial",
+      "icono": "🧠",
+      "color": "#7c3aed",
+      "descripcion": "Cómo aprenden las máquinas y cómo usarlas con responsabilidad."
+    },
+    {
+      "id": "ciudadania",
+      "nombre": "Ciudadanía digital",
+      "icono": "🛡️",
+      "color": "#14b8a6",
+      "descripcion": "Seguridad en internet, convivencia y respeto en línea."
     },
     {
       "id": "programacion",
       "nombre": "Programación",
       "icono": "💻",
       "color": "#32cde2",
-      "area": "tecnologia",
       "descripcion": "Juega y aprende a programar"
+    },
+    {
+      "id": "senas",
+      "nombre": "Lengua de señas",
+      "icono": "🤟",
+      "color": "#ec4899",
+      "inclusion": true,
+      "descripcion": "Aprende señas básicas y practícalas con la cámara. Contenido referencial: validar con docentes e intérpretes de LSEC y la comunidad sorda."
+    },
+    {
+      "id": "emocional",
+      "nombre": "Inteligencia emocional",
+      "icono": "💛",
+      "color": "#f43f5e",
+      "descripcion": "Reconoce tus emociones, aprende a calmarte y practica la empatía."
+    },
+    {
+      "id": "finanzas",
+      "nombre": "Educación financiera",
+      "icono": "🪙",
+      "color": "#ca8a04",
+      "descripcion": "Dinero, ahorro, necesidades y deseos, presupuesto y emprendimiento."
+    },
+    {
+      "id": "emprendimiento",
+      "nombre": "Emprendimiento y Gestión",
+      "icono": "💼",
+      "color": "#b45309",
+      "descripcion": "Ideas de negocio, costos, marketing y plan de negocios (2.º y 3.º BGU)."
+    },
+    {
+      "id": "mixta",
+      "nombre": "Aventura integrada",
+      "icono": "🌟",
+      "color": "#d946ef",
+      "descripcion": "Lecciones que combinan varias materias en una sola historia."
     }
   ],
   "insignias": [

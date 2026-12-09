@@ -1,12 +1,11 @@
-// Marco del panel del docente (estilo «suite»): barra de iconos que se despliega al pasar el mouse,
-// menú secundario con las secciones del área y el contenido en una tarjeta a página completa.
+// Marco del panel del docente (estilo «suite»): barra de iconos que se despliega al pasar el mouse
+// con las secciones de cada área, y el contenido en una tarjeta a página completa.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, Menu, X } from 'lucide-react';
-import BotonTema from '../../ui/componentes/BotonTema.jsx';
+import { Menu, X } from 'lucide-react';
 import { Logo } from '../../ui/componentes/Iconos.jsx';
+import MenuPerfil, { FilaModoNocturno, ITEM_MENU } from '../../ui/componentes/MenuPerfil.jsx';
 import Riel, { ACTIVO } from '../../ui/layout/Riel.jsx';
-import useCerrarFuera from '../../ui/hooks/useCerrarFuera.js';
 
 /** Botón de las herramientas de «Más opciones» (para pasar como `herramientas`). */
 export function Herramienta({ children, peligro = false, ...props }) {
@@ -23,40 +22,31 @@ export function Herramienta({ children, peligro = false, ...props }) {
 }
 
 /** Menú del perfil (encabezado): ver como estudiante, modo nocturno, copias y cerrar sesión. */
-function MenuPerfil({ nombre, rol, email, onSalir, herramientas }) {
-  const [abierto, setAbierto] = useState(false);
-  const ref = useCerrarFuera(abierto, () => setAbierto(false));
-  const item = 'flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-bold text-tinta hover:bg-marca-50';
+function MenuDocente({ nombre, rol, email, onSalir, herramientas }) {
   return (
-    <div className="relative" ref={ref}>
-      <button type="button" onClick={() => setAbierto(!abierto)} aria-expanded={abierto} aria-haspopup="menu" aria-label={`Perfil: ${nombre}`} className="flex items-center gap-2 rounded-full p-0.5 pr-1.5 transition hover:bg-superficie">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#16264f] text-sm font-black text-white uppercase">{nombre.slice(0, 1)}</span>
-        <ChevronDown className={`size-4 text-suave transition ${abierto ? 'rotate-180' : ''}`} aria-hidden="true" />
-      </button>
-      {abierto && (
-        <div role="menu" className="absolute top-full right-0 z-50 mt-2 w-64 rounded-xl border border-borde bg-superficie p-1.5 text-tinta shadow-elevada" style={{ animation: 'entrar 0.15s ease-out' }}>
-          <div className="border-b border-borde px-3 pt-1.5 pb-2.5">
-            <p className="truncate text-sm font-extrabold">{nombre}</p>
-            <p className="truncate text-xs text-suave">{email || rol}</p>
-          </div>
-          <Link role="menuitem" to="/" className={item} title="Abre la app tal como la ve un estudiante">
+    <MenuPerfil
+      etiqueta={`Perfil: ${nombre}`}
+      titulo={nombre}
+      subtitulo={email || rol}
+      boton={<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#16264f] text-sm font-black text-white uppercase">{nombre.slice(0, 1)}</span>}
+    >
+      {(cerrar) => (
+        <>
+          <Link role="menuitem" to="/" className={ITEM_MENU} title="Abre la app tal como la ve un estudiante">
             Ver como estudiante
           </Link>
-          <div className={`${item} cursor-default hover:bg-transparent`}>
-            Modo nocturno
-            <BotonTema />
-          </div>
-          <div className="border-t border-borde pt-1" onClick={() => setAbierto(false)}>
+          <FilaModoNocturno />
+          <div className="border-t border-borde pt-1" onClick={cerrar}>
             {herramientas}
           </div>
           {onSalir && (
-            <button role="menuitem" type="button" className={`${item} border-t border-borde text-rose-700 hover:bg-rose-50`} onClick={onSalir}>
+            <button role="menuitem" type="button" className={`${ITEM_MENU} border-t border-borde text-rose-700 hover:bg-rose-50`} onClick={onSalir}>
               Cerrar sesión
             </button>
           )}
-        </div>
+        </>
       )}
-    </div>
+    </MenuPerfil>
   );
 }
 
@@ -139,16 +129,17 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
         </button>
         <p className="min-w-0 truncate font-display text-lg font-black sm:text-xl">{area.nombre}</p>
         <span className="hidden h-8 w-px bg-borde sm:block" aria-hidden="true" />
-        <div className="mr-auto hidden items-center gap-2.5 sm:flex">
+        <div className="hidden items-center gap-2.5 sm:flex">
           <Logo compacto />
           <span className="leading-tight">
             <span className="block text-sm font-extrabold">Recursos didácticos</span>
             <span className="block text-xs text-suave">{firebaseOn ? 'Panel del docente' : 'Modo de prueba'}</span>
           </span>
         </div>
-        <span className={`ml-auto rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap sm:ml-0 ${sucio ? 'bg-[#fbbf24] text-[#422006]' : 'hidden bg-superficie text-suave ring-1 ring-borde sm:inline'}`}>{sucio ? 'Sin guardar' : 'Guardado'}</span>
-        <span className={sucio ? 'hidden' : 'ml-auto sm:hidden'} aria-hidden="true" />
-        <MenuPerfil nombre={nombre} rol={firebaseOn ? 'Administrador' : 'Modo de prueba'} email={usuario?.email} onSalir={onSalir} herramientas={herramientas} />
+        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap ${sucio ? 'bg-[#fbbf24] text-[#422006]' : 'hidden bg-superficie text-suave ring-1 ring-borde sm:inline'}`}>{sucio ? 'Sin guardar' : 'Guardado'}</span>
+          <MenuDocente nombre={nombre} rol={firebaseOn ? 'Administrador' : 'Modo de prueba'} email={usuario?.email} onSalir={onSalir} herramientas={herramientas} />
+        </div>
       </header>
 
       <div className="flex gap-5 px-2 pb-3 sm:px-5 sm:pb-5 lg:px-6">

@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Lock, Search, X } from 'lucide-react';
 import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
 import { useProgress } from '../../app/contexto/ProgressContext.jsx';
+import { normalizar } from '../../dominio/comun/texto.js';
 import { IconoMateria } from '../componentes/Iconos.jsx';
-
-const limpiar = (t = '') => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+import useCerrarFuera from '../hooks/useCerrarFuera.js';
 
 /**
  * Buscador rápido de temas: busca lecciones del grado del estudiante (título, unidad, materia y actividades).
@@ -19,7 +19,7 @@ export default function BuscadorTemas({ enMenu = false }) {
   const [q, setQ] = useState('');
   const [abierto, setAbierto] = useState(false);
   const [activo, setActivo] = useState(0);
-  const caja = useRef(null);
+  const caja = useCerrarFuera(abierto, () => setAbierto(false));
 
   const indice = useMemo(() => {
     const grado = getGrado(perfil.grado);
@@ -27,7 +27,7 @@ export default function BuscadorTemas({ enMenu = false }) {
     grado.unidades.forEach((u) =>
       u.lecciones.forEach((l) => {
         const materia = getMateria(l.modulo);
-        const texto = limpiar([l.titulo, u.titulo, materia.nombre, ...(l.actividades || []).flatMap((a) => [a.titulo, a.pregunta, a.instruccion])].join(' '));
+        const texto = normalizar([l.titulo, u.titulo, materia.nombre, ...(l.actividades || []).flatMap((a) => [a.titulo, a.pregunta, a.instruccion])].join(' '));
         filas.push({ leccion: l, unidad: u, materia, texto });
       }),
     );
@@ -35,7 +35,7 @@ export default function BuscadorTemas({ enMenu = false }) {
   }, [getGrado, getMateria, perfil.grado]);
 
   const resultados = useMemo(() => {
-    const palabras = limpiar(q).split(/\s+/).filter(Boolean);
+    const palabras = normalizar(q).split(' ').filter(Boolean);
     if (!palabras.length) return [];
     return indice.filter((f) => palabras.every((p) => f.texto.includes(p))).slice(0, 7);
   }, [q, indice]);
@@ -45,11 +45,6 @@ export default function BuscadorTemas({ enMenu = false }) {
     setQ('');
     setAbierto(false);
   }, [pathname]);
-  useEffect(() => {
-    const fuera = (e) => !caja.current?.contains(e.target) && setAbierto(false);
-    document.addEventListener('pointerdown', fuera);
-    return () => document.removeEventListener('pointerdown', fuera);
-  }, []);
 
   const ir = (f) => {
     const abierta = estaDesbloqueada(f.leccion.id, progreso.lecciones);

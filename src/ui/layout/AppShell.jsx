@@ -1,19 +1,17 @@
 // Marco de la app del estudiante: el mismo estilo «suite» del panel del docente.
 // Escritorio: barra de iconos (Riel) que se despliega al pasar el mouse, con las asignaturas del
 // grado siempre visibles. Celulares y tablets: barra inferior de pestañas.
-import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BookOpen, ChevronDown, Flame, House, LogOut, Trophy, UserRound, Users, Zap } from 'lucide-react';
+import { BookOpen, Flame, House, LogOut, Trophy, UserRound, Users, Zap } from 'lucide-react';
 import { useProgress } from '../../app/contexto/ProgressContext.jsx';
 import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
 import { rachaVigente } from '../../dominio/progreso/gamificacion.js';
 import { resumenPareja } from '../../dominio/pareja/configPareja.js';
 import { Avatar } from '../componentes/Comunes.jsx';
 import { Logo } from '../componentes/Iconos.jsx';
-import BotonTema from '../componentes/BotonTema.jsx';
+import MenuPerfil, { FilaModoNocturno, ITEM_MENU } from '../componentes/MenuPerfil.jsx';
 import BuscadorTemas from './BuscadorTemas.jsx';
 import Riel from './Riel.jsx';
-import useCerrarFuera from '../hooks/useCerrarFuera.js';
 import { ToastHost } from '../componentes/Toast.jsx';
 import BotonInstalar, { AvisoInstalar } from '../componentes/BotonInstalar.jsx';
 
@@ -38,48 +36,35 @@ function Indicadores() {
 }
 
 /** Menú del perfil (encabezado): datos del estudiante, accesos, modo nocturno y cambiar de estudiante. */
-function MenuPerfil({ perfil, grado }) {
+function MenuEstudiante({ perfil, grado }) {
   const { seleccionarPerfil } = useProgress();
-  const [abierto, setAbierto] = useState(false);
-  const ref = useCerrarFuera(abierto, () => setAbierto(false));
-  const item = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-bold text-tinta hover:bg-marca-50';
-  const cerrar = () => setAbierto(false);
   return (
-    <div className="relative" ref={ref}>
-      <button
-        type="button"
-        onClick={() => setAbierto(!abierto)}
-        aria-expanded={abierto}
-        aria-haspopup="menu"
-        aria-label={`Perfil: ${perfil.nombre}`}
-        className="flex items-center gap-2 rounded-full p-0.5 pr-1.5 transition hover:bg-superficie md:pl-2"
-      >
-        <span className="hidden min-w-0 text-right md:block">
-          <span className="block max-w-40 truncate text-sm leading-tight font-extrabold text-tinta">{perfil.nombre}</span>
-          <span className="block truncate text-xs font-bold text-suave">{grado.nombre}</span>
-        </span>
-        <Avatar nombre={perfil.nombre} color={perfil.avatar} emoji={perfil.emoji} tamano="size-9 text-sm" />
-        <ChevronDown className={`size-4 text-suave transition ${abierto ? 'rotate-180' : ''}`} aria-hidden="true" />
-      </button>
-      {abierto && (
-        <div role="menu" className="absolute top-full right-0 z-50 mt-2 w-64 rounded-xl border border-borde bg-superficie p-1.5 text-tinta shadow-elevada" style={{ animation: 'entrar 0.15s ease-out' }}>
-          <div className="border-b border-borde px-3 pt-1.5 pb-2.5">
-            <p className="truncate text-sm font-extrabold">{perfil.nombre}</p>
-            <p className="truncate text-xs text-suave">{grado.nombre}</p>
-          </div>
-          <Link role="menuitem" to="/perfil" className={item} onClick={cerrar}>
+    <MenuPerfil
+      etiqueta={`Perfil: ${perfil.nombre}`}
+      titulo={perfil.nombre}
+      subtitulo={grado.nombre}
+      boton={
+        <>
+          <span className="hidden min-w-0 pl-1.5 text-right md:block">
+            <span className="block max-w-40 truncate text-sm leading-tight font-extrabold text-tinta">{perfil.nombre}</span>
+            <span className="block truncate text-xs font-bold text-suave">{grado.nombre}</span>
+          </span>
+          <Avatar nombre={perfil.nombre} color={perfil.avatar} emoji={perfil.emoji} tamano="size-9 text-sm" />
+        </>
+      }
+    >
+      {(cerrar) => (
+        <>
+          <Link role="menuitem" to="/perfil" className={ITEM_MENU} onClick={cerrar}>
             <UserRound className="size-4 text-suave" aria-hidden="true" /> Mi perfil
           </Link>
-          <div className={`${item} cursor-default justify-between hover:bg-transparent`}>
-            Modo nocturno
-            <BotonTema />
-          </div>
-          <button role="menuitem" type="button" className={`${item} border-t border-borde`} onClick={() => seleccionarPerfil(null)}>
+          <FilaModoNocturno />
+          <button role="menuitem" type="button" className={`${ITEM_MENU} border-t border-borde`} onClick={() => seleccionarPerfil(null)}>
             <LogOut className="size-4 text-suave" aria-hidden="true" /> Cambiar de estudiante
           </button>
-        </div>
+        </>
       )}
-    </div>
+    </MenuPerfil>
   );
 }
 
@@ -133,7 +118,7 @@ export default function AppShell() {
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
             <Indicadores />
             <span className="hidden h-7 w-px bg-borde sm:block" aria-hidden="true" />
-            <MenuPerfil perfil={perfil} grado={grado} />
+            <MenuEstudiante perfil={perfil} grado={grado} />
           </div>
         </div>
       </header>

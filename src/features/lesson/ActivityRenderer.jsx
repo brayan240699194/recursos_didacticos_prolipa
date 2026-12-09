@@ -57,8 +57,6 @@ const TIPOS = {
   'chat-misterio': lazy(() => import('../games/ChatMisterio.jsx')),
 };
 
-export const TIPOS_SOPORTADOS = Object.keys(TIPOS);
-
 export const NOMBRES_TIPO = {
   'lectura-karaoke': 'Lectura en voz alta',
   pronunciacion: 'Práctica oral',

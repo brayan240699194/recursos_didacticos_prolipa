@@ -1,31 +1,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { AREAS, AREA_DE_MATERIA, CATALOGO_VERSION, LECCIONES_REUBICADAS, migrarCatalogo } from '../src/dominio/contenido/catalogo.js';
+import { CATALOGO_VERSION, LECCIONES_REUBICADAS, migrarCatalogo } from '../src/dominio/contenido/catalogo.js';
 
 const data = JSON.parse(readFileSync(new URL('../public/curriculo-data.json', import.meta.url), 'utf8'));
 const lecciones = (d) => d.grados.flatMap((g) => g.unidades.flatMap((u) => u.lecciones));
-const areaDe = (d, modulo) => d.materias.find((m) => m.id === modulo)?.area;
 
-test('el JSON base ya usa el catálogo vigente y cada materia está en un área existente', () => {
+test('el JSON base ya usa el catálogo vigente, sin áreas', () => {
   assert.equal(data.catalogo, CATALOGO_VERSION);
-  assert.deepEqual(data.areas.map((a) => a.id), AREAS.map((a) => a.id));
-  for (const m of data.materias) assert.ok(data.areas.some((a) => a.id === m.area), `${m.id} → ${m.area}`);
-  for (const [id, area] of Object.entries(AREA_DE_MATERIA)) assert.equal(areaDe(data, id), area, id);
+  assert.equal('areas' in data, false);
+  for (const m of data.materias) assert.equal('area' in m, false, m.id);
   assert.equal(migrarCatalogo(data), data, 'no vuelve a migrar');
 });
 
-test('Lengua y Literatura solo tiene contenido en español (sin inglés ni señas)', () => {
-  const lengua = data.materias.filter((m) => m.area === 'lengua').map((m) => m.id);
-  assert.deepEqual(lengua.sort(), ['comunicacion', 'ortografia']);
-  for (const l of lecciones(data).filter((x) => lengua.includes(x.modulo))) {
+test('Lengua y Literatura y Ortografía solo tienen contenido en español (sin inglés ni señas)', () => {
+  for (const l of lecciones(data).filter((x) => ['comunicacion', 'ortografia'].includes(x.modulo))) {
     for (const a of l.actividades) {
       assert.notEqual(a.tipo, 'senas', l.titulo);
       assert.ok(!a.idioma || a.idioma.startsWith('es'), `${l.titulo}: ${a.idioma}`);
     }
   }
-  assert.equal(areaDe(data, 'ingles'), 'extranjera');
-  assert.equal(areaDe(data, 'senas'), 'inclusion');
 });
 
 test('las lecciones de inglés y señas están en su asignatura', () => {
@@ -37,30 +31,34 @@ test('las lecciones de inglés y señas están en su asignatura', () => {
   }
 });
 
-test('migra contenido publicado con la organización anterior y respeta lo creado en el admin', () => {
+test('migra contenido de la v1: quita áreas y reubica lecciones', () => {
   const viejo = {
-    areas: [{ id: 'lenguaje', nombre: 'Lenguaje y comunicación' }, { id: 'stem', nombre: 'STEM' }, { id: 'arte', nombre: 'Arte y cultura' }],
-    materias: [
-      { id: 'ingles', area: 'lenguaje' },
-      { id: 'senas', area: 'lenguaje' },
-      { id: 'comunicacion', area: 'lenguaje' },
-      { id: 'ciencia', area: 'stem' },
-      { id: 'matematica', area: 'stem' },
-      { id: 'musica', area: 'arte' }, // materia creada en el admin
-      { id: 'robotica', area: 'arte' }, // reubicada a propósito por el admin
-    ],
+    areas: [{ id: 'lenguaje', nombre: 'Lenguaje y comunicación' }],
+    materias: [{ id: 'ciencia', area: 'stem' }, { id: 'matematica', area: 'stem' }, { id: 'musica' }],
     grados: [{ id: 'g2', unidades: [{ id: 'g2-u1', lecciones: [{ id: 'g2-u1-l4', modulo: 'ciencia' }, { id: 'g2-u1-l1', modulo: 'ciencia' }] }] }],
   };
   const copia = JSON.parse(JSON.stringify(viejo));
   const n = migrarCatalogo(viejo);
   assert.deepEqual(viejo, copia, 'no modifica el original');
   assert.equal(n.catalogo, CATALOGO_VERSION);
-  assert.ok(n.areas.some((a) => a.id === 'arte'), 'conserva áreas propias');
-  assert.ok(!n.areas.some((a) => a.id === 'lenguaje' || a.id === 'stem'));
-  const area = Object.fromEntries(n.materias.map((m) => [m.id, m.area]));
-  assert.deepEqual(area, { ingles: 'extranjera', senas: 'inclusion', comunicacion: 'lengua', ciencia: 'ciencias', matematica: 'matematica', musica: 'arte', robotica: 'arte' });
+  assert.equal('areas' in n, false);
+  assert.deepEqual(n.materias, [{ id: 'ciencia' }, { id: 'matematica' }, { id: 'musica' }]);
   const [l4, l1] = n.grados[0].unidades[0].lecciones;
   assert.equal(l4.modulo, LECCIONES_REUBICADAS['g2-u1-l4']);
   assert.equal(l1.modulo, 'ciencia');
   assert.equal(migrarCatalogo(n), n);
+});
+
+test('migra contenido de la v2: quita áreas pero respeta las lecciones que movió el docente', () => {
+  const v2 = {
+    catalogo: 2,
+    areas: [{ id: 'lengua', nombre: 'Lengua y Literatura' }],
+    materias: [{ id: 'ciencia', area: 'ciencias', nombre: 'Ciencias' }, { id: 'matematica', area: 'matematica' }],
+    grados: [{ id: 'g2', unidades: [{ id: 'g2-u1', lecciones: [{ id: 'g2-u1-l4', modulo: 'ciencia' }] }] }],
+  };
+  const n = migrarCatalogo(v2);
+  assert.equal('areas' in n, false);
+  // Conserva el orden en que se veían (por área: Matemática antes que Ciencias).
+  assert.deepEqual(n.materias, [{ id: 'matematica' }, { id: 'ciencia', nombre: 'Ciencias' }]);
+  assert.equal(n.grados[0].unidades[0].lecciones[0].modulo, 'ciencia');
 });

@@ -1,53 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { BookHeart, Calculator, Cpu, HandHeart, Landmark, Languages, CircleCheck, FlaskConical, Play, Rocket, Shapes, Sprout } from 'lucide-react';
+import { CircleCheck, Play } from 'lucide-react';
 import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
 import { useProgress } from '../../app/contexto/ProgressContext.jsx';
 import { IconoMateria, tinte } from '../../ui/componentes/Iconos.jsx';
 import Boton from '../../ui/componentes/Boton.jsx';
 
 export const etiquetaGrado = (g) => g.corto || (g.numero ? `${g.numero}.º` : g.nombre);
-export const esJoven = (g) => (g?.numero ?? 0) >= 8; // Básica Superior y Bachillerato
-
-/** Selector de grado agrupado por nivel (Básica / Bachillerato). */
-export function SelectorGrado() {
-  const { grados } = useCurriculum();
-  const { perfil, actualizarPerfil } = useProgress();
-  const niveles = [];
-  grados.forEach((g) => {
-    const n = g.nivel || 'Educación General Básica';
-    const grupo = niveles.find((x) => x.nombre === n);
-    grupo ? grupo.grados.push(g) : niveles.push({ nombre: n, grados: [g] });
-  });
-  return (
-    <div className="-mx-3 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0">
-      <div className="inline-flex items-center gap-3 rounded-2xl bg-white p-1.5 shadow-tarjeta" role="radiogroup" aria-label="Grado">
-        {niveles.map((nv, n) => (
-          <div key={nv.nombre} className="flex items-center gap-1">
-            {n > 0 && <span className="mx-1 h-7 w-px bg-borde" aria-hidden="true" />}
-            <span className="hidden px-1 text-[10px] leading-tight font-black tracking-wider text-suave uppercase md:block">{nv.nombre.replace('Educación General ', '')}</span>
-            {nv.grados.map((g) => {
-              const activo = g.id === perfil.grado;
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={activo}
-                  aria-label={g.nombre}
-                  onClick={() => actualizarPerfil({ grado: g.id })}
-                  className={`rounded-xl px-3 py-2 text-sm font-black whitespace-nowrap transition ${activo ? 'text-white shadow-md' : 'text-suave hover:bg-slate-100'}`}
-                  style={activo ? { background: g.color || 'var(--color-marca-600)' } : undefined}
-                >
-                  {etiquetaGrado(g)}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+const esJoven = (g) => (g?.numero ?? 0) >= 8; // Básica Superior y Bachillerato
 
 /** Ficha de asignatura: bloque de color con ícono grande (estilo videojuego). */
 function FichaMateria({ materia, gradoId }) {
@@ -97,10 +56,8 @@ function FichaMateria({ materia, gradoId }) {
   );
 }
 
-const ICONO_AREA = { lengua: BookHeart, matematica: Calculator, ciencias: FlaskConical, sociales: Landmark, extranjera: Languages, tecnologia: Cpu, inclusion: HandHeart, vida: Sprout, proyectos: Rocket };
-
 export default function Home() {
-  const { data, getGrado, materiasDeGrado, siguienteDeMateria, getMateria, leccionesDeMateria } = useCurriculum();
+  const { getGrado, materiasDeGrado, siguienteDeMateria, getMateria, leccionesDeMateria } = useCurriculum();
   const { perfil, progreso } = useProgress();
   const navigate = useNavigate();
   const grado = getGrado(perfil.grado);
@@ -115,11 +72,6 @@ export default function Home() {
   const sugerida = materiaSugerida && siguienteDeMateria(grado.id, materiaSugerida.id, progreso.lecciones);
   const leccionesSug = materiaSugerida ? leccionesDeMateria(grado.id, materiaSugerida.id) : [];
   const hechasSug = leccionesSug.filter(({ leccion }) => progreso.lecciones[leccion.id]).length;
-
-
-  // Agrupar materias por área (catálogo "areas" del JSON)
-  const areas = [...(data.areas || []), { id: undefined, nombre: 'Otras asignaturas' }];
-  const grupos = areas.map((a) => ({ ...a, materias: materias.filter((m) => m.area === a.id || (!a.id && !areas.some((x) => x.id && x.id === m.area))) })).filter((g) => g.materias.length);
 
   return (
     <div className="space-y-6">
@@ -152,30 +104,17 @@ export default function Home() {
         </div>
       </section>
 
-      <h2 className="text-xl font-black sm:text-2xl">{joven ? 'Tus asignaturas' : 'Elige una asignatura'}</h2>
-
-      {/* ---------- Asignaturas por área ---------- */}
-      {grupos.map((g) => {
-        const Icono = ICONO_AREA[g.id] || Shapes;
-        return (
-          <section key={g.id || 'otras'} aria-labelledby={`area-${g.id}`}>
-            <div className="mb-3 flex items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-superficie text-marca-600 ring-1 ring-borde">
-                <Icono className="size-4.5" aria-hidden="true" />
-              </span>
-              <h3 id={`area-${g.id}`} className="text-lg font-extrabold">
-                {g.nombre}
-              </h3>
-              {g.descripcion && <p className="hidden text-sm font-semibold text-suave sm:block">· {g.descripcion}</p>}
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-              {g.materias.map((m) => (
-                <FichaMateria key={m.id} materia={m} gradoId={grado.id} />
-              ))}
-            </div>
-          </section>
-        );
-      })}
+      {/* ---------- Asignaturas (en el orden que define el docente en «Asignaturas») ---------- */}
+      <section aria-labelledby="titulo-asignaturas" className="space-y-3">
+        <h2 id="titulo-asignaturas" className="text-xl font-black sm:text-2xl">
+          {joven ? 'Tus asignaturas' : 'Elige una asignatura'}
+        </h2>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          {materias.map((m) => (
+            <FichaMateria key={m.id} materia={m} gradoId={grado.id} />
+          ))}
+        </div>
+      </section>
 
       {!materias.length && <p className="tarjeta text-center font-bold text-suave">Aún no hay asignaturas para {grado.nombre}.</p>}
     </div>

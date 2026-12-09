@@ -44,7 +44,7 @@ features/ · app/ · ui/  →  aplicacion/  →  puertos/  ←  adaptadores/ (Fi
 | `src/adaptadores/` | `firebase/` (cliente, contenidoFirestore, sesion, ajustes, salas) · `local/` (almacenamiento, contenidoLocal) · `web/` (curriculoBase) · `ia/` (gemini) | `dominio/`, `puertos/`, `adaptadores/`, paquetes |
 | `src/aplicacion/` | Casos de uso: `contenido.js` (cargar, publicar, respaldos, sesión), `ia.js`, `salas.js`, `almacenamiento.js` | Todo menos pantallas |
 | `src/app/` | `App.jsx` (rutas), PWA, tema, instalación, `contexto/` (CurriculumContext, ProgressContext) | `aplicacion/`, `dominio/`, `ui/`, `features/` |
-| `src/ui/` | `componentes/`, `layout/` (`Riel.jsx`: barra de iconos compartida por el panel y la app del estudiante; `AppShell.jsx`: marco del estudiante), `hooks/` (voz, `useCerrarFuera`), `sonido.js` (Web Audio + vibración) | — |
+| `src/ui/` | `componentes/` (`MenuPerfil.jsx`: menú del encabezado, compartido por el panel y la app del estudiante), `layout/` (`Riel.jsx`: barra de iconos compartida por el panel y la app del estudiante; `AppShell.jsx`: marco del estudiante), `hooks/` (voz, `useCerrarFuera`), `sonido.js` (Web Audio + vibración) | — |
 | `src/features/` | Pantallas por módulo (admin, home, lesson, games, pareja, camara, reading, robotics, science, signs, spelling, finance, topics, profile) | `aplicacion/`, `dominio/`, `ui/` |
 
 **`tests/arquitectura.test.mjs` hace cumplir estas reglas:** dominio puro, pantallas sin
@@ -57,13 +57,15 @@ corrige el import; no relajes la prueba.
 
 ## Contenido (currículo)
 
-- **Forma de los datos:** `{ version, actualizado, catalogo, _instrucciones, areas, materias, insignias, grados }`
+- **Forma de los datos:** `{ version, actualizado, catalogo, _instrucciones, materias, insignias, grados }`
   → `grados[].unidades[].lecciones[].actividades[]`. Cada lección tiene `modulo` (id de materia), `xp` y `monedas`.
 - **Grados:** `g1`…`g10` y `bgu1`…`bgu3`, con `numero` de 1 a 13.
   Etapas: 1–4 (elemental), 5–7 (media), 8–10 (superior), BGU.
-- **Áreas (catálogo v2, `dominio/contenido/catalogo.js`):** lengua, matematica, ciencias, sociales,
-  extranjera, tecnologia, inclusion, vida, proyectos.
-  - `migrarCatalogo` actualiza contenido publicado antiguo y no se vuelve a aplicar si ya está al día.
+- **Sin áreas (catálogo v3, `dominio/contenido/catalogo.js`):** el inicio muestra directamente las asignaturas,
+  en el orden de `materias` (el docente lo cambia con «Subir/Bajar» en «Asignaturas»). Dentro de cada
+  asignatura están sus temas y recursos. No vuelvas a agregar `areas` ni `materia.area`.
+  - `migrarCatalogo` actualiza contenido publicado antiguo una sola vez por versión: v2 reubicó lecciones;
+    v3 quitó `areas` y `materia.area`, y ordenó las asignaturas como se veían por área.
 - **Prioridad al cargar (`aplicacion/contenido.js → cargarCurriculo`):**
   1. Borrador (`#…?borrador=1`, vista previa del docente).
   2. Publicado en Firestore (`contenido/meta` + `contenido/grado_<id>`, cada uno como texto JSON).
@@ -218,7 +220,7 @@ export default {
 3. Regístralo en `features/pareja/juegos/index.js`.
 4. Agrégalo a `AJUSTES_JUEGO` (`emoji, corto, tipo: 'preguntas' | 'pares', cantidad, min, max, unidad, desde?`)
    y a `MINIMO_PROPIAS` en `configPareja.js`. Con eso aparece solo en el panel del docente y en
-   la tarjeta del inicio.
+   la pantalla «Juegos en pareja» del estudiante.
 5. Agrega el id a `juego in [...]` (y los campos nuevos, si los hay) en `firestore.rules`, y despliega:
    `npx firebase-tools deploy --only firestore:rules`.
 6. `tests/configPareja.test.mjs` comprueba que el id esté en los registros (pasos 3–5).

@@ -20,14 +20,11 @@ async function respaldar() {
   local.set(CLAVE_RESPALDOS, lista.slice(0, 2)); // localStorage es pequeño: solo las 2 últimas
 }
 
-/** @type {import('../../puertos/contenido.js').RepositorioContenido & { vaciar: () => Promise<void> }} */
+/** @type {import('../../puertos/contenido.js').RepositorioContenido} */
 export const contenidoLocal = {
   remoto: false,
   leerPublicado: async () => local.get(CLAVE_LOCAL),
   publicar: async (limpio) => local.set(CLAVE_LOCAL, limpio),
   respaldar,
   listarRespaldos: async () => local.get(CLAVE_RESPALDOS, []).map(({ id, fecha, autor }) => ({ id, fecha, autor })),
-  leerRespaldo: async (id) => local.get(CLAVE_RESPALDOS, []).find((r) => r.id === id)?.data || null,
-  /** Borra lo publicado en este navegador (vuelve al contenido base). */
-  vaciar: async () => local.remove(CLAVE_LOCAL),
-};
+  leerRespaldo: async (id) => local.get(CLAVE_RESPALDOS, []).find((r) => r.id === id)?.data || null,};

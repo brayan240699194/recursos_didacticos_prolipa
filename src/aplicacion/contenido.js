@@ -61,10 +61,6 @@ export async function verificarAdmin() {
   return (await modoFirebase()) ? esAdminEnServidor() : adminLocalPermitido();
 }
 
-/** Lista de respaldos disponibles (más reciente primero): [{ id, fecha, autor }]. */
-export const listarRespaldos = async () => (await repositorio()).listarRespaldos();
-export const leerRespaldo = async (id) => (await repositorio()).leerRespaldo(id);
-
 export async function guardarCurriculo(data, { autor } = {}) {
   if (!esCurriculoValido(data)) throw new Error('el contenido no tiene la estructura esperada');
   if (!(await verificarAdmin())) throw new Error('tu sesión ya no tiene permisos de administrador. Vuelve a iniciar sesión.');
@@ -82,11 +78,4 @@ export async function guardarCurriculo(data, { autor } = {}) {
     );
   }
   await repo.publicar(limpio);
-}
-
-/** Vuelve al contenido base (lo publicado queda en los respaldos). */
-export async function restablecerCurriculo({ autor } = {}) {
-  if (await modoFirebase()) return guardarCurriculo(await cargarBase(), { autor });
-  await contenidoLocal.respaldar();
-  await contenidoLocal.vaciar();
 }
