@@ -45,7 +45,7 @@ function PanelMarca() {
 
 const TITULOS = {
   lista: ['¿Quién va a aprender hoy?', 'Elige tu perfil o entra con otra cuenta.'],
-  cuenta: ['Entra con tu cuenta Prolipa', 'Usa el usuario y la contraseña que te dio tu docente.'],
+  cuenta: ['Entra con tu cuenta Prolipa', 'Estudiantes y docentes: tu usuario Prolipa. Administradores: tu correo.'],
 };
 
 export default function ProfileSelect() {

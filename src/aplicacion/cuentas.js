@@ -2,6 +2,8 @@
 // El token de cada perfil se guarda aparte (aa:token:<perfilId>): nunca va en el respaldo exportable.
 import * as api from '../adaptadores/api/servidorApi.js';
 import { local } from '../adaptadores/local/almacenamiento.js';
+import { entrarConToken } from '../adaptadores/firebase/sesion.js';
+import { modoFirebase } from '../adaptadores/firebase/cliente.js';
 
 const claveToken = (perfilId) => `token:${perfilId}`;
 
@@ -37,6 +39,10 @@ export const leerSesionPanel = () => {
   return s?.token && s?.usuario ? s : null;
 };
 export const borrarSesionPanel = () => local.remove(CLAVE_SESION_PANEL);
+/** Guarda `{ token, usuario }` de un docente para abrir el panel (inicio de sesión único). */
+export const guardarSesionPanel = (datos) => local.set(CLAVE_SESION_PANEL, datos);
+/** true si la cuenta Prolipa entra al panel (docente o administrador de institución) y no a la app. */
+export const esCuentaDePanel = (usuario) => ROLES_PANEL.includes(usuario?.rol);
 
 /** Entra al panel con la cuenta Prolipa. Solo docentes y administradores. Devuelve { token, usuario }. */
 export async function entrarPanel(usuario, clave) {
@@ -47,6 +53,23 @@ export async function entrarPanel(usuario, clave) {
   const datos = { token: sesion.token, usuario: sesion.usuario };
   local.set(CLAVE_SESION_PANEL, datos);
   return datos;
+}
+
+/**
+ * Abre el panel completo para el docente: pide al servidor un token de Firebase y entra con él.
+ * Devuelve true si entró; false si no hay Firebase o el servidor no tiene la cuenta de servicio
+ * (entonces el docente solo ve «Mis cursos»). Lanza el error si la sesión Prolipa venció (401).
+ */
+export async function abrirPanelCompleto(sesion) {
+  if (!sesion?.token || !(await modoFirebase())) return false;
+  try {
+    await entrarConToken(await api.tokenPanelFirebase(sesion.token));
+    return true;
+  } catch (e) {
+    if (esSesionVencida(e)) throw e;
+    console.warn('[panel] sin acceso completo:', e?.message || e);
+    return false;
+  }
 }
 
 export const cursosDocente = (token) => api.cursosDocente(token);

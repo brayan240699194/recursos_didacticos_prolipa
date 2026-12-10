@@ -1,10 +1,11 @@
-// Rutas de la API (salud, sesion, progreso, mi-curso, cursos, banco…), independientes del framework:
+// Rutas de la API (salud, sesion, progreso, mi-curso, cursos, panel-firebase, banco…), independientes del framework:
 //   manejar({ metodo, ruta, consulta, cuerpo, cabeceras }) → { estado, datos, cabeceras? }
 // Las usan las funciones de Vercel (api/*.js) y el middleware de Vite (servidor/vite.js).
-// `crearApi({ bd, ahora, aleatorio })` permite inyectar una base falsa en las pruebas.
+// `crearApi({ bd, ahora, aleatorio, firmarFirebase })` permite inyectar una base falsa en las pruebas.
 import bcrypt from 'bcryptjs';
 import { bdPorDefecto } from './bd.js';
 import { crearToken, verificarToken, tokenDeCabecera } from './token.js';
+import { crearTokenFirebase } from './firebase.js';
 import { REGLAS, bloqueoRestante, clavesDeIntento, ipDe, mensajeBloqueo, trasFallo } from './limite.js';
 import {
   agruparOpciones, gradoValido, leerCantidad, materiaConFormato, mezclar, preguntaDeFilas,
@@ -79,7 +80,7 @@ export function validarMateriasCurso(cuerpo) {
 
 const textoCampo = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
-export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatorio = Math.random } = {}) {
+export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatorio = Math.random, firmarFirebase = crearTokenFirebase } = {}) {
   const { consultar, transaccion } = bd;
 
   /** Usuario de la sesión o null. */
@@ -247,6 +248,19 @@ export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatori
     return respuesta(200, await cursoDe(yo.uid), SIN_CACHE);
   }
 
+  /**
+   * POST: token personalizado de Firebase para que el docente (o admin de institución) use el panel
+   * completo. uid `prolipa-<id>` y reclamo `prolipa` = rol, que firestore.rules acepta como administrador.
+   */
+  async function panelFirebase(metodo, cabeceras) {
+    if (metodo !== 'POST') return metodoNoPermitido(['POST']);
+    const yo = await usuarioDeSesion(cabeceras);
+    if (yo.respuesta) return yo.respuesta;
+    if (!ROLES_DOCENTES.has(yo.rol)) return error(403, MENSAJES.soloDocentes, SIN_CACHE);
+    const token = firmarFirebase(`prolipa-${yo.uid}`, { prolipa: yo.rol }, { ahora: ahora() });
+    return respuesta(200, { token }, SIN_CACHE);
+  }
+
   /** GET: cursos del docente con sus asignaturas · PUT { curso, materias }: reemplaza las asignaturas. */
   async function cursos(metodo, cuerpo, cabeceras) {
     if (metodo !== 'GET' && metodo !== 'PUT') return metodoNoPermitido(['GET', 'PUT']);
@@ -382,6 +396,7 @@ export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatori
     '/progreso': ({ metodo, cuerpo, cabeceras }) => progreso(metodo, cuerpo, cabeceras),
     '/mi-curso': ({ metodo, cabeceras }) => miCurso(metodo, cabeceras),
     '/cursos': ({ metodo, cuerpo, cabeceras }) => cursos(metodo, cuerpo, cabeceras),
+    '/panel-firebase': ({ metodo, cabeceras }) => panelFirebase(metodo, cabeceras),
     '/banco': ({ metodo, consulta }) => banco(metodo, consulta),
     '/banco-materias': ({ metodo, consulta }) => bancoMaterias(metodo, consulta),
   };

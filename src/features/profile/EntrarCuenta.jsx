@@ -1,7 +1,12 @@
-// Formulario «Entrar con mi cuenta Prolipa» (usuario + contraseña). Lo usan la pantalla de inicio
-// y el perfil («Vuelve a entrar»). Si la cuenta no trae grado, pide elegirlo antes de continuar.
+// Inicio de sesión único (usuario + contraseña). Lo usan la pantalla de inicio y el perfil («Vuelve a entrar»).
+//   · Correo → administrador con Firebase → panel (#/admin).
+//   · Usuario Prolipa de docente o administrador → panel (#/admin).
+//   · Usuario Prolipa de estudiante → app. Si la cuenta no trae grado, pide elegirlo antes de continuar.
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, LoaderCircle } from 'lucide-react';
+import { entrar as entrarConCorreo, modoFirebase, recuperarClave } from '../../aplicacion/contenido.js';
+import { guardarSesionPanel } from '../../aplicacion/cuentas.js';
 import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
 import { useProgress } from '../../app/contexto/ProgressContext.jsx';
 import { etiquetaGrado } from '../home/Home.jsx';
@@ -50,6 +55,8 @@ export function ElegirGrado({ grado, onElegir }) {
  */
 export default function EntrarCuenta({ usuarioInicial = '', onListo, onCancelar }) {
   const { entrarConCuenta } = useProgress();
+  const navegar = useNavigate();
+  const [aviso, setAviso] = useState('');
   const { grados } = useCurriculum();
   const [usuario, setUsuario] = useState(usuarioInicial);
   const [clave, setClave] = useState('');
@@ -59,14 +66,41 @@ export default function EntrarCuenta({ usuarioInicial = '', onListo, onCancelar 
   const [pendiente, setPendiente] = useState(null); // { nombre, completar } si falta el grado
   const [grado, setGrado] = useState(grados[0]?.id);
 
+  const esCorreo = usuario.includes('@');
+  const olvide = async () => {
+    setError('');
+    setAviso('');
+    try {
+      await recuperarClave(usuario.trim());
+      setAviso(`Si ${usuario.trim()} tiene una cuenta, te llegará un correo para crear una contraseña nueva.`);
+    } catch {
+      setError('No se pudo enviar el correo. Revisa la dirección e inténtalo otra vez.');
+    }
+  };
+
   const enviar = async (e) => {
     e.preventDefault();
     if (cargando) return;
     if (!usuario.trim() || !clave) return setError('Escribe tu usuario y tu contraseña.');
     setCargando(true);
     setError('');
+    setAviso('');
+    if (esCorreo) {
+      try {
+        if (!(await modoFirebase())) throw new Error('El ingreso con correo no está disponible en este equipo.');
+        await entrarConCorreo(usuario.trim(), clave);
+        return navegar('/admin');
+      } catch (err) {
+        setError(err?.code ? 'Correo o contraseña incorrectos.' : err.message || 'No se pudo entrar. Inténtalo de nuevo.');
+        return setCargando(false);
+      }
+    }
     try {
       const r = await entrarConCuenta(usuario, clave, grados.map((g) => g.id));
+      if (r.panel) {
+        guardarSesionPanel(r.panel);
+        return navegar('/admin');
+      }
       if (r.faltaGrado) setPendiente(r);
       else onListo?.(r.perfil);
     } catch (err) {
@@ -90,15 +124,15 @@ export default function EntrarCuenta({ usuarioInicial = '', onListo, onCancelar 
   return (
     <form className="space-y-4" onSubmit={enviar} noValidate>
       <label className="block">
-        <span className="mb-1.5 block text-sm font-extrabold text-tinta">Usuario</span>
+        <span className="mb-1.5 block text-sm font-extrabold text-tinta">Usuario o correo</span>
         <input
           value={usuario}
-          onChange={(e) => setUsuario(e.target.value.slice(0, 60))}
+          onChange={(e) => setUsuario(e.target.value.slice(0, 120))}
           className={ENTRADA}
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="Ej.: ana.perez"
+          placeholder="Ej.: ana.perez o tu correo"
           autoFocus={!usuarioInicial}
         />
       </label>
@@ -125,6 +159,7 @@ export default function EntrarCuenta({ usuarioInicial = '', onListo, onCancelar 
         </span>
       </label>
 
+      {aviso && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">{aviso}</p>}
       {error && (
         <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
           {error}
@@ -143,7 +178,13 @@ export default function EntrarCuenta({ usuarioInicial = '', onListo, onCancelar 
           {!cargando && <ArrowRight className="size-4" aria-hidden="true" />}
         </button>
       </div>
-      <p className="text-center text-xs font-semibold text-suave">Tu docente o tu colegio te da el usuario y la contraseña.</p>
+      {esCorreo ? (
+        <button type="button" onClick={olvide} className="mx-auto block text-xs font-bold text-marca-600 hover:underline">
+          Olvidé mi contraseña
+        </button>
+      ) : (
+        <p className="text-center text-xs font-semibold text-suave">Tu docente o tu colegio te da el usuario y la contraseña.</p>
+      )}
     </form>
   );
 }

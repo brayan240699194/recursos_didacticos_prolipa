@@ -1,9 +1,9 @@
 // Plugin de Vite: monta la API (/api/*) dentro de `npm run dev` y `npm run preview`, con el mismo
-// código que usan las funciones de Vercel (api/*.js). Las variables BD_* y SESION_SECRETO se leen
+// código que usan las funciones de Vercel (api/*.js). Las variables BD_*, SESION_SECRETO y FIREBASE_CUENTA_SERVICIO se leen
 // de .env.local solo en el servidor (no llevan prefijo VITE_, así que nunca llegan al navegador).
 import { loadEnv } from 'vite';
 
-const PREFIJOS = ['BD_', 'SESION_'];
+const PREFIJOS = ['BD_', 'SESION_', 'FIREBASE_CUENTA_'];
 
 function cargarVariables(modo, carpeta) {
   const env = loadEnv(modo, carpeta, PREFIJOS);

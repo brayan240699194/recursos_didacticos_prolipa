@@ -1,6 +1,15 @@
 // Sesión de los administradores con Firebase Authentication.
-// Un usuario es administrador si existe el documento admins/<uid> (ver firestore.rules).
+// Un usuario es administrador si existe el documento admins/<uid> o si es un docente con cuenta
+// Prolipa (token personalizado del servidor con el reclamo `prolipa`); ver firestore.rules.
 import { obtenerFirebase } from './cliente.js';
+
+const ROLES_PROLIPA = ['docente', 'admin'];
+
+/** Rol Prolipa del usuario de Firebase ('docente' | 'admin') o null. `fresco` pide un token nuevo. */
+async function rolProlipa(u, fresco = false) {
+  const r = (await u.getIdTokenResult(fresco)).claims?.prolipa;
+  return ROLES_PROLIPA.includes(r) ? r : null;
+}
 
 /** Escucha la sesión: cb(usuario | null, hayFirebase). Devuelve la función para dejar de escuchar. */
 export async function observarSesion(cb) {
@@ -9,6 +18,8 @@ export async function observarSesion(cb) {
   return f.authMod.onAuthStateChanged(f.auth, async (u) => {
     if (!u) return cb(null, true);
     try {
+      const prolipa = await rolProlipa(u);
+      if (prolipa) return cb({ email: u.email, uid: u.uid, admin: true, prolipa }, true);
       const { doc, getDoc } = f.mod;
       const a = await getDoc(doc(f.db, 'admins', u.uid));
       cb({ email: u.email, uid: u.uid, admin: a.exists() }, true);
@@ -21,6 +32,13 @@ export async function observarSesion(cb) {
 export async function entrar(email, clave) {
   const f = await obtenerFirebase();
   await f.authMod.signInWithEmailAndPassword(f.auth, email, clave);
+}
+
+/** Entra con el token personalizado que firma el servidor para un docente con cuenta Prolipa. */
+export async function entrarConToken(token) {
+  const f = await obtenerFirebase();
+  if (!f) throw new Error('sin Firebase');
+  await f.authMod.signInWithCustomToken(f.auth, token);
 }
 
 /** Envía al correo un enlace de Firebase para crear una contraseña nueva. */
@@ -43,7 +61,8 @@ export async function esAdminEnServidor() {
   const u = f.auth.currentUser;
   if (!u) return false;
   try {
-    await u.getIdToken(true); // fuerza un token fresco: detecta cuentas deshabilitadas o sesiones revocadas
+    // Token fresco: detecta cuentas deshabilitadas o sesiones revocadas.
+    if (await rolProlipa(u, true)) return true;
     const { doc, getDocFromServer } = f.mod;
     return (await getDocFromServer(doc(f.db, 'admins', u.uid))).exists();
   } catch {

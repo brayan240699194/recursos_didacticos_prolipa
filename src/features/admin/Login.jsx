@@ -40,7 +40,7 @@ export function FormularioProlipa({ onListo, compacto = false }) {
     setErr('');
     setEnviando(true);
     try {
-      onListo(await entrarPanel(usuario, clave));
+      await onListo(await entrarPanel(usuario, clave)); // espera a que se abra el panel
     } catch (error) {
       setErr(error.message || 'No se pudo entrar. Intenta de nuevo.');
       setEnviando(false);

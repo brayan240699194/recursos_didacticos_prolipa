@@ -396,3 +396,51 @@ test('rutas: cursos del docente y asignaturas por curso', async () => {
   assert.deepEqual((await api({ metodo: 'GET', ruta: '/mi-curso', cabeceras: cab(1, 'estudiante') })).datos, { grado: 'g4', materias: null });
   assert.deepEqual((await api({ metodo: 'GET', ruta: '/mi-curso', cabeceras: cab(4, 'admin') })).datos, { grado: null, materias: null });
 });
+
+test('firebase: token personalizado firmado con la cuenta de servicio', async () => {
+  const { generateKeyPairSync, createVerify } = await import('node:crypto');
+  const { crearTokenFirebase, leerCuentaServicio, VIGENCIA_TOKEN_FIREBASE } = await import('../servidor/firebase.js');
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const pem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+  const json = JSON.stringify({ client_email: 'svc@prueba.iam.gserviceaccount.com', private_key: pem.replace(/\n/g, '\n') });
+
+  // Acepta el JSON tal cual o en base64; rechaza lo incompleto con SIN_CONFIGURACION.
+  assert.equal(leerCuentaServicio(json).email, 'svc@prueba.iam.gserviceaccount.com');
+  assert.equal(leerCuentaServicio(Buffer.from(json).toString('base64')).clave, pem);
+  for (const malo of ['', '{x', '{"client_email":"a"}'])
+    assert.throws(() => leerCuentaServicio(malo), (e) => e.code === 'SIN_CONFIGURACION');
+
+  const ahora = Date.UTC(2026, 11, 10);
+  const token = crearTokenFirebase('prolipa-3', { prolipa: 'docente' }, { ahora, cuenta: leerCuentaServicio(json) });
+  const [cab, cuerpo, firma] = token.split('.');
+  assert.deepEqual(JSON.parse(Buffer.from(cab, 'base64url')), { alg: 'RS256', typ: 'JWT' });
+  const datos = JSON.parse(Buffer.from(cuerpo, 'base64url'));
+  assert.equal(datos.uid, 'prolipa-3');
+  assert.deepEqual(datos.claims, { prolipa: 'docente' });
+  assert.equal(datos.iss, 'svc@prueba.iam.gserviceaccount.com');
+  assert.equal(datos.exp - datos.iat, VIGENCIA_TOKEN_FIREBASE);
+  assert.ok(createVerify('RSA-SHA256').update(`${cab}.${cuerpo}`).verify(publicKey, firma, 'base64url'));
+});
+
+test('rutas: panel-firebase solo para docentes y administradores', async () => {
+  const { bd } = baseFalsa();
+  const firmados = [];
+  const api = crearApi({ bd, firmarFirebase: (uid, claims) => (firmados.push([uid, claims]), `tok-${uid}`) });
+  const cab = (uid, rol) => ({ authorization: `Bearer ${crearToken({ uid, rol })}` });
+
+  assert.equal((await api({ metodo: 'POST', ruta: '/panel-firebase' })).estado, 401);
+  assert.equal((await api({ metodo: 'GET', ruta: '/panel-firebase', cabeceras: cab(3, 'docente') })).estado, 405);
+  // El rol se lee de la base: un token de estudiante que diga «admin» no sirve.
+  assert.equal((await api({ metodo: 'POST', ruta: '/panel-firebase', cabeceras: cab(1, 'admin') })).estado, 403);
+  const r = await api({ metodo: 'POST', ruta: '/panel-firebase', cabeceras: cab(3, 'docente') });
+  assert.equal(r.estado, 200);
+  assert.deepEqual(r.datos, { token: 'tok-prolipa-3' });
+  assert.equal((await api({ metodo: 'POST', ruta: '/panel-firebase', cabeceras: cab(4, 'admin') })).estado, 200);
+  assert.deepEqual(firmados, [['prolipa-3', { prolipa: 'docente' }], ['prolipa-4', { prolipa: 'admin' }]]);
+
+  // Sin cuenta de servicio configurada: 503 con un mensaje claro.
+  const sinConfig = crearApi({ bd, firmarFirebase: () => { throw Object.assign(new Error('x'), { code: 'SIN_CONFIGURACION' }); } });
+  const e = await sinConfig({ metodo: 'POST', ruta: '/panel-firebase', cabeceras: cab(3, 'docente') });
+  assert.equal(e.estado, 503);
+  assert.equal(e.datos.error, MENSAJES.configuracion);
+});

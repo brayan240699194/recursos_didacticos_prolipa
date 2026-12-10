@@ -80,6 +80,12 @@ export async function cursosDocente(token) {
   return { rol: cuerpo.rol || 'docente', cursos: Array.isArray(cuerpo.cursos) ? cuerpo.cursos : [] };
 }
 
+export async function tokenPanelFirebase(token) {
+  const { cuerpo } = await pedir('panel-firebase', { metodo: 'POST', token });
+  if (typeof cuerpo.token !== 'string' || !cuerpo.token) throw new Error('El servidor no devolvió el acceso al panel.');
+  return cuerpo.token;
+}
+
 export async function guardarMateriasCurso(token, curso, materias) {
   const { cuerpo } = await pedir('cursos', { metodo: 'PUT', token, cuerpo: { curso, materias } });
   return { curso: cuerpo.curso ?? curso, materias: Array.isArray(cuerpo.materias) ? cuerpo.materias : materias };

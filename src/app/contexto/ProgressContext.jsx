@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { local, historial } from '../../aplicacion/almacenamiento.js';
 import {
-  borrarToken, entrar, esSesionVencida, esSinConexion, guardarToken, leerToken, subirProgreso, traerMiCurso, traerProgreso,
+  borrarToken, entrar, esCuentaDePanel, esSesionVencida, esSinConexion, guardarToken, leerToken, subirProgreso, traerMiCurso, traerProgreso,
 } from '../../aplicacion/cuentas.js';
 import {
   conMateriasCurso, datosCuenta, elegirProgreso, gradoAlEntrar, marcarActualizado, perfilDeCuenta, perfilDesdeCuenta, progresoDesdeRemoto,
@@ -198,6 +198,8 @@ export function ProgressProvider({ children }) {
   const entrarConCuenta = useCallback(
     async (usuario, clave, gradosValidos = []) => {
       const { token, usuario: datos } = await entrar(usuario, clave);
+      // Docentes y administradores no crean perfil de estudiante: van al panel (inicio de sesión único).
+      if (esCuentaDePanel(datos)) return { panel: { token, usuario: datos } };
       const existente = perfilDeCuenta(perfilesRef.current, datos);
       if (existente) {
         guardarToken(existente.id, token);

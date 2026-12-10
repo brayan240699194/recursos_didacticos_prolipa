@@ -307,7 +307,11 @@ export default {
     y «Cerrar sesión». Para el docente, publicar se llama **«Guardar»** (botón «Guardar» / «Guardado», aviso «Sin guardar»
     en el encabezado y «Descartar» junto al botón); no hay banner de borrador que tape el contenido. Las actividades se editan solo con formularios
     (el JSON queda únicamente para tipos sin formulario).
-  - `Login.jsx`: dos columnas (marca y formulario), con «Olvidé mi contraseña» (`recuperarClave`).
+  - **Inicio de sesión único:** todos entran por la pantalla de inicio de la app (`EntrarCuenta.jsx`,
+    «Usuario o correo»). Un correo entra con Firebase y va a `#/admin` (con «Olvidé mi contraseña»); un
+    usuario Prolipa de docente o admin guarda `aa:sesion-panel` y va a `#/admin` (no crea perfil de
+    estudiante); un estudiante entra a la app. `Admin.jsx` sin sesión redirige a `/`. `Login.jsx` ya no se
+    muestra como pantalla; de ahí solo se usa `FormularioProlipa` (dentro de «Mis cursos»).
   - `compartido.jsx`: contexto `Acciones` (`pedir`, `vista`, `ir`), estilos `btn`/`inp`, `Campo`, visibilidad.
   - `PanelContenido` (el editor de lección no cambia la asignatura: se fija con el filtro) y `PanelIA`. Los respaldos se siguen creando al guardar,
     pero ya no hay pantalla de «Versiones anteriores».
@@ -321,7 +325,7 @@ export default {
 - **Antes de publicar:** se ejecuta `validarCurriculo` (`dominio/contenido/validacion.js`).
   Cada problema trae `donde` para saltar a corregirlo.
 - **Seguridad:**
-  - Publica solo quien tiene el documento `admins/<uid>`; se vuelve a comprobar en el servidor antes de escribir.
+  - Publica quien tiene el documento `admins/<uid>` o un docente con cuenta Prolipa (reclamo `prolipa`); se vuelve a comprobar en el servidor antes de escribir.
   - La escritura es atómica (`writeBatch`).
   - Antes de publicar se guarda un respaldo en `respaldos/` (máximo 5). Si el respaldo falla, no se publica.
   - La sesión se cierra tras 30 minutos sin actividad.
@@ -344,10 +348,12 @@ export default {
   - Cambios sobre la base existente: archivos idempotentes en `basedatos/migraciones/*.sql`, aplicados con
     `node scripts/bd-migrar.mjs` (no borra nada). Agrega cada tabla nueva también a `esquema.sql`.
 - **Credenciales:** solo en `.env.local` (ignorado por git) y en las variables de Vercel:
-  `BD_HOST, BD_PUERTO, BD_USUARIO, BD_CLAVE, BD_NOMBRE, SESION_SECRETO` (+ `ORIGEN_*` para el script).
+  `BD_HOST, BD_PUERTO, BD_USUARIO, BD_CLAVE, BD_NOMBRE, SESION_SECRETO`, `FIREBASE_CUENTA_SERVICIO`
+  (JSON de la cuenta de servicio de Firebase, en una línea o en base64) (+ `ORIGEN_*` para el script).
 - **API** (`servidor/` + `api/*.js`): el mismo código corre como funciones de Vercel y como middleware
   de Vite en `npm run dev`/`preview` (`servidor/vite.js`). Rutas: `salud`, `sesion`, `progreso`
-  (GET/PUT, 409 si el servidor tiene uno más reciente), `mi-curso`, `cursos` (GET/PUT), `banco`, `banco-materias`.
+  (GET/PUT, 409 si el servidor tiene uno más reciente), `mi-curso`, `cursos` (GET/PUT), `panel-firebase` (POST),
+  `banco`, `banco-materias`.
   Límite de intentos (`servidor/limite.js`, tabla `intentos_acceso`): 5 fallos por usuario o 20 por IP
   en 15 min → 429 durante 15 min.
 - **App:** puerto `puertos/cuentas.js` → `adaptadores/api/servidorApi.js` → `aplicacion/cuentas.js`.
@@ -358,9 +364,14 @@ export default {
   `banco`/`banco-materias` sigue disponible.
 - **«Mis cursos» (asignaturas por curso):** tabla `curso_materias` (`materia_id` = id de la app, sin FK).
   - Panel: el docente entra en `#/admin` con «Soy docente» (cuenta Prolipa, `entrarPanel`, sesión en
-    `aa:sesion-panel`) y ve solo `PanelCursos.jsx` (fase `'docente'` de `Admin.jsx`). El admin de Firebase
-    también tiene la sección «Mis cursos» (pide la cuenta Prolipa ahí mismo). Se guarda al momento con
-    `PUT /api/cursos`, no con «Guardar».
+    `aa:sesion-panel`). **El docente es administrador:** `abrirPanelCompleto` pide `POST /api/panel-firebase`,
+    que firma (`servidor/firebase.js`, RS256 sin dependencias) un token personalizado de Firebase con uid
+    `prolipa-<id>` y el reclamo `prolipa` = rol; el cliente entra con `signInWithCustomToken` y
+    `firestore.rules` (`esAdmin()`) acepta ese reclamo. Al abrir el panel se revisa en la base que la cuenta
+    siga activa y sea de docente (`cursosDocente`); si no, se cierra la sesión.
+  - Sin `FIREBASE_CUENTA_SERVICIO` (503) el docente queda en la fase `'docente'`: solo `PanelCursos.jsx`.
+    El admin con correo también tiene la sección «Mis cursos» (pide la cuenta Prolipa ahí mismo). Las
+    asignaturas se guardan al momento con `PUT /api/cursos`, no con «Guardar».
   - Alcance (servidor, rol leído de la base): docente = sus cursos (`curso_usuarios`); admin = los de su
     institución. Estudiantes → 403.
   - Estudiante: `sesion` y `GET /api/mi-curso` devuelven `materias` (null = el docente no eligió → ve todas).

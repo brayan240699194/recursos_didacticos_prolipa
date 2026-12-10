@@ -1,16 +1,17 @@
 // Panel del docente: sesión, borrador con deshacer/rehacer, publicación y pestañas.
-// Dos formas de entrar: administrador con Firebase (panel completo) o docente con su cuenta Prolipa
-// (fase 'docente': solo «Mis cursos», que se guarda en la base MariaDB).
+// Dos formas de entrar al panel completo: administrador con su correo de Firebase, o docente con su
+// cuenta Prolipa (el servidor le firma un token de Firebase: /api/panel-firebase). Si el servidor no
+// tiene la cuenta de servicio, el docente queda en la fase 'docente': solo «Mis cursos».
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import { BookOpen, Bot, CircleCheck, GraduationCap, House, LayoutDashboard, LayoutTemplate, Redo2, Save, School, Settings, Tags, TriangleAlert, Undo2, Users, X } from 'lucide-react';
 import {
   CLAVE_BORRADOR, adminLocalPermitido, cargarCurriculo, esCurriculoValido, guardarCurriculo, modoFirebase, observarSesion, salir,
 } from '../../aplicacion/contenido.js';
-import { borrarSesionPanel, leerSesionPanel } from '../../aplicacion/cuentas.js';
+import { abrirPanelCompleto, borrarSesionPanel, cursosDocente, esSesionVencida, leerSesionPanel } from '../../aplicacion/cuentas.js';
 import { migrarCatalogo } from '../../dominio/contenido/catalogo.js';
 import { validarCurriculo } from '../../dominio/contenido/validacion.js';
 import { Acciones, btn } from './compartido.jsx';
-import Login from './Login.jsx';
 import MarcoAdmin, { Herramienta } from './MarcoAdmin.jsx';
 import PanelContenido from './PanelContenido.jsx';
 import PanelCursos from './PanelCursos.jsx';
@@ -55,6 +56,10 @@ export default function Admin() {
   const [sesionPanel, setSesionPanel] = useState(leerSesionPanel); // cuenta Prolipa del docente
   const [firebaseOn, setFirebaseOn] = useState(false);
   const [usuario, setUsuario] = useState(null);
+  // Nombre y rol para el encabezado cuando entra un docente con su cuenta Prolipa.
+  const usuarioPanel = sesionPanel?.usuario
+    ? { nombre: sesionPanel.usuario.nombres?.split(' ')[0] || sesionPanel.usuario.usuario, rolTexto: ROL_TEXTO[sesionPanel.usuario.rol] || 'Docente' }
+    : { nombre: 'Docente', rolTexto: 'Docente' };
   const [data, setData] = useState(null);
   const [sucio, setSucio] = useState(false);
   const [tab, setTab] = useState('resumen');
@@ -89,21 +94,73 @@ export default function Admin() {
       setFirebaseOn(fb);
       // Sin Firebase (y fuera de un entorno local permitido) solo pueden entrar los docentes.
       if (!fb) return setFase(adminLocalPermitido() ? 'listo' : leerSesionPanel() ? 'docente' : 'login');
-      off = await observarSesion((u) => {
+      let reintentado = false;
+      off = await observarSesion(async (u) => {
         setUsuario(u);
-        setFase(!u ? (leerSesionPanel() ? 'docente' : 'login') : u.admin ? 'listo' : 'denegado');
+        const sp = leerSesionPanel();
+        if (!u) {
+          // Docente con cuenta Prolipa guardada pero sin sesión de Firebase: intenta abrir el panel completo una vez.
+          if (sp && !reintentado) {
+            reintentado = true;
+            try {
+              if (await abrirPanelCompleto(sp)) return; // observarSesion se vuelve a llamar con el usuario
+            } catch {
+              borrarSesionPanel();
+              setSesionPanel(null);
+              return setFase('login');
+            }
+          }
+          return setFase(sp ? 'docente' : 'login');
+        }
+        if (u.prolipa) {
+          // La cuenta Prolipa debe seguir activa y ser de docente (se revisa en la base al abrir el panel).
+          try {
+            if (!sp) throw Object.assign(new Error('sin sesión'), { estado: 401 });
+            await cursosDocente(sp.token);
+          } catch (e) {
+            if (esSesionVencida(e) || e?.estado === 403) {
+              borrarSesionPanel();
+              setSesionPanel(null);
+              await salir();
+              return undefined;
+            }
+          }
+        }
+        setFase(u.admin ? 'listo' : 'denegado');
       });
     })();
     return () => typeof off === 'function' && off();
   }, []);
 
-  /** Sesión del docente con cuenta Prolipa: al entrar, al vencer (null) o al salir. */
-  const cambiarSesionPanel = (s) => {
+  /** Cierra todo: la cuenta Prolipa guardada y la sesión de Firebase. */
+  const salirTodo = async () => {
+    borrarSesionPanel();
+    setSesionPanel(null);
+    if (fase === 'docente') setFase('login');
+    if (firebaseOn) await salir();
+  };
+
+  /**
+   * Sesión del docente con cuenta Prolipa: al entrar, al vencer (null) o al salir.
+   * Al entrar desde la pantalla de inicio se abre el panel completo (Firebase); si el servidor no lo
+   * permite, solo «Mis cursos». Dentro del panel de un administrador con correo solo guarda la cuenta.
+   */
+  const cambiarSesionPanel = async (s) => {
     setSesionPanel(s);
     if (!s) {
+      if (usuario?.prolipa) return salirTodo();
       borrarSesionPanel();
       if (fase === 'docente') setFase('login');
-    } else if (fase === 'login') setFase('docente');
+      return undefined;
+    }
+    if (fase !== 'login' && fase !== 'docente') return undefined;
+    try {
+      if (await abrirPanelCompleto(s)) return undefined; // observarSesion pasa a 'listo'
+    } catch {
+      return salirTodo();
+    }
+    if (fase === 'login') setFase('docente');
+    return undefined;
   };
 
   // Cierre de sesión automático por inactividad (Firebase o cuenta del docente). El borrador queda guardado.
@@ -120,6 +177,8 @@ export default function Admin() {
           setFase('login');
           return;
         }
+        borrarSesionPanel();
+        setSesionPanel(null);
         await salir();
         setMsg('Se cerró la sesión por inactividad. Tus cambios sin guardar se conservan en este navegador.');
       }, INACTIVIDAD_MS);
@@ -235,7 +294,7 @@ export default function Admin() {
     setPublicando(true);
     setMsg('Verificando permisos y creando respaldo…');
     try {
-      await guardarCurriculo(data, { autor: usuario?.email });
+      await guardarCurriculo(data, { autor: usuario?.email || (usuarioPanel?.nombre ? `${usuarioPanel.nombre} (cuenta Prolipa)` : '') });
       clearTimeout(timerBorrador.current);
       setSucio(false);
       try {
@@ -341,7 +400,8 @@ export default function Admin() {
   };
 
   if (fase === 'cargando') return <p className="p-8">Cargando…</p>;
-  if (fase === 'login') return <Login conCorreo={firebaseOn} onDocente={cambiarSesionPanel} />;
+  // Inicio de sesión único: sin sesión se vuelve a la pantalla de inicio de la app.
+  if (fase === 'login') return <Navigate to="/" replace />;
   if (fase === 'denegado')
     return (
       <div className="mx-auto mt-16 max-w-md rounded-2xl bg-white p-6 text-center shadow-tarjeta">
@@ -349,7 +409,7 @@ export default function Admin() {
         <p className="mt-2 text-sm text-suave">
           Pide que creen el documento <code>admins/{usuario?.uid}</code> en Firestore.
         </p>
-        <button className={`${btn} mt-4 bg-slate-200`} onClick={salir}>
+        <button className={`${btn} mt-4 bg-slate-200`} onClick={salirTodo}>
           Salir
         </button>
       </div>
@@ -361,7 +421,7 @@ export default function Admin() {
         grupos={GRUPOS_DOCENTE}
         tab="cursos"
         setTab={() => {}}
-        usuario={{ nombre: sesionPanel?.usuario?.nombres?.split(' ')[0] || sesionPanel?.usuario?.usuario, rolTexto: ROL_TEXTO[sesionPanel?.usuario?.rol] || 'Docente' }}
+        usuario={usuarioPanel}
         firebaseOn
         mostrarEstado={false}
         onSalir={() => cambiarSesionPanel(null)}
@@ -463,11 +523,11 @@ export default function Admin() {
         grupos={GRUPOS}
         tab={tab}
         setTab={setTab}
-        usuario={usuario}
+        usuario={usuario?.prolipa ? usuarioPanel : usuario}
         firebaseOn={firebaseOn}
         sucio={sucio}
         herramientas={herramientas}
-        onSalir={firebaseOn ? salir : null}
+        onSalir={firebaseOn ? salirTodo : null}
         acciones={accionesTitulo}
         avisos={avisos}
       >
