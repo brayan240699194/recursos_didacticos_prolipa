@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Flame, Grab, Hand, ListOrdered, Repeat } from 'lucide-react';
+import { Flame, Grab, ListOrdered } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, Marcador } from '../games/comun.jsx';
-import ModoCamara, { Escenario } from './Escenario.jsx';
+import ModoCamara, { BotonCambiarModo, Escenario } from './Escenario.jsx';
 import { aciertosNetos, puntosAcierto, rapidezDe } from '../../dominio/camara/puntuacion.js';
 import { ALTO_RANURAS, VIDAS_SECUENCIA, configDe, evaluarColocacion, generarPartida, posCartaInicial, posRanura, ranuraBajo, tarjetaCercana, textoPista } from '../../dominio/juegos/secuenciaPinzaLogica.js';
 
@@ -167,14 +167,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidas!
           </span>
         )}
-        <span className="chip bg-sky-100 text-sky-800">
-          {camara ? <Camera className="size-4" aria-hidden="true" /> : <Hand className="size-4" aria-hidden="true" />}
-          {camara ? 'Pinza para agarrar, abre para soltar' : 'Arrastra cada etapa a su casillero'}
-        </span>
         <span className="flex-1" />
-        <button type="button" onClick={volver} className="chip min-h-12 bg-slate-100 text-suave hover:bg-slate-200">
-          <Repeat className="size-4" aria-hidden="true" /> Cambiar modo
-        </button>
+        <BotonCambiarModo onConfirmar={volver} />
       </div>
 
       <div className="mb-3 flex items-center gap-2">
@@ -206,11 +200,11 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                       <span className="absolute top-0.5 left-1 flex size-5 items-center justify-center rounded-full bg-[#16a34a] text-xs font-black text-[#ffffff] sm:size-6 sm:text-sm">{k + 1}</span>
                       {dentro ? (
                         <>
-                          <span className="sq-cae text-2xl sm:text-4xl">{dentro[0]}</span>
-                          <span className="text-[9px] leading-tight sm:text-xs">{dentro[1]}</span>
+                          <span className="sq-cae text-[length:clamp(1.5rem,5cqw,3rem)] leading-none">{dentro[0]}</span>
+                          <span className="text-[length:clamp(.7rem,1.9cqw,1.1rem)] leading-tight">{dentro[1]}</span>
                         </>
                       ) : (
-                        <span className="text-xl text-[#94a3b8] sm:text-3xl" aria-hidden="true">{k === 0 ? '▶' : '…'}</span>
+                        <span className="text-[length:clamp(1.2rem,4cqw,2.2rem)] text-[#94a3b8]" aria-hidden="true">{k === 0 ? '▶' : '…'}</span>
                       )}
                     </div>
                     {fx?.ok && <Chispas key={fx.id} x="50%" y="55%" color={COLOR} texto={fx.texto} />}
@@ -222,14 +216,14 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                 const p = pos[rango];
                 const enMano = agarrada === rango;
                 return (
-                  <div key={rango} className={`pointer-events-none absolute w-max max-w-[40%] ${enMano ? 'z-20' : 'z-10'}`} style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: 'translate(-50%,-50%)' }}>
+                  <div key={rango} className={`pointer-events-none absolute w-max ${enMano ? 'z-20' : 'z-10'}`} style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: 'translate(-50%,-50%)', maxWidth: `${Math.min(40, 92 / (n <= 3 ? n : Math.ceil(n / 2)))}%` }}>
                     <div
                       key={rebota?.id === rango ? rebota.n : 'q'}
-                      className={`flex min-h-12 items-center gap-1 rounded-xl border-2 bg-[#ffffff] px-2 py-1 text-xs leading-tight font-extrabold text-[#1e293b] shadow-lg transition-transform sm:px-3 sm:text-base ${enMano ? 'scale-110 rotate-[-3deg] border-emerald-500 shadow-2xl ring-4 ring-emerald-400' : 'border-[#cbd5e1]'} ${rebota?.id === rango ? 'sq-mal' : ''}`}
+                      className={`flex min-h-[clamp(3rem,8cqw,5rem)] items-center gap-[1cqw] rounded-xl border-2 bg-[#ffffff] px-[2cqw] py-[1cqw] text-[length:clamp(.85rem,2.8cqw,1.6rem)] leading-tight font-extrabold text-[#1e293b] shadow-lg transition-transform ${enMano ? 'scale-110 rotate-[-3deg] border-emerald-500 shadow-2xl ring-4 ring-emerald-400' : 'border-[#cbd5e1]'} ${rebota?.id === rango ? 'sq-mal' : ''}`}
                     >
                       <span aria-hidden="true">{e[0]}</span>
                       <span>{e[1]}</span>
-                      {!enMano && <Grab className="hidden size-4 shrink-0 text-[#64748b] sm:block" aria-hidden="true" />}
+                      {!enMano && <Grab className="size-[1.1em] shrink-0 text-[#64748b]" aria-hidden="true" />}
                     </div>
                   </div>
                 );

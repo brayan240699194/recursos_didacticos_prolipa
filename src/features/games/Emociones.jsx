@@ -8,9 +8,9 @@ import { INTENTOS_RONDA, MODOS, configDe, evaluarRespuesta, explicacionRonda, ge
 
 function Tarjeta({ ronda }) {
   return (
-    <div className="em-card">
+    <div className="mj-card em-card">
       {ronda.tipo === 'cara' ? <span className="em-cara" role="img" aria-label="Carita">{ronda.emoji}</span> : <span className="em-texto">{ronda.situacion}</span>}
-      <style>{'.em-card{display:flex;align-items:center;justify-content:center;min-height:10rem;padding:.8rem;text-align:center}.em-cara{font-size:7rem;line-height:1}.em-texto{font-size:1.6rem;font-weight:900;line-height:1.2}@media (max-height:700px){.em-card{min-height:6.5rem}.em-cara{font-size:4.5rem}.em-texto{font-size:1.25rem}}@media ((min-width:768px) or (orientation:landscape)) and (max-height:520px){.em-card{min-height:4rem}.em-cara{font-size:3rem}.em-texto{font-size:1rem}}'}</style>
+      <style>{'.em-cara{font-size:clamp(4rem,48cqmin,14rem);line-height:1}.em-texto{font-size:clamp(1.2rem,8cqmin,2.6rem);font-weight:900;line-height:1.25}'}</style>
     </div>
   );
 }

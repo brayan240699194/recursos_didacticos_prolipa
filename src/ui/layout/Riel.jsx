@@ -2,6 +2,7 @@
 // Cerrada mide 64 px y muestra solo los iconos; al pasar el mouse (o con Tab) se despliega sobre
 // el contenido y cada área muestra siempre sus secciones debajo.
 import { Link } from 'react-router-dom';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
 export const ACTIVO = 'bg-[#16264f] text-white dark:bg-marca-600';
 
@@ -24,22 +25,37 @@ function Destino({ to, onClick, children, ...props }) {
 /**
  * `grupos`: [{ clave, nombre, Icono, activo, to | onClick, hijos?: [{ clave, nombre, activo, to | onClick, color? }] }].
  * Un grupo con hijos se marca suave cuando está activo; el hijo activo, en azul oscuro.
+ * `fijo` + `alternar` (opcionales): la barra queda siempre desplegada y un botón la pliega o la fija.
  * `arriba` va antes de las secciones (p. ej. el buscador); `pie` se muestra al fondo solo con la barra desplegada.
  */
-export default function Riel({ grupos, etiqueta = 'Menú principal', arriba, pie }) {
+export default function Riel({ grupos, etiqueta = 'Menú principal', arriba, pie, fijo = false, alternar }) {
+  const visible = fijo ? 'opacity-100' : soloAbierta;
+  const bloque = fijo ? 'block' : 'hidden group-hover/riel:block group-has-[:focus-visible]/riel:block';
   return (
     <aside
       aria-label={etiqueta}
-      className="group/riel fixed inset-y-0 left-0 z-40 hidden w-16 flex-col overflow-x-hidden overflow-y-auto border-r border-borde bg-superficie px-3 py-4 transition-[width,box-shadow] duration-200 hover:w-64 hover:shadow-elevada hover:delay-75 has-[:focus-visible]:w-64 has-[:focus-visible]:shadow-elevada lg:flex"
+      className={`group/riel fixed inset-y-0 left-0 z-40 hidden ${fijo ? 'w-64' : 'w-16'} flex-col overflow-x-hidden overflow-y-auto [scrollbar-width:thin] border-r border-borde bg-superficie px-3 py-4 transition-[width,box-shadow] duration-200 hover:w-64 hover:shadow-elevada hover:delay-75 has-[:focus-visible]:w-64 has-[:focus-visible]:shadow-elevada lg:flex`}
     >
       <div className="mb-5 flex h-10 shrink-0 items-center gap-3 px-1">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#16264f] font-display text-sm font-black text-white dark:bg-marca-600">P</span>
-        <span className={`truncate text-sm leading-tight font-black whitespace-nowrap ${soloAbierta}`}>
+        <span className={`truncate text-sm leading-tight font-black whitespace-nowrap ${visible}`}>
           Prolipa
           <span className="block text-[11px] font-semibold text-suave">Recursos didácticos</span>
         </span>
       </div>
       {arriba && <div className="mb-3 shrink-0">{arriba}</div>}
+      {alternar && (
+        <button
+          type="button"
+          onClick={alternar}
+          aria-pressed={fijo}
+          title={fijo ? 'Plegar el menú' : 'Mantener el menú abierto'}
+          className="mb-2 flex h-10 w-full shrink-0 items-center gap-3 rounded-lg px-2.5 text-left text-sm font-bold whitespace-nowrap text-tinta/75 transition-colors hover:bg-marca-50 hover:text-marca-700"
+        >
+          {fijo ? <PanelLeftClose className="size-5 shrink-0" aria-hidden="true" /> : <PanelLeftOpen className="size-5 shrink-0" aria-hidden="true" />}
+          <span className={`flex-1 truncate ${visible}`}>{fijo ? 'Plegar menú' : 'Mantener abierto'}</span>
+        </button>
+      )}
       <nav aria-label="Secciones" className="space-y-1">
         {grupos.map(({ clave, nombre, Icono, activo, to, onClick, hijos = [] }) => {
           const varias = hijos.length > 0;
@@ -54,10 +70,10 @@ export default function Riel({ grupos, etiqueta = 'Menú principal', arriba, pie
                 }`}
               >
                 <Icono className="size-5 shrink-0" aria-hidden="true" />
-                <span className={`flex-1 truncate ${soloAbierta}`}>{nombre}</span>
+                <span className={`flex-1 truncate ${visible}`}>{nombre}</span>
               </Destino>
               {varias && (
-                <div className="mt-0.5 mb-1 hidden space-y-0.5 pl-[2.6rem] group-hover/riel:block group-has-[:focus-visible]/riel:block">
+                <div className={`mt-0.5 mb-1 space-y-0.5 pl-[2.6rem] ${bloque}`}>
                   {hijos.map((h) => (
                     <Destino
                       key={h.clave}
@@ -76,7 +92,7 @@ export default function Riel({ grupos, etiqueta = 'Menú principal', arriba, pie
           );
         })}
       </nav>
-      {pie && <div className="mt-auto hidden pt-4 group-hover/riel:block group-has-[:focus-visible]/riel:block">{pie}</div>}
+      {pie && <div className={`mt-auto pt-4 ${bloque}`}>{pie}</div>}
     </aside>
   );
 }

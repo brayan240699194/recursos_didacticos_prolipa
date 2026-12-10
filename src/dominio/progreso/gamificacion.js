@@ -31,6 +31,16 @@ export function rachaVigente(racha = {}, dia = hoy()) {
   return diasEntre(racha.ultimoDia, dia) <= 1 ? racha.actual : 0;
 }
 
+/** True si tiene una racha activa que se pierde si hoy no completa nada (jugó ayer, pero hoy aún no). */
+export function rachaEnRiesgo(racha = {}, dia = hoy()) {
+  return Boolean(racha.ultimoDia) && racha.actual > 0 && diasEntre(racha.ultimoDia, dia) === 1;
+}
+
+/** XP ganados en el día `dia` (0 si el último registro es de otro día). */
+export function xpDelDia(progreso = {}, dia = hoy()) {
+  return progreso.xpHoy?.dia === dia ? progreso.xpHoy.xp : 0;
+}
+
 /** Nivel n requiere 50·n·(n-1) XP acumulados: 0, 100, 300, 600, 1000… */
 export function nivelDesdeXp(xp = 0) {
   let nivel = 1;

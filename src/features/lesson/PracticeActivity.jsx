@@ -47,7 +47,7 @@ function Practica({ leccionId, indice }) {
         </div>
       </header>
 
-      <main className={`w-full ${!hecho && esJuego(actividad?.tipo) ? 'px-2 py-3 sm:px-4 sm:py-5' : 'px-4 py-6 sm:px-6 lg:px-8'}`}>
+      <main className={`w-full ${!hecho && esJuego(actividad?.tipo) ? 'h-[calc(100dvh-4rem-1px)] px-2 py-2 sm:px-4 sm:py-3' : 'px-4 py-6 sm:px-6 lg:px-8'}`}>
         {hecho ? (
           <div className="tarjeta mx-auto mt-8 max-w-sm animate-pop text-center shadow-elevada">
             <Confetti activo />
@@ -72,6 +72,7 @@ function Practica({ leccionId, indice }) {
         ) : (
           <ActivityRenderer
             key={intento}
+            ajustar
             actividad={actividad}
             onComplete={(res) => {
               registrarIntento({ leccionId, actividadIndice: Number(indice), actividadTipo: actividad.tipo, practica: true, ...res });

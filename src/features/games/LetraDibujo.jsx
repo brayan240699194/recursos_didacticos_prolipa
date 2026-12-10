@@ -8,7 +8,7 @@ import { INTENTOS_RONDA, MODOS, configDe, evaluarRespuesta, explicacionRonda, ge
 
 function Grande({ ronda, ctx }) {
   return (
-    <div className="ld-card">
+    <div className="mj-card ld-card">
       {ronda.tipo === 'inicial' ? (
         <>
           <span className="ld-emoji" role="img" aria-label={ronda.nombre}>{ronda.emoji}</span>
@@ -17,7 +17,7 @@ function Grande({ ronda, ctx }) {
       ) : (
         <span className="ld-letra" aria-label={`Letra ${ronda.letra}`}>{ronda.letra}<small>{ronda.letra.toLowerCase()}</small></span>
       )}
-      <style>{'.ld-card{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:11rem;padding:.5rem}.ld-emoji{font-size:7rem;line-height:1}.ld-nombre{font-weight:900;font-size:1.6rem}.ld-letra{font-size:7.5rem;font-weight:900;line-height:1;color:var(--mj-acento)}.ld-letra small{font-size:.6em;margin-left:.1em;color:var(--mj-tinta)}.ld-opcion-emoji{font-size:3rem;line-height:1}@media (max-height:700px){.ld-emoji,.ld-letra{font-size:5rem}.ld-card{min-height:8rem}.ld-opcion-emoji{font-size:2.4rem}}@media ((min-width:768px) or (orientation:landscape)) and (max-height:520px){.ld-emoji,.ld-letra{font-size:3.5rem}.ld-card{min-height:5rem}.ld-opcion-emoji{font-size:1.8rem}}'}</style>
+      <style>{'.ld-emoji{font-size:clamp(4rem,48cqmin,14rem);line-height:1}.ld-nombre{font-weight:900;font-size:clamp(1.3rem,9cqmin,2.6rem)}.ld-letra{font-size:clamp(4.5rem,60cqmin,16rem);font-weight:900;line-height:1;color:var(--mj-acento)}.ld-letra small{font-size:.6em;margin-left:.1em;color:var(--mj-tinta)}.ld-opcion-emoji{font-size:3rem;line-height:1}@media (max-height:700px){.ld-opcion-emoji{font-size:2.4rem}}@media ((min-width:768px) or (orientation:landscape)) and (max-height:520px){.ld-opcion-emoji{font-size:1.8rem}}'}</style>
     </div>
   );
 }

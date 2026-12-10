@@ -24,7 +24,7 @@ tiempo real y un panel para docentes sin conocimientos técnicos.
 | `npm run dev` | Desarrollo (prepara MediaPipe antes) |
 | `npm run dev:movil` | HTTPS en la red local (sensores y cámara en celulares) |
 | `npm run dev:lan` / `npm run serve:lan` / `npm run serve:movil` | Desarrollo o `dist/` en la red local (HTTP / HTTP / HTTPS), puerto 4173 en `serve:*` |
-| `npm test` | `node --test tests/*.test.mjs` (≈480 pruebas, sin dependencias extra) |
+| `npm test` | `node --test tests/*.test.mjs` (≈530 pruebas, sin dependencias extra) |
 | `node --test tests/oferta.test.mjs` | Una sola prueba (archivo). Por nombre: `node --test --test-name-pattern="texto" tests/*.test.mjs` |
 | `npm run validate:data` | Valida `public/curriculo-data.json` (campos, robots con solución) |
 | `npm run build` / `npm run preview` | Compilar y servir `dist/` (puerto 4173) |
@@ -53,15 +53,15 @@ features/ · app/ · ui/  →  aplicacion/  →  puertos/  ←  adaptadores/ (Fi
 | Carpeta | Contiene | Puede importar |
 |---|---|---|
 | `src/dominio/` | Reglas puras: `juegos/`, `pareja/`, `robotica/`, `senas/`, `ortografia/`, `camara/`, `lecciones/`, `progreso/` (XP, rachas, insignias), `contenido/` (catálogo, visibilidad, currículo, validación, resumen, plantillas), `ia/`, `perfil/`, `comun/` (`texto.js`, `utilidades.js`: `mezclar`, `limitar`) | Solo `dominio/`. Sin React ni APIs del navegador |
-| `src/puertos/` | Contratos con JSDoc: `contenido.js`, `salas.js`, `ia.js` | Nada |
-| `src/adaptadores/` | `firebase/` (cliente, contenidoFirestore, sesion, ajustes, salas) · `local/` (almacenamiento, contenidoLocal) · `web/` (curriculoBase) · `ia/` (gemini) | `dominio/`, `puertos/`, `adaptadores/`, paquetes |
-| `src/aplicacion/` | Casos de uso: `contenido.js` (cargar, publicar, respaldos, sesión), `ia.js`, `salas.js`, `almacenamiento.js` | Todo menos pantallas |
+| `src/puertos/` | Contratos con JSDoc: `contenido.js`, `salas.js`, `ia.js`, `cuentas.js` | Nada |
+| `src/adaptadores/` | `firebase/` (cliente, contenidoFirestore, sesion, ajustes, salas) · `local/` (almacenamiento, contenidoLocal) · `web/` (curriculoBase) · `ia/` (gemini) · `api/` (servidorApi: API propia de cuentas) | `dominio/`, `puertos/`, `adaptadores/`, paquetes |
+| `src/aplicacion/` | Casos de uso: `contenido.js` (cargar, publicar, respaldos, sesión), `ia.js`, `salas.js`, `cuentas.js`, `almacenamiento.js` | Todo menos pantallas |
 | `src/app/` | `App.jsx` (rutas), PWA, tema, instalación, `contexto/` (CurriculumContext, ProgressContext) | `aplicacion/`, `dominio/`, `ui/`, `features/` |
 | `src/ui/` | `componentes/` (`MenuPerfil.jsx`: menú del encabezado, compartido por el panel y la app del estudiante), `layout/` (`Riel.jsx`: barra de iconos compartida por el panel y la app del estudiante; `AppShell.jsx`: marco del estudiante), `hooks/` (voz, `useCerrarFuera`), `sonido.js` (Web Audio + vibración) | — |
 | `src/features/` | Pantallas por módulo (admin, home, lesson, games, pareja, camara, reading, robotics, science, signs, spelling, finance, topics, profile) | `aplicacion/`, `dominio/`, `ui/` |
 
 **`tests/arquitectura.test.mjs` hace cumplir estas reglas:** dominio puro, pantallas sin
-`adaptadores/` ni `firebase`, y adaptadores que cumplen su puerto. Si `npm test` falla ahí,
+`adaptadores/` ni `firebase`, y adaptadores que cumplen su puerto (incluido `adaptadores/api/servidorApi.js` frente a `puertos/cuentas.js`). Si `npm test` falla ahí,
 corrige el import; no relajes la prueba.
 
 - **Lógica nueva:** si es pura (cálculos, reglas de un juego), va en `dominio/` con su prueba en `tests/`;
@@ -173,6 +173,11 @@ sinónimos, emociones, inglés, sudoku…) no repiten el ciclo inicio → juego 
 - `Ronda({ ronda, ctx })` dibuja con `EscenaJuego`, `Opciones`, `Paso`, `Comprobar`, `Marcado` y `PistaTeclado`;
   `ctx.responder(valor)` evalúa. Los estilos propios usan el prefijo `mj-`.
   En las `@media` escribe `and (` con espacio (sin él, la regla es inválida).
+- Las escenas de solo texto usan la tarjeta `.mj-card` (llena el recuadro). Dentro de `.modo-juego` el marco `.mj-figura`
+  es un contenedor de tamaño: dimensiona letras y emojis con `clamp(mín, N cqmin, máx)`, no con `rem` fijos ni `@media` de alto.
+- **Pantalla completa (todos los juegos):** `ActivityRenderer` envuelve cada juego en `.modo-juego`; con `ajustar` (vista del
+  estudiante, práctica y vista previa de plantillas) lo mete además en `ui/componentes/AjusteAPantalla.jsx`, que lo reduce
+  (hasta 0,7) para que quepa sin scroll. Las reglas de alto y columnas viven en `src/index.css` (`.modo-juego …`).
 - La lógica común está en [rondasComun.js](src/dominio/juegos/rondasComun.js): `rondasDe`, `opcionDe`,
   `conDistractores` (respuesta + distractores únicos), `partidaAlternada`, `problemasRondas`.
 - Los campos del docente que ya existen: `rondas` (3–15), `modo`, `nivel`, `pares` (`[a, b]`; pueden venir vacíos)
@@ -283,9 +288,36 @@ export default {
   - Puntos y rapidez: `dominio/camara/puntuacion.js` (`puntosAcierto`, `rapidezDe`, `aciertosNetos`). 3 vidas.
   - La lógica geométrica va en `dominio/juegos/` con pruebas (laberinto, posiciones de casilleros, etc.).
   - La cámara necesita **HTTPS o localhost** (`npm run dev:movil`).
+  - **Pantalla completa:** `Escenario` envuelve el 4:3 en `.esc-camara > .esc-area`. Dentro de `.modo-juego`, la tarjeta que
+    tiene `.esc-camara` (o `.cd-numeros`, los números del modo táctil de «Cuenta con tus dedos») mide el alto de la pantalla; el
+    escenario toma el resto (`min(100cqw, 133cqh)`, siempre 4:3) y es un contenedor: las tarjetas y textos de adentro se
+    dimensionan con `cqw`, no con `rem` fijos. Desde 900 px en horizontal la cabecera pasa a una columna a la izquierda
+    (desde 1280 px con una columna espejo que centra el escenario). Para un juego nuevo: `Escenario` debe ser hijo directo de la
+    tarjeta, sin alto ni `max-w` propios, y el texto de estado de abajo con alto constante (`min-h-7`) para que el escenario no
+    cambie de tamaño al aparecer un aviso.
+  - Cabecera: `Marcador` + consigna. No repitas la instrucción en una etiqueta; el «cómo se juega» va en el texto de ayuda de
+    abajo. «Cambiar modo» es `BotonCambiarModo` (pide un segundo toque para no salir por accidente).
 - **Micrófono:** `games/SoplaAvanza.jsx` (Web Audio, `AnalyserNode` sin conectar a los altavoces); su lógica pura está en
   `dominio/juegos/soplido.js`. Sin micrófono ofrece un botón.
 - Las pruebas con cámara real no se pueden automatizar: en Edge solo se prueban con el mouse y el teclado.
+
+## App del estudiante (`features/home/`, `features/lesson/`, `ui/layout/AppShell.jsx`)
+
+- **Menú lateral (`Riel`, escritorio ≥ 1024 px):** en el estudiante arranca abierto con los nombres visibles si la ventana mide ≥ 1280 px
+  (`fijo`); un botón «Plegar menú» / «Mantener abierto» lo cambia y se recuerda en `aa:riel-fijo`. El panel del docente no usa `fijo`
+  (sigue desplegándose solo al pasar el mouse). En `SubjectPage` la ruta «‹ Asignaturas › Nombre» reemplaza al botón grande de volver.
+- **Inicio (`Home.jsx`):** la tarjeta «Continuar» muestra la meta diaria (`META_DIARIA_XP`, `xpDelDia`) y, si hay racha en riesgo
+  (`rachaEnRiesgo`: jugó ayer y hoy aún no), el aviso «¡Juega hoy para no perder tus N días seguidos!». Esas reglas puras están en
+  `dominio/progreso/gamificacion.js` con prueba en `tests/progreso.test.mjs`.
+- **Lecciones de una asignatura (`SubjectPage.jsx`):** la primera pendiente y desbloqueada lleva el borde y la etiqueta «Aquí vas» (y la
+  lista baja hasta ella si ya empezó). Una lección bloqueada dice «Primero termina «X»» con un enlace a esa lección. No atenúes la
+  tarjeta entera (el enlace dejaría de leerse): solo el ícono y el título.
+- **Reproductor (`LessonPlayer.jsx`):** el avance se guarda al terminar cada actividad en `aa:avance:<perfilId>:<leccionId>`
+  (`{ indice, resultados }`) y se borra al completar la lección. Al volver aparece un aviso flotante «Seguimos donde te quedaste» (se oculta
+  solo; es `fixed` para no cambiar el alto de los juegos a pantalla completa) con «Empezar de nuevo». La «X» sale directo si `indice === 0`;
+  si no, pide confirmación aclarando que el avance se guarda.
+- **Tema claro y oscuro:** usa las variables (`text-tinta`, `text-suave`, `border-borde`, `bg-superficie`, `bg-slate-100`…) y no colores
+  fijos en `style` (`#eef0f4`): el modo oscuro invierte la paleta de Tailwind y no toca los hex. Revisa siempre ambos temas.
 
 ## Panel del docente (`#/admin`, `features/admin/`)
 
@@ -418,7 +450,10 @@ temporales que manejan dos navegadores.
 - **Juegos en pareja:** se prueban contra el emulador, interceptando `firebase-config.json` con
   `Fetch.requestPaused`.
 - **Panel en modo local:** responde 404 a `firebase-config.json`.
-- **Perfil de prueba:** `localStorage` `aa:perfiles` + `aa:perfil-activo`.
+- **Perfil de prueba:** `localStorage` `aa:perfiles` + `aa:perfil-activo`. Para entrar a la app del estudiante el perfil debe traer
+  `cuenta: { id, usuario, rol: 'estudiante' }` (sin ella se muestra el login). Si ya hay un servidor `vite` abierto (puerto 5173), `npm run dev`
+  se niega a arrancar otro: usa el existente. Para ver el celular sin cambiar el tamaño de la ventana, carga la app en un `iframe` de 390 px
+  y alterna el tema con la clase `oscuro` de su `<html>`. Al terminar, borra tus claves de prueba y no pises perfiles reales del navegador.
 
 ## Pendientes conocidos (deuda técnica)
 

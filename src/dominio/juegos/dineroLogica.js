@@ -14,17 +14,22 @@ export const NIVELES = {
   mixto: 'Dólares y centavos',
 };
 
-/** Piezas que existen: valor en centavos → cómo se ve. */
+/**
+ * Piezas que existen: valor en centavos → cómo se ve. Son las monedas y billetes reales que se usan en Ecuador
+ * (fotos en public/img: `m*.webp` monedas, `b*.jpg` billetes). `radio` es el de la moneda dentro de su imagen
+ * (todas las imágenes miden lo mismo, así que los tamaños son proporcionales a los reales).
+ * `color`/`texto` sirven de respaldo si la imagen no carga.
+ */
 export const PIEZAS = {
-  1: { tipo: 'moneda', texto: '1¢', color: '#b45309', radio: 9 },
-  5: { tipo: 'moneda', texto: '5¢', color: '#94a3b8', radio: 10.5 },
-  10: { tipo: 'moneda', texto: '10¢', color: '#a1a1aa', radio: 8.5 },
-  25: { tipo: 'moneda', texto: '25¢', color: '#9ca3af', radio: 12 },
-  50: { tipo: 'moneda', texto: '50¢', color: '#a8a29e', radio: 14 },
-  100: { tipo: 'moneda', texto: '$1', color: '#ca8a04', radio: 12.5 },
-  500: { tipo: 'billete', texto: '$5', color: '#16a34a' },
-  1000: { tipo: 'billete', texto: '$10', color: '#15803d' },
-  2000: { tipo: 'billete', texto: '$20', color: '#166534' },
+  1: { tipo: 'moneda', texto: '1¢', nombre: 'moneda de un centavo', imagen: 'm1.webp', color: '#b45f2c', radio: 8.4 },
+  5: { tipo: 'moneda', texto: '5¢', nombre: 'moneda de cinco centavos', imagen: 'm5.webp', color: '#94a3b8', radio: 9.4 },
+  10: { tipo: 'moneda', texto: '10¢', nombre: 'moneda de diez centavos', imagen: 'm10.webp', color: '#a8b3c4', radio: 8 },
+  25: { tipo: 'moneda', texto: '25¢', nombre: 'moneda de veinticinco centavos', imagen: 'm25.webp', color: '#a8b3c4', radio: 10.8 },
+  50: { tipo: 'moneda', texto: '50¢', nombre: 'moneda de cincuenta centavos', imagen: 'm50.webp', color: '#b4bfcf', radio: 13.5 },
+  100: { tipo: 'moneda', texto: '$1', nombre: 'moneda de un dólar', imagen: 'm100.webp', color: '#d9a21b', radio: 11.5 },
+  500: { tipo: 'billete', texto: '$5', nombre: 'billete de cinco dólares', imagen: 'b5.jpg', color: '#16a34a' },
+  1000: { tipo: 'billete', texto: '$10', nombre: 'billete de diez dólares', imagen: 'b10.jpg', color: '#15803d' },
+  2000: { tipo: 'billete', texto: '$20', nombre: 'billete de veinte dólares', imagen: 'b20.jpg', color: '#166534' },
 };
 /** Piezas que se pueden usar para pagar en cada nivel. */
 export const PIEZAS_NIVEL = {

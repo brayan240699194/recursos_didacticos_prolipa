@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import Cargando from '../../ui/componentes/Cargando.jsx';
+import AjusteAPantalla from '../../ui/componentes/AjusteAPantalla.jsx';
 
 // Registro de tipos de actividad → componente. Para agregar un tipo nuevo:
 //  1) crea el componente con props { actividad, onComplete({ aciertos, total, detalle }) }
@@ -207,7 +208,7 @@ const JUEGOS = new Set([
 ]);
 export const esJuego = (tipo) => JUEGOS.has(tipo);
 
-export default function ActivityRenderer({ actividad, onComplete }) {
+export default function ActivityRenderer({ actividad, onComplete, ajustar = false }) {
   const Componente = TIPOS[actividad.tipo];
   if (!Componente)
     return (
@@ -220,9 +221,17 @@ export default function ActivityRenderer({ actividad, onComplete }) {
     );
   return (
     <Suspense fallback={<Cargando texto="Preparando actividad…" />}>
-      <div className={esJuego(actividad.tipo) ? 'modo-juego' : undefined}>
-        <Componente actividad={actividad} onComplete={onComplete} />
-      </div>
+      {ajustar && esJuego(actividad.tipo) ? (
+        <AjusteAPantalla>
+          <div className="modo-juego">
+            <Componente actividad={actividad} onComplete={onComplete} />
+          </div>
+        </AjusteAPantalla>
+      ) : (
+        <div className={esJuego(actividad.tipo) ? 'modo-juego' : undefined}>
+          <Componente actividad={actividad} onComplete={onComplete} />
+        </div>
+      )}
     </Suspense>
   );
 }

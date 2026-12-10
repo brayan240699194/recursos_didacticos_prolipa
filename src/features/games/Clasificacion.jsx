@@ -8,12 +8,12 @@ import { INTENTOS_RONDA, configDe, evaluarRespuesta, explicacionRonda, generarPa
 
 function Tarjeta({ ronda, ctx }) {
   return (
-    <div className="cl-card">
+    <div className="mj-card cl-card">
       <span className="cl-tema">{ronda.tema}</span>
       <span className="cl-emoji" aria-hidden="true">{ronda.emoji}</span>
       <span className="cl-nombre">{ronda.nombre}</span>
       {ctx.resuelta && <span className="cl-ok">→ {ronda.grupo}</span>}
-      <style>{'.cl-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;min-height:11rem;padding:.8rem;text-align:center}.cl-tema{font-size:.85rem;font-weight:800;color:var(--mj-suave)}.cl-emoji{font-size:4.5rem;line-height:1}.cl-nombre{font-size:1.7rem;font-weight:900;line-height:1.1}.cl-ok{font-size:1.1rem;font-weight:900;color:#10b981}@media (max-height:700px){.cl-card{min-height:7.5rem}.cl-emoji{font-size:3rem}.cl-nombre{font-size:1.3rem}}@media ((min-width:768px) or (orientation:landscape)) and (max-height:520px){.cl-card{min-height:4.5rem;gap:0}.cl-emoji{font-size:2rem}.cl-nombre{font-size:1rem}.cl-ok{font-size:.85rem}.cl-tema{font-size:.7rem}}'}</style>
+      <style>{'.cl-tema{padding:.2rem .8rem;border-radius:999px;border:1.5px solid var(--mj-borde);font-size:clamp(.75rem,3.4cqmin,1.05rem);font-weight:800;color:var(--mj-suave)}.cl-emoji{font-size:clamp(3rem,30cqmin,9rem);line-height:1}.cl-nombre{font-size:clamp(1.3rem,10cqmin,3.4rem);font-weight:900;line-height:1.1}.cl-ok{padding:.2rem .9rem;border-radius:999px;font-size:clamp(1rem,5cqmin,1.6rem);font-weight:900;color:#10b981;background:color-mix(in srgb,#10b981 14%,transparent);animation:mj-entra .25s ease-out}'}</style>
     </div>
   );
 }

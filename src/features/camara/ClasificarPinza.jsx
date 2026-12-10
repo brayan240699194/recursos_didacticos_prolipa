@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Flame, Grab, Hand, PackageCheck, Repeat } from 'lucide-react';
+import { Flame, Grab, PackageCheck } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, Marcador } from '../games/comun.jsx';
-import ModoCamara, { Escenario } from './Escenario.jsx';
+import ModoCamara, { BotonCambiarModo, Escenario } from './Escenario.jsx';
 import { aciertosNetos, puntosAcierto, rapidezDe } from '../../dominio/camara/puntuacion.js';
 import { mezclar } from '../../dominio/comun/utilidades.js';
 
@@ -29,12 +29,12 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const n = elementos.length;
   // posiciones base: cajas arriba, tarjetas abajo
   const cajas = cats.map((c, k) => ({ ...c, x: (k + 0.5) / cats.length, y: 0.26, color: COLOR_CAJA[k % COLOR_CAJA.length] }));
+  const porFila = n > 2 ? Math.ceil(n / 2) : n; // tarjetas por fila: 2 filas desde 3 tarjetas, para que las grandes no se monten
   const inicial = [];
   elementos.forEach((e, k) => {
-    const fila = n > 4 ? k % 2 : 0;
-    const porFila = n > 4 ? Math.ceil(n / 2) : n;
-    const col = n > 4 ? Math.floor(k / 2) : k;
-    inicial[e.id] = { x: (col + 0.5) / porFila, y: n > 4 ? 0.66 + fila * 0.18 : 0.78 }; // indexado por id
+    const fila = n > 2 ? k % 2 : 0;
+    const col = n > 2 ? Math.floor(k / 2) : k;
+    inicial[e.id] = { x: (col + 0.5) / porFila, y: n > 2 ? 0.66 + fila * 0.18 : 0.78 }; // indexado por id
   });
   const [fase, setFase] = useState('juego'); // juego | fin
   const [pos, setPos] = useState(inicial);
@@ -203,14 +203,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidos!
           </span>
         )}
-        <span className="chip bg-sky-100 text-sky-800">
-          {camara ? <Camera className="size-4" aria-hidden="true" /> : <Hand className="size-4" aria-hidden="true" />}
-          {camara ? 'Pinza para agarrar, abre para soltar' : 'Arrastra cada tarjeta a su caja'}
-        </span>
         <span className="flex-1" />
-        <button type="button" onClick={volver} className="chip min-h-12 bg-slate-100 text-suave hover:bg-slate-200">
-          <Repeat className="size-4" aria-hidden="true" /> Cambiar modo
-        </button>
+        <BotonCambiarModo onConfirmar={volver} />
       </div>
 
       <div className="mb-3 flex items-center gap-2">
@@ -249,10 +243,10 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                         boxShadow: activa ? `0 0 0 4px ${b.color}55, 0 8px 18px ${b.color}55` : 'none',
                       }}
                     >
-                      <span className="text-3xl sm:text-5xl">{b.icono}</span>
-                      <span className="text-xs sm:text-base">{b.nombre}</span>
+                      <span className="text-[length:clamp(1.8rem,7cqw,3.5rem)] leading-none">{b.icono}</span>
+                      <span className="text-[length:clamp(.8rem,2.6cqw,1.4rem)]">{b.nombre}</span>
                       {dentro.length > 0 && (
-                        <span className="mt-1 flex max-w-full flex-wrap justify-center gap-0.5 text-base leading-none sm:text-2xl" aria-label={`${dentro.length} dentro`}>
+                        <span className="mt-1 flex max-w-full flex-wrap justify-center gap-0.5 text-[length:clamp(1rem,3cqw,1.8rem)] leading-none" aria-label={`${dentro.length} dentro`}>
                           {dentro.map((e) => (
                             <span key={e.id} className="cp-cae" title={e.texto}>
                               {e.icono || '✔'}
@@ -272,18 +266,18 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                 return (
                   <div
                     key={e.id}
-                    className={`pointer-events-none absolute w-max max-w-[46%] ${enMano ? 'z-20' : 'z-10'}`}
-                    style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: 'translate(-50%,-50%)' }}
+                    className={`pointer-events-none absolute w-max ${enMano ? 'z-20' : 'z-10'}`}
+                    style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: 'translate(-50%,-50%)', maxWidth: `${Math.min(46, 92 / porFila)}%` }}
                   >
                     <div
                       key={rebota?.id === e.id ? rebota.n : 'q'}
-                      className={`flex min-h-12 items-center gap-1 rounded-xl border-2 bg-[#ffffff] px-3 py-1 text-sm leading-tight font-extrabold text-[#1e293b] shadow-lg transition-transform sm:text-lg ${
+                      className={`flex min-h-[clamp(3rem,8cqw,5rem)] items-center gap-[1cqw] rounded-xl border-2 bg-[#ffffff] px-[2cqw] py-[1cqw] text-[length:clamp(.95rem,3cqw,1.7rem)] leading-tight font-extrabold text-[#1e293b] shadow-lg transition-transform ${
                         enMano ? 'scale-110 rotate-[-3deg] border-emerald-500 shadow-2xl ring-4 ring-emerald-400' : 'border-[#cbd5e1]'
                       } ${rebota?.id === e.id ? 'cp-sacude' : ''}`}
                     >
                       {e.icono && <span aria-hidden="true">{e.icono}</span>}
                       <span>{e.texto}</span>
-                      {!enMano && <Grab className="size-4 text-[#64748b]" aria-hidden="true" />}
+                      {!enMano && <Grab className="size-[1.1em] text-[#64748b]" aria-hidden="true" />}
                     </div>
                   </div>
                 );

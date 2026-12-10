@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Flame, Hand, PartyPopper, Repeat, Target } from 'lucide-react';
+import { Flame, PartyPopper, Target } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, Marcador } from '../games/comun.jsx';
-import ModoCamara, { Escenario } from './Escenario.jsx';
+import ModoCamara, { BotonCambiarModo, Escenario } from './Escenario.jsx';
 import { aciertosNetos, puntosAcierto, rapidezDe } from '../../dominio/camara/puntuacion.js';
 import { mezclar } from '../../dominio/comun/utilidades.js';
 
@@ -208,14 +208,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidos!
           </span>
         )}
-        <span className="chip bg-sky-100 text-sky-800">
-          {camara ? <Camera className="size-4" aria-hidden="true" /> : <Hand className="size-4" aria-hidden="true" />}
-          {camara ? 'Apunta con el índice o haz pinza' : 'Toca el globo'}
-        </span>
         <span className="flex-1" />
-        <button type="button" onClick={volver} className="chip min-h-12 bg-slate-100 text-suave hover:bg-slate-200">
-          <Repeat className="size-4" aria-hidden="true" /> Cambiar modo
-        </button>
+        <BotonCambiarModo onConfirmar={volver} />
       </div>
 
       <div key={`c${r}`} className="gc-entra mb-3">

@@ -39,7 +39,7 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         // El currículo NO se precachea: así el equipo editorial puede editar
         // dist/curriculo-data.json sin recompilar. Se cachea en tiempo de ejecución.
-        globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,woff2}'],
         // MediaPipe (~22 MB) tampoco se precachea: solo lo descarga quien usa Lengua de señas.
         globIgnores: ['**/curriculo-data.json', '**/mediapipe/**'],
         navigateFallback: 'index.html',

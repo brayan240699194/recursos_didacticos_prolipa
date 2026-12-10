@@ -307,6 +307,10 @@ const ESTILOS = `
 .mj button:focus-visible, .mj [role="button"]:focus-visible { outline: 3px solid var(--mj-acento, #2563eb); outline-offset: 2px; }
 .mj-figura { padding: .25rem; border: 2px solid var(--mj-borde); border-radius: 1.5rem; background: var(--mj-lienzo); }
 .mj-celebra { animation: mj-pop .5s ease-out; }
+/* Tarjeta de texto de las escenas sin dibujo: llena el recuadro y sus letras escalan con él (unidades cq*). */
+.modo-juego .mj-figura { container-type: size; }
+.mj-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqmin; width: 100%; height: 100%; min-height: 9rem; padding: 3cqmin; text-align: center; border-radius: inherit; background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--mj-acento, #2563eb) 10%, transparent), transparent 70%); }
+.mj-card > * { max-width: 100%; word-break: break-word; }
 .mj svg { display: block; max-width: 100%; }
 .mj-svg { width: 100%; height: auto; }
 .mj-txt { fill: var(--mj-tinta); font-weight: 900; font-family: inherit; }

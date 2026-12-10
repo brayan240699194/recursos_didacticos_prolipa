@@ -301,3 +301,54 @@
   text-shadow: 0 4px 0 #0f172a, 0 8px 18px rgb(0 0 0 / .35);
 }
 @media (prefers-reduced-motion: reduce) { .gol-red { animation: none } .gol-texto { animation: none } }
+
+/* Juegos con escenario + panel de respuestas (MarcoRondas «mj», El reloj «rl», Fracciones «fr») sin scroll,
+   en la vista del estudiante y en la vista previa de plantillas. La tarjeta mide un alto fijo (--alto-juego),
+   el escenario ocupa lo que sobra y se ajusta solo, y el panel de respuestas queda a su lado. */
+.modo-juego > :is(.mj, .rl, .fr) { --alto-juego: calc(100dvh - 7.5rem); height: var(--alto-juego); min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.modo-juego :is(.mj-escena, .rl-escena, .fr-escena) { flex: 1; min-height: 0; align-items: stretch; margin-top: .5rem; }
+.modo-juego :is(.mj-lado, .rl-lado, .fr-lado) { display: flex; align-items: center; justify-content: center; min-height: 0; }
+.modo-juego :is(.mj-escena, .rl-escena, .fr-escena) .escenario { height: 100%; width: auto; max-width: 100%; aspect-ratio: var(--ratio, 1); margin-inline: 0; }
+.modo-juego :is(.mj-figura, .rl-figura, .fr-figura) { height: 100%; display: flex; align-items: center; justify-content: center; }
+.modo-juego :is(.mj-figura, .rl-figura, .fr-figura) > svg { height: 100%; width: 100%; }
+.modo-juego :is(.mj-panel, .rl-panel, .fr-panel) { justify-content: center; }
+/* Dentro de AjusteAPantalla (vista del estudiante y vista previa) la tarjeta llena la caja. */
+.ajuste-caja > .modo-juego { height: 100%; }
+.ajuste-caja > .modo-juego > :is(.mj, .rl, .fr) { --alto-juego: 100%; }
+.vista-completa .ajuste-caja > .modo-juego > :is(.mj, .rl, .fr) { max-width: 96rem; margin-inline: auto; border: 0; box-shadow: none; background: transparent; }
+@media (min-width: 768px) and (min-height: 521px) {
+  .modo-juego :is(.mj-escena, .rl-escena, .fr-escena) { justify-content: center; gap: clamp(1.5rem, 5vw, 5rem); }
+  .modo-juego :is(.mj-lado, .rl-lado, .fr-lado) { flex: 0 1 auto; }
+  .modo-juego :is(.mj-panel, .rl-panel, .fr-panel) { width: clamp(17rem, 36vw, 32rem); }
+  .modo-juego :is(.mj-opcion, .rl-opcion, .fr-opcion) { min-height: 5rem; font-size: 1.6rem; }
+  .modo-juego .mj-opciones-texto .mj-opcion { min-height: 3.8rem; font-size: 1.15rem; }
+}
+/* Número de tecla de las opciones (solo en computadora): va a la izquierda, centrado en vertical, y la opción
+   reserva ese espacio, así nunca tapa el texto. */
+.modo-juego :is(.mj-tecla, .rl-tecla, .fr-tecla) { top: 50%; left: .55rem; transform: translateY(-50%); opacity: .8; }
+.modo-juego :is(.mj-opcion, .rl-opcion, .fr-opcion):has(> :is(.mj-tecla, .rl-tecla, .fr-tecla)) { padding-inline: 2.4rem; }
+/* Juegos con cámara a pantalla completa. La tarjeta mide un alto fijo; la cabecera (marcador y consigna) ocupa lo que
+   necesita y el escenario 4:3 toma todo el resto, tan grande como quepa (sin deformarse: lo que importa es el alto). */
+.modo-juego > .tarjeta:has(> :is(.esc-camara, .cd-numeros)) { --alto-juego: calc(100dvh - 7.5rem); height: var(--alto-juego); min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.ajuste-caja > .modo-juego > .tarjeta:has(> :is(.esc-camara, .cd-numeros)) { height: 100%; }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta:has(> :is(.esc-camara, .cd-numeros)) { max-width: 96rem; margin-inline: auto; border: 0; box-shadow: none; background: transparent; }
+.modo-juego .tarjeta > .esc-camara { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.modo-juego .tarjeta > .cd-numeros { flex: 1; min-height: 0; container-type: size; }
+.modo-juego .tarjeta > .esc-camara > .esc-area { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+.modo-juego .tarjeta > .esc-camara > .esc-area > .escenario { width: min(100cqw, 133.333cqh); max-width: none; margin: 0; container-type: size; }
+@media (max-height: 700px) {
+  .modo-juego .tarjeta:has(> :is(.esc-camara, .cd-numeros)) .mb-3 { margin-bottom: .35rem; }
+  .modo-juego .tarjeta:has(> :is(.esc-camara, .cd-numeros)) h2 { font-size: 1rem; }
+}
+/* Pantalla ancha y horizontal: la cabecera pasa a una columna a la izquierda y el escenario toma todo el alto. */
+@media (min-width: 900px) and (orientation: landscape) {
+  .modo-juego > .tarjeta:has(> .esc-camara) { display: grid; grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr); grid-template-rows: repeat(5, max-content) minmax(0, 1fr); column-gap: 1.25rem; }
+  .modo-juego > .tarjeta:has(> .esc-camara) > :not(.esc-camara) { grid-column: 1; }
+  .modo-juego > .tarjeta:has(> .esc-camara) > .esc-camara { grid-column: 2; grid-row: 1 / -1; }
+}
+/* Pantalla muy ancha: una columna vacía igual a la de la cabecera deja el escenario centrado en la pantalla. */
+@media (min-width: 1280px) and (orientation: landscape) {
+  .modo-juego > .tarjeta:has(> .esc-camara) { --cab: clamp(14rem, 22vw, 22rem); grid-template-columns: var(--cab) minmax(0, 1fr) var(--cab); }
+}
+/* Texto de ayuda de los juegos con cámara: más claro en el modo nocturno. */
+:root.oscuro .modo-juego .tarjeta:has(> :is(.esc-camara, .cd-numeros)) > p[role="status"].text-suave { color: #cbd5e1; }

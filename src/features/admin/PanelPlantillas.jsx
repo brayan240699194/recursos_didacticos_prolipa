@@ -1,9 +1,10 @@
 // Sección «Plantillas»: catálogo de tipos de actividad. El docente prueba cada una en vivo con un
 // ejemplo real y, si le gusta, la agrega a una lección (existente o nueva).
 import { useMemo, useState } from 'react';
-import { RotateCcw, Search, X } from 'lucide-react';
-import ActivityRenderer from '../lesson/ActivityRenderer.jsx';
+import { Info, RotateCcw, Search, X } from 'lucide-react';
+import ActivityRenderer, { esJuego } from '../lesson/ActivityRenderer.jsx';
 import { Modal } from '../../ui/componentes/Comunes.jsx';
+import AjusteAPantalla from '../../ui/componentes/AjusteAPantalla.jsx';
 import { agregarActividad, crearLeccionCon, ejemploDeTipo, leccionesDe, usosPorTipo } from '../../dominio/contenido/plantillas.js';
 import { esVisible } from '../../dominio/contenido/visibilidad.js';
 import { TIPOS } from './formularios.jsx';
@@ -19,59 +20,71 @@ export function VistaPlantilla({ tipo, data, onCerrar, onUsar }) {
   const ejemplo = useMemo(() => ejemploDeTipo(data, tipo, def?.nuevo), [data, tipo, def]);
   const [intento, setIntento] = useState(0);
   const [res, setRes] = useState(null);
+  const [info, setInfo] = useState(false);
   const repetir = () => {
     setRes(null);
     setIntento((n) => n + 1);
   };
+  const nota = ejemplo?.origen ? `Ejemplo tomado de «${ejemplo.origen.leccion}» (${ejemplo.origen.grado}).` : ejemplo ? 'Ejemplo con preguntas de otras lecciones.' : '';
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-fondo" role="dialog" aria-modal="true" aria-label={`Vista previa: ${def?.nombre}`}>
-      <header className="flex flex-wrap items-center gap-2 border-b border-borde bg-superficie px-4 py-3">
-        <div className="mr-auto min-w-0">
-          <p className="text-xs font-semibold text-suave">Vista previa · {categoriaDe(tipo)}</p>
-          <h2 className="truncate font-display text-lg font-black">{def?.nombre}</h2>
+      <header className="relative flex items-center gap-2 border-b border-borde bg-superficie px-3 py-2 sm:px-4">
+        <div className="mr-auto flex min-w-0 items-center gap-2">
+          <h2 className="truncate font-display text-base font-black sm:text-lg">{def?.nombre}</h2>
+          <span className="hidden shrink-0 rounded-full bg-marca-50 px-2 py-0.5 text-xs font-bold text-marca-700 sm:inline">{categoriaDe(tipo)}</span>
+          <button type="button" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" onClick={() => setInfo((v) => !v)} aria-expanded={info} aria-label="Qué hace esta actividad">
+            <Info className="size-5" aria-hidden="true" />
+          </button>
         </div>
-        <button type="button" className={`${btn} text-suave hover:bg-marca-50`} onClick={repetir}>
+        <button type="button" className={`${btn} text-suave hover:bg-marca-50`} onClick={repetir} aria-label="Reiniciar">
           <RotateCcw className="size-4" aria-hidden="true" />
-          Reiniciar
+          <span className="hidden sm:inline">Reiniciar</span>
         </button>
         {onUsar && (
           <button type="button" className={`${btn} bg-marca-600 text-white hover:bg-marca-700`} onClick={onUsar}>
-            Usar esta plantilla
+            Usar<span className="hidden sm:inline"> esta plantilla</span>
           </button>
         )}
         <button type="button" className="rounded-lg p-2 text-suave hover:bg-marca-50" onClick={onCerrar} aria-label="Cerrar vista previa">
           <X className="size-5" />
         </button>
+        {info && (
+          <div role="note" className="absolute top-full right-3 left-3 z-10 mt-1 max-w-xl rounded-2xl border border-borde bg-superficie p-3 text-sm text-suave shadow-elevada sm:left-4">
+            {def?.ayuda} {nota}
+          </div>
+        )}
       </header>
-      <p className="border-b border-borde bg-superficie px-4 py-2 text-xs text-suave">
-        {def?.ayuda}
-        {ejemplo?.origen ? ` Ejemplo tomado de «${ejemplo.origen.leccion}» (${ejemplo.origen.grado}).` : ejemplo ? ' Ejemplo con preguntas de otras lecciones.' : ''}
-      </p>
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-4xl px-2 py-4 sm:px-4">
-          {!ejemplo ? (
-            <p className="tarjeta text-center text-suave">Todavía no hay un ejemplo de esta actividad. Úsala en una lección y llénala con tu contenido.</p>
-          ) : res ? (
-            <div className="tarjeta mx-auto max-w-sm text-center">
-              <p className="font-display text-2xl font-black">
-                {res.aciertos} de {res.total}
-              </p>
-              <p className="text-sm text-suave">aciertos. Así termina la actividad para el estudiante.</p>
-              <div className="mt-4 flex justify-center gap-2">
-                <button type="button" className={`${btn} border border-borde`} onClick={repetir}>
-                  Jugar otra vez
+      <div className="vista-completa relative min-h-0 flex-1 overflow-y-auto px-2 py-2 sm:px-4 sm:py-3">
+        {!ejemplo ? (
+          <p className="tarjeta text-center text-suave">Todavía no hay un ejemplo de esta actividad. Úsala en una lección y llénala con tu contenido.</p>
+        ) : res ? (
+          <div className="tarjeta mx-auto mt-6 max-w-sm text-center">
+            <p className="font-display text-2xl font-black">
+              {res.aciertos} de {res.total}
+            </p>
+            <p className="text-sm text-suave">aciertos. Así termina la actividad para el estudiante.</p>
+            <div className="mt-4 flex justify-center gap-2">
+              <button type="button" className={`${btn} border border-borde`} onClick={repetir}>
+                Jugar otra vez
+              </button>
+              {onUsar && (
+                <button type="button" className={`${btn} bg-marca-600 text-white`} onClick={onUsar}>
+                  Usar esta plantilla
                 </button>
-                {onUsar && (
-                  <button type="button" className={`${btn} bg-marca-600 text-white`} onClick={onUsar}>
-                    Usar esta plantilla
-                  </button>
-                )}
-              </div>
+              )}
             </div>
-          ) : (
-            <ActivityRenderer key={intento} actividad={ejemplo.actividad} onComplete={setRes} />
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="absolute inset-2 sm:inset-x-4 sm:inset-y-3">
+            {esJuego(ejemplo.actividad.tipo) ? (
+              <ActivityRenderer key={intento} actividad={ejemplo.actividad} onComplete={setRes} ajustar />
+            ) : (
+              <AjusteAPantalla key={intento}>
+                <ActivityRenderer actividad={ejemplo.actividad} onComplete={setRes} />
+              </AjusteAPantalla>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
