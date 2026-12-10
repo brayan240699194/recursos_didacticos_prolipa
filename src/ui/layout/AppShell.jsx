@@ -103,7 +103,7 @@ function MenuEstudiante({ perfil, grado }) {
           )}
           <FilaModoNocturno />
           <button role="menuitem" type="button" className={`${ITEM_MENU} border-t border-borde`} onClick={() => seleccionarPerfil(null)}>
-            <LogOut className="size-4 text-suave" aria-hidden="true" /> Cambiar de estudiante
+            <LogOut className="size-4 text-suave" aria-hidden="true" /> Cerrar sesión
           </button>
         </>
       )}

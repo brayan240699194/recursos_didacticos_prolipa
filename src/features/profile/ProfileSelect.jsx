@@ -1,14 +1,10 @@
-// Pantalla de inicio: solo se entra con la cuenta Prolipa. Los estudiantes que ya entraron en este
-// equipo aparecen en una lista para volver con un toque (computadoras compartidas del laboratorio).
-// Mismo estilo que el acceso del docente (Login.jsx): panel de marca sobrio y formulario limpio.
-import { useState } from 'react';
-import { ArrowRight, BookOpenCheck, Cloud, KeyRound, UserPlus, WifiOff } from 'lucide-react';
-import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
-import { useProgress } from '../../app/contexto/ProgressContext.jsx';
-import { Avatar } from '../../ui/componentes/Comunes.jsx';
+// Pantalla de inicio: inicio de sesión único con usuario (o correo) y contraseña. No muestra las
+// cuentas que ya entraron en este equipo: cada vez se escribe la contraseña. El progreso guardado en
+// el equipo se recupera al volver a entrar con la misma cuenta.
+import { BookOpenCheck, Cloud, KeyRound, WifiOff } from 'lucide-react';
 import { Logo } from '../../ui/componentes/Iconos.jsx';
 import BotonTema from '../../ui/componentes/BotonTema.jsx';
-import EntrarCuenta, { BOTON_SECUNDARIO } from './EntrarCuenta.jsx';
+import EntrarCuenta from './EntrarCuenta.jsx';
 
 const VENTAJAS = [
   { Icono: BookOpenCheck, texto: 'Lecciones y juegos de 1.º de Básica a 3.º de Bachillerato.' },
@@ -43,18 +39,7 @@ function PanelMarca() {
   );
 }
 
-const TITULOS = {
-  lista: ['¿Quién va a aprender hoy?', 'Elige tu perfil o entra con otra cuenta.'],
-  cuenta: ['Entra con tu cuenta Prolipa', 'Estudiantes y docentes: tu usuario Prolipa. Administradores: tu correo.'],
-};
-
 export default function ProfileSelect() {
-  const { perfiles, seleccionarPerfil } = useProgress();
-  const { grados } = useCurriculum();
-  // Solo los perfiles con cuenta: los perfiles locales antiguos se conservan, pero ya no se usan.
-  const conCuenta = perfiles.filter((p) => p.cuenta);
-  const [modo, setModo] = useState(conCuenta.length ? 'lista' : 'cuenta'); // lista | cuenta
-
   return (
     <div className="grid min-h-dvh bg-fondo lg:grid-cols-[42%_1fr]">
       <PanelMarca />
@@ -69,42 +54,15 @@ export default function ProfileSelect() {
             <span className="lg:hidden">
               <Logo compacto />
             </span>
-            {modo === 'cuenta' && (
-              <span className="mx-auto mt-4 grid size-12 place-items-center rounded-2xl bg-marca-50 text-marca-700" aria-hidden="true">
-                <KeyRound className="size-6" />
-              </span>
-            )}
-            <h1 className="mt-4 font-display text-2xl font-black sm:text-3xl">{TITULOS[modo][0]}</h1>
-            <p className="mt-1 text-sm text-suave">{TITULOS[modo][1]}</p>
+            <span className="mx-auto mt-4 grid size-12 place-items-center rounded-2xl bg-marca-50 text-marca-700" aria-hidden="true">
+              <KeyRound className="size-6" />
+            </span>
+            <h1 className="mt-4 font-display text-2xl font-black sm:text-3xl">Entra con tu cuenta Prolipa</h1>
+            <p className="mt-1 text-sm text-suave">Estudiantes y docentes: tu usuario Prolipa. Administradores: tu correo.</p>
           </div>
-
-          {modo === 'cuenta' ? (
-            <div className="mt-8">
-              <EntrarCuenta onCancelar={conCuenta.length ? () => setModo('lista') : undefined} />
-            </div>
-          ) : (
-            <section className="mt-8" aria-label="Perfiles de este equipo">
-              <ul className="divide-y divide-borde overflow-hidden rounded-2xl border border-borde bg-superficie shadow-tarjeta">
-                {conCuenta.map((p) => (
-                  <li key={p.id}>
-                    <button type="button" onClick={() => seleccionarPerfil(p.id)} className="group flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-slate-50">
-                      <Avatar nombre={p.nombre} color={p.avatar} emoji={p.emoji} tamano="size-11 text-base" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-extrabold">{p.nombre}</span>
-                        <span className="block truncate text-sm text-suave">
-                          {grados.find((g) => g.id === p.grado)?.nombre} · {p.cuenta.usuario}
-                        </span>
-                      </span>
-                      <ArrowRight className="size-4 text-suave transition group-hover:translate-x-0.5" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" className={`${BOTON_SECUNDARIO} mt-3 w-full`} onClick={() => setModo('cuenta')}>
-                <UserPlus className="size-4" aria-hidden="true" /> Entrar con otra cuenta
-              </button>
-            </section>
-          )}
+          <div className="mt-8">
+            <EntrarCuenta />
+          </div>
         </div>
       </main>
     </div>

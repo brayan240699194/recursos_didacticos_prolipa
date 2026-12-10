@@ -423,7 +423,7 @@ export default function Profile() {
           </div>
           <div className="mt-auto flex flex-wrap gap-2 border-t border-borde pt-4">
             <Boton variante="secundario" tamano="sm" onClick={() => seleccionarPerfil(null)}>
-              <LogOut className="size-4" aria-hidden="true" /> Cambiar de estudiante
+              <LogOut className="size-4" aria-hidden="true" /> Cerrar sesión
             </Boton>
             <Boton variante="fantasma" tamano="sm" className="ml-auto text-rose-600 hover:bg-rose-50" onClick={() => setConfirmarBorrar(true)}>
               <Trash2 className="size-4" aria-hidden="true" /> Borrar perfil
