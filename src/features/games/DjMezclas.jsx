@@ -775,7 +775,7 @@ export default function DjMezclas({ actividad, onComplete }) {
   };
   const cartaColocada = colocada != null ? datosCarta(colocada) : null;
   const zonaActiva = arrastrando != null || seleccion != null;
-  const columnas = n === 4 ? 'grid-cols-2 sm:grid-cols-4' : n === 3 ? 'grid-cols-3' : 'grid-cols-2';
+  const columnas = n === 4 ? 'grid-cols-2 sm:grid-cols-4 djm-cuatro' : n === 3 ? 'grid-cols-3' : 'grid-cols-2';
   const girando = !sinMov; // en pausa se congela con animation-play-state
 
   return (
@@ -809,6 +809,7 @@ export default function DjMezclas({ actividad, onComplete }) {
           </button>
         </div>
 
+        <div className="djm-principal">
         {/* Pregunta */}
         <div className="mb-3 flex items-start gap-2">
           <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" className="size-12!" />
@@ -902,6 +903,9 @@ export default function DjMezclas({ actividad, onComplete }) {
           </p>
         )}
 
+        </div>
+
+        <div className="djm-discos">
         {/* Carátulas */}
         <p className="mt-4 mb-2 text-xs font-extrabold tracking-wider text-[#d8b4fe] uppercase">Elige el disco</p>
         <ul className={`grid gap-2.5 sm:gap-3 ${columnas}`} aria-label="Carátulas con las opciones">
@@ -961,6 +965,7 @@ export default function DjMezclas({ actividad, onComplete }) {
           {tactil ? <Hand className="size-4" aria-hidden="true" /> : <Keyboard className="size-4" aria-hidden="true" />}
           {tactil ? 'Arrastra el disco al reproductor o tócalo dos veces' : `Arrastra el disco · o teclas 1-${n} / A-${LETRAS[n - 1]} + Enter · Esc para pausar`}
         </p>
+        </div>
 
         {/* Pausa */}
         {pausado && (
@@ -1017,6 +1022,14 @@ export default function DjMezclas({ actividad, onComplete }) {
         .djm-carta { transition: background-color .15s ease, box-shadow .15s ease; -webkit-touch-callout: none; }
         .djm-carta:focus-visible { outline: 3px solid #f0abfc; }
         .djm-reproductor:focus-visible { outline: 3px solid #f0abfc; outline-offset: 3px; }
+        /* Pantallas horizontales: reproductor a la izquierda y discos a la derecha (sin scroll). */
+        @media (orientation: landscape) and (min-width: 56rem) {
+          .djm-app { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 1.5rem; align-items: center; }
+          .djm-app > :first-child { grid-column: 1 / -1; }
+          .djm-discos > p:first-child { margin-top: 0; }
+          .djm-discos .djm-cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .djm-discos .djm-carta { max-width: 130px; }
+        }
         @media (prefers-reduced-motion: reduce) {
           .djm-girar, .djm-tambalear, .djm-luces, .djm-rebote, .djm-titular, .djm-ganado, .djm-eq-ok .djm-barra, .djm-eq-mal .djm-barra { animation: none !important; }
           .djm-encima { transform: none; }

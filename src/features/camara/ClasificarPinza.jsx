@@ -53,6 +53,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const cursorRef = useRef(null);
   const camEstado = useRef('inactivo');
   const st = useRef({ agarrado: null, pinchAntes: false, puestos: {}, pos: inicial, sobre: null, vidas: 3, racha: 0, tUltimo: null, fin: false });
+  // Fluidez: la tarjeta que se arrastra se mueve directo en su nodo; React no redibuja en cada cuadro.
+  const nodos = useRef({});
 
   const colocados = Object.keys(puestos).length;
 
@@ -96,7 +98,11 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       }
       if (s.agarrado != null && pinza) {
         s.pos = s.pos.map((p, k) => (k === s.agarrado ? { x: cx, y: cy } : p));
-        setPos(s.pos);
+        const nodo = nodos.current[s.agarrado];
+        if (nodo) {
+          nodo.style.left = `${cx * 100}%`;
+          nodo.style.top = `${cy * 100}%`;
+        }
         const b = cajaBajo(cx, cy)?.id ?? null;
         if (b !== s.sobre) {
           s.sobre = b;
@@ -267,11 +273,15 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
               })}
               {elementos.map((e) => {
                 if (puestos[e.id]) return null;
-                const p = pos[e.id];
+                const p = st.current.pos[e.id] || pos[e.id]; // la posición viva (también mientras se arrastra)
                 const enMano = agarrado === e.id;
                 return (
                   <div
                     key={e.id}
+                    ref={(n) => {
+                      if (n) nodos.current[e.id] = n;
+                      else delete nodos.current[e.id];
+                    }}
                     className={`pointer-events-none absolute w-max max-w-[46%] ${enMano ? 'z-20' : 'z-10'}`}
                     style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: 'translate(-50%,-50%)' }}
                   >

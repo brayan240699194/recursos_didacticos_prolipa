@@ -513,8 +513,8 @@ export default function RitmoBeat({ actividad, onComplete }) {
       {/* Pista de neón (oscura en ambos temas) */}
       <div
         ref={pistaRef}
-        className="rit-pista relative mx-auto w-full max-w-lg touch-none overflow-hidden rounded-3xl bg-[#070a16] select-none"
-        style={{ height: 'clamp(260px, calc(100dvh - 24rem), 470px)', '--rit-pulso': 0 }}
+        className="rit-pista escenario relative touch-none overflow-hidden rounded-3xl bg-[#070a16] select-none [--ratio:1.3] [--reservado:20rem]"
+        style={{ aspectRatio: 'var(--ratio)', '--rit-pulso': 0 }}
       >
         {/* Rejilla de fondo */}
         <div className="rit-rejilla pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -622,7 +622,7 @@ export default function RitmoBeat({ actividad, onComplete }) {
       </div>
 
       {/* Leyenda fija: carril → opción */}
-      <ul className="mx-auto mt-3 grid max-w-lg gap-2 sm:grid-cols-2" aria-label="Opciones por carril">
+      <ul className="mx-auto mt-3 grid max-w-5xl gap-2 sm:grid-cols-2 lg:grid-cols-4" aria-label="Opciones por carril">
         {Array.from({ length: n }, (_, k) => {
           const destacada = resultado && k === resultado.correcto;
           return (

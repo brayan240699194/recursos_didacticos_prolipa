@@ -207,7 +207,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       </div>
 
       {camara ? (
-        <Escenario camara onSinCamara={pasarATocar} onEstado={setCamEstado} claseEscena="escenario [--ratio:1.333] [--max:42rem] [--reservado:21rem]">
+        <Escenario camara manos={2} onSinCamara={pasarATocar} onEstado={setCamEstado} claseEscena="escenario [--ratio:1.333] [--max:42rem] [--reservado:21rem]">
           {(c) => {
             cursorRef.current = c;
             return (

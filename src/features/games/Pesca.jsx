@@ -389,7 +389,7 @@ export default function Pesca({ actividad, onComplete }) {
         )}
       </div>
 
-      <div className="relative mx-auto w-full max-w-sm" style={{ maxWidth: `min(24rem, max(18rem, calc((100dvh - 23rem) * 0.72)))` }}>
+      <div className="escenario relative" style={{ '--ratio': W / H }}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="mx-auto block w-full cursor-pointer touch-none rounded-3xl shadow-inner ring-4 ring-sky-900/20 select-none"

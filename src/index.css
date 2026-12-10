@@ -145,13 +145,60 @@
   .modo-juego > .tarjeta {
     @apply max-sm:rounded-2xl max-sm:p-3;
   }
-  /* Escenario de un juego: llena el ancho disponible sin pasar del alto de la pantalla.
-     Cada juego indica su proporción (--ratio = ancho/alto) y lo que ocupa el resto de la
-     interfaz arriba y abajo (--reservado), así el escenario cabe entero sin hacer scroll. */
+  /* Laptops y tabletas horizontales con poco alto: menos relleno para que el juego quepa sin scroll. */
+  @media (orientation: landscape) and (max-height: 760px) and (min-width: 640px) {
+    .modo-juego > .tarjeta {
+      padding: 1rem 1.25rem;
+    }
+  }
+  /* Escenario de un juego: pantalla completa y fluida. Llena el ancho disponible sin pasar del alto
+     libre de la pantalla. Cada juego indica su proporción (--ratio = ancho/alto); el alto libre
+     (--alto-libre) lo mide useEscenarioLibre (ui/hooks) en cada cambio de tamaño. Mientras no hay
+     medida se usa la estimación antigua (100dvh − --reservado). --max ya no limita el tamaño. */
   .escenario {
     width: 100%;
     margin-inline: auto;
-    max-width: max(17rem, min(var(--max, 36rem), calc((100dvh - var(--reservado, 17rem)) * var(--ratio, 0.75))));
+    max-width: max(14rem, calc(var(--alto-libre, calc(100dvh - var(--reservado, 17rem))) * var(--ratio, 0.75)));
+  }
+  /* En pantallas táctiles sin teclado, las pistas de teclas (ícono de teclado) solo quitan espacio al juego. */
+  @media (pointer: coarse) and (hover: none) {
+    .modo-juego :has(> .lucide-keyboard) {
+      display: none;
+    }
+  }
+  /* Pantallas horizontales (laptops, tabletas giradas): el escenario va a la izquierda con todo el
+     alto y la pregunta, opciones, marcadores y botones del juego pasan a una columna a la derecha.
+     Si el juego ya acomoda su escenario en una rejilla propia (.grid, p. ej. la sopa de letras) o el escenario
+     está solo en su contenedor (juegos con cámara), se respeta el diseño de una columna. */
+  @media (orientation: landscape) and (min-width: 56rem) {
+    .modo-juego :has(> .escenario):has(> :not(.escenario)):not(.grid) {
+      display: grid;
+      /* La columna derecha no pasa de 34rem y el conjunto va centrado: sin huecos enormes a la derecha. */
+      grid-template-columns: auto minmax(16rem, 34rem);
+      justify-content: center;
+      column-gap: 2rem;
+      align-items: start;
+      align-content: start;
+    }
+    .modo-juego :has(> .escenario):has(> :not(.escenario)):not(.grid) > * {
+      grid-column: 2;
+    }
+    /* Lo centrado con mx-auto ocupa todo el ancho de su columna (si no, en la rejilla se encoge). */
+    .modo-juego :has(> .escenario):has(> :not(.escenario)):not(.grid) > .mx-auto:not(.escenario) {
+      width: 100%;
+    }
+    /* Escenarios hechos con HTML (no SVG): toman la proporción de --ratio para llenar el alto. */
+    .modo-juego :has(> .escenario):has(> :not(.escenario)):not(.grid) > .escenario-lleno {
+      aspect-ratio: var(--ratio);
+    }
+    .modo-juego :has(> .escenario):has(> :not(.escenario)):not(.grid) > .escenario {
+      grid-column: 1;
+      grid-row: 1 / span 40;
+      /* !important: le gana a utilidades como w-full (capa «utilities»), que en la rejilla dejarían el ancho en 0 */
+      width: min(calc(var(--alto-libre, calc(100dvh - 10rem)) * var(--ratio, 0.75)), 64vw) !important;
+      max-width: none;
+      margin: 0;
+    }
   }
   .tarjeta-titulo {
     @apply border-b border-violet-200 bg-violet-100/70 px-4 py-2.5 text-center text-sm font-bold text-tinta;

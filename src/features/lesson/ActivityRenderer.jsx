@@ -1,5 +1,6 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useRef } from 'react';
 import Cargando from '../../ui/componentes/Cargando.jsx';
+import { useEscenarioLibre } from '../../ui/hooks/useEscenarioLibre.js';
 
 // Registro de tipos de actividad → componente. Para agregar un tipo nuevo:
 //  1) crea el componente con props { actividad, onComplete({ aciertos, total, detalle }) }
@@ -45,13 +46,11 @@ const TIPOS = {
   pesca: lazy(() => import('../games/Pesca.jsx')),
   alimenta: lazy(() => import('../games/AlimentaMonstruo.jsx')),
   'carrera-carriles': lazy(() => import('../games/CarreraCarriles.jsx')),
-  linterna: lazy(() => import('../games/Linterna.jsx')),
   'zona-segura': lazy(() => import('../games/ZonaSegura.jsx')),
   kart: lazy(() => import('../games/KartRespuestas.jsx')),
   'dj-mezclas': lazy(() => import('../games/DjMezclas.jsx')),
   'oferta-relampago': lazy(() => import('../games/OfertaRelampago.jsx')),
   'stream-chat': lazy(() => import('../games/StreamChat.jsx')),
-  emergencias: lazy(() => import('../games/CentralEmergencias.jsx')),
   'caja-fuerte': lazy(() => import('../games/CajaFuerte.jsx')),
   ritmo: lazy(() => import('../games/RitmoBeat.jsx')),
   'chat-misterio': lazy(() => import('../games/ChatMisterio.jsx')),
@@ -124,13 +123,11 @@ export const NOMBRES_TIPO = {
   pesca: 'Pesca submarina',
   alimenta: 'Alimenta al monstruo',
   'carrera-carriles': 'Carrera de obstáculos (carriles)',
-  linterna: 'Linterna en la oscuridad',
   'zona-segura': 'Zona segura',
   kart: 'Kart de respuestas',
   'dj-mezclas': 'DJ de mezclas',
   'oferta-relampago': 'Oferta relámpago',
   'stream-chat': 'Moderador del directo',
-  emergencias: 'Central de emergencias',
   'caja-fuerte': 'Decodificador de caja fuerte',
   ritmo: 'Beat del saber',
   'chat-misterio': 'Chat de misterio',
@@ -172,8 +169,8 @@ export const NOMBRES_TIPO = {
 const JUEGOS = new Set([
   'globos', 'atrapar', 'sopa-letras', 'unir', 'camara-dedos', 'camara-globos', 'camara-clasificar',
   'carrera', 'desliza', 'ordenar', 'calculo-rapido', 'laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa',
-  'catapulta', 'pesca', 'alimenta', 'carrera-carriles', 'linterna', 'zona-segura', 'kart', 'dj-mezclas',
-  'oferta-relampago', 'stream-chat', 'emergencias', 'caja-fuerte', 'ritmo', 'chat-misterio', 'robot',
+  'catapulta', 'pesca', 'alimenta', 'carrera-carriles', 'zona-segura', 'kart', 'dj-mezclas',
+  'oferta-relampago', 'stream-chat', 'caja-fuerte', 'ritmo', 'chat-misterio', 'robot',
   'opcion-multiple', 'clasificar', 'ordenar-palabras', 'patron', 'memoria', 'completar-letra', 'detective-ortografia', 'dictado', 'escucha', 'trazar-letras', 'fracciones', 'reloj',
   'dinero',
   'medidas',
@@ -208,6 +205,8 @@ const JUEGOS = new Set([
 export const esJuego = (tipo) => JUEGOS.has(tipo);
 
 export default function ActivityRenderer({ actividad, onComplete }) {
+  const marco = useRef(null);
+  useEscenarioLibre(marco); // los juegos llenan la pantalla (ver .escenario en index.css)
   const Componente = TIPOS[actividad.tipo];
   if (!Componente)
     return (
@@ -219,10 +218,10 @@ export default function ActivityRenderer({ actividad, onComplete }) {
       </div>
     );
   return (
-    <Suspense fallback={<Cargando texto="Preparando actividad…" />}>
-      <div className={esJuego(actividad.tipo) ? 'modo-juego' : undefined}>
+    <div ref={marco} className={esJuego(actividad.tipo) ? 'modo-juego' : undefined}>
+      <Suspense fallback={<Cargando texto="Preparando actividad…" />}>
         <Componente actividad={actividad} onComplete={onComplete} />
-      </div>
-    </Suspense>
+      </Suspense>
+    </div>
   );
 }

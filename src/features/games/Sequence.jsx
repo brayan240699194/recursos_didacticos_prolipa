@@ -233,6 +233,8 @@ export default function Sequence({ actividad, onComplete }) {
         <p className="etiqueta text-sky-700">Ordena la secuencia</p>
         {actividad.titulo && <h2 className="mt-0.5 text-xl leading-tight font-black sm:text-2xl">{actividad.titulo}</h2>}
       </div>
+      {/* La lista es el «escenario»: en pantallas horizontales va a la izquierda y el resto a la derecha. */}
+      <div className="escenario [--ratio:1.5]">
       {actividad.inicio && (
         <p className="mb-2 flex items-center gap-1.5 text-sm font-black text-sky-700">
           <ArrowUp className="size-4" aria-hidden="true" /> {actividad.inicio}
@@ -293,6 +295,7 @@ export default function Sequence({ actividad, onComplete }) {
           <ArrowDown className="size-4" aria-hidden="true" /> {actividad.fin}
         </p>
       )}
+      </div>
 
       {resultado ? (
         <Retroalimentacion

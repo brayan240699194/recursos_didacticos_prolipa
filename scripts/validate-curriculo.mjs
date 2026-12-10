@@ -96,13 +96,11 @@ function validarActividad(a, donde) {
     case 'pesca':
     case 'alimenta':
     case 'carrera-carriles':
-    case 'linterna':
     case 'zona-segura':
     case 'kart':
     case 'dj-mezclas':
     case 'oferta-relampago':
     case 'stream-chat':
-    case 'emergencias':
     case 'caja-fuerte':
     case 'ritmo':
     case 'chat-misterio':

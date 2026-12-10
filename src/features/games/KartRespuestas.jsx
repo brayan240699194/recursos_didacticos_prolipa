@@ -688,7 +688,7 @@ export default function KartRespuestas({ actividad, onComplete }) {
       </div>
 
       {/* Lo que viene por cada carril, en grande (mismo color que la cápsula) */}
-      <div className="mx-auto mb-2 max-w-sm">
+      <div className="mx-auto mb-2 max-w-2xl">
         {ola.length > 1 && (
           <p className="mb-1 text-center text-xs font-extrabold text-suave">
             Fila {Math.min(filaActual, ola.length - 1) + 1} de {ola.length}
@@ -835,7 +835,7 @@ export default function KartRespuestas({ actividad, onComplete }) {
       </div>
 
       {/* Botones grandes para cambiar de carril */}
-      <div className="mx-auto mt-3 flex max-w-sm items-center justify-between gap-3">
+      <div className="mx-auto mt-3 flex max-w-2xl items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => cambiarCarril(-1)}
@@ -864,7 +864,7 @@ export default function KartRespuestas({ actividad, onComplete }) {
         <p className={`text-lg font-black ${aviso?.tipo === 'ok' ? 'text-emerald-700' : aviso?.tipo === 'mal' ? 'text-rose-700' : aviso?.tipo === 'info' ? 'text-amber-800' : 'text-suave'}`}>
           {aviso?.texto || (estado === 'listo' ? 'Lee la pregunta… ¡ya vienen las cápsulas!' : 'Recoge la cápsula con la respuesta correcta.')}
         </p>
-        {aviso?.extra && <p className="mx-auto mt-1 max-w-sm text-base font-bold text-tinta">{aviso.extra}</p>}
+        {aviso?.extra && <p className="mx-auto mt-1 max-w-2xl text-base font-bold text-tinta">{aviso.extra}</p>}
       </div>
 
       <style>{`

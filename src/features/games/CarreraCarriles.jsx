@@ -640,7 +640,7 @@ export default function CarreraCarriles({ actividad, onComplete }) {
       </div>
 
       {/* Botones grandes para cambiar de carril (también sirven en tablet y PC) */}
-      <div className="mx-auto mt-3 flex max-w-sm items-center justify-between gap-3">
+      <div className="mx-auto mt-3 flex max-w-md items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => cambiarCarril(-1)}

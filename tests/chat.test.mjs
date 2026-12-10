@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as chat from '../src/dominio/juegos/chatLogica.js';
-import * as central from '../src/dominio/juegos/centralLogica.js';
 
 const R = { pregunta: '¿2 + 2?', opciones: ['3', '4'], correcta: 1 };
 
@@ -52,51 +51,4 @@ test('chat: hora y media', () => {
   assert.equal(chat.horaChat(new Date(2026, 0, 1, 7, 5)), '07:05');
   assert.equal(chat.mediaSegundos([]), 0);
   assert.equal(chat.mediaSegundos([1000, 2000, 3500]), 2.2);
-});
-
-test('central: datos de llamada por defecto y personalizados', () => {
-  const d = central.datosLlamada(R, 0);
-  assert.equal(d.llamante, central.LLAMANTES[0]);
-  assert.equal(d.ubicacion, central.SECTORES[0]);
-  assert.equal(d.linea, 1);
-  const p = central.datosLlamada({ ...R, llamante: 'Profe Ana', ubicacion: 'Laboratorio', contexto: '¡Se apagó todo!' }, 5);
-  assert.deepEqual([p.llamante, p.ubicacion, p.apertura], ['Profe Ana', 'Laboratorio', '¡Se apagó todo!']);
-});
-
-test('central: iconos y códigos de unidad', () => {
-  assert.equal(central.codigoUnidad(0), 'UNIDAD A');
-  assert.equal(central.codigoUnidad(3), 'UNIDAD D');
-  assert.equal(central.iconoUnidad(R, 1), central.ICONOS_UNIDAD[1]);
-  assert.equal(central.iconoUnidad({ ...R, iconos: ['🧪'] }, 0), '🧪');
-  assert.equal(central.iconoUnidad({ ...R, iconos: ['🧪'] }, 1), central.ICONOS_UNIDAD[1]);
-});
-
-test('central: transcripción progresiva', () => {
-  assert.equal(central.caracteresVisibles(100, 0), 0);
-  assert.equal(central.caracteresVisibles(100, 1000, 48), 48);
-  assert.equal(central.caracteresVisibles(100, 99999), 100);
-});
-
-test('central: ruta por calles desde la base al incidente', () => {
-  const { base, paso, ancho, alto } = central.MAPA;
-  for (let i = 0; i < 8; i++) {
-    const p = central.puntoIncidente(i);
-    assert.equal(p.x % paso, 0);
-    assert.equal(p.y % paso, 0);
-    assert.ok(p.x > 0 && p.x < ancho && p.y > 0 && p.y < alto);
-  }
-  const dest = central.puntoIncidente(0);
-  assert.equal(central.rutaCalles(base, dest), `M${base.x} ${base.y} H${dest.x} V${dest.y}`);
-  assert.equal(central.largoRuta(base, dest), Math.abs(dest.x - base.x) + Math.abs(dest.y - base.y));
-});
-
-test('central: puntos, señal, reloj, teclas y tiempo medio', () => {
-  assert.equal(central.puntosDespacho({ fraccion: 0, racha: 1 }), 100);
-  assert.equal(central.puntosDespacho({ fraccion: 1, racha: 1 }), 180);
-  assert.equal(central.puntosDespacho({ fraccion: 0, racha: 10 }), 200);
-  assert.deepEqual([1, 0.76, 0.5, 0.2, 0.01, 0].map(central.barrasSenal), [4, 4, 2, 1, 1, 0]);
-  assert.equal(central.horaConsola(new Date(2026, 0, 1, 9, 3, 7)), '09:03:07');
-  assert.equal(central.teclaAProtocolo('b', 2), 1);
-  assert.equal(central.teclaAProtocolo('3', 2), -1);
-  assert.equal(central.tiempoMedio([4000, 6000]), 5);
 });

@@ -472,6 +472,14 @@ const ESTILOS = `
   .tz-panel { width: 15rem; flex-shrink: 0; }
 }
 @media (min-width: 768px) and (min-height: 521px) {
+  /* Pantallas anchas: dos columnas en toda la tarjeta. El dibujo a la izquierda con todo el alto libre
+     (--alto-libre, de useEscenarioLibre) y a la derecha el marcador, la pregunta y las respuestas. */
+  .tz:has(> .tz-escena) { display: grid; grid-template-columns: auto minmax(17rem, 24rem); grid-template-rows: repeat(7, auto) 1fr; justify-content: center; column-gap: 2rem; }
+  .tz:has(> .tz-escena) > * { grid-column: 2; min-width: 0; }
+  .tz > .tz-escena { display: contents; }
+  .tz > .tz-escena > .tz-lado { grid-column: 1; grid-row: 1 / span 8; align-self: center; }
+  .tz > .tz-escena > .tz-panel { width: auto; align-self: start; margin-top: .5rem; }
+  .tz > .tz-escena .escenario { width: min(calc((var(--alto-libre, calc(100dvh - 12rem)) - 1rem) * var(--ratio, 1)), calc(100vw - 34rem)); max-width: none; margin: 0; }
   .tz-estado { min-height: 5rem; font-size: 1.125rem; }
   .tz-botones { grid-template-columns: 1fr; }
   .tz-pista { display: flex; }

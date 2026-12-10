@@ -48,6 +48,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const cursorRef = useRef(null);
   const camEstado = useRef('inactivo');
   const st = useRef({ agarrada: null, pinchAntes: false, colocadas: new Set(), pos: inicial, sobre: -1, vidas: VIDAS_SECUENCIA, racha: 0, tUltimo: null, fin: false });
+  // Fluidez: la tarjeta que se arrastra se mueve directo en su nodo; React no redibuja en cada cuadro.
+  const nodos = useRef({});
 
   useEffect(() => {
     if (fase !== 'juego') return undefined;
@@ -77,7 +79,11 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       }
       if (s.agarrada != null && pinza) {
         s.pos = s.pos.map((p, k) => (k === s.agarrada ? { x: cx, y: cy } : p));
-        setPos(s.pos);
+        const nodo = nodos.current[s.agarrada];
+        if (nodo) {
+          nodo.style.left = `${cx * 100}%`;
+          nodo.style.top = `${cy * 100}%`;
+        }
         const b = ranuraBajo(cx, cy, n);
         if (b !== s.sobre) { s.sobre = b; setSobre(b); }
       }
@@ -219,10 +225,16 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
               })}
               {etapas.map((e, rango) => {
                 if (colocadas.has(rango)) return null;
-                const p = pos[rango];
+                const p = st.current.pos[rango] || pos[rango]; // la posición viva (también mientras se arrastra)
                 const enMano = agarrada === rango;
                 return (
-                  <div key={rango} className={`pointer-events-none absolute w-max max-w-[40%] ${enMano ? 'z-20' : 'z-10'}`} style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: 'translate(-50%,-50%)' }}>
+                  <div
+                    key={rango}
+                    ref={(nodo) => {
+                      if (nodo) nodos.current[rango] = nodo;
+                      else delete nodos.current[rango];
+                    }}
+                    className={`pointer-events-none absolute w-max max-w-[40%] ${enMano ? 'z-20' : 'z-10'}`} style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: 'translate(-50%,-50%)' }}>
                     <div
                       key={rebota?.id === rango ? rebota.n : 'q'}
                       className={`flex min-h-12 items-center gap-1 rounded-xl border-2 bg-[#ffffff] px-2 py-1 text-xs leading-tight font-extrabold text-[#1e293b] shadow-lg transition-transform sm:px-3 sm:text-base ${enMano ? 'scale-110 rotate-[-3deg] border-emerald-500 shadow-2xl ring-4 ring-emerald-400' : 'border-[#cbd5e1]'} ${rebota?.id === rango ? 'sq-mal' : ''}`}

@@ -450,6 +450,14 @@ const ESTILOS = `
   .fr-panel { width: 17rem; flex-shrink: 0; }
 }
 @media (min-width: 768px) and (min-height: 521px) {
+  /* Pantallas anchas: dos columnas en toda la tarjeta. El dibujo a la izquierda con todo el alto libre
+     (--alto-libre, de useEscenarioLibre) y a la derecha el marcador, la pregunta y las respuestas. */
+  .fr:has(> .fr-escena) { display: grid; grid-template-columns: auto minmax(17rem, 24rem); grid-template-rows: repeat(7, auto) 1fr; justify-content: center; column-gap: 2rem; }
+  .fr:has(> .fr-escena) > * { grid-column: 2; min-width: 0; }
+  .fr > .fr-escena { display: contents; }
+  .fr > .fr-escena > .fr-lado { grid-column: 1; grid-row: 1 / span 8; align-self: center; }
+  .fr > .fr-escena > .fr-panel { width: auto; align-self: start; margin-top: .5rem; }
+  .fr > .fr-escena .escenario { width: min(calc((var(--alto-libre, calc(100dvh - 12rem)) - 1rem) * var(--ratio, 1)), calc(100vw - 34rem)); max-width: none; margin: 0; }
   .fr-estado { min-height: 4rem; font-size: 1.1rem; }
   .fr-pista { display: flex; }
 }

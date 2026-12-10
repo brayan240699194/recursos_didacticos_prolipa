@@ -5,7 +5,8 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import { sonar } from '../../ui/sonido.js';
 import Encabezado from '../lesson/activities/Encabezado.jsx';
 import { estadoDedos } from '../../dominio/senas/handShape.js';
-import { useHandTracking } from '../signs/useHandTracking.js';
+import { acercar, crearFiltro } from '../../dominio/camara/filtro.js';
+import { precargarManos, useHandTracking } from '../signs/useHandTracking.js';
 
 // ============================================================================
 //  Base común de los juegos con cámara (visión artificial en el navegador).
@@ -33,6 +34,9 @@ export function hayPinza(lm, previa = false) {
 const ZONA = 0.7;
 const MARGEN = (1 - ZONA) / 2;
 const zona = (v) => Math.min(1, Math.max(0, (v - MARGEN) / ZONA));
+// Para soltar hacen falta 2 detecciones seguidas con la pinza abierta: un solo cuadro dudoso
+// de la cámara ya no deja caer la tarjeta que se arrastra.
+const CUADROS_PARA_SOLTAR = 2;
 
 /**
  * Escenario 4:3 con la cámara (espejada) de fondo y un cursor.
@@ -40,32 +44,53 @@ const zona = (v) => Math.min(1, Math.max(0, (v - MARGEN) / ZONA));
  * Opcionales (los usuarios antiguos no los necesitan):
  *  - claseEscena: clases de tamaño del área 4:3 (por defecto `max-w-2xl`; p. ej. la clase global `escenario`).
  *  - onEstado(estado): avisa 'inactivo' | 'cargando' | 'activo' | 'error' (para pausar relojes mientras carga).
+ *  - manos: cuántas manos buscar (1 por defecto, más rápido; CuentaDedos usa 2).
+ * El cursor es un objeto estable (se modifica en su lugar): x/y = posición filtrada de la mano y
+ * sx/sy = posición que se dibuja (60 fps). Los juegos usan sx/sy.
  */
-export function Escenario({ camara, onSinCamara, children, className = '', claseEscena = 'max-w-2xl', onEstado }) {
-  const cursor = useRef({ visible: false, x: 0.5, y: 0.5, pinch: false, dedos: 0 });
+export function Escenario({ camara, onSinCamara, children, className = '', claseEscena = 'max-w-2xl', onEstado, manos = 1 }) {
+  const cursor = useRef({ visible: false, x: 0.5, y: 0.5, sx: 0.5, sy: 0.5, pinch: false, dedos: 0, dwell: 0 });
   const escenaRef = useRef(null);
   const punteroRef = useRef(null);
-  const suave = useRef({ x: 0.5, y: 0.5 });
+  const filtros = useRef({ x: crearFiltro(), y: crearFiltro(), abierta: 0 });
   const [vistaMano, setVistaMano] = useState(false);
 
-  const alPuntos = useCallback((lm, todas) => {
+  const alPuntos = useCallback((lm, todas, t) => {
+    const c = cursor.current;
+    const f = filtros.current;
     if (!lm) {
-      cursor.current = { ...cursor.current, visible: false, pinch: false, dedos: 0 };
+      c.visible = false;
+      c.pinch = false;
+      c.dedos = 0;
+      f.x.reiniciar();
+      f.y.reiniciar();
+      f.abierta = 0;
       setVistaMano((v) => (v ? false : v));
       return;
     }
     const punta = lm[8];
-    cursor.current = {
-      visible: true,
-      x: zona(1 - punta.x), // espejo: la mano derecha se mueve a la derecha en pantalla
-      y: zona(punta.y),
-      pinch: hayPinza(lm, cursor.current.pinch),
-      dedos: (todas || [lm]).reduce((n, m) => n + contarDedos(m), 0),
-    };
+    const ahora = t ?? performance.now();
+    // espejo: la mano derecha se mueve a la derecha en pantalla
+    c.x = f.x.filtrar(zona(1 - punta.x), ahora);
+    c.y = f.y.filtrar(zona(punta.y), ahora);
+    if (!c.visible) {
+      // la mano reaparece: el cursor salta a ella en vez de cruzar la pantalla
+      c.sx = c.x;
+      c.sy = c.y;
+    }
+    c.visible = true;
+    if (hayPinza(lm, c.pinch)) {
+      c.pinch = true;
+      f.abierta = 0;
+    } else if (!c.pinch || ++f.abierta >= CUADROS_PARA_SOLTAR) {
+      c.pinch = false;
+      f.abierta = 0;
+    }
+    c.dedos = (todas || [lm]).reduce((n, m) => n + contarDedos(m), 0);
     setVistaMano((v) => (v ? v : true));
   }, []);
 
-  const { videoRef, estado, error, iniciar, detener } = useHandTracking(alPuntos);
+  const { videoRef, estado, error, iniciar, detener } = useHandTracking(alPuntos, { manos });
 
   const estadoRef = useRef(onEstado);
   estadoRef.current = onEstado;
@@ -79,44 +104,63 @@ export function Escenario({ camara, onSinCamara, children, className = '', clase
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camara]);
 
-  // Cursor visual suavizado (sin re-render de React)
+  // Cursor visual a 60 fps sin re-render de React: solo `transform` (lo mueve la tarjeta gráfica)
+  // y el fondo únicamente cuando cambia.
   useEffect(() => {
     let id;
-    const bucle = () => {
+    let tPrevio = performance.now();
+    let ancho = 0;
+    let alto = 0;
+    let fondoPrevio = '';
+    let opacidadPrevia = '';
+    const medir = () => {
+      ancho = escenaRef.current?.clientWidth || 0;
+      alto = escenaRef.current?.clientHeight || 0;
+    };
+    medir();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null;
+    if (ro && escenaRef.current) ro.observe(escenaRef.current);
+    const bucle = (t) => {
       id = requestAnimationFrame(bucle);
+      const dt = t - tPrevio;
+      tPrevio = t;
       const c = cursor.current;
-      const s = suave.current;
-      s.x += (c.x - s.x) * 0.28;
-      s.y += (c.y - s.y) * 0.28;
-      cursor.current.sx = s.x;
-      cursor.current.sy = s.y;
+      c.sx = acercar(c.sx, c.x, dt);
+      c.sy = acercar(c.sy, c.y, dt);
       const el = punteroRef.current;
       if (!el) return;
-      el.style.left = `${s.x * 100}%`;
-      el.style.top = `${s.y * 100}%`;
-      el.style.opacity = c.visible ? 1 : 0;
-      el.style.transform = `translate(-50%,-50%) scale(${c.pinch ? 0.75 : 1})`;
+      const op = c.visible ? '1' : '0';
+      if (op !== opacidadPrevia) el.style.opacity = opacidadPrevia = op;
+      if (!c.visible) return;
+      el.style.transform = `translate3d(${c.sx * ancho}px,${c.sy * alto}px,0) translate(-50%,-50%) scale(${c.pinch ? 0.75 : 1})`;
       const d = c.dwell || 0;
-      el.style.background = c.pinch
+      const fondo = c.pinch
         ? 'rgba(16,185,129,.85)'
         : d > 0
-          ? `conic-gradient(rgba(16,185,129,.95) ${Math.round(d * 360)}deg, rgba(99,102,241,.4) 0)`
+          ? `conic-gradient(rgba(16,185,129,.95) ${Math.round(d * 36) * 10}deg, rgba(99,102,241,.4) 0)`
           : 'rgba(99,102,241,.4)';
+      if (fondo !== fondoPrevio) el.style.background = fondoPrevio = fondo;
     };
     id = requestAnimationFrame(bucle);
-    return () => cancelAnimationFrame(id);
+    return () => {
+      cancelAnimationFrame(id);
+      ro?.disconnect();
+    };
   }, []);
 
-  // Mouse / dedo en pantalla → mismo cursor
+  // Mouse / dedo en pantalla → mismo cursor (sin suavizado: va pegado al dedo)
   const punteroEvento = (e, abajo) => {
     const r = escenaRef.current.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
     const y = (e.clientY - r.top) / r.height;
     const c = cursor.current;
-    cursor.current = { ...c, visible: true, x, y, pinch: abajo ?? c.pinch };
+    c.visible = true;
+    c.x = x;
+    c.y = y;
+    if (abajo != null) c.pinch = abajo;
     if (abajo != null || !camara) {
-      suave.current.x = x;
-      suave.current.y = y;
+      c.sx = x;
+      c.sy = y;
     }
   };
 
@@ -135,14 +179,17 @@ export function Escenario({ camara, onSinCamara, children, className = '', clase
           if (e.pointerType !== 'mouse') cursor.current.visible = false;
         }}
         onPointerLeave={() => {
-          if (!camara) cursor.current = { ...cursor.current, visible: false, pinch: false };
+          if (!camara) {
+            cursor.current.visible = false;
+            cursor.current.pinch = false;
+          }
         }}
       >
         <div className="absolute inset-0 bg-gradient-to-br from-sky-200 via-sky-100 to-emerald-100" />
         {/* La cámara es solo una vista pequeña de apoyo (esquina), no el fondo del juego */}
         <video ref={videoRef} playsInline muted className={`pointer-events-none absolute right-1.5 bottom-1.5 z-20 w-[15%] min-w-16 max-w-28 -scale-x-100 rounded-xl object-cover opacity-35 ring-1 ring-white/70 ${camara && estado === 'activo' ? '' : 'hidden'}`} />
         {children(cursor)}
-        <div ref={punteroRef} className="pointer-events-none absolute z-30 size-12 rounded-full shadow ring-4 ring-white transition-[opacity] duration-150" style={{ opacity: 0 }} />
+        <div ref={punteroRef} className="pointer-events-none absolute top-0 left-0 z-30 size-12 rounded-full shadow ring-4 ring-white transition-[opacity] duration-150 will-change-transform" style={{ opacity: 0 }} />
         {camara && estado === 'cargando' && (
           <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-[#0f172a]/80 text-center text-lg font-extrabold text-[#ffffff]" role="status">
             <LoaderCircle className="size-10 animate-girar" aria-hidden="true" />
@@ -189,6 +236,15 @@ export function Escenario({ camara, onSinCamara, children, className = '', clase
 export default function ModoCamara({ actividad, etiqueta, instruccion, soloCamara = false, icono, color = 'var(--color-marca-600)', reglas = [], sinTarjeta = false, children }) {
   const [modo, setModo] = useState(null); // null | 'camara' | 'toque'
   const hayCamara = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
+
+  // Mientras se lee la portada, se prepara el reconocimiento de manos (en un momento libre).
+  useEffect(() => {
+    if (!hayCamara) return undefined;
+    const pedir = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
+    const cancelar = window.cancelIdleCallback || clearTimeout;
+    const id = pedir(() => precargarManos());
+    return () => cancelar(id);
+  }, [hayCamara]);
 
   if (modo) {
     const contenido = children({ camara: modo === 'camara', volver: () => setModo(null), pasarATocar: () => setModo('toque') });

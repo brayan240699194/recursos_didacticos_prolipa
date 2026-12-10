@@ -2,7 +2,6 @@
 // cuentas que ya entraron en este equipo: cada vez se escribe la contraseña. El progreso guardado en
 // el equipo se recupera al volver a entrar con la misma cuenta.
 import { BookOpenCheck, Cloud, KeyRound, WifiOff } from 'lucide-react';
-import { Logo } from '../../ui/componentes/Iconos.jsx';
 import BotonTema from '../../ui/componentes/BotonTema.jsx';
 import EntrarCuenta from './EntrarCuenta.jsx';
 
@@ -19,8 +18,7 @@ function PanelMarca() {
       <span className="absolute -top-24 -right-24 size-96 rounded-full bg-[#ffffff]/5" aria-hidden="true" />
       <span className="absolute -bottom-32 -left-20 size-80 rounded-full bg-[#ffffff]/5" aria-hidden="true" />
       <div className="relative max-w-sm text-center">
-        <Logo compacto sobreColor />
-        <h1 className="mt-6 font-display text-4xl font-black">Prolipa</h1>
+        <h1 className="font-display text-4xl font-black">Prolipa</h1>
         <p className="mt-2 text-sm text-[#ffffff]/70">Recursos didácticos</p>
         <hr className="mx-auto my-8 w-12 border-[#ffffff]/25" />
         <h2 className="text-lg font-extrabold">Aprende jugando</h2>
@@ -51,14 +49,11 @@ export default function ProfileSelect() {
 
         <div className="w-full max-w-md">
           <div className="text-center">
-            <span className="lg:hidden">
-              <Logo compacto />
-            </span>
-            <span className="mx-auto mt-4 grid size-12 place-items-center rounded-2xl bg-marca-50 text-marca-700" aria-hidden="true">
+            <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-marca-50 text-marca-700" aria-hidden="true">
               <KeyRound className="size-6" />
             </span>
-            <h1 className="mt-4 font-display text-2xl font-black sm:text-3xl">Entra con tu cuenta Prolipa</h1>
-            <p className="mt-1 text-sm text-suave">Estudiantes y docentes: tu usuario Prolipa. Administradores: tu correo.</p>
+            <h1 className="mt-4 font-display text-2xl font-black sm:text-3xl">Iniciar sesión</h1>
+            <p className="mt-1 text-sm text-suave">Escribe tu usuario o tu correo y tu contraseña.</p>
           </div>
           <div className="mt-8">
             <EntrarCuenta />

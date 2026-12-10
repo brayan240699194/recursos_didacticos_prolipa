@@ -478,7 +478,7 @@ export default function Sintonizador({ actividad, onComplete }) {
       </div>
 
       {/* Radio retro */}
-      <div className="escenario [--ratio:0.62] [--reservado:16rem] [--max:28rem] rounded-[2rem] bg-linear-to-b from-[#c2410c] to-[#7c2d12] p-3 shadow-lg ring-4 ring-[#431407]/30 sm:p-4">
+      <div className="escenario [--ratio:0.62] [@media(orientation:landscape)_and_(max-height:820px)]:[--ratio:0.78] [--reservado:16rem] [--max:28rem] rounded-[2rem] bg-linear-to-b from-[#c2410c] to-[#7c2d12] p-3 shadow-lg ring-4 ring-[#431407]/30 sm:p-4">
         {/* Asa y parlante decorativo */}
         <div className="mb-2 flex items-center justify-between px-2" aria-hidden="true">
           <div className="grid grid-cols-6 gap-1">
@@ -490,7 +490,7 @@ export default function Sintonizador({ actividad, onComplete }) {
         </div>
 
         {/* Pantalla */}
-        <div className="relative h-36 overflow-hidden rounded-2xl bg-[#052e16] ring-4 ring-[#1c1917] sm:h-40">
+        <div className="relative h-36 overflow-hidden rounded-2xl bg-[#052e16] ring-4 ring-[#1c1917] sm:h-40 [@media(orientation:landscape)_and_(max-height:820px)]:h-28">
           <div ref={brillo} className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,#22c55e55,transparent_70%)] opacity-25" aria-hidden="true" />
           <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
             <path d="M0 50 H300" stroke="#166534" strokeWidth="1" />
@@ -550,7 +550,7 @@ export default function Sintonizador({ actividad, onComplete }) {
         </svg>
 
         {/* Perilla y botones de ajuste fino */}
-        <div className="mt-4 flex items-center justify-center gap-2 sm:gap-4">
+        <div className="mt-4 flex items-center justify-center gap-2 sm:gap-4 [@media(orientation:landscape)_and_(max-height:820px)]:mt-2">
           <button
             type="button"
             className="flex size-14 shrink-0 touch-none items-center justify-center rounded-full bg-[#fed7aa] text-[#7c2d12] shadow-[0_3px_0_0_#431407] select-none active:translate-y-[2px] active:shadow-none"
@@ -581,7 +581,7 @@ export default function Sintonizador({ actividad, onComplete }) {
             aria-valuenow={88}
             aria-valuetext="88.0 FM, solo ruido"
             aria-orientation="horizontal"
-            className="relative size-40 shrink-0 cursor-grab touch-none rounded-full select-none focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-[#FACC15] active:cursor-grabbing sm:size-48"
+            className="relative size-40 [@media(orientation:landscape)_and_(max-height:820px)]:size-32 shrink-0 cursor-grab touch-none rounded-full select-none focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-[#FACC15] active:cursor-grabbing sm:size-48"
             onKeyDown={teclas}
             onContextMenu={(e) => e.preventDefault()}
           >
@@ -631,7 +631,7 @@ export default function Sintonizador({ actividad, onComplete }) {
           </button>
         </div>
 
-        <Boton variante="cta" tamano="xl" className="mt-4 w-full" disabled={!puedeConfirmar} onClick={() => confirmar.current()}>
+        <Boton variante="cta" tamano="xl" className="mt-4 w-full [@media(orientation:landscape)_and_(max-height:820px)]:mt-2" disabled={!puedeConfirmar} onClick={() => confirmar.current()}>
           📻 ¡Sintonizar!
         </Boton>
       </div>

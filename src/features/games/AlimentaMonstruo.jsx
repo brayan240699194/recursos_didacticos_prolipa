@@ -528,7 +528,7 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
         )}
       </div>
 
-      <div className="relative mx-auto w-full max-w-sm" style={{ maxWidth: `min(24rem, max(18rem, calc((100dvh - 19rem) * 0.667)))` }}>
+      <div className="escenario relative" style={{ '--ratio': W / H }}>
         <svg
           ref={svg}
           viewBox={`0 0 ${W} ${H}`}

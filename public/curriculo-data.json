@@ -1675,61 +1675,6 @@
               ]
             },
             {
-              "id": "g1-demo-prog-linterna",
-              "titulo": "Linterna en la oscuridad",
-              "icono": "🔦",
-              "modulo": "programacion",
-              "xp": 25,
-              "monedas": 6,
-              "desbloqueada": true,
-              "actividades": [
-                {
-                  "tipo": "linterna",
-                  "titulo": "Linterna en la oscuridad",
-                  "instruccion": "Mueve la luz con el dedo para buscar en la oscuridad y deja la luz quieta sobre la respuesta correcta antes de que se acabe la pila.",
-                  "rondas": [
-                    {
-                      "pregunta": "¿Qué orden enciende la luz del robot?",
-                      "opciones": [
-                        "💡 Luz",
-                        "⏹️ Parar",
-                        "🔄 Girar"
-                      ],
-                      "correcta": 0,
-                      "explicacion": "La orden «Luz» enciende la luz del robot."
-                    },
-                    {
-                      "pregunta": "¿Dónde guardamos las instrucciones del robot?",
-                      "opciones": [
-                        "📋 Programa",
-                        "🧸 Osito"
-                      ],
-                      "correcta": 0,
-                      "explicacion": "Un programa es una lista de instrucciones."
-                    },
-                    {
-                      "pregunta": "¿Qué número va después de 4?",
-                      "opciones": [
-                        "5",
-                        "3",
-                        "9"
-                      ],
-                      "correcta": 0
-                    },
-                    {
-                      "pregunta": "¿Qué bloque repite una acción?",
-                      "opciones": [
-                        "🔁 Repetir",
-                        "⬆️ Avanzar",
-                        "💤 Dormir"
-                      ],
-                      "correcta": 0
-                    }
-                  ]
-                }
-              ]
-            },
-            {
               "id": "g1-demo-prog-chat",
               "titulo": "Chat de misterio",
               "icono": "💬",
@@ -1894,63 +1839,6 @@
                         "3"
                       ],
                       "correcta": 0
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "g1-demo-prog-emergencias",
-              "titulo": "Central de emergencias",
-              "icono": "🚨",
-              "modulo": "programacion",
-              "xp": 30,
-              "monedas": 8,
-              "desbloqueada": true,
-              "actividades": [
-                {
-                  "tipo": "emergencias",
-                  "titulo": "Central de emergencias",
-                  "instruccion": "Escucha la llamada y despacha la unidad correcta antes de que se corte la señal.",
-                  "rondas": [
-                    {
-                      "pregunta": "¡Mi robot no se mueve! ¿Qué le falta?",
-                      "opciones": [
-                        "🔋 Batería",
-                        "🍦 Helado",
-                        "🎈 Globo"
-                      ],
-                      "correcta": 0,
-                      "explicacion": "Sin batería, el robot no tiene energía."
-                    },
-                    {
-                      "pregunta": "¡La pantalla está negra! ¿Qué hay que hacer?",
-                      "opciones": [
-                        "🔌 Encender",
-                        "🚿 Mojarla",
-                        "🔨 Golpearla"
-                      ],
-                      "correcta": 0,
-                      "explicacion": "Primero hay que encender la computadora."
-                    },
-                    {
-                      "pregunta": "¡El robot debe girar! ¿Qué orden le damos?",
-                      "opciones": [
-                        "🔄 Girar",
-                        "⬆️ Avanzar",
-                        "⏹️ Parar"
-                      ],
-                      "correcta": 0
-                    },
-                    {
-                      "pregunta": "¡No se oye la música! ¿Qué revisamos?",
-                      "opciones": [
-                        "🔊 Volumen",
-                        "💡 Luz",
-                        "🧸 Osito"
-                      ],
-                      "correcta": 0,
-                      "explicacion": "Si el volumen está apagado, no se oye nada."
                     }
                   ]
                 }

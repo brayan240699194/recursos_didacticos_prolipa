@@ -54,8 +54,10 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const [sacude, setSacude] = useState(0);
   const cursorRef = useRef(null);
   const camEstado = useRef('inactivo');
+  // Fluidez: la posición de cada globo vive aquí y se escribe directo en su nodo (top) en cada cuadro.
+  // React solo vuelve a dibujar cuando un globo revienta o cambia la ronda.
   const estado = useRef({ globos, dwell: {}, pausa: false, vidas: 3, racha: 0, tUltimo: null });
-  estado.current.globos = globos;
+  const nodos = useRef({});
 
   const totalCorrectos = rondas.reduce((n, x) => n + x.correctos.length, 0);
   const quedan = globos.filter((g) => g.vivo && g.ok).length;
@@ -80,32 +82,29 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       if (st.pausa) return;
       // Mientras la cámara se prepara, el reloj de rapidez no corre
       if (st.tUltimo == null || (camara && camEstado.current !== 'activo')) st.tUltimo = t;
-      let cambio = false;
       const reventados = [];
       let mayor = 0;
-      const sig = st.globos.map((g) => {
-        if (!g.vivo) return g;
-        let y = g.y - g.v * dt;
-        if (y < -0.2) y = 1.15; // vuelve a subir
-        let vivo = true;
-        if (c?.visible) {
-          const dx = ((c.sx ?? c.x) - g.x) * 4;
-          const dy = ((c.sy ?? c.y) - y) * 3; // 4:3 → mismas unidades
-          const cerca = Math.hypot(dx, dy) < RADIO * 4;
-          if (cerca) {
-            st.dwell[g.id] = st.dwell[g.id] || t;
-            mayor = Math.max(mayor, Math.min(1, (t - st.dwell[g.id]) / DWELL_MS));
-            if (c.pinch || t - st.dwell[g.id] > DWELL_MS) {
-              vivo = false;
-              reventados.push({ ...g, y });
-            }
-          } else delete st.dwell[g.id];
-        }
-        if (y !== g.y || !vivo) cambio = true;
-        return { ...g, y, vivo };
-      });
+      for (const g of st.globos) {
+        if (!g.vivo) continue;
+        g.y -= g.v * dt;
+        if (g.y < -0.2) g.y = 1.15; // vuelve a subir
+        const nodo = nodos.current[g.id];
+        if (nodo) nodo.style.top = `${g.y * 100}%`;
+        if (!c?.visible) continue;
+        const dx = ((c.sx ?? c.x) - g.x) * 4;
+        const dy = ((c.sy ?? c.y) - g.y) * 3; // 4:3 → mismas unidades
+        if (Math.hypot(dx, dy) < RADIO * 4) {
+          st.dwell[g.id] = st.dwell[g.id] || t;
+          mayor = Math.max(mayor, Math.min(1, (t - st.dwell[g.id]) / DWELL_MS));
+          if (c.pinch || t - st.dwell[g.id] > DWELL_MS) {
+            g.vivo = false;
+            reventados.push(g);
+          }
+        } else delete st.dwell[g.id];
+      }
       if (c) c.dwell = c.pinch ? 0 : mayor;
-      if (!cambio) return;
+      if (!reventados.length) return;
+      const sig = [...st.globos];
       for (const g of reventados) {
         delete st.dwell[g.id];
         if (g.ok) {
@@ -152,6 +151,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
           if (!ultima) {
             const n = crearGlobos(rondas[r + 1]);
             st.globos = n;
+            nodos.current = {};
             st.dwell = {};
             st.pausa = false;
             setR(r + 1);
@@ -245,7 +245,11 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                 g.vivo ? (
                   <div
                     key={`${r}-${g.id}`}
-                    className="pointer-events-none absolute"
+                    ref={(n) => {
+                      if (n) nodos.current[g.id] = n;
+                      else delete nodos.current[g.id];
+                    }}
+                    className="pointer-events-none absolute will-change-[top]"
                     style={{ left: `${g.x * 100}%`, top: `${g.y * 100}%`, width: '19%', transform: 'translate(-50%,-50%)' }}
                   >
                     <div className="gc-globo relative" style={{ animationDelay: `${-(g.id % 4) * 0.4}s` }}>

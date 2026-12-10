@@ -349,7 +349,7 @@ export default function OfertaRelampago({ actividad, onComplete }) {
           <div className="h-full bg-[#fde047] transition-[width] duration-150 ease-linear" style={{ width: `${(etapa === 'agotada' ? 0 : fr) * 100}%` }} />
         </div>
 
-        <div className="space-y-3 p-3 sm:p-4">
+        <div className="ofr-cuerpo space-y-3 p-3 sm:p-4">
           {/* Pregunta */}
           <div className="ofr-pregunta flex items-start gap-2 rounded-2xl border-2 p-3">
             <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" className="size-12!" />
@@ -601,6 +601,16 @@ const ESTILOS = `
 .ofr-entra { animation: ofr-entra .25s ease-out }
 @keyframes ofr-recibo { from { opacity: 0; clip-path: inset(0 0 100% 0) } to { opacity: 1; clip-path: inset(0 0 0 0) } }
 .ofr-recibo { animation: ofr-recibo .5s ease-out }
+/* Pantallas horizontales: pregunta y carrito a la izquierda, productos a la derecha (sin scroll). */
+@media (orientation: landscape) and (min-width: 56rem) {
+  .ofr-tienda { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); grid-template-rows: auto auto auto auto 1fr; }
+  .ofr-tienda > * { grid-column: 1 / -1; }
+  .ofr-tienda > .ofr-cuerpo { display: contents; }
+  .ofr-cuerpo > :first-child { grid-column: 1; grid-row: 4; margin: .75rem 0 0 .75rem; }
+  .ofr-cuerpo > :last-child { grid-column: 2; grid-row: 4 / span 2; margin: .75rem; margin-top: .75rem !important; }
+  .ofr-tienda > .ofr-pie { grid-column: 1; grid-row: 5; align-self: end; border-top: 0; }
+  .ofr-img { height: 4.5rem !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   .ofr-vuelo, .ofr-rebote, .ofr-urgente, .ofr-tiembla, .ofr-misterio, .ofr-entra, .ofr-recibo { animation: none }
 }

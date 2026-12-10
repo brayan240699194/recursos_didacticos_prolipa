@@ -55,10 +55,17 @@ function filas(piezas, x0, y0, anchoTotal, escala = 1) {
   return { pos, alto: y + altoFila, usadoX };
 }
 
-function Montón({ piezas, x0, y0, ancho: a, escala }) {
-  const { pos, usadoX } = filas(piezas, x0, y0, a, escala);
-  const corrimiento = (a - usadoX) / 2; // centra el montón
-  return pos.map((p, k) => <Pieza key={k} valor={p.v} cx={p.cx + corrimiento} cy={p.cy} escala={escala} />);
+function Montón({ piezas, x0, y0, ancho: a, escala, altoMax = 86 - y0 }) {
+  // Si no cabe en el alto disponible, se achica hasta caber (nunca se sale del dibujo) y se centra.
+  let e = escala;
+  let r = filas(piezas, x0, y0, a, e);
+  while (r.alto > altoMax && e > 0.5) {
+    e -= 0.05;
+    r = filas(piezas, x0, y0, a, e);
+  }
+  const corrimiento = (a - r.usadoX) / 2; // centra el montón a lo ancho
+  const bajada = Math.max(0, (altoMax - r.alto) / 2); // y a lo alto
+  return r.pos.map((p, k) => <Pieza key={k} valor={p.v} cx={p.cx + corrimiento} cy={p.cy + bajada} escala={e} />);
 }
 
 const Etiqueta = ({ x, y, texto, tam = 6, ancho: w = 46 }) => (
@@ -75,7 +82,7 @@ function Ronda({ ronda, ctx }) {
 
   const escena = (
     <svg viewBox="0 0 120 90" className="mj-svg" role="img" aria-label={ronda.pregunta}>
-      {ronda.tipo === 'contar' && <Montón piezas={ronda.piezas} x0={4} y0={26} ancho={112} escala={1.45} />}
+      {ronda.tipo === 'contar' && <Montón piezas={ronda.piezas} x0={4} y0={4} ancho={112} escala={1.45} />}
       {ronda.tipo !== 'contar' && (
         <>
           <text x="22" y="22" textAnchor="middle" dominantBaseline="central" fontSize="26">{ronda.emoji}</text>

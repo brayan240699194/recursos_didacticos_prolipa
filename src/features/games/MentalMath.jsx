@@ -254,7 +254,7 @@ export default function MentalMath({ actividad, onComplete }) {
       </div>
 
       <div
-        className={`relative flex flex-col items-center gap-3 rounded-3xl bg-linear-to-br from-[#6d28d9] to-[#4338ca] px-4 py-7 text-[#ffffff] transition ${feedback === 'error' ? 'animate-temblor' : ''} ${feedback === 'ok' ? 'mmt-ok' : ''}`}
+        className={`escenario escenario-lleno [--ratio:1.15] relative flex flex-col items-center justify-center gap-3 rounded-3xl bg-linear-to-br from-[#6d28d9] to-[#4338ca] px-4 py-7 text-[#ffffff] transition ${feedback === 'error' ? 'animate-temblor' : ''} ${feedback === 'ok' ? 'mmt-ok' : ''}`}
       >
         {urgente && <span className="mmt-urgente pointer-events-none absolute inset-0 rounded-3xl" aria-hidden="true" />}
         {combo > 2 && (
@@ -263,11 +263,11 @@ export default function MentalMath({ actividad, onComplete }) {
           </span>
         )}
         {chispa && <Chispas key={chispa.id} x="50%" y="30%" color="#facc15" texto={chispa.texto} />}
-        <p key={ejercicio.texto} className="mmt-entra text-center text-3xl font-black tabular-nums sm:text-5xl">
+        <p key={ejercicio.texto} className="mmt-entra text-center text-3xl font-black tabular-nums sm:text-5xl lg:text-7xl">
           {ejercicio.texto}
         </p>
         <p
-          className={`min-w-32 rounded-2xl px-6 py-2 text-center text-4xl font-black tabular-nums transition-colors ${feedback === 'error' ? 'bg-[#be123c]' : feedback === 'ok' ? 'bg-[#047857]' : 'bg-[#ffffff]/15'}`}
+          className={`min-w-32 rounded-2xl px-6 py-2 text-center text-4xl font-black tabular-nums lg:text-6xl transition-colors ${feedback === 'error' ? 'bg-[#be123c]' : feedback === 'ok' ? 'bg-[#047857]' : 'bg-[#ffffff]/15'}`}
           aria-label="Tu respuesta"
         >
           {entrada || <span className="text-[#ffffff]/60">?</span>}

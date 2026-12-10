@@ -169,11 +169,6 @@ export const GENERADORES = {
     ...juegoPreguntas('stream-chat', { maxLargo: 30, campo: 'rondas', extra: 'Para adolescentes (12-17 años): preguntas de programación o tecnología claras; opciones breves, sin emojis.' }),
     armar: (j, ctx) => ({ ...juegoPreguntas('stream-chat', { maxLargo: 30, campo: 'rondas' }).armar(j, ctx), instruccion: 'El streamer hace una pregunta: toca el comentario del chat con la respuesta correcta para fijarlo antes de que desaparezca.' }),
   },
-  emergencias: {
-    grupo: 'Juegos', icono: '🚨', nombre: 'Central de emergencias', sub: 'Despacha la unidad correcta antes de que se corte la llamada', unidad: 'rondas',
-    ...juegoPreguntas('emergencias', { maxLargo: 30, campo: 'rondas', extra: 'Para adolescentes (12-17 años): preguntas de programación o tecnología claras; opciones breves, sin emojis.' }),
-    armar: (j, ctx) => ({ ...juegoPreguntas('emergencias', { maxLargo: 30, campo: 'rondas' }).armar(j, ctx), instruccion: 'Escucha la llamada y despacha la unidad correcta antes de que se corte la señal.' }),
-  },
   'caja-fuerte': {
     grupo: 'Juegos', icono: '🔐', nombre: 'Decodificador de caja fuerte', sub: 'Gira los anillos y abre la bóveda', unidad: 'rondas',
     ...juegoPreguntas('caja-fuerte', { maxLargo: 30, campo: 'rondas', extra: 'Para adolescentes (12-17 años): preguntas de programación o tecnología claras; opciones breves, sin emojis.' }),
@@ -188,11 +183,6 @@ export const GENERADORES = {
     grupo: 'Juegos', icono: '💬', nombre: 'Chat de misterio', sub: 'Responde al contacto antes de que se desconecte', unidad: 'rondas',
     ...juegoPreguntas('chat-misterio', { maxLargo: 30, campo: 'rondas', extra: 'Para adolescentes (12-17 años): preguntas de programación o tecnología claras; opciones breves, sin emojis.' }),
     armar: (j, ctx) => ({ ...juegoPreguntas('chat-misterio', { maxLargo: 30, campo: 'rondas' }).armar(j, ctx), instruccion: 'Tu contacto necesita ayuda urgente: elige la respuesta correcta antes de que se desconecte.' }),
-  },
-  'linterna': {
-    grupo: 'Juegos', icono: '🔦', nombre: 'Linterna en la oscuridad', sub: 'Ilumina con el dedo la respuesta escondida', unidad: 'rondas',
-    ...juegoPreguntas('linterna', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
-    armar: (j, ctx) => ({ ...juegoPreguntas('linterna', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Mueve la luz con el dedo para buscar en la oscuridad y deja la luz quieta sobre la respuesta correcta antes de que se acabe la pila.' }),
   },
   unir: {
     grupo: 'Juegos', icono: '🔗', nombre: 'Unir parejas', sub: 'Une cada elemento con su pareja', unidad: 'parejas', maxCantidad: 6,

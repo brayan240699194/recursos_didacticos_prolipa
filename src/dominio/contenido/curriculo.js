@@ -14,7 +14,7 @@ export function esCurriculoValido(d) {
 
 // Tipos de actividad retirados de la app: si el contenido publicado aún los tiene, se ocultan
 // (y la lección desaparece si se queda sin actividades).
-export const TIPOS_RETIRADOS = new Set(['tildes', 'construir-palabra', 'entrenar-ia']);
+export const TIPOS_RETIRADOS = new Set(['tildes', 'construir-palabra', 'entrenar-ia', 'linterna', 'emergencias']);
 const sinRetirados = (lecciones) =>
   lecciones.flatMap((l) => {
     if (!l.actividades?.some((a) => TIPOS_RETIRADOS.has(a.tipo))) return [l];

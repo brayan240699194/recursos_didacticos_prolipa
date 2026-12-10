@@ -201,9 +201,11 @@ export default function MarcoRondas({ juego, onComplete }) {
  */
 export function EscenaJuego({ ctx, escena, ratio = 1, max = '30rem', ayuda, marco = true, alto = 0, children }) {
   const r = ctx.resultado;
+  const lado = useRef(null);
+  useEscalaHtml(lado);
   return (
     <div className={`mj-escena ${alto ? `mj-e${alto}` : ''}`}>
-      <div className="mj-lado">
+      <div className="mj-lado" ref={lado}>
         <div className="escenario" style={{ '--ratio': ratio, '--max': max }}>
           <div className={`${marco ? 'mj-figura' : ''} ${ctx.ok ? 'mj-celebra' : ''}`}>{escena}</div>
         </div>
@@ -230,6 +232,58 @@ export function EscenaJuego({ ctx, escena, ratio = 1, max = '30rem', ayuda, marc
       </div>
     </div>
   );
+}
+
+const MEDIA_ANCHA = '(min-width: 768px) and (min-height: 521px)';
+const ZOOM_MAX = 1.9;
+
+/**
+ * Pantallas anchas: las escenas hechas con HTML (tarjetas de texto, sudoku, tableros) no crecen solas como
+ * un SVG. Se mide su tamaño natural y se agrandan con `zoom` hasta llenar el espacio libre a la izquierda
+ * (sin scroll). Las escenas SVG (.mj-svg) ya se ajustan por CSS y no se tocan.
+ */
+function useEscalaHtml(ref) {
+  useEffect(() => {
+    const lado = ref.current;
+    if (!lado || typeof ResizeObserver === 'undefined' || !window.matchMedia) return undefined;
+    const ancha = window.matchMedia(MEDIA_ANCHA);
+    let cuadro = 0;
+    const ajustar = () => {
+      cuadro = 0;
+      const tarjeta = lado.closest('.mj');
+      const html = !lado.querySelector('.mj-svg');
+      lado.classList.toggle('mj-html', html);
+      if (!ancha.matches || !html || !tarjeta) {
+        if (lado.style.zoom) lado.style.zoom = '';
+        return;
+      }
+      const z = parseFloat(lado.style.zoom) || 1;
+      const r = lado.getBoundingClientRect();
+      const natW = r.width / z;
+      const natH = r.height / z;
+      if (!natW || !natH) return;
+      const t = tarjeta.getBoundingClientRect();
+      const panel = tarjeta.querySelector('.mj-panel')?.getBoundingClientRect();
+      const dispW = (panel ? panel.left - 32 : t.right - 24) - (t.left + 24); // 2rem de separación con el panel
+      const dispH = window.innerHeight - t.top - 24 * 2 - 16;
+      const nuevo = Math.max(1, Math.min(ZOOM_MAX, dispW / natW, dispH / natH));
+      if (Math.abs(nuevo - z) > 0.03) lado.style.zoom = nuevo.toFixed(3);
+    };
+    const pedir = () => {
+      if (!cuadro) cuadro = requestAnimationFrame(ajustar);
+    };
+    const ro = new ResizeObserver(pedir);
+    ro.observe(lado);
+    window.addEventListener('resize', pedir);
+    ancha.addEventListener?.('change', pedir);
+    pedir();
+    return () => {
+      cancelAnimationFrame(cuadro);
+      ro.disconnect();
+      window.removeEventListener('resize', pedir);
+      ancha.removeEventListener?.('change', pedir);
+    };
+  }, [ref]);
 }
 
 /**
@@ -341,6 +395,16 @@ const ESTILOS = `
   .mj-panel { width: 17rem; flex-shrink: 0; }
 }
 @media (min-width: 768px) and (min-height: 521px) {
+  /* Pantallas anchas: dos columnas en toda la tarjeta. El dibujo a la izquierda con todo el alto libre
+     (--alto-libre, de useEscenarioLibre) y a la derecha el marcador, la pregunta y las respuestas. */
+  .mj:has(> .mj-escena) { display: grid; grid-template-columns: auto minmax(17rem, 24rem); grid-template-rows: repeat(7, auto) 1fr; justify-content: center; column-gap: 2rem; }
+  .mj:has(> .mj-escena) > * { grid-column: 2; min-width: 0; }
+  .mj > .mj-escena { display: contents; }
+  .mj > .mj-escena > .mj-lado { grid-column: 1; grid-row: 1 / span 8; align-self: center; }
+  .mj > .mj-escena > .mj-panel { width: auto; align-self: start; margin-top: .5rem; }
+  .mj > .mj-escena .escenario { width: min(calc((var(--alto-libre, calc(100dvh - 12rem)) - 1rem) * var(--ratio, 1)), calc(100vw - 34rem)); max-width: none; margin: 0; }
+  /* Escenas HTML: ancho de diseño (--max); useEscalaHtml las agranda con zoom. */
+  .mj > .mj-escena > .mj-html .escenario { width: var(--max, 30rem); }
   .mj-estado { min-height: 4rem; font-size: 1.1rem; }
   .mj-pista { display: flex; }
 }

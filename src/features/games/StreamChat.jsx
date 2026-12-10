@@ -380,7 +380,7 @@ export default function StreamChat({ actividad, onComplete }) {
       <div className="rounded-3xl bg-[#0b0e15] p-2 text-[#e6e9f2] ring-1 ring-[#22d3ee]/20 sm:p-3 md:grid md:grid-cols-[1.15fr_1fr] md:gap-3">
         {/* ---------- Reproductor ---------- */}
         <div>
-          <div key={`s-${sacudir}`} className={`relative overflow-hidden rounded-2xl ${sacudir ? 'stc-sacudir' : ''}`}>
+          <div key={`s-${sacudir}`} className={`relative overflow-hidden rounded-2xl md:mx-auto md:max-w-[max(20rem,calc((100dvh-24rem)*1.78))] ${sacudir ? 'stc-sacudir' : ''}`}>
             <Escena hablando={hablando} expresion={linea.expresion} />
             <div className="absolute top-2 left-2 flex items-center gap-1.5">
               <span className="flex items-center gap-1.5 rounded-md bg-[#dc2626] px-2 py-0.5 text-xs font-black tracking-wide text-[#ffffff]">

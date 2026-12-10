@@ -300,7 +300,7 @@ export default function BalloonPop({ actividad, onComplete }) {
 
       <div
         ref={cielo}
-        className={`gl-cielo relative mt-3 flex min-h-[300px] flex-wrap items-end justify-center gap-x-4 gap-y-2 overflow-hidden rounded-3xl px-2 pt-10 pb-0 sm:min-h-[340px] sm:gap-x-8 ${urgente ? 'gl-urgente' : ''}`}
+        className={`gl-cielo escenario escenario-lleno [--ratio:1.2] relative mt-3 flex min-h-[300px] flex-wrap items-end justify-center gap-x-4 gap-y-2 overflow-hidden rounded-3xl px-2 pt-10 pb-0 sm:min-h-[340px] sm:gap-x-8 ${urgente ? 'gl-urgente' : ''}`}
       >
         <span className="gl-sol pointer-events-none absolute top-4 right-5 size-12 rounded-full" aria-hidden="true" />
         <span className="gl-nube gl-nube-1 pointer-events-none absolute top-6 left-6 h-6 w-16 rounded-full" aria-hidden="true" />

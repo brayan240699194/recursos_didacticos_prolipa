@@ -367,7 +367,7 @@ export default function ChatMisterio({ actividad, onComplete }) {
           </div>
 
           {/* Conversación */}
-          <div ref={chat} className="chm-fondo h-[clamp(240px,calc(100dvh-33rem),460px)] overflow-y-auto px-3 py-3" role="log" aria-label={`Conversación con ${personaje.nombre}`}>
+          <div ref={chat} className="chm-fondo h-[clamp(170px,calc(100dvh-33rem),460px)] overflow-y-auto px-3 py-3" role="log" aria-label={`Conversación con ${personaje.nombre}`}>
             <p className="chm-sistema mx-auto mb-3 w-fit rounded-lg px-3 py-1 text-center text-[11px] font-bold">
               Hoy · Los mensajes de este chat son de práctica 🔒
             </p>

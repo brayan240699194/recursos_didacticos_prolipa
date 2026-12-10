@@ -142,7 +142,21 @@ Hay 75 tipos de actividad. Cada juego individual es una actividad dentro de una 
 - **Diseño:**
   - Funciona en celulares de 360 px, con tacto y con teclado, y en tema claro y oscuro.
   - Si usa sensores, cámara o micrófono, ofrece una alternativa táctil o de teclado.
+  - **Cámara (manos):** usa `Escenario` de `features/camara/Escenario.jsx` (`manos={2}` solo si cuenta dos manos).
+    MediaPipe corre en un Web Worker (`features/signs/manosWorker.js`, elige GPU o CPU según el equipo) y
+    `useHandTracking` le manda cada cuadro nuevo; si no hay worker, detecta en el hilo principal. El cursor
+    se suaviza con `dominio/camara/filtro.js` (One Euro). En el bucle del juego mueve los nodos directo
+    (refs + `style`), sin `setState` por cuadro: React solo dibuja cuando algo cambia (acierto, ronda).
   - Las animaciones propias van en una constante `ESTILOS` con sus `@keyframes`, dentro del mismo archivo.
+  - **Pantalla completa:** el área de juego va en `<div className="escenario … [--ratio:ancho/alto]">`.
+    `useEscenarioLibre` (`ui/hooks/`, desde `ActivityRenderer`) mide el alto libre real (`--alto-libre`) y
+    `index.css` lo usa: en pantallas horizontales el escenario va a la izquierda con todo el alto y el resto
+    del juego (pregunta, opciones, botones) pasa a una columna derecha, salvo que el padre sea `.grid`.
+    En celular vertical prioriza el juego (los controles de abajo pueden quedar con algo de scroll).
+    Las pistas de teclado (ícono `Keyboard`) se ocultan solas en pantallas táctiles. No fijes alturas en px.
+    Si el escenario es HTML (no SVG) y debe llenar el alto, agrega `escenario-lleno` (toma `aspect-ratio: --ratio`).
+    Para revisar todos los juegos: arma una lección con `ejemploDeTipo` de cada tipo de `NOMBRES_TIPO` y mide
+    cada uno en 1280×650, 1260×566 y 360×740 (que el escenario exista y que la página no haga scroll).
 
 ### 4. Registro (todos obligatorios salvo el último)
 1. [ActivityRenderer.jsx](src/features/lesson/ActivityRenderer.jsx):
@@ -170,6 +184,9 @@ sinónimos, emociones, inglés, sudoku…) no repiten el ciclo inicio → juego 
 [MarcoRondas.jsx](src/features/games/MarcoRondas.jsx) con `<MarcoRondas juego={{ icono, titulo, reglas, generar, Ronda, evaluar, pista, explicacion, pregunta, correcta, voz?, lang? }} />`.
 - Da 2 intentos por ronda, pista, explicación, puntos y racha, `FinJuego` y un diseño sin scroll
   (escenario a la izquierda y controles a la derecha; en celular vertical, uno debajo del otro).
+  En pantallas anchas la tarjeta es una rejilla: el dibujo ocupa todo el alto libre y el marcador, la pregunta y
+  las respuestas van a la derecha. Las escenas HTML (sin `.mj-svg`) se agrandan con `zoom` (`useEscalaHtml`).
+  `ElReloj`, `Fracciones` y `TrazarLetras` repiten ese diseño con sus prefijos (`rl-`, `fr-`, `tz-`).
 - `Ronda({ ronda, ctx })` dibuja con `EscenaJuego`, `Opciones`, `Paso`, `Comprobar`, `Marcado` y `PistaTeclado`;
   `ctx.responder(valor)` evalúa. Los estilos propios usan el prefijo `mj-`.
   En las `@media` escribe `and (` con espacio (sin él, la regla es inválida).
@@ -422,7 +439,7 @@ temporales que manejan dos navegadores.
 
 ## Pendientes conocidos (deuda técnica)
 
-- Componentes de juegos muy largos (600–1000 líneas: `DjMezclas`, `KartRespuestas`, `Linterna`,
+- Componentes de juegos muy largos (600–1000 líneas: `DjMezclas`, `KartRespuestas`,
   `ZonaSegura`…). Conviene pasar más lógica a `dominio/juegos/` cuando se toquen.
 - Avisos de `react-hooks/exhaustive-deps` en `CajaFuerte`, `KartRespuestas`, `Race`, `SoplaAvanza`
   y `Tutor`. Son intencionales en bucles de juego; revísalos uno por uno y pruébalos en navegador antes de cambiarlos.
