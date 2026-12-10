@@ -164,6 +164,11 @@ export const GENERADORES = {
     ...juegoPreguntas('dj-mezclas', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
     armar: (j, ctx) => ({ ...juegoPreguntas('dj-mezclas', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'La canción suena rara: arrastra al reproductor la carátula con la respuesta correcta para arreglarla.' }),
   },
+  'salta-responde': {
+    grupo: 'Juegos', icono: '🧒', nombre: 'Salta y responde', sub: 'Salta, toma la respuesta correcta y llega a la puerta', unidad: 'preguntas',
+    ...juegoPreguntas('salta-responde', { maxLargo: 24, campo: 'rondas', extra: 'Respuestas cortas: números, palabras o frases muy breves.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('salta-responde', { maxLargo: 24, campo: 'rondas' }).armar(j, ctx), segundos: 40, instruccion: 'Salta por las plataformas, toma la ficha con la respuesta correcta y llega a la puerta antes de que se acabe el tiempo.' }),
+  },
   'oferta-relampago': {
     grupo: 'Juegos', icono: '🛒', nombre: 'Oferta relámpago', sub: 'Compra la respuesta correcta antes de que se agote', unidad: 'rondas',
     ...juegoPreguntas('oferta-relampago', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),

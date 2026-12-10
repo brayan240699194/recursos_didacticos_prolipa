@@ -33,6 +33,7 @@ import { problemasSolar } from './laminas/solar.js';
 import { problemasEsqueleto } from './laminas/esqueleto.js';
 import { problemasCelula } from './laminas/celula.js';
 import { problemasCabeza } from './cabezaLogica.js';
+import { problemasPlataformas } from './plataformasLogica.js';
 // @nuevos-imports
 
 export const PROBLEMAS_POR_TIPO = {
@@ -67,5 +68,6 @@ export const PROBLEMAS_POR_TIPO = {
   'esqueleto-huesos': problemasEsqueleto,
   'celula-partes': problemasCelula,
   'camara-cabeza': problemasCabeza,
+  'salta-responde': problemasPlataformas,
   // @nuevos-validadores
 };

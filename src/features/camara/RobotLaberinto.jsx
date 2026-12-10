@@ -6,7 +6,7 @@ import { sonar, vibrar } from '../../ui/sonido.js';
 import { FinJuego, Marcador } from '../games/comun.jsx';
 import ModoCamara, { BotonCambiarModo, Escenario } from './Escenario.jsx';
 import { aciertosNetos, puntosAcierto, rapidezDe } from '../../dominio/camara/puntuacion.js';
-import { NIVELES, VIDAS_ROBOT, casillaEn, configDe, generarPartida, pasoDireccion, siguientePaso } from '../../dominio/juegos/robotLaberintoLogica.js';
+import { ESCENA, NIVELES, VIDAS_ROBOT, casillaEn, configDe, debeAvanzar, generarPartida, pasoDireccion, progresoEspera, siguientePaso } from '../../dominio/juegos/robotLaberintoLogica.js';
 
 // Dirige al robot
 // Guía al robot con la punta del índice (o con el dedo / mouse) por el laberinto. Cada puerta pide responder
@@ -18,20 +18,34 @@ import { NIVELES, VIDAS_ROBOT, casillaEn, configDe, generarPartida, pasoDireccio
 // Vidas: 3. Una respuesta equivocada quita una vida y tacha esa opción. Con 0 vidas termina la partida.
 // aciertos = puertas abiertas − errores (nunca negativo); total = número de puertas.
 // Sin cámara: se arrastra el dedo o el mouse; también sirven las flechas del teclado y las teclas 1 a 4.
+// En celular en vertical la escena es 4:5, el laberinto se gira (más filas que columnas) y las respuestas van en una columna grande.
 
 const COLOR = '#2563eb';
-const PASO_MS = 150; // un paso del robot cada 150 ms mientras el dedo lo llama
 const ESPERA_RESPUESTA_MS = 900; // tiempo apuntando a una respuesta para elegirla
 const SEG_REFERENCIA = 10;
-const W = 400;
-const H = 300;
+/** ¿Celular en vertical? Se decide al empezar la partida (girar el equipo a medias no cambia el tablero). */
+const esCelularVertical = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 640px) and (orientation: portrait)').matches);
 
-/** Zona (0-1 de la escena) de cada respuesta. */
-const zonaOpcion = (i) => ({ x: 0.05 + (i % 2) * 0.46, y: 0.44 + Math.floor(i / 2) * 0.27, w: 0.44, h: 0.23 });
+/** Zona (0-1 de la escena) de cada respuesta: 2×2 abajo en horizontal; en vertical, la pregunta arriba y las respuestas en una columna debajo. */
+const preguntaVertical = (cantidad) => ({ x: 0.05, y: 0.03, w: 0.9, h: cantidad > 3 ? 0.23 : 0.3 });
+/** Tamaño de la letra de la pregunta en vertical según su largo (en `cqw`: crece y baja con el tablero). */
+const letraPregunta = (texto) => (texto.length > 110 ? 'clamp(.72rem, 4.2cqw, 1rem)' : texto.length > 70 ? 'clamp(.85rem, 5cqw, 1.2rem)' : 'clamp(1.05rem, 6.4cqw, 1.6rem)');
+function zonaOpcion(i, vertical, cantidad) {
+  if (!vertical) return { x: 0.05 + (i % 2) * 0.46, y: 0.44 + Math.floor(i / 2) * 0.27, w: 0.44, h: 0.23 };
+  const sep = 0.02;
+  const pv = preguntaVertical(cantidad);
+  const y0 = pv.y + pv.h + 0.03;
+  const alto = Math.min(0.2, (1 - 0.03 - y0 - (cantidad - 1) * sep) / cantidad);
+  return { x: 0.05, y: y0 + i * (alto + sep), w: 0.9, h: alto };
+}
 
 function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }) {
   const cfg = useMemo(() => configDe(actividad), [actividad]);
-  const partida = useMemo(() => generarPartida(cfg), [cfg]);
+  const [vertical] = useState(esCelularVertical);
+  const W = vertical ? 320 : 400;
+  const H = vertical ? 400 : 300;
+  const escena = vertical ? ESCENA.vertical : ESCENA.horizontal;
+  const partida = useMemo(() => generarPartida(cfg, Math.random, vertical), [cfg, vertical]);
   const { lab, puertas, preguntas } = partida;
   const n = puertas.length;
   const cs = Math.min(W / lab.cols, H / lab.filas);
@@ -45,6 +59,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const [puerta, setPuerta] = useState(null); // índice de la puerta que pregunta
   const [tachadas, setTachadas] = useState([]);
   const [hover, setHover] = useState(-1);
+  const [objetivo, setObjetivo] = useState(-1); // casilla a la que apunta el dedo (solo se dibuja con cámara)
   const [vidas, setVidas] = useState(VIDAS_ROBOT);
   const [puntos, setPuntos] = useState(0);
   const [racha, setRacha] = useState(0);
@@ -54,7 +69,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const [confeti, setConfeti] = useState(0);
   const cursorRef = useRef(null);
   const camEstado = useRef('inactivo');
-  const st = useRef({ rob: lab.inicio, cerradas: new Set(puertas), puerta: null, tachadas: new Set(), vidas: VIDAS_ROBOT, racha: 0, abiertas: 0, errores: 0, tPaso: 0, tPregunta: 0, bloqueo: 0, hover: -1, desde: 0, pinchAntes: false, fin: false });
+  const st = useRef({ rob: lab.inicio, cerradas: new Set(puertas), puerta: null, tachadas: new Set(), vidas: VIDAS_ROBOT, racha: 0, abiertas: 0, errores: 0, tPaso: 0, tPregunta: 0, bloqueo: 0, objetivo: -1, tDestino: 0, hover: -1, desde: 0, pinchAntes: false, fin: false });
 
   useEffect(() => {
     if (fase !== 'juego') return undefined;
@@ -73,6 +88,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         terminar(1000);
       } else if (s.cerradas.has(i)) {
         s.puerta = puertas.indexOf(i);
+        s.objetivo = -1;
+        setObjetivo(-1);
         s.tPregunta = t;
         s.bloqueo = t + 600;
         s.hover = -1;
@@ -100,6 +117,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         s.abiertas += 1;
         s.puerta = null;
         s.tPaso = t;
+        s.objetivo = -1; // el dedo debe volver a quedarse firme en un destino antes de que el robot siga
+        setObjetivo(-1);
         sonar(s.racha >= 3 ? 'racha' : 'correcto');
         vibrar([90, 60, 160]);
         setAbiertas((a) => [...a, puertas[pi]]);
@@ -135,16 +154,26 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       const py = pinza ? c.y : (c.sy ?? c.y);
       if (s.puerta == null) {
         c.dwell = 0;
-        if (c.visible && t - s.tPaso >= PASO_MS) {
-          const siguiente = siguientePaso(lab, s.rob, casillaEn(lab, px, py), s.cerradas);
-          if (siguiente !== s.rob) entrar(siguiente, t);
+        if (!c.visible) {
+          if (s.objetivo !== -1) { s.objetivo = -1; setObjetivo(-1); }
+        } else {
+          const destino = casillaEn(lab, px, py, escena);
+          if (destino !== s.objetivo) { s.objetivo = destino; s.tDestino = t; setObjetivo(destino); }
+          if (destino !== s.rob) {
+            const va = debeAvanzar({ camara, t, tPaso: s.tPaso, tDestino: s.tDestino });
+            if (camara) c.dwell = progresoEspera(t, s.tDestino) >= 1 ? 0 : progresoEspera(t, s.tDestino);
+            if (va) {
+              const siguiente = siguientePaso(lab, s.rob, destino, s.cerradas);
+              if (siguiente !== s.rob) entrar(siguiente, t);
+            }
+          }
         }
       } else if (t >= s.bloqueo) {
         const q = preguntas[s.puerta];
         let h = -1;
         if (c.visible) {
           q.opciones.forEach((_, i) => {
-            const z = zonaOpcion(i);
+            const z = zonaOpcion(i, vertical, q.opciones.length);
             if (!s.tachadas.has(i) && px >= z.x && px <= z.x + z.w && py >= z.y && py <= z.y + z.h) h = i;
           });
         }
@@ -219,16 +248,20 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidas!
           </span>
         )}
+        {vertical && q && <BotonEscuchar texto={q.pregunta} etiqueta="Escuchar la pregunta" />}
         <span className="flex-1" />
         <BotonCambiarModo onConfirmar={volver} />
       </div>
 
-      <div className="mb-3 flex items-center gap-2">
-        <BotonEscuchar texto={q ? q.pregunta : instruccion} etiqueta={q ? 'Escuchar la pregunta' : 'Escuchar instrucciones'} />
-        <h2 className="flex-1 text-lg leading-snug font-black sm:text-xl">{q ? q.pregunta : instruccion}</h2>
-      </div>
+      {/* En celular vertical la pregunta ya se ve dentro del tablero: no se repite arriba (el tablero queda más grande). */}
+      {!(vertical && q) && (
+        <div className="mb-3 flex items-center gap-2">
+          <BotonEscuchar texto={q ? q.pregunta : instruccion} etiqueta={q ? 'Escuchar la pregunta' : 'Escuchar instrucciones'} />
+          <h2 className="flex-1 text-lg leading-snug font-black sm:text-xl">{q ? q.pregunta : instruccion}</h2>
+        </div>
+      )}
 
-      <Escenario camara={camara} onSinCamara={pasarATocar} onEstado={(e) => (camEstado.current = e)} claseEscena="escenario [--ratio:1.333] [--max:42rem] [--reservado:21rem]">
+      <Escenario camara={camara} onSinCamara={pasarATocar} onEstado={(e) => (camEstado.current = e)} vertical={vertical} claseEscena={`escenario ${vertical ? '[--ratio:0.8]' : '[--ratio:1.333]'} [--max:42rem] [--reservado:21rem]`}>
         {(c) => {
           cursorRef.current = c;
           return (
@@ -237,6 +270,9 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                 <rect x={ox} y={oy} width={cs * lab.cols} height={cs * lab.filas} rx="6" fill="rgba(255,255,255,.82)" />
                 <path d={muros.join('')} stroke="#334155" strokeWidth={Math.max(3, cs / 12)} strokeLinecap="round" fill="none" />
                 <rect x={ox} y={oy} width={cs * lab.cols} height={cs * lab.filas} rx="6" fill="none" stroke="#334155" strokeWidth={Math.max(4, cs / 9)} />
+                {camara && objetivo >= 0 && objetivo !== rob && (
+                  <rect x={ox + (objetivo % lab.cols) * cs + 2} y={oy + Math.floor(objetivo / lab.cols) * cs + 2} width={cs - 4} height={cs - 4} rx="6" fill="rgba(37,99,235,.18)" stroke="#2563eb" strokeWidth="2.5" strokeDasharray="6 4" />
+                )}
                 {puertas.map((p) => {
                   const ctr = centro(p);
                   const abierta = abiertas.includes(p);
@@ -250,17 +286,26 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
 
               {q && (
                 <div className="absolute inset-0 z-20 rounded-3xl bg-[#0f172a]/72">
-                  <p className="absolute inset-x-[4%] top-[4%] flex h-[34%] items-center justify-center text-center text-lg leading-tight font-black text-[#ffffff] sm:text-3xl">{q.pregunta}</p>
+                  {vertical ? (
+                    <p
+                      className="absolute flex items-center justify-center text-center leading-tight font-black text-[#ffffff]"
+                      style={{ left: `${preguntaVertical(q.opciones.length).x * 100}%`, top: `${preguntaVertical(q.opciones.length).y * 100}%`, width: `${preguntaVertical(q.opciones.length).w * 100}%`, height: `${preguntaVertical(q.opciones.length).h * 100}%`, fontSize: letraPregunta(q.pregunta) }}
+                    >
+                      {q.pregunta}
+                    </p>
+                  ) : (
+                    <p className="absolute inset-x-[4%] top-[4%] flex h-[34%] items-center justify-center text-center leading-tight font-black text-[#ffffff]" style={{ fontSize: 'clamp(.62rem, 5.2cqw, 1.875rem)' }}>{q.pregunta}</p>
+                  )}
                   {q.opciones.map((o, i) => {
-                    const z = zonaOpcion(i);
+                    const z = zonaOpcion(i, vertical, q.opciones.length);
                     const tachada = tachadas.includes(i);
                     return (
                       <div
                         key={i}
-                        className={`pointer-events-none absolute flex items-center justify-center gap-1 rounded-2xl border-4 px-2 text-center text-base leading-tight font-black text-[#1e293b] sm:text-2xl ${tachada ? 'border-[#fca5a5] bg-[#fee2e2] line-through opacity-60' : hover === i ? 'scale-105 border-[#10b981] bg-[#ecfdf5] shadow-xl' : 'border-[#cbd5e1] bg-[#ffffff]'}`}
-                        style={{ left: `${z.x * 100}%`, top: `${z.y * 100}%`, width: `${z.w * 100}%`, height: `${z.h * 100}%`, transition: 'transform .12s' }}
+                        className={`pointer-events-none absolute flex items-center justify-center gap-1 rounded-2xl border-4 px-2 text-center leading-tight font-black text-[#1e293b] ${tachada ? 'border-[#fca5a5] bg-[#fee2e2] line-through opacity-60' : hover === i ? 'scale-105 border-[#10b981] bg-[#ecfdf5] shadow-xl' : 'border-[#cbd5e1] bg-[#ffffff]'}`}
+                        style={{ left: `${z.x * 100}%`, top: `${z.y * 100}%`, width: `${z.w * 100}%`, height: `${z.h * 100}%`, transition: 'transform .12s', fontSize: vertical ? (q.opciones.length > 3 ? 'clamp(.82rem, 4.8cqw, 1.15rem)' : 'clamp(.9rem, 5.4cqw, 1.3rem)') : 'clamp(.6rem, 3.6cqw, 1.5rem)' }}
                       >
-                        <span className="rounded-full bg-[#e2e8f0] px-1.5 text-xs sm:text-sm">{i + 1}</span>
+                        <span className={`shrink-0 rounded-full bg-[#e2e8f0] px-1.5 ${vertical ? 'text-xs' : 'text-xs sm:text-sm'}`}>{i + 1}</span>
                         <span>{o}</span>
                       </div>
                     );
@@ -273,7 +318,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       </Escenario>
 
       <p role="status" aria-live="assertive" className={`mt-3 min-h-7 text-center text-lg font-black ${aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave'}`}>
-        {aviso?.texto || (q ? (camara ? 'Apunta a la respuesta y mantén el dedo, o junta pulgar e índice.' : 'Toca la respuesta (o usa las teclas 1 a 4).') : camara ? 'Mueve el índice hacia donde quieres ir. El robot no atraviesa paredes.' : 'Arrastra el dedo (o usa las flechas) para guiar al robot hasta 🏁.')}
+        {aviso?.texto || (q ? (camara ? 'Apunta a la respuesta y mantén el dedo, o junta pulgar e índice.' : 'Toca la respuesta (o usa las teclas 1 a 4).') : camara ? 'Apunta con el índice a la casilla a donde quieres ir y mantenlo un momento. El robot no atraviesa paredes.' : 'Arrastra el dedo (o usa las flechas) para guiar al robot hasta 🏁.')}
       </p>
       <p className="sr-only">Nivel {NIVELES[cfg.nivel]}. Puertas abiertas: {abiertasN} de {n}.</p>
     </div>

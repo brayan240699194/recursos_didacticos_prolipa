@@ -59,15 +59,33 @@ export function puertasEn(lab, cantidad) {
   return [...new Set(out)];
 }
 
-/** Casilla que está bajo un punto de la escena (x, y de 0 a 1). */
-export function casillaEn(lab, x, y) {
+// Ritmo del robot. Al tacto sigue al dedo; con cámara la mano siempre está «presente» (se mueve sin querer),
+// así que solo avanza si el dedo se queda un momento sobre la casilla destino, y más despacio.
+export const PASO_TOQUE_MS = 220;
+export const PASO_CAMARA_MS = 600;
+export const ESPERA_DESTINO_MS = 450;
+
+/** ¿Da el robot un paso ahora? `tPaso`: instante del último paso; `tDestino`: desde cuándo el dedo está sobre la casilla destino. */
+export function debeAvanzar({ camara, t, tPaso, tDestino }) {
+  if (!camara) return t - tPaso >= PASO_TOQUE_MS;
+  return t - tDestino >= ESPERA_DESTINO_MS && t - tPaso >= PASO_CAMARA_MS;
+}
+
+/** Cuánto lleva el dedo firme sobre el destino (0 a 1), para dibujar el anillo de espera. */
+export const progresoEspera = (t, tDestino) => limitar((t - tDestino) / ESPERA_DESTINO_MS, 0, 1);
+
+/** Proporción de la escena en «unidades»: horizontal 4×3 (por defecto) o vertical 4×5 (celular en vertical). */
+export const ESCENA = { horizontal: { ancho: 4, alto: 3 }, vertical: { ancho: 4, alto: 5 } };
+
+/** Casilla que está bajo un punto de la escena (x, y de 0 a 1). `escena`: proporción de la escena (por defecto 4×3). */
+export function casillaEn(lab, x, y, escena = ESCENA.horizontal) {
   const ancho = lab.cols;
   const alto = lab.filas;
-  const cs = Math.min(4 / ancho, 3 / alto); // lado de casilla en «unidades de escena 4×3»
-  const ox = (4 - cs * ancho) / 2;
-  const oy = (3 - cs * alto) / 2;
-  const cx = limitar(Math.floor((x * 4 - ox) / cs), 0, ancho - 1);
-  const cy = limitar(Math.floor((y * 3 - oy) / cs), 0, alto - 1);
+  const cs = Math.min(escena.ancho / ancho, escena.alto / alto); // lado de casilla en «unidades de escena»
+  const ox = (escena.ancho - cs * ancho) / 2;
+  const oy = (escena.alto - cs * alto) / 2;
+  const cx = limitar(Math.floor((x * escena.ancho - ox) / cs), 0, ancho - 1);
+  const cy = limitar(Math.floor((y * escena.alto - oy) / cs), 0, alto - 1);
   return cy * ancho + cx;
 }
 
@@ -161,9 +179,10 @@ export function preguntasDePuertas(cfg, cantidad, r = Math.random) {
   return out;
 }
 
-export function generarPartida(cfg, r = Math.random) {
+/** `vertical`: el laberinto se gira (más filas que columnas) para llenar una escena vertical. */
+export function generarPartida(cfg, r = Math.random, vertical = false) {
   const { cols, filas } = TAMANOS[cfg.nivel];
-  const lab = generarLaberinto(cols, filas, r);
+  const lab = vertical ? generarLaberinto(filas, cols, r) : generarLaberinto(cols, filas, r);
   const puertas = puertasEn(lab, cfg.puertas);
   return { lab, puertas, preguntas: preguntasDePuertas(cfg, puertas.length, r) };
 }

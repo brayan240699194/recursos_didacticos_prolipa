@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NIVELES, TAMANOS, camino, casillaEn, configDe, generarLaberinto, generarPartida, pasoDireccion, preguntaDeOperacion, preguntasDePuertas, preguntasPropias, problemasRobot, puertasEn, siguientePaso } from '../src/dominio/juegos/robotLaberintoLogica.js';
+import { ESCENA, ESPERA_DESTINO_MS, NIVELES, PASO_CAMARA_MS, PASO_TOQUE_MS, TAMANOS, camino, casillaEn, configDe, debeAvanzar, generarLaberinto, generarPartida, pasoDireccion, preguntaDeOperacion, preguntasDePuertas, preguntasPropias, problemasRobot, progresoEspera, puertasEn, siguientePaso } from '../src/dominio/juegos/robotLaberintoLogica.js';
 
 function semilla(s) {
   return () => {
@@ -127,4 +127,47 @@ test('preguntas de las puertas: propias primero (con la respuesta bien seguida) 
   assert.equal(preguntasDePuertas(configDe({}), 3, semilla(1)).length, 0);
   const partida = generarPartida(configDe({ preguntas, nivel: 'medio', puertas: 4 }), semilla(5));
   assert.equal(partida.preguntas.length, partida.puertas.length);
+});
+
+test('escena vertical: el laberinto se gira y llena una escena 4×5', () => {
+  for (const nivel of Object.keys(NIVELES)) {
+    const { cols, filas } = TAMANOS[nivel];
+    const { lab, puertas } = generarPartida(configDe({ nivel, operaciones: 'suma' }), semilla(3), true);
+    assert.deepEqual([lab.cols, lab.filas], [filas, cols]);
+    assert.ok(lab.filas >= lab.cols, 'más alto que ancho');
+    assert.equal(puertas.length, TAMANOS[nivel].puertas);
+    assert.equal(camino(lab, lab.inicio, lab.meta).at(-1), lab.meta);
+  }
+  assert.deepEqual([...Object.values(ESCENA.vertical)], [4, 5]);
+});
+
+test('casillaEn con la escena vertical cubre los bordes', () => {
+  const lab = generarLaberinto(4, 5, semilla(2));
+  assert.equal(casillaEn(lab, 0, 0, ESCENA.vertical), 0);
+  assert.equal(casillaEn(lab, 1, 1, ESCENA.vertical), 4 * 5 - 1);
+  assert.equal(casillaEn(lab, 0.99, 0, ESCENA.vertical), 3);
+  assert.equal(casillaEn(lab, 0, 0.99, ESCENA.vertical), 16);
+  // Sin el argumento sigue siendo la escena horizontal 4×3
+  const h = generarLaberinto(6, 5, semilla(1));
+  assert.equal(casillaEn(h, 1, 1), 29);
+});
+
+test('ritmo del robot: al tacto sigue al dedo, con cámara espera y va más despacio', () => {
+  // Tacto: un paso cada PASO_TOQUE_MS, sin esperar al dedo
+  assert.equal(debeAvanzar({ camara: false, t: 1000, tPaso: 1000 - PASO_TOQUE_MS, tDestino: 999 }), true);
+  assert.equal(debeAvanzar({ camara: false, t: 1000, tPaso: 1000 - PASO_TOQUE_MS + 1, tDestino: 0 }), false);
+  // Cámara: el dedo debe llevar ESPERA_DESTINO_MS sobre la casilla…
+  assert.equal(debeAvanzar({ camara: true, t: 5000, tPaso: 0, tDestino: 5000 - ESPERA_DESTINO_MS + 1 }), false);
+  assert.equal(debeAvanzar({ camara: true, t: 5000, tPaso: 0, tDestino: 5000 - ESPERA_DESTINO_MS }), true);
+  // …y pasar PASO_CAMARA_MS desde el paso anterior
+  assert.equal(debeAvanzar({ camara: true, t: 5000, tPaso: 5000 - PASO_CAMARA_MS + 1, tDestino: 0 }), false);
+  assert.equal(debeAvanzar({ camara: true, t: 5000, tPaso: 5000 - PASO_CAMARA_MS, tDestino: 0 }), true);
+  assert.ok(PASO_CAMARA_MS > PASO_TOQUE_MS * 2, 'con cámara es bastante más lento');
+});
+
+test('progresoEspera va de 0 a 1 y no se pasa', () => {
+  assert.equal(progresoEspera(100, 100), 0);
+  assert.equal(progresoEspera(100 + ESPERA_DESTINO_MS / 2, 100), 0.5);
+  assert.equal(progresoEspera(100 + ESPERA_DESTINO_MS * 9, 100), 1);
+  assert.equal(progresoEspera(50, 100), 0);
 });

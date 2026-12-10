@@ -87,6 +87,7 @@ const TIPOS = {
   'esqueleto-huesos': lazy(() => import('../games/EsqueletoHuesos.jsx')),
   'celula-partes': lazy(() => import('../games/CelulaPartes.jsx')),
   'camara-cabeza': lazy(() => import('../camara/CabezaResponde.jsx')),
+  'salta-responde': lazy(() => import('../games/SaltaResponde.jsx')),
   // @nuevos-tipos
 };
 
@@ -165,6 +166,7 @@ export const NOMBRES_TIPO = {
   'esqueleto-huesos': 'El esqueleto',
   'celula-partes': 'La célula',
   'camara-cabeza': 'Cámara: responde con la cabeza',
+  'salta-responde': 'Salta y responde',
   // @nuevos-nombres
 };
 
@@ -204,6 +206,7 @@ const JUEGOS = new Set([
   'esqueleto-huesos',
   'celula-partes',
   'camara-cabeza',
+  'salta-responde',
   // @nuevos-juegos
 ]);
 export const esJuego = (tipo) => JUEGOS.has(tipo);
