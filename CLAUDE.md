@@ -52,7 +52,7 @@ features/ · app/ · ui/  →  aplicacion/  →  puertos/  ←  adaptadores/ (Fi
 
 | Carpeta | Contiene | Puede importar |
 |---|---|---|
-| `src/dominio/` | Reglas puras: `juegos/`, `pareja/`, `robotica/`, `senas/`, `ortografia/`, `camara/`, `lecciones/`, `progreso/` (XP, rachas, insignias), `contenido/` (catálogo, visibilidad, currículo, validación, resumen, plantillas), `ia/`, `perfil/`, `comun/` (`texto.js`, `utilidades.js`: `mezclar`, `limitar`) | Solo `dominio/`. Sin React ni APIs del navegador |
+| `src/dominio/` | Reglas puras: `juegos/`, `pareja/`, `robotica/`, `senas/`, `ortografia/`, `camara/`, `lecciones/`, `progreso/` (XP, rachas, insignias), `contenido/` (catálogo, visibilidad, currículo, validación, resumen, plantillas), `ia/`, `perfil/`, `comun/` (`texto.js`, `utilidades.js`: `mezclar`, `limitar`, `paginar`) | Solo `dominio/`. Sin React ni APIs del navegador |
 | `src/puertos/` | Contratos con JSDoc: `contenido.js`, `salas.js`, `ia.js`, `cuentas.js` | Nada |
 | `src/adaptadores/` | `firebase/` (cliente, contenidoFirestore, sesion, ajustes, salas) · `local/` (almacenamiento, contenidoLocal) · `web/` (curriculoBase) · `ia/` (gemini) · `api/` (servidorApi: API propia de cuentas) | `dominio/`, `puertos/`, `adaptadores/`, paquetes |
 | `src/aplicacion/` | Casos de uso: `contenido.js` (cargar, publicar, respaldos, sesión), `ia.js`, `salas.js`, `cuentas.js`, `almacenamiento.js` | Todo menos pantallas |
@@ -327,9 +327,13 @@ export default {
   - `Admin.jsx`: sesión, borrador con deshacer y rehacer, publicar y secciones (`SECCIONES`, con `grupo` para el menú).
   - `MarcoAdmin.jsx` (estilo «suite», el mismo de la app del estudiante): menú lateral (`ui/layout/Riel.jsx`): abierto por defecto con ≥ 1280 px (botón «Plegar menú», preferencia compartida `aa:riel-fijo`); plegado mide 64 px y se despliega sobre el contenido al pasar el mouse (o con Tab). Un área de `GRUPOS` con varias secciones (Contenido, Organización) es solo una etiqueta (`seccion: true`) y cada sección es una fila con el `Icono` de `SECCIONES`; las áreas con una sola sección (Inicio) son una fila. El pie trae «Ver como estudiante» y el nombre y rol. Al agregar una sección, dale `Icono`. No hay columna secundaria: el contenido va en una tarjeta a todo el ancho, con título fijo. En celulares: ☰ con todo el menú y pestañas de las secciones del área.
   - `PanelResumen.jsx`: pantalla inicial: franja de estado (errores / sin guardar / guardado), cifras con ícono (`dominio/contenido/resumen.js`), contenido por grado agrupado por etapa (`etapaDe`) con barras, y «¿Qué quieres hacer?» con accesos rápidos.
-  - `PanelPlantillas.jsx`: catálogo de los tipos de `TIPOS`. Cada tarjeta lleva el emoji de `ICONO_TIPO` (`ui.jsx`) y el color de su categoría (`TONO_CATEGORIA`); un tipo nuevo necesita su emoji ahí. «Ver» (`VistaPlantilla`) juega un ejemplo real
+  - `PanelPlantillas.jsx`: catálogo de los tipos de `TIPOS`. Cada tarjeta lleva el emoji de `ICONO_TIPO` (`ui.jsx`) y el color de su categoría (`tono`); un tipo nuevo necesita su emoji ahí. «Ver» (`VistaPlantilla`) juega un ejemplo real
     (`ejemploDeTipo`) y «Usar» lo agrega a una lección existente o nueva (`agregarActividad`, `crearLeccionCon`).
     `VistaPlantilla` también se abre desde «+ Agregar actividad».
+    **Categorías:** `CATEGORIAS` en `ui.jsx` (9, **por forma de jugar**, no por materia: preguntas y tarjetas, ejercicios con rondas, explorar y ubicar,
+    lectura/voz, acción, tipo app, sensores, cámara, robot y simuladores), cada tipo en **una sola**; las usan este catálogo y `SelectorActividad`. Un tipo nuevo
+    debe agregarse a una categoría (si no, cae en «Otros»). Se muestran en una fila con desplazamiento horizontal y la lista va **paginada** (`POR_PAGINA` = 12, `paginar`
+    de `dominio/comun/utilidades.js`): números en escritorio y «Página N de M» en celular; al buscar o cambiar de categoría vuelve a la página 1.
   - `PanelGrados` y `PanelMaterias`: tabla + `PanelEdicion` (panel lateral de `compartido.jsx`, con `Estado`,
     `Interruptor` e `InterruptorVisible`). Cada sección administra solo lo suyo: ocultar una asignatura en un
     grado se hace desde el panel del grado (`materiasOcultas`).
