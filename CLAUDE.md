@@ -99,7 +99,7 @@ corrige el import; no relajes la prueba.
 
 ## Cómo se implementa un juego individual (tipo de actividad)
 
-Hay 73 tipos de actividad (se retiraron «Linterna en la oscuridad» y «Central de emergencias»). Cada juego individual es una actividad dentro de una lección.
+Hay 74 tipos de actividad (se retiraron «Linterna en la oscuridad» y «Central de emergencias»). Cada juego individual es una actividad dentro de una lección.
 **Ejemplo de referencia:** «Oferta relámpago» →
 [ofertaLogica.js](src/dominio/juegos/ofertaLogica.js) + [OfertaRelampago.jsx](src/features/games/OfertaRelampago.jsx)
 + [oferta.test.mjs](tests/oferta.test.mjs).
@@ -209,6 +209,15 @@ sinónimos, emociones, inglés, sudoku…) no repiten el ciclo inicio → juego 
   y `strs`. Si el docente escribe sus propios datos, valida mínimos en `problemasX` (p. ej. «al menos 4 parejas»).
 - Para registrar un tipo nuevo en todos los puntos del paso 4 de una vez, escribe un script temporal que edite
   los archivos respetando CRLF (hay centinelas `// @nuevos-tipos|nombres|juegos` en `ActivityRenderer.jsx`).
+
+### Plantilla de plataformas («Salta y responde», `salta-responde`)
+Sirve para cualquier materia y grado: usa el formato `rondas` (+ `segundos` 15–90). El niño salta, toma la ficha con la respuesta correcta (las malas quitan una vida) y llega a la puerta.
+- Lógica pura en [plataformasLogica.js](src/dominio/juegos/plataformasLogica.js): física (`paso`: plataformas de un solo sentido, «coyote» y «buffer» de salto, sin salto variable para que el alcance sea fijo),
+  `PLANTILLAS` de nivel (3, a veces espejadas) y `generarNivel`. `tests/plataformas.test.mjs` comprueba que cada plantilla se pueda recorrer saltando (`plataformasAlcanzables`): si agregas una, respeta `SUBIDA_MAX`.
+- Componente [SaltaResponde.jsx](src/features/games/SaltaResponde.jsx): SVG de 16×12 unidades; el bucle mueve el niño directo en el DOM y lee **siempre `refs.current.nivel`** (no el nivel del cierre: al reiniciar, un cuadro con el nivel viejo quitaba vidas).
+  **Celular en vertical** (`matchMedia` al empezar, como «Dirige al robot»): mundo alto 12×16 (`MUNDO_VERTICAL`, `PLANTILLAS_VERTICALES`, escenario 3:4), pregunta compacta, lista de respuestas solo si alguna es larga y una fila de botones que llena el ancho (◀ a la izquierda, «Saltar» al centro, ▶ a la derecha).
+  `generarNivel(n, r, evitar, vertical)` devuelve `mundo`; `paso(…, mundo)` lo usa para los límites.
+  Las respuestas de hasta 4 caracteres se ven en la ficha; las largas se muestran como A–D y se leen en la lista de abajo. Teclado (A/D, flechas, W/espacio) y botones táctiles.
 
 ## Cómo se implementa un juego en pareja
 
