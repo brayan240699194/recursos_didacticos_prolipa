@@ -42,3 +42,14 @@ test('no se rompe sin datos', () => {
   assert.equal(r.grados.total, 0);
   assert.equal(r.lecciones.visibles, 0);
 });
+
+test('etapaDe: agrupa los grados por etapa', async () => {
+  const { etapaDe } = await import('../src/dominio/contenido/resumen.js');
+  assert.equal(etapaDe(1), 'Básica elemental');
+  assert.equal(etapaDe(4), 'Básica elemental');
+  assert.equal(etapaDe(5), 'Básica media');
+  assert.equal(etapaDe(8), 'Básica superior');
+  assert.equal(etapaDe(10), 'Básica superior');
+  assert.equal(etapaDe(11), 'Bachillerato');
+  assert.equal(etapaDe(13), 'Bachillerato');
+});

@@ -2,7 +2,7 @@
 // Escritorio: barra de iconos (Riel) que se despliega al pasar el mouse, con las asignaturas del
 // grado siempre visibles. Celulares y tablets: barra inferior de pestañas.
 import { useState } from 'react';
-import { local } from '../../aplicacion/almacenamiento.js';
+import useRielFijo from '../hooks/useRielFijo.js';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { BookOpen, Flame, House, KeyRound, LogOut, Trophy, UserRound, Users, Zap } from 'lucide-react';
 import { useProgress } from '../../app/contexto/ProgressContext.jsx';
@@ -120,8 +120,7 @@ export default function AppShell() {
   const materias = materiasDeGrado(grado.id);
   const hayPareja = resumenPareja(data, grado.id).ids.length > 0;
   // Menú lateral: en pantallas grandes arranca abierto (los iconos solos no dicen a dónde lleva cada uno).
-  const [fijo, setFijo] = useState(() => local.get('riel-fijo', typeof window !== 'undefined' && window.innerWidth >= 1280));
-  const alternarRiel = () => setFijo((f) => { local.set('riel-fijo', !f); return !f; });
+  const [fijo, alternarRiel] = useRielFijo();
 
   const grupos = [
     { clave: 'inicio', nombre: 'Inicio', Icono: House, to: '/', activo: pathname === '/' },

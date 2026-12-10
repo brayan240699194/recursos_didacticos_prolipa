@@ -4,14 +4,23 @@ import { useMemo, useState } from 'react';
 import { Info, RotateCcw, Search, X } from 'lucide-react';
 import ActivityRenderer, { esJuego } from '../lesson/ActivityRenderer.jsx';
 import { Modal } from '../../ui/componentes/Comunes.jsx';
+import { IconoActividad } from '../../ui/componentes/Iconos.jsx';
 import AjusteAPantalla from '../../ui/componentes/AjusteAPantalla.jsx';
 import { agregarActividad, crearLeccionCon, ejemploDeTipo, leccionesDe, usosPorTipo } from '../../dominio/contenido/plantillas.js';
 import { esVisible } from '../../dominio/contenido/visibilidad.js';
 import { TIPOS } from './formularios.jsx';
-import { CATEGORIAS } from './ui.jsx';
+import { CATEGORIAS, ICONO_TIPO } from './ui.jsx';
 import { Campo, btn, clon, inp, norm, nuevoId, useAcciones } from './compartido.jsx';
 
 const CLAVE_FILTRO = 'aa:admin:filtro';
+/** Color de cada categoría (ícono de la tarjeta). */
+const TONO_CATEGORIA = {
+  Preguntas: 'bg-marca-50 text-marca-700',
+  Juegos: 'bg-amber-50 text-amber-700',
+  'Lectura y voz': 'bg-emerald-50 text-emerald-700',
+  Cámara: 'bg-rose-50 text-rose-700',
+  Otros: 'bg-violet-50 text-violet-700',
+};
 const categoriaDe = (id) => CATEGORIAS.find((c) => c.tipos.includes(id))?.nombre || 'Otros';
 
 /** Pantalla completa para probar una plantilla tal como la verá el estudiante. */
@@ -216,12 +225,19 @@ export default function PanelPlantillas({ data, setData }) {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {lista.map((id) => (
-          <article key={id} className="flex flex-col rounded-2xl border border-borde bg-superficie p-4 shadow-tarjeta">
-            <p className="text-[11px] font-black tracking-wider text-suave uppercase">{categoriaDe(id)}</p>
-            <h3 className="mt-0.5 font-black">{TIPOS[id].nombre}</h3>
-            <p className="mt-1 line-clamp-2 flex-1 text-sm text-suave">{TIPOS[id].ayuda}</p>
+          <article key={id} className="flex flex-col rounded-2xl border border-borde bg-superficie p-4 shadow-tarjeta transition hover:border-marca-300 hover:shadow-elevada">
+            <div className="flex items-start gap-3">
+              <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${TONO_CATEGORIA[categoriaDe(id)] || TONO_CATEGORIA.Otros}`}>
+                {ICONO_TIPO[id] ? <span className="text-xl leading-none" aria-hidden="true">{ICONO_TIPO[id]}</span> : <IconoActividad tipo={id} className="size-5" />}
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-black tracking-wider text-suave uppercase">{categoriaDe(id)}</p>
+                <h3 className="font-black">{TIPOS[id].nombre}</h3>
+              </div>
+            </div>
+            <p className="mt-2 line-clamp-2 flex-1 text-sm text-suave">{TIPOS[id].ayuda}</p>
             <div className="mt-3 flex items-center gap-2 border-t border-borde pt-3">
-              <span className="mr-auto text-xs text-suave">{usos[id] ? `Usada ${usos[id]} ${usos[id] === 1 ? 'vez' : 'veces'}` : 'Sin usar'}</span>
+              <span className={`mr-auto text-xs ${usos[id] ? 'font-bold text-emerald-700' : 'text-suave'}`}>{usos[id] ? `Usada ${usos[id]} ${usos[id] === 1 ? 'vez' : 'veces'}` : 'Sin usar'}</span>
               <button type="button" className={`${btn} border border-borde hover:bg-marca-50`} onClick={() => setVer(id)}>
                 Ver
               </button>

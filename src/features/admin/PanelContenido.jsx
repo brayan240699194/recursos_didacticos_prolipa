@@ -1,7 +1,7 @@
 // Pestaña «Lecciones y actividades»: filtro Grado → Asignatura, árbol de unidades y lecciones,
 // y el editor de cada lección con sus actividades.
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Search, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, MousePointerClick, Search, Trash2 } from 'lucide-react';
 import { esVisible } from '../../dominio/contenido/visibilidad.js';
 import { Campos, TIPOS } from './formularios.jsx';
 import { EmojiInput, SelectorActividad } from './ui.jsx';
@@ -355,7 +355,16 @@ export default function PanelContenido({ data, setData, inicial }) {
             })}
           </aside>
           <section className="min-h-[60vh] rounded-2xl bg-white p-5 shadow-tarjeta lg:p-6">
-            {!sel && <p className="text-suave">Elige una unidad o lección de la izquierda.</p>}
+            {!sel && (
+              <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
+                <span className="flex size-14 items-center justify-center rounded-2xl bg-marca-50 text-marca-700">
+                  <MousePointerClick className="size-7" aria-hidden="true" />
+                </span>
+                <h2 className="font-display text-lg font-black">Elige qué quieres editar</h2>
+                <p className="max-w-sm text-sm text-suave">Toca una unidad o una lección de la lista de la izquierda para cambiar sus actividades, preguntas y juegos.</p>
+                <p className="max-w-sm text-xs text-suave">¿No hay nada en la lista? Crea una unidad con «+ Unidad» y luego agrega lecciones con «+ Lección».</p>
+              </div>
+            )}
             {sel && sel.l == null && unidad && (
               <div className="space-y-3">
                 <div className="flex items-center gap-2">

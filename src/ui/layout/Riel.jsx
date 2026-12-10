@@ -25,6 +25,8 @@ function Destino({ to, onClick, children, ...props }) {
 /**
  * `grupos`: [{ clave, nombre, Icono, activo, to | onClick, hijos?: [{ clave, nombre, activo, to | onClick, color? }] }].
  * Un grupo con hijos se marca suave cuando está activo; el hijo activo, en azul oscuro.
+ * Un grupo con `seccion: true` no es un destino: se dibuja como etiqueta («CONTENIDO») y sus `hijos` como filas con ícono
+ * (`Icono`), así la barra plegada sigue siendo entendible.
  * `fijo` + `alternar` (opcionales): la barra queda siempre desplegada y un botón la pliega o la fija.
  * `arriba` va antes de las secciones (p. ej. el buscador); `pie` se muestra al fondo solo con la barra desplegada.
  */
@@ -57,7 +59,27 @@ export default function Riel({ grupos, etiqueta = 'Menú principal', arriba, pie
         </button>
       )}
       <nav aria-label="Secciones" className="space-y-1">
-        {grupos.map(({ clave, nombre, Icono, activo, to, onClick, hijos = [] }) => {
+        {grupos.map(({ clave, nombre, Icono, activo, to, onClick, hijos = [], seccion = false }) => {
+          if (seccion) {
+            return (
+              <div key={clave} role="group" aria-label={nombre} className="mt-3 space-y-1 border-t border-borde pt-2">
+                <p className={`h-4 truncate px-2.5 text-[11px] leading-4 font-black tracking-wider whitespace-nowrap text-suave uppercase ${visible}`}>{nombre}</p>
+                {hijos.map((h) => (
+                  <Destino
+                    key={h.clave}
+                    to={h.to}
+                    onClick={h.onClick}
+                    title={h.nombre}
+                    aria-current={h.activo ? 'page' : undefined}
+                    className={`flex h-10 w-full items-center gap-3 rounded-lg px-2.5 text-left text-sm font-bold whitespace-nowrap transition-colors ${h.activo ? ACTIVO : 'text-tinta/75 hover:bg-marca-50 hover:text-marca-700'}`}
+                  >
+                    {h.Icono && <h.Icono className="size-5 shrink-0" aria-hidden="true" />}
+                    <span className={`flex-1 truncate ${visible}`}>{h.nombre}</span>
+                  </Destino>
+                ))}
+              </div>
+            );
+          }
           const varias = hijos.length > 0;
           return (
             <div key={clave}>

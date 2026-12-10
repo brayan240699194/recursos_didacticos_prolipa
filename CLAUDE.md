@@ -325,18 +325,18 @@ export default {
   numerados. Interfaz limpia: botones con texto antes que iconos sueltos, listas en tabla y edición en panel lateral. Las opciones avanzadas van plegadas en `<details>` («Más ajustes», «Más opciones»).
 - **Archivos:**
   - `Admin.jsx`: sesión, borrador con deshacer y rehacer, publicar y secciones (`SECCIONES`, con `grupo` para el menú).
-  - `MarcoAdmin.jsx` (estilo «suite», el mismo de la app del estudiante): barra de iconos de 64 px (`ui/layout/Riel.jsx`); al pasar el mouse (o con Tab) se despliega sobre el contenido y cada área de `GRUPOS` (Inicio, Contenido, Organización) muestra siempre sus secciones debajo (sin acordeón). No hay columna secundaria: el contenido va en una tarjeta a todo el ancho, con título fijo. En celulares: ☰ con todo el menú y pestañas de las secciones del área.
-  - `PanelResumen.jsx`: pantalla inicial con cifras (`dominio/contenido/resumen.js`) y contenido por grado.
-  - `PanelPlantillas.jsx`: catálogo de los tipos de `TIPOS`. «Ver» (`VistaPlantilla`) juega un ejemplo real
+  - `MarcoAdmin.jsx` (estilo «suite», el mismo de la app del estudiante): menú lateral (`ui/layout/Riel.jsx`): abierto por defecto con ≥ 1280 px (botón «Plegar menú», preferencia compartida `aa:riel-fijo`); plegado mide 64 px y se despliega sobre el contenido al pasar el mouse (o con Tab). Un área de `GRUPOS` con varias secciones (Contenido, Organización) es solo una etiqueta (`seccion: true`) y cada sección es una fila con el `Icono` de `SECCIONES`; las áreas con una sola sección (Inicio) son una fila. El pie trae «Ver como estudiante» y el nombre y rol. Al agregar una sección, dale `Icono`. No hay columna secundaria: el contenido va en una tarjeta a todo el ancho, con título fijo. En celulares: ☰ con todo el menú y pestañas de las secciones del área.
+  - `PanelResumen.jsx`: pantalla inicial: franja de estado (errores / sin guardar / guardado), cifras con ícono (`dominio/contenido/resumen.js`), contenido por grado agrupado por etapa (`etapaDe`) con barras, y «¿Qué quieres hacer?» con accesos rápidos.
+  - `PanelPlantillas.jsx`: catálogo de los tipos de `TIPOS`. Cada tarjeta lleva el emoji de `ICONO_TIPO` (`ui.jsx`) y el color de su categoría (`TONO_CATEGORIA`); un tipo nuevo necesita su emoji ahí. «Ver» (`VistaPlantilla`) juega un ejemplo real
     (`ejemploDeTipo`) y «Usar» lo agrega a una lección existente o nueva (`agregarActividad`, `crearLeccionCon`).
     `VistaPlantilla` también se abre desde «+ Agregar actividad».
   - `PanelGrados` y `PanelMaterias`: tabla + `PanelEdicion` (panel lateral de `compartido.jsx`, con `Estado`,
     `Interruptor` e `InterruptorVisible`). Cada sección administra solo lo suyo: ocultar una asignatura en un
     grado se hace desde el panel del grado (`materiasOcultas`).
-  - `PanelPareja`: tabla con un interruptor por juego; al tocar uno, su configuración (activo, grados, asignaturas y «Más ajustes») se abre a todo el ancho.
+  - `PanelPareja`: tabla (cada juego con su emoji y degradado `gradiente`) con un interruptor por juego; al tocar uno, su configuración (activo, grados, asignaturas y «Más ajustes») se abre a todo el ancho.
     A la derecha, «Tus preguntas» (o «Tus parejas de cartas») por grado, con «Usar solo mis preguntas»; se guardan en `data.pareja` y aparecen primero en las partidas.
-  - El menú del perfil (encabezado de `MarcoAdmin`) tiene «Ver como estudiante», «Modo nocturno», «Descargar/Cargar una copia»
-    y «Cerrar sesión». Para el docente, publicar se llama **«Guardar»** (botón «Guardar» / «Guardado», aviso «Sin guardar»
+  - El menú del perfil (encabezado de `MarcoAdmin`) tiene «Ver como estudiante», «Modo nocturno» y «Cerrar sesión», y además «Descargar una copia» / «Cargar una copia»
+    (sección «Copia de seguridad»). El título del encabezado es el nombre de la vista actual y, en escritorio, debajo va el área. Para el docente, publicar se llama **«Guardar»** (botón «Guardar» / «Guardado», aviso «Sin guardar»
     en el encabezado y «Descartar» junto al botón); no hay banner de borrador que tape el contenido. Las actividades se editan solo con formularios
     (el JSON queda únicamente para tipos sin formulario).
   - **Inicio de sesión único:** todos entran por la pantalla de inicio de la app (`EntrarCuenta.jsx`,

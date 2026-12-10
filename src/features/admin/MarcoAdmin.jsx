@@ -2,7 +2,8 @@
 // con las secciones de cada área, y el contenido en una tarjeta a página completa.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { Eye, Menu, X } from 'lucide-react';
+import useRielFijo from '../../ui/hooks/useRielFijo.js';
 import { Logo } from '../../ui/componentes/Iconos.jsx';
 import MenuPerfil, { FilaModoNocturno, ITEM_MENU } from '../../ui/componentes/MenuPerfil.jsx';
 import Riel, { ACTIVO } from '../../ui/layout/Riel.jsx';
@@ -37,9 +38,12 @@ function MenuDocente({ nombre, rol, email, onSalir, herramientas }) {
             Ver como estudiante
           </Link>
           <FilaModoNocturno />
-          <div className="border-t border-borde pt-1" onClick={cerrar}>
-            {herramientas}
-          </div>
+          {herramientas && (
+            <div className="border-t border-borde pt-1" onClick={cerrar}>
+              <p className="px-3 pt-1 pb-0.5 text-[11px] font-black tracking-wider text-suave uppercase">Copia de seguridad</p>
+              {herramientas}
+            </div>
+          )}
           {onSalir && (
             <button role="menuitem" type="button" className={`${ITEM_MENU} border-t border-borde text-rose-700 hover:bg-rose-50`} onClick={onSalir}>
               Cerrar sesión
@@ -52,7 +56,7 @@ function MenuDocente({ nombre, rol, email, onSalir, herramientas }) {
 }
 
 /** Menú completo para celulares (cajón lateral). */
-function MenuMovil({ grupos, secciones, tab, elegir, herramientas, onCerrar }) {
+function MenuMovil({ grupos, secciones, tab, elegir, nombre, rol, onCerrar }) {
   return (
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menú del panel">
       <button type="button" className="absolute inset-0 bg-black/40" aria-label="Cerrar menú" onClick={onCerrar} />
@@ -63,26 +67,32 @@ function MenuMovil({ grupos, secciones, tab, elegir, herramientas, onCerrar }) {
             <X className="size-5" />
           </button>
         </div>
-        <nav className="flex-1 space-y-4 overflow-y-auto p-3">
-          {grupos.map((g) => (
-            <div key={g.id}>
-              <p className="flex items-center gap-2 px-3 pb-1 text-xs font-black tracking-wider text-suave uppercase">
-                <g.Icono className="size-4" aria-hidden="true" />
-                {g.nombre}
-              </p>
-              {Object.entries(secciones)
-                .filter(([, s]) => s.grupo === g.id)
-                .map(([id, s]) => (
-                  <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => elegir(id)} className={`flex w-full rounded-lg px-3 py-2.5 text-left text-sm font-bold ${tab === id ? ACTIVO : 'text-tinta/80 hover:bg-marca-50'}`}>
-                    {s.nombre}
+        <nav className="flex-1 space-y-2 overflow-y-auto p-3">
+          {grupos.map((g) => {
+            const delGrupo = Object.entries(secciones).filter(([, s]) => s.grupo === g.id);
+            return (
+            <div key={g.id} className={delGrupo.length > 1 ? 'border-t border-borde pt-3 first:border-t-0 first:pt-0' : ''}>
+              {/* Un área con una sola sección (Inicio) es una fila; con varias, una etiqueta */}
+              {delGrupo.length > 1 && <p className="px-3 pb-1 text-[11px] font-black tracking-wider text-suave uppercase">{g.nombre}</p>}
+              {delGrupo.map(([id, s]) => (
+                  <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => elegir(id)} className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-bold ${tab === id ? ACTIVO : 'text-tinta/80 hover:bg-marca-50'}`}>
+                    {(() => { const I = delGrupo.length > 1 ? s.Icono : g.Icono; return I && <I className="size-4 shrink-0" aria-hidden="true" />; })()}
+                    {delGrupo.length > 1 ? s.nombre : g.nombre}
                   </button>
-                ))}
+              ))}
             </div>
-          ))}
-          <div className="space-y-0.5 border-t border-borde pt-3">
-            {herramientas}
-          </div>
+            );
+          })}
         </nav>
+        <div className="space-y-0.5 border-t border-borde p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <Link to="/" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-bold text-tinta/80 hover:bg-marca-50">
+            <Eye className="size-4 shrink-0" aria-hidden="true" /> Ver como estudiante
+          </Link>
+          <p className="truncate px-3 pt-2 text-xs leading-tight text-suave">
+            <span className="block truncate font-extrabold text-tinta">{nombre}</span>
+            {rol}
+          </p>
+        </div>
       </aside>
     </div>
   );
@@ -95,9 +105,13 @@ function MenuMovil({ grupos, secciones, tab, elegir, herramientas, onCerrar }) {
  */
 export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, firebaseOn, sucio, herramientas, onSalir, acciones, avisos, mostrarEstado = true, children }) {
   const [menu, setMenu] = useState(false);
+  // Menú lateral: en pantallas anchas arranca abierto (la misma preferencia que la app del estudiante).
+  const [fijo, alternarRiel] = useRielFijo();
   const s = secciones[tab];
   const area = grupos.find((g) => g.id === s?.grupo) || grupos[0];
   const delArea = Object.entries(secciones).filter(([, x]) => x.grupo === area.id);
+  // Título de la cabecera: la vista actual; si el área tiene una sola vista (Inicio), el nombre del área.
+  const titulo = delArea.length > 1 ? s?.nombre || area.nombre : area.nombre;
   const elegir = (id) => {
     setTab(id);
     setMenu(false);
@@ -108,31 +122,54 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
   const rol = usuario?.rolTexto || (firebaseOn ? 'Administrador' : 'Modo de prueba');
 
   return (
-    <div className="min-h-dvh bg-linear-to-br from-[#e8effa] via-fondo to-[#f8eef5] lg:pl-16 dark:from-fondo dark:to-fondo">
+    <div className={`min-h-dvh bg-linear-to-br from-[#e8effa] via-fondo to-[#f8eef5] ${fijo ? 'lg:pl-64' : 'lg:pl-16'} dark:from-fondo dark:to-fondo`}>
       <Riel
+        fijo={fijo}
+        alternar={alternarRiel}
+        pie={
+          <div className="space-y-2 border-t border-borde pt-3">
+            <Link to="/" className="flex h-10 w-full items-center gap-3 rounded-lg px-2.5 text-sm font-bold whitespace-nowrap text-tinta/75 transition-colors hover:bg-marca-50 hover:text-marca-700" title="Abre la app tal como la ve un estudiante">
+              <Eye className="size-5 shrink-0" aria-hidden="true" /> Ver como estudiante
+            </Link>
+            <p className="truncate px-2.5 text-xs leading-tight text-suave">
+              <span className="block truncate font-extrabold text-tinta">{nombre}</span>
+              {rol}
+            </p>
+          </div>
+        }
         grupos={grupos.map((g) => {
           const hijos = Object.entries(secciones).filter(([, x]) => x.grupo === g.id);
+          // Un área con varias secciones es solo una etiqueta; cada sección es una fila con su ícono.
+          const varias = hijos.length > 1;
           return {
             clave: g.id,
             nombre: g.nombre,
             Icono: g.Icono,
             activo: g.id === area.id,
+            seccion: varias,
             onClick: () => elegir(hijos[0][0]),
-            hijos: hijos.length > 1 ? hijos.map(([id, x]) => ({ clave: id, nombre: x.nombre, activo: tab === id, onClick: () => elegir(id) })) : [],
+            hijos: varias ? hijos.map(([id, x]) => ({ clave: id, nombre: x.nombre, Icono: x.Icono, activo: tab === id, onClick: () => elegir(id) })) : [],
           };
         })}
       />
       {menu && (
-        <MenuMovil grupos={grupos} secciones={secciones} tab={tab} elegir={elegir} herramientas={herramientas} onCerrar={() => setMenu(false)} />
+        <MenuMovil grupos={grupos} secciones={secciones} tab={tab} elegir={elegir} nombre={nombre} rol={rol} onCerrar={() => setMenu(false)} />
       )}
 
       <header className="flex items-center gap-2 px-3 sm:gap-3 pt-3 pb-2 sm:px-5 lg:px-6 lg:pt-4">
         <button type="button" className="-ml-1 rounded-lg p-2 text-tinta hover:bg-superficie lg:hidden" aria-label="Abrir menú" onClick={() => setMenu(true)}>
           <Menu className="size-5" />
         </button>
-        <p className="min-w-0 truncate font-display text-lg font-black sm:text-xl">{area.nombre}</p>
-        <span className="hidden h-8 w-px bg-borde sm:block" aria-hidden="true" />
-        <div className="hidden items-center gap-2.5 sm:flex">
+        <div className="min-w-0 leading-tight">
+          <h1 className="truncate font-display text-lg font-black sm:text-xl">{titulo}</h1>
+          {/* Con menú lateral (escritorio) el logo y el nombre ya están ahí: solo queda el área y el panel */}
+          <p className="hidden truncate text-xs text-suave lg:block">
+            {titulo !== area.nombre && `${area.nombre} · `}
+            {firebaseOn ? 'Panel del docente' : 'Modo de prueba'}
+          </p>
+        </div>
+        <span className="hidden h-8 w-px bg-borde sm:block lg:hidden" aria-hidden="true" />
+        <div className="hidden items-center gap-2.5 sm:flex lg:hidden">
           <Logo compacto />
           <span className="leading-tight">
             <span className="block text-sm font-extrabold">Recursos didácticos</span>
@@ -159,7 +196,6 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
             )}
             <div className="flex flex-wrap items-center gap-3">
               <div className="mr-auto min-w-0">
-                <h1 className="font-display text-lg font-black sm:text-xl">{s?.nombre}</h1>
                 {s?.ayuda && <p className="text-sm text-suave">{s.ayuda}</p>}
               </div>
               {acciones}

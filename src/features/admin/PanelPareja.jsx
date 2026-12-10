@@ -1,5 +1,6 @@
 // Sección «Juegos en pareja»: tabla con un interruptor por juego. Al tocar un juego se configura
 // a página completa (grados, asignaturas, preguntas propias y ajustes). Todo se guarda con lo demás.
+import { ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Campos } from './formularios.jsx';
 import { EmojiInput } from './ui.jsx';
@@ -235,11 +236,19 @@ export default function PanelPareja({ data, setData, abrir }) {
             const propias = totalPropias(id, c);
             return (
               <li key={id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 text-sm transition hover:bg-marca-50/60 md:grid-cols-[1fr_240px_120px_64px]">
-                <button type="button" onClick={() => setEditar(id)} className="min-w-0 text-left">
-                  <span className={`block truncate font-bold ${c.visible ? '' : 'text-suave'}`}>{nombre}</span>
-                  <span className="block truncate text-xs text-suave">
-                    <span className="md:hidden">{c.visible ? textoGrados(data.grados, c.gradosOcultos) : 'Apagado'}</span>
-                    <span className="max-md:hidden">{AJUSTES_JUEGO[id].desde ? 'Para jóvenes · ' : ''}Configurar</span>
+                <button type="button" onClick={() => setEditar(id)} className={`group flex min-w-0 items-center gap-3 text-left ${c.visible ? '' : 'opacity-60'}`}>
+                  <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-xl ${m.gradiente}`} aria-hidden="true">
+                    {m.emoji}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-bold">{nombre}</span>
+                    <span className="block truncate text-xs text-suave">
+                      <span className="md:hidden">{c.visible ? textoGrados(data.grados, c.gradosOcultos) : 'Apagado'}</span>
+                      <span className="inline-flex items-center gap-0.5 font-bold text-marca-700 max-md:hidden">
+                        {AJUSTES_JUEGO[id].desde && <span className="mr-1 font-semibold text-suave">Para jóvenes ·</span>}
+                        Configurar <ChevronRight className="size-3 transition group-hover:translate-x-0.5" aria-hidden="true" />
+                      </span>
+                    </span>
                   </span>
                 </button>
                 <span className="truncate text-suave max-md:hidden">{c.visible ? textoGrados(data.grados, c.gradosOcultos) : '—'}</span>
