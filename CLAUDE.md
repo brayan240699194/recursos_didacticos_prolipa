@@ -90,6 +90,11 @@ corrige el import; no relajes la prueba.
     haya contenido publicado.
 - **Visibilidad:** `visible: false` oculta sin borrar, en cascada (grado → unidades → lecciones;
   materia → sus lecciones). Los estudiantes reciben `soloVisible(data)`.
+- **Programación de actividades:** una actividad puede tener `desde` y `hasta` (texto de `datetime-local`, hora local).
+  El docente lo pone en «¿Cuándo pueden jugarlo?» (`ProgramarActividad` en `PanelContenido.jsx`: Siempre · Solo hoy · Mañana · 7 días · Elegir fechas). Reglas puras en
+  `dominio/contenido/horario.js`; `soloVisible(data, ahora)` quita las actividades fuera de horario (y la lección si no le queda
+  ninguna). `CurriculumContext` vuelve a filtrar solo a la hora exacta del próximo cambio (y al volver a la app). La vista
+  previa del docente (`?borrador=1`, que «Probar» usa siempre) no filtra.
 - **Bancos y generador:**
   - `contenido/bancos/<grado>.json` tienen, por asignatura, `tema`, 5 preguntas, 5 afirmaciones,
     5 pares, 6 palabras y una secuencia opcional. El formato está en `contenido/GUIA-BANCOS.md`.
@@ -290,7 +295,12 @@ export default {
 ## Juegos con cámara y micrófono
 
 - **Cámara (`features/camara/`):** globos, cuenta con tus dedos, clasifica con pinza, test de visión, dirige al robot
-  (`camara-robot`) y ordena la secuencia con pinza (`camara-secuencia`).
+  (`camara-robot`), ordena la secuencia con pinza (`camara-secuencia`) y responde con la cabeza (`camara-cabeza`).
+  - «Responde con la cabeza» (`CabezaResponde.jsx`) no usa manos: `camara/useCara.js` corre MediaPipe `FaceDetector`
+    (BlazeFace, ~230 KB, en el hilo principal) y `dominio/juegos/cabezaLogica.js` calcula el giro con la nariz respecto
+    de los ojos (calibra el frente, histéresis, sostener 650 ms y volver al centro). `ModoCamara` recibe `precargar`.
+  - En una caja con efecto (`key` que cambia para reanimar) y `Chispas` como hermano, usa claves distintas
+    (`caja-…` / `chispa-…`): con la misma clave React deja copias viejas de la caja.
   - Usan **MediaPipe `HandLandmarker`** (`@mediapipe/tasks-vision`) en el navegador (WebAssembly, GPU y, si no hay, CPU),
     unas 15 veces por segundo; el video nunca sale del dispositivo. Los archivos se preparan en `public/mediapipe/`
     con `scripts/setup-mediapipe.mjs` (corre solo antes de `dev` y `build`); si faltan, se piden al CDN.
@@ -329,6 +339,9 @@ export default {
 - **Lecciones de una asignatura (`SubjectPage.jsx`):** la primera pendiente y desbloqueada lleva el borde y la etiqueta «Aquí vas» (y la
   lista baja hasta ella si ya empezó). Una lección bloqueada dice «Primero termina «X»» con un enlace a esa lección. No atenúes la
   tarjeta entera (el enlace dejaría de leerse): solo el ícono y el título.
+- **Botón «atrás» del celular:** `ui/componentes/GuardiaSalida.jsx` (montado en `App.jsx`) marca la primera entrada del historial;
+  «atrás» retrocede pantallas y, cuando saldría de la app, pregunta «¿Quieres salir de la app?» (Cancelar / Salir). Al entrar al panel
+  desde el inicio de sesión se navega con `replace`, para que «atrás» no vuelva al login.
 - **Reproductor (`LessonPlayer.jsx`):** el avance se guarda al terminar cada actividad en `aa:avance:<perfilId>:<leccionId>`
   (`{ indice, resultados }`) y se borra al completar la lección. Al volver aparece un aviso flotante «Seguimos donde te quedaste» (se oculta
   solo; es `fixed` para no cambiar el alto de los juegos a pantalla completa) con «Empezar de nuevo». La «X» sale directo si `indice === 0`;

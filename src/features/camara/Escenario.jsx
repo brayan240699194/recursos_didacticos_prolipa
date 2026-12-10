@@ -255,7 +255,7 @@ export function Escenario({ camara, onSinCamara, children, className = '', clase
  * Opcionales: `icono` + `color` + `reglas` muestran la portada estilo minijuego (como InicioJuego);
  * `sinTarjeta`: el juego dibuja su propia `tarjeta` (para usar FinJuego sin tarjetas anidadas).
  */
-export default function ModoCamara({ actividad, etiqueta, instruccion, soloCamara = false, icono, color = 'var(--color-marca-600)', reglas = [], sinTarjeta = false, children }) {
+export default function ModoCamara({ actividad, etiqueta, instruccion, soloCamara = false, icono, color = 'var(--color-marca-600)', reglas = [], sinTarjeta = false, precargar = precargarManos, children }) {
   const [modo, setModo] = useState(null); // null | 'camara' | 'toque'
   const hayCamara = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
 
@@ -264,9 +264,9 @@ export default function ModoCamara({ actividad, etiqueta, instruccion, soloCamar
     if (!hayCamara) return undefined;
     const pedir = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
     const cancelar = window.cancelIdleCallback || clearTimeout;
-    const id = pedir(() => precargarManos());
+    const id = pedir(() => precargar());
     return () => cancelar(id);
-  }, [hayCamara]);
+  }, [hayCamara, precargar]);
 
   if (modo) {
     const contenido = children({ camara: modo === 'camara', volver: () => setModo(null), pasarATocar: () => setModo('toque') });

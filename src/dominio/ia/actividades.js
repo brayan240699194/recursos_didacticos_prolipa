@@ -149,6 +149,11 @@ export const GENERADORES = {
     ...juegoPreguntas('zona-segura', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
     armar: (j, ctx) => ({ ...juegoPreguntas('zona-segura', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Mueve al personaje hasta el refugio con la respuesta correcta antes de que llegue la tormenta.' }),
   },
+  'camara-cabeza': {
+    grupo: 'Juegos', icono: '🙆', nombre: 'Responde con la cabeza', sub: 'Gira la cabeza hacia la respuesta correcta', unidad: 'rondas',
+    ...juegoPreguntas('camara-cabeza', { maxLargo: 18, campo: 'rondas', extra: 'Respuestas muy cortas (se leen a los lados de la cámara); las opciones pueden llevar un emoji.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('camara-cabeza', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Gira la cabeza hacia la respuesta correcta y sostenla un momento.' }),
+  },
   kart: {
     grupo: 'Juegos', icono: '🏎️', nombre: 'Kart de respuestas', sub: 'Cambia de carril y recoge la respuesta correcta', unidad: 'rondas',
     ...juegoPreguntas('kart', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),

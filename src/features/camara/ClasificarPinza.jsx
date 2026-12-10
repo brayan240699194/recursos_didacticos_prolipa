@@ -232,15 +232,18 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                 const dentro = elementos.filter((e) => puestos[e.id] === b.id);
                 const fx = efecto?.caja === b.id ? efecto : null;
                 const activa = sobre === b.id;
+                const muchos = dentro.length > 3; // con varios objetos dentro, el ícono y los objetos se achican para caber
                 return (
                   <div
                     key={b.id}
                     className="pointer-events-none absolute"
                     style={{ left: `${(b.x - 0.45 / cats.length) * 100}%`, top: '4%', width: `${(0.9 / cats.length) * 100}%`, height: '40%' }}
                   >
+                    {/* La clave cambia con cada efecto (vuelve a animar). Debe ser distinta de la de Chispas: dos hermanos
+                        con la misma clave hacían que React dejara copias viejas de la caja apiladas debajo. */}
                     <div
-                      key={fx?.id}
-                      className={`flex size-full flex-col items-center justify-center rounded-2xl border-4 border-dashed p-1 text-center font-black text-[#1e293b] transition-[background-color,transform] duration-150 ${
+                      key={`caja-${fx?.id ?? 0}`}
+                      className={`flex size-full flex-col items-center justify-center overflow-hidden rounded-2xl border-4 border-dashed p-1 text-center font-black text-[#1e293b] transition-[background-color,transform] duration-150 ${
                         fx ? (fx.ok ? 'cp-bien' : 'cp-mal') : ''
                       } ${activa ? 'scale-105' : ''}`}
                       style={{
@@ -249,10 +252,13 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                         boxShadow: activa ? `0 0 0 4px ${b.color}55, 0 8px 18px ${b.color}55` : 'none',
                       }}
                     >
-                      <span className="text-[length:clamp(1.8rem,7cqw,3.5rem)] leading-none">{b.icono}</span>
+                      <span className={`${muchos ? 'text-[length:clamp(1.2rem,4.5cqw,2.4rem)]' : 'text-[length:clamp(1.8rem,7cqw,3.5rem)]'} leading-none`}>{b.icono}</span>
                       <span className="text-[length:clamp(.8rem,2.6cqw,1.4rem)]">{b.nombre}</span>
                       {dentro.length > 0 && (
-                        <span className="mt-1 flex max-w-full flex-wrap justify-center gap-0.5 text-[length:clamp(1rem,3cqw,1.8rem)] leading-none" aria-label={`${dentro.length} dentro`}>
+                        <span
+                          className={`mt-1 flex max-w-full flex-wrap justify-center gap-0.5 leading-none ${muchos ? 'text-[length:clamp(.8rem,2.2cqw,1.3rem)]' : 'text-[length:clamp(1rem,3cqw,1.8rem)]'}`}
+                          aria-label={`${dentro.length} dentro`}
+                        >
                           {dentro.map((e) => (
                             <span key={e.id} className="cp-cae" title={e.texto}>
                               {e.icono || '✔'}
@@ -261,7 +267,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                         </span>
                       )}
                     </div>
-                    {fx?.ok && <Chispas key={fx.id} x="50%" y="55%" color={b.color} texto={fx.texto} />}
+                    {fx?.ok && <Chispas key={`chispa-${fx.id}`} x="50%" y="55%" color={b.color} texto={fx.texto} />}
                   </div>
                 );
               })}

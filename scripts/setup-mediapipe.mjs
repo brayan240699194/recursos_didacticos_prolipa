@@ -1,6 +1,7 @@
 // Prepara los archivos del reconocimiento de manos (Lengua de señas) para funcionar SIN internet.
 //  1. Copia el runtime WebAssembly desde node_modules/@mediapipe/tasks-vision/wasm
 //  2. Descarga el modelo hand_landmarker.task (~7,5 MB) una sola vez
+//  3. Descarga el modelo de la cara blaze_face_short_range.tflite (~230 KB) para «Responde con la cabeza»
 // Se ejecuta solo antes de `npm run dev` y `npm run build`. Si falla (sin internet), la app
 // usará el CDN en tiempo de ejecución, así que NUNCA interrumpe la compilación.
 import { copyFileSync, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
@@ -33,5 +34,18 @@ if (existsSync(DESTINO_MODELO) && statSync(DESTINO_MODELO).size > 1_000_000) {
     console.log('✔ Modelo de manos descargado. Lengua de señas funcionará offline.');
   } catch (e) {
     console.warn(`⚠ No se pudo descargar el modelo de manos (${e.message}). Se usará el CDN cuando haya internet.`);
+  }
+}
+
+const DESTINO_CARA = 'public/mediapipe/models/blaze_face_short_range.tflite';
+const URL_CARA = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
+if (!existsSync(DESTINO_CARA) || statSync(DESTINO_CARA).size < 100_000) {
+  try {
+    const r = await fetch(URL_CARA, { signal: AbortSignal.timeout(60_000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    writeFileSync(DESTINO_CARA, Buffer.from(await r.arrayBuffer()));
+    console.log('✔ Modelo de la cara descargado.');
+  } catch (e) {
+    console.warn(`⚠ No se pudo descargar el modelo de la cara (${e.message}). Se usará el CDN cuando haya internet.`);
   }
 }
