@@ -333,7 +333,9 @@ export default {
   - `PanelGrados` y `PanelMaterias`: tabla + `PanelEdicion` (panel lateral de `compartido.jsx`, con `Estado`,
     `Interruptor` e `InterruptorVisible`). Cada sección administra solo lo suyo: ocultar una asignatura en un
     grado se hace desde el panel del grado (`materiasOcultas`).
-  - `PanelPareja`: tabla (cada juego con su emoji y degradado `gradiente`) con un interruptor por juego; al tocar uno, su configuración (activo, grados, asignaturas y «Más ajustes») se abre a todo el ancho.
+  - `PanelPareja`: tabla (cada juego con su emoji y degradado `gradiente`) con un botón «Ver» y un interruptor por juego. «Ver» abre `VistaPareja.jsx`: el juego real jugable en una sala en memoria
+    (`adaptadores/local/salasPrueba.js`, códigos `PRUEBA-…`; `aplicacion/salas.js` desvía `actualizarJugador`/`actualizarTablero`/`jugarTablero` a ella según el código), sin Firebase ni segundo
+    dispositivo; en los juegos por turnos el docente controla a los dos jugadores. Un juego nuevo funciona ahí sin cambios si usa esas tres funciones; al tocar uno, su configuración (activo, grados, asignaturas y «Más ajustes») se abre a todo el ancho.
     A la derecha, «Tus preguntas» (o «Tus parejas de cartas») por grado, con «Usar solo mis preguntas»; se guardan en `data.pareja` y aparecen primero en las partidas.
   - El menú del perfil (encabezado de `MarcoAdmin`) tiene «Ver como estudiante», «Modo nocturno» y «Cerrar sesión», y además «Descargar una copia» / «Cargar una copia»
     (sección «Copia de seguridad»). El título del encabezado es el nombre de la vista actual y, en escritorio, debajo va el área. Para el docente, publicar se llama **«Guardar»** (botón «Guardar» / «Guardado», aviso «Sin guardar»

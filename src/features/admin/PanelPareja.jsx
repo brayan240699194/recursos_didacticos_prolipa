@@ -1,6 +1,6 @@
 // Sección «Juegos en pareja»: tabla con un interruptor por juego. Al tocar un juego se configura
 // a página completa (grados, asignaturas, preguntas propias y ajustes). Todo se guarda con lo demás.
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Play } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Campos } from './formularios.jsx';
 import { EmojiInput } from './ui.jsx';
@@ -8,6 +8,7 @@ import { Campo, Interruptor, InterruptorVisible, btn, inp } from './compartido.j
 import { AJUSTES_JUEGO, ORDEN_JUEGOS, TODOS_LOS_GRADOS, configJuego, conConfigJuego, conParejaActiva, conPropiasDeGrado, parValido, parejaActiva, preguntaValida } from '../../dominio/pareja/configPareja.js';
 import { recolectarPares, recolectarPreguntas } from '../../dominio/pareja/parejaLogica.js';
 import { JUEGOS } from '../pareja/juegos/index.js';
+import VistaPareja from './VistaPareja.jsx';
 
 const chip = (activo) => `rounded-lg px-2.5 py-1.5 text-sm font-bold ring-1 transition ${activo ? 'bg-marca-600 text-white ring-marca-600' : 'text-suave ring-borde hover:bg-marca-50'}`;
 const atajo = 'rounded-md px-2 py-1 text-xs font-bold text-marca-700 hover:bg-marca-50';
@@ -206,6 +207,7 @@ function ConfigJuego({ id, data, setData, onCerrar }) {
 export default function PanelPareja({ data, setData, abrir }) {
   const activa = parejaActiva(data);
   const [editar, setEditar] = useState('');
+  const [ver, setVer] = useState('');
   const cerrar = useCallback(() => setEditar(''), []);
   if (editar) return <ConfigJuego key={editar} id={editar} data={data} setData={setData} onCerrar={cerrar} />;
   return (
@@ -222,7 +224,7 @@ export default function PanelPareja({ data, setData, abrir }) {
       </div>
 
       <div className={`overflow-hidden rounded-2xl border border-borde bg-superficie shadow-tarjeta ${activa ? '' : 'pointer-events-none opacity-50'}`} aria-disabled={!activa}>
-        <div className="hidden grid-cols-[1fr_240px_120px_64px] gap-3 border-b border-borde px-4 py-2.5 text-xs font-bold text-suave md:grid">
+        <div className="hidden grid-cols-[1fr_240px_120px_150px] gap-3 border-b border-borde px-4 py-2.5 text-xs font-bold text-suave md:grid">
           <span>Juego</span>
           <span>Lo ven</span>
           <span className="text-right">Tus preguntas</span>
@@ -235,7 +237,7 @@ export default function PanelPareja({ data, setData, abrir }) {
             const nombre = c.nombre || m.nombre;
             const propias = totalPropias(id, c);
             return (
-              <li key={id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 text-sm transition hover:bg-marca-50/60 md:grid-cols-[1fr_240px_120px_64px]">
+              <li key={id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 text-sm transition hover:bg-marca-50/60 md:grid-cols-[1fr_240px_120px_150px]">
                 <button type="button" onClick={() => setEditar(id)} className={`group flex min-w-0 items-center gap-3 text-left ${c.visible ? '' : 'opacity-60'}`}>
                   <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-xl ${m.gradiente}`} aria-hidden="true">
                     {m.emoji}
@@ -253,7 +255,10 @@ export default function PanelPareja({ data, setData, abrir }) {
                 </button>
                 <span className="truncate text-suave max-md:hidden">{c.visible ? textoGrados(data.grados, c.gradosOcultos) : '—'}</span>
                 <span className="text-right text-suave tabular-nums max-md:hidden">{propias || '—'}</span>
-                <span className="flex justify-end">
+                <span className="flex items-center justify-end gap-2">
+                  <button type="button" onClick={() => setVer(id)} className="flex items-center gap-1 rounded-lg border border-borde px-2.5 py-1.5 text-xs font-bold text-tinta/80 transition hover:bg-marca-50" title={`Prueba «${nombre}» tal como lo juegan los estudiantes`}>
+                    <Play className="size-3.5 fill-current" aria-hidden="true" /> Ver
+                  </button>
                   <Interruptor activo={c.visible} etiqueta={`${nombre}: ${c.visible ? 'activo, toca para apagar' : 'apagado, toca para activar'}`} onClick={() => setData(conConfigJuego(data, id, { visible: !c.visible }))} />
                 </span>
               </li>
@@ -261,7 +266,7 @@ export default function PanelPareja({ data, setData, abrir }) {
           })}
         </ul>
       </div>
-
+      {ver && <VistaPareja id={ver} data={data} onCerrar={() => setVer('')} />}
     </div>
   );
 }
