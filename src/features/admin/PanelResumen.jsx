@@ -146,7 +146,7 @@ export default function PanelResumen({ data, sucio, errores, setTab }) {
           <h2 id="titulo-accesos" className="px-3 pt-2 pb-1 text-sm font-black">
             ¿Qué quieres hacer?
           </h2>
-          <Acceso Icono={PencilLine} titulo="Crear o editar una lección" texto="Elige el grado y la asignatura" onClick={() => setTab('contenido')} />
+          <Acceso Icono={PencilLine} titulo="Crear un juego" texto="Elige el grado, crea un tema y agrégale juegos" onClick={() => setTab('contenido')} />
           <Acceso Icono={LayoutTemplate} titulo="Probar una plantilla" texto="Mira cada tipo de actividad y úsalo" onClick={() => setTab('plantillas')} />
           <Acceso Icono={Users} titulo="Juegos en pareja" texto="Enciende juegos y agrega preguntas" onClick={() => setTab('pareja')} />
           <Acceso Icono={Bot} titulo="Tutor IA" texto="Pistas y explicaciones para estudiantes" onClick={() => setTab('ia')} />

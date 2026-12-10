@@ -182,7 +182,7 @@ export function SelectorActividad({ tipos, onElegir, onVer }) {
   return (
     <>
       <button type="button" onClick={() => setAbierto(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-marca-600 px-3 py-2 text-sm font-bold text-white hover:bg-marca-700">
-        + Agregar actividad
+        + Agregar juego o actividad
       </button>
       {abierto && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Elegir actividad">

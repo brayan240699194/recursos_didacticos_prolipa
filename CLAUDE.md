@@ -334,7 +334,7 @@ export default {
     lectura/voz, acción, tipo app, sensores, cámara, robot y simuladores), cada tipo en **una sola**; las usan este catálogo y `SelectorActividad`. Un tipo nuevo
     debe agregarse a una categoría (si no, cae en «Otros»). Se muestran en una fila con desplazamiento horizontal y la lista va **paginada** (`POR_PAGINA` = 12, `paginar`
     de `dominio/comun/utilidades.js`): números en escritorio y «Página N de M» en celular; al buscar o cambiar de categoría vuelve a la página 1.
-  - `PanelGrados` y `PanelMaterias`: tabla + `PanelEdicion` (panel lateral de `compartido.jsx`, con `Estado`,
+  - `PanelGrados` y `PanelMaterias`: tabla (cada fila lleva un ícono de lápiz «Editar» al final; toda la fila también abre el panel) + `PanelEdicion` (panel lateral de `compartido.jsx`, con `Estado`,
     `Interruptor` e `InterruptorVisible`). Cada sección administra solo lo suyo: ocultar una asignatura en un
     grado se hace desde el panel del grado (`materiasOcultas`).
   - `PanelPareja`: tabla (cada juego con su emoji y degradado `gradiente`) con un botón «Ver» y un interruptor por juego. «Ver» abre `VistaPareja.jsx`: el juego real jugable en una sala en memoria
@@ -351,13 +351,17 @@ export default {
     estudiante); un estudiante entra a la app. `Admin.jsx` sin sesión redirige a `/`. `Login.jsx` ya no se
     muestra como pantalla; de ahí solo se usa `FormularioProlipa` (dentro de «Mis cursos»).
   - `compartido.jsx`: contexto `Acciones` (`pedir`, `vista`, `ir`), estilos `btn`/`inp`, `Campo`, visibilidad.
+  - **«Crear juegos»** (`PanelContenido`, antes «Lecciones y actividades»): el docente crea los juegos de cada grado. Al abrirla sale un aviso con el orden de trabajo (grado y asignatura → unidad → lecciones);
+    **no hay guía de pasos fija** (se probó y se quitó). **Vocabulario del docente:** «tema» (= lección), «juego o actividad» (= actividad); «unidad» es opcional (se crea sola). Botón principal «Nuevo tema» (`NuevaLeccion`);
+    «Probar como estudiante» abre la vista previa. No vuelvas a poner «lección» ni «XP» en la interfaz (se dice «puntos»). Cada juego del tema es una tarjeta con su emoji (`ICONO_TIPO`) y los botones visibles «Editar» y «Probar»;
+    el tema y la unidad explican en una línea qué son.
   - `PanelContenido` (el editor de lección no cambia la asignatura: se fija con el filtro) y `PanelIA`. Los respaldos se siguen creando al guardar,
     pero ya no hay pantalla de «Versiones anteriores».
   - `ui.jsx` → `SelectorActividad`: abre en «Más usadas» (`MAS_USADAS`, compartida con `NuevaLeccion`), pestañas con conteo,
     tarjetas compactas y una barra inferior con «Ver cómo se juega» y «Agregar» (doble clic agrega).
   - `formularios.jsx`: `TIPOS` y `Campos`, el editor genérico por campos.
     Los campos de texto con «(opcional…)» en la etiqueta se pliegan como «+ Explicación»; las opciones se marcan con el botón «Correcta».
-  - `NuevaLeccion.jsx`: crear una lección en un paso (nombre + actividad). Si la asignatura no tiene unidad en el grado, se crea sola (`crearLeccionCon`).
+  - `NuevaLeccion.jsx` («Nuevo tema»): crear en un paso (nombre + primer juego, con la descripción del juego elegido). Si la asignatura no tiene unidad en el grado, se crea sola (`crearLeccionCon`).
   - En la app del estudiante, las lecciones de una asignatura se muestran como «Temas» (pestañas Temas / Recursos).
   - `ui.jsx`: `Confirmar`, `EmojiInput` y `SelectorActividad`.
 - **Antes de publicar:** se ejecuta `validarCurriculo` (`dominio/contenido/validacion.js`).

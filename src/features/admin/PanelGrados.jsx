@@ -1,7 +1,7 @@
 // Sección «Grados»: solo administra grados. Tabla; al tocar uno se edita en el panel lateral:
 // nombre, color, orden, visibilidad y qué asignaturas se muestran en ese grado.
 import { useState } from 'react';
-import { Search } from 'lucide-react';
+import { Pencil, Search } from 'lucide-react';
 import { esVisible, impactoOcultar } from '../../dominio/contenido/visibilidad.js';
 import { Campo, Estado, Interruptor, InterruptorVisible, PanelEdicion, btn, clon, conVisible, inp, mover, norm, nuevoId, slug, useAcciones, useAlternarVisible } from './compartido.jsx';
 
@@ -86,17 +86,18 @@ export default function PanelGrados({ data, setData }) {
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-borde bg-superficie shadow-tarjeta">
-        <div className="hidden grid-cols-[1fr_200px_90px_90px_110px] gap-3 border-b border-borde px-4 py-2.5 text-xs font-bold text-suave md:grid">
+        <div className="hidden grid-cols-[1fr_200px_90px_90px_110px_32px] gap-3 border-b border-borde px-4 py-2.5 text-xs font-bold text-suave md:grid">
           <span>Grado</span>
           <span>Nivel</span>
           <span className="text-right">Unidades</span>
           <span className="text-right">Lecciones</span>
           <span>Estado</span>
+          <span className="sr-only">Editar</span>
         </div>
         <ul className="divide-y divide-borde">
           {lista.map(({ g: x }) => (
             <li key={x.id}>
-              <button type="button" onClick={() => setEditar(x.id)} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 px-4 py-3 text-left text-sm transition hover:bg-marca-50/60 md:grid-cols-[1fr_200px_90px_90px_110px]">
+              <button type="button" onClick={() => setEditar(x.id)} aria-label={`Editar ${x.nombre}`} className="group grid w-full grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-1 px-4 py-3 text-left text-sm transition hover:bg-marca-50/60 md:grid-cols-[1fr_200px_90px_90px_110px_32px]">
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span className="size-3 shrink-0 rounded-full" style={{ background: x.color || '#6366f1' }} aria-hidden="true" />
                   <span className={`truncate font-bold ${esVisible(x) ? '' : 'text-suave'}`}>{x.nombre}</span>
@@ -108,6 +109,9 @@ export default function PanelGrados({ data, setData }) {
                   <span className="md:hidden"> lecciones</span>
                 </span>
                 <span className="max-md:col-start-2 max-md:row-span-2 max-md:row-start-1">{esVisible(x) ? <Estado>Visible</Estado> : <Estado tono="gris">Oculto</Estado>}</span>
+                <span className="flex size-8 items-center justify-center rounded-lg border border-borde text-suave transition group-hover:border-marca-300 group-hover:bg-marca-50 group-hover:text-marca-700 max-md:col-start-3 max-md:row-span-2 max-md:row-start-1" aria-hidden="true">
+                  <Pencil className="size-4" />
+                </span>
               </button>
             </li>
           ))}
