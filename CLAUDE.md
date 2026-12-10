@@ -24,7 +24,7 @@ tiempo real y un panel para docentes sin conocimientos técnicos.
 | `npm run dev` | Desarrollo (prepara MediaPipe antes) |
 | `npm run dev:movil` | HTTPS en la red local (sensores y cámara en celulares) |
 | `npm run dev:lan` / `npm run serve:lan` / `npm run serve:movil` | Desarrollo o `dist/` en la red local (HTTP / HTTP / HTTPS), puerto 4173 en `serve:*` |
-| `npm test` | `node --test tests/*.test.mjs` (≈530 pruebas, sin dependencias extra) |
+| `npm test` | `node --test tests/*.test.mjs` (≈540 pruebas, sin dependencias extra) |
 | `node --test tests/oferta.test.mjs` | Una sola prueba (archivo). Por nombre: `node --test --test-name-pattern="texto" tests/*.test.mjs` |
 | `npm run validate:data` | Valida `public/curriculo-data.json` (campos, robots con solución) |
 | `npm run build` / `npm run preview` | Compilar y servir `dist/` (puerto 4173) |
@@ -99,7 +99,7 @@ corrige el import; no relajes la prueba.
 
 ## Cómo se implementa un juego individual (tipo de actividad)
 
-Hay 75 tipos de actividad. Cada juego individual es una actividad dentro de una lección.
+Hay 73 tipos de actividad (se retiraron «Linterna en la oscuridad» y «Central de emergencias»). Cada juego individual es una actividad dentro de una lección.
 **Ejemplo de referencia:** «Oferta relámpago» →
 [ofertaLogica.js](src/dominio/juegos/ofertaLogica.js) + [OfertaRelampago.jsx](src/features/games/OfertaRelampago.jsx)
 + [oferta.test.mjs](tests/oferta.test.mjs).
@@ -148,6 +148,10 @@ Hay 75 tipos de actividad. Cada juego individual es una actividad dentro de una 
     se suaviza con `dominio/camara/filtro.js` (One Euro). En el bucle del juego mueve los nodos directo
     (refs + `style`), sin `setState` por cuadro: React solo dibuja cuando algo cambia (acierto, ronda).
   - Las animaciones propias van en una constante `ESTILOS` con sus `@keyframes`, dentro del mismo archivo.
+  - **Celular en vertical (`Escenario vertical`):** la escena pasa a 4:5 (`.esc-vertical`, ancho = alto libre × 0,8) para no dejar la mitad de la pantalla vacía. Hoy solo lo usa `camara-robot`
+    (`RobotLaberinto.jsx`): decide al empezar con `matchMedia('(max-width: 640px) and (orientation: portrait)')`, gira el laberinto (`generarPartida(cfg, r, true)`: más filas que columnas),
+    `casillaEn(lab, x, y, ESCENA.vertical)` y dibuja dentro del tablero la pregunta arriba y las respuestas en una columna grande (`PREGUNTA_VERTICAL`, `zonaOpcion`; letra con `cqw`). El título de arriba no se repite (queda el botón de escuchar). Si otro juego de cámara lo adopta, dibuja su tablero en 4×5 y pasa `vertical` a `Escenario`.
+    Al probar en el iframe de 390 px, una recarga en caliente (HMR) a mitad de partida deja el estado inconsistente: recarga el iframe antes de dar por malo un comportamiento.
   - **Pantalla completa:** el área de juego va en `<div className="escenario … [--ratio:ancho/alto]">`.
     `useEscenarioLibre` (`ui/hooks/`, desde `ActivityRenderer`) mide el alto libre real (`--alto-libre`) y
     `index.css` lo usa: en pantallas horizontales el escenario va a la izquierda con todo el alto y el resto

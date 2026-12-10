@@ -64,11 +64,12 @@ export function BotonCambiarModo({ onConfirmar }) {
  * Opcionales (los usuarios antiguos no los necesitan):
  *  - claseEscena: clases de tamaño del área 4:3 (por defecto `max-w-2xl`; p. ej. la clase global `escenario`).
  *  - onEstado(estado): avisa 'inactivo' | 'cargando' | 'activo' | 'error' (para pausar relojes mientras carga).
+ *  - vertical: escena 4:5 en lugar de 4:3 (celular en vertical; el juego debe dibujar su tablero en 4×5).
  *  - manos: cuántas manos buscar (1 por defecto, más rápido; CuentaDedos usa 2).
  * El cursor es un objeto estable (se modifica en su lugar): x/y = posición filtrada de la mano y
  * sx/sy = posición que se dibuja (60 fps). Los juegos usan sx/sy.
  */
-export function Escenario({ camara, onSinCamara, children, className = '', claseEscena = 'max-w-2xl', onEstado, manos = 1 }) {
+export function Escenario({ camara, onSinCamara, children, className = '', claseEscena = 'max-w-2xl', onEstado, manos = 1, vertical = false }) {
   const cursor = useRef({ visible: false, x: 0.5, y: 0.5, sx: 0.5, sy: 0.5, pinch: false, dedos: 0, dwell: 0 });
   const escenaRef = useRef(null);
   const punteroRef = useRef(null);
@@ -189,7 +190,7 @@ export function Escenario({ camara, onSinCamara, children, className = '', clase
       <div className="esc-area">
       <div
         ref={escenaRef}
-        className={`relative mx-auto aspect-[4/3] w-full ${claseEscena} touch-none overflow-hidden rounded-3xl bg-slate-900 select-none`}
+        className={`relative mx-auto ${vertical ? 'esc-vertical aspect-[4/5]' : 'aspect-[4/3]'} w-full ${claseEscena} touch-none overflow-hidden rounded-3xl bg-slate-900 select-none`}
         onPointerDown={(e) => {
           try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* puntero sintético */ }
           punteroEvento(e, true);

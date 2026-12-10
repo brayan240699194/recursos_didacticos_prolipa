@@ -383,6 +383,8 @@
 .modo-juego .tarjeta > .cd-numeros { flex: 1; min-height: 0; container-type: size; }
 .modo-juego .tarjeta > .esc-camara > .esc-area { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
 .modo-juego .tarjeta > .esc-camara > .esc-area > .escenario { width: min(100cqw, 133.333cqh); max-width: none; margin: 0; container-type: size; }
+/* Escena vertical (4:5): el ancho depende del alto libre (alto × 0,8). */
+.modo-juego .tarjeta > .esc-camara > .esc-area > .escenario.esc-vertical { width: min(100cqw, 80cqh); }
 @media (max-height: 700px) {
   .modo-juego .tarjeta:has(> :is(.esc-camara, .cd-numeros)) .mb-3 { margin-bottom: .35rem; }
   .modo-juego .tarjeta:has(> :is(.esc-camara, .cd-numeros)) h2 { font-size: 1rem; }

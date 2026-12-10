@@ -59,15 +59,18 @@ export function puertasEn(lab, cantidad) {
   return [...new Set(out)];
 }
 
-/** Casilla que está bajo un punto de la escena (x, y de 0 a 1). */
-export function casillaEn(lab, x, y) {
+/** Proporción de la escena en «unidades»: horizontal 4×3 (por defecto) o vertical 4×5 (celular en vertical). */
+export const ESCENA = { horizontal: { ancho: 4, alto: 3 }, vertical: { ancho: 4, alto: 5 } };
+
+/** Casilla que está bajo un punto de la escena (x, y de 0 a 1). `escena`: proporción de la escena (por defecto 4×3). */
+export function casillaEn(lab, x, y, escena = ESCENA.horizontal) {
   const ancho = lab.cols;
   const alto = lab.filas;
-  const cs = Math.min(4 / ancho, 3 / alto); // lado de casilla en «unidades de escena 4×3»
-  const ox = (4 - cs * ancho) / 2;
-  const oy = (3 - cs * alto) / 2;
-  const cx = limitar(Math.floor((x * 4 - ox) / cs), 0, ancho - 1);
-  const cy = limitar(Math.floor((y * 3 - oy) / cs), 0, alto - 1);
+  const cs = Math.min(escena.ancho / ancho, escena.alto / alto); // lado de casilla en «unidades de escena»
+  const ox = (escena.ancho - cs * ancho) / 2;
+  const oy = (escena.alto - cs * alto) / 2;
+  const cx = limitar(Math.floor((x * escena.ancho - ox) / cs), 0, ancho - 1);
+  const cy = limitar(Math.floor((y * escena.alto - oy) / cs), 0, alto - 1);
   return cy * ancho + cx;
 }
 
@@ -161,9 +164,10 @@ export function preguntasDePuertas(cfg, cantidad, r = Math.random) {
   return out;
 }
 
-export function generarPartida(cfg, r = Math.random) {
+/** `vertical`: el laberinto se gira (más filas que columnas) para llenar una escena vertical. */
+export function generarPartida(cfg, r = Math.random, vertical = false) {
   const { cols, filas } = TAMANOS[cfg.nivel];
-  const lab = generarLaberinto(cols, filas, r);
+  const lab = vertical ? generarLaberinto(filas, cols, r) : generarLaberinto(cols, filas, r);
   const puertas = puertasEn(lab, cfg.puertas);
   return { lab, puertas, preguntas: preguntasDePuertas(cfg, puertas.length, r) };
 }

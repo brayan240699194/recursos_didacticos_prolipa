@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NIVELES, TAMANOS, camino, casillaEn, configDe, generarLaberinto, generarPartida, pasoDireccion, preguntaDeOperacion, preguntasDePuertas, preguntasPropias, problemasRobot, puertasEn, siguientePaso } from '../src/dominio/juegos/robotLaberintoLogica.js';
+import { ESCENA, NIVELES, TAMANOS, camino, casillaEn, configDe, generarLaberinto, generarPartida, pasoDireccion, preguntaDeOperacion, preguntasDePuertas, preguntasPropias, problemasRobot, puertasEn, siguientePaso } from '../src/dominio/juegos/robotLaberintoLogica.js';
 
 function semilla(s) {
   return () => {
@@ -127,4 +127,27 @@ test('preguntas de las puertas: propias primero (con la respuesta bien seguida) 
   assert.equal(preguntasDePuertas(configDe({}), 3, semilla(1)).length, 0);
   const partida = generarPartida(configDe({ preguntas, nivel: 'medio', puertas: 4 }), semilla(5));
   assert.equal(partida.preguntas.length, partida.puertas.length);
+});
+
+test('escena vertical: el laberinto se gira y llena una escena 4×5', () => {
+  for (const nivel of Object.keys(NIVELES)) {
+    const { cols, filas } = TAMANOS[nivel];
+    const { lab, puertas } = generarPartida(configDe({ nivel, operaciones: 'suma' }), semilla(3), true);
+    assert.deepEqual([lab.cols, lab.filas], [filas, cols]);
+    assert.ok(lab.filas >= lab.cols, 'más alto que ancho');
+    assert.equal(puertas.length, TAMANOS[nivel].puertas);
+    assert.equal(camino(lab, lab.inicio, lab.meta).at(-1), lab.meta);
+  }
+  assert.deepEqual([...Object.values(ESCENA.vertical)], [4, 5]);
+});
+
+test('casillaEn con la escena vertical cubre los bordes', () => {
+  const lab = generarLaberinto(4, 5, semilla(2));
+  assert.equal(casillaEn(lab, 0, 0, ESCENA.vertical), 0);
+  assert.equal(casillaEn(lab, 1, 1, ESCENA.vertical), 4 * 5 - 1);
+  assert.equal(casillaEn(lab, 0.99, 0, ESCENA.vertical), 3);
+  assert.equal(casillaEn(lab, 0, 0.99, ESCENA.vertical), 16);
+  // Sin el argumento sigue siendo la escena horizontal 4×3
+  const h = generarLaberinto(6, 5, semilla(1));
+  assert.equal(casillaEn(h, 1, 1), 29);
 });

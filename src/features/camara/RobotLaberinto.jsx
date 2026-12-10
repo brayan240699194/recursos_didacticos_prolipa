@@ -6,7 +6,7 @@ import { sonar, vibrar } from '../../ui/sonido.js';
 import { FinJuego, Marcador } from '../games/comun.jsx';
 import ModoCamara, { BotonCambiarModo, Escenario } from './Escenario.jsx';
 import { aciertosNetos, puntosAcierto, rapidezDe } from '../../dominio/camara/puntuacion.js';
-import { NIVELES, VIDAS_ROBOT, casillaEn, configDe, generarPartida, pasoDireccion, siguientePaso } from '../../dominio/juegos/robotLaberintoLogica.js';
+import { ESCENA, NIVELES, VIDAS_ROBOT, casillaEn, configDe, generarPartida, pasoDireccion, siguientePaso } from '../../dominio/juegos/robotLaberintoLogica.js';
 
 // Dirige al robot
 // Guía al robot con la punta del índice (o con el dedo / mouse) por el laberinto. Cada puerta pide responder
@@ -18,20 +18,32 @@ import { NIVELES, VIDAS_ROBOT, casillaEn, configDe, generarPartida, pasoDireccio
 // Vidas: 3. Una respuesta equivocada quita una vida y tacha esa opción. Con 0 vidas termina la partida.
 // aciertos = puertas abiertas − errores (nunca negativo); total = número de puertas.
 // Sin cámara: se arrastra el dedo o el mouse; también sirven las flechas del teclado y las teclas 1 a 4.
+// En celular en vertical la escena es 4:5, el laberinto se gira (más filas que columnas) y las respuestas van en una columna grande.
 
 const COLOR = '#2563eb';
 const PASO_MS = 150; // un paso del robot cada 150 ms mientras el dedo lo llama
 const ESPERA_RESPUESTA_MS = 900; // tiempo apuntando a una respuesta para elegirla
 const SEG_REFERENCIA = 10;
-const W = 400;
-const H = 300;
+/** ¿Celular en vertical? Se decide al empezar la partida (girar el equipo a medias no cambia el tablero). */
+const esCelularVertical = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 640px) and (orientation: portrait)').matches);
 
-/** Zona (0-1 de la escena) de cada respuesta. */
-const zonaOpcion = (i) => ({ x: 0.05 + (i % 2) * 0.46, y: 0.44 + Math.floor(i / 2) * 0.27, w: 0.44, h: 0.23 });
+/** Zona (0-1 de la escena) de cada respuesta: 2×2 abajo en horizontal; en vertical, la pregunta arriba y las respuestas en una columna debajo. */
+const PREGUNTA_VERTICAL = { x: 0.05, y: 0.03, w: 0.9, h: 0.23 };
+function zonaOpcion(i, vertical, cantidad) {
+  if (!vertical) return { x: 0.05 + (i % 2) * 0.46, y: 0.44 + Math.floor(i / 2) * 0.27, w: 0.44, h: 0.23 };
+  const sep = 0.02;
+  const y0 = PREGUNTA_VERTICAL.y + PREGUNTA_VERTICAL.h + 0.03;
+  const alto = Math.min(0.2, (1 - 0.03 - y0 - (cantidad - 1) * sep) / cantidad);
+  return { x: 0.05, y: y0 + i * (alto + sep), w: 0.9, h: alto };
+}
 
 function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }) {
   const cfg = useMemo(() => configDe(actividad), [actividad]);
-  const partida = useMemo(() => generarPartida(cfg), [cfg]);
+  const [vertical] = useState(esCelularVertical);
+  const W = vertical ? 320 : 400;
+  const H = vertical ? 400 : 300;
+  const escena = vertical ? ESCENA.vertical : ESCENA.horizontal;
+  const partida = useMemo(() => generarPartida(cfg, Math.random, vertical), [cfg, vertical]);
   const { lab, puertas, preguntas } = partida;
   const n = puertas.length;
   const cs = Math.min(W / lab.cols, H / lab.filas);
@@ -136,7 +148,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       if (s.puerta == null) {
         c.dwell = 0;
         if (c.visible && t - s.tPaso >= PASO_MS) {
-          const siguiente = siguientePaso(lab, s.rob, casillaEn(lab, px, py), s.cerradas);
+          const siguiente = siguientePaso(lab, s.rob, casillaEn(lab, px, py, escena), s.cerradas);
           if (siguiente !== s.rob) entrar(siguiente, t);
         }
       } else if (t >= s.bloqueo) {
@@ -144,7 +156,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         let h = -1;
         if (c.visible) {
           q.opciones.forEach((_, i) => {
-            const z = zonaOpcion(i);
+            const z = zonaOpcion(i, vertical, q.opciones.length);
             if (!s.tachadas.has(i) && px >= z.x && px <= z.x + z.w && py >= z.y && py <= z.y + z.h) h = i;
           });
         }
@@ -219,16 +231,20 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidas!
           </span>
         )}
+        {vertical && q && <BotonEscuchar texto={q.pregunta} etiqueta="Escuchar la pregunta" />}
         <span className="flex-1" />
         <BotonCambiarModo onConfirmar={volver} />
       </div>
 
-      <div className="mb-3 flex items-center gap-2">
-        <BotonEscuchar texto={q ? q.pregunta : instruccion} etiqueta={q ? 'Escuchar la pregunta' : 'Escuchar instrucciones'} />
-        <h2 className="flex-1 text-lg leading-snug font-black sm:text-xl">{q ? q.pregunta : instruccion}</h2>
-      </div>
+      {/* En celular vertical la pregunta ya se ve dentro del tablero: no se repite arriba (el tablero queda más grande). */}
+      {!(vertical && q) && (
+        <div className="mb-3 flex items-center gap-2">
+          <BotonEscuchar texto={q ? q.pregunta : instruccion} etiqueta={q ? 'Escuchar la pregunta' : 'Escuchar instrucciones'} />
+          <h2 className="flex-1 text-lg leading-snug font-black sm:text-xl">{q ? q.pregunta : instruccion}</h2>
+        </div>
+      )}
 
-      <Escenario camara={camara} onSinCamara={pasarATocar} onEstado={(e) => (camEstado.current = e)} claseEscena="escenario [--ratio:1.333] [--max:42rem] [--reservado:21rem]">
+      <Escenario camara={camara} onSinCamara={pasarATocar} onEstado={(e) => (camEstado.current = e)} vertical={vertical} claseEscena={`escenario ${vertical ? '[--ratio:0.8]' : '[--ratio:1.333]'} [--max:42rem] [--reservado:21rem]`}>
         {(c) => {
           cursorRef.current = c;
           return (
@@ -250,17 +266,26 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
 
               {q && (
                 <div className="absolute inset-0 z-20 rounded-3xl bg-[#0f172a]/72">
-                  <p className="absolute inset-x-[4%] top-[4%] flex h-[34%] items-center justify-center text-center text-lg leading-tight font-black text-[#ffffff] sm:text-3xl">{q.pregunta}</p>
+                  {vertical ? (
+                    <p
+                      className="absolute flex items-center justify-center text-center leading-tight font-black text-[#ffffff]"
+                      style={{ left: `${PREGUNTA_VERTICAL.x * 100}%`, top: `${PREGUNTA_VERTICAL.y * 100}%`, width: `${PREGUNTA_VERTICAL.w * 100}%`, height: `${PREGUNTA_VERTICAL.h * 100}%`, fontSize: q.pregunta.length > 70 ? 'clamp(.9rem, 5.3cqw, 1.3rem)' : 'clamp(1.05rem, 6.4cqw, 1.6rem)' }}
+                    >
+                      {q.pregunta}
+                    </p>
+                  ) : (
+                    <p className="absolute inset-x-[4%] top-[4%] flex h-[34%] items-center justify-center text-center text-lg leading-tight font-black text-[#ffffff] sm:text-3xl">{q.pregunta}</p>
+                  )}
                   {q.opciones.map((o, i) => {
-                    const z = zonaOpcion(i);
+                    const z = zonaOpcion(i, vertical, q.opciones.length);
                     const tachada = tachadas.includes(i);
                     return (
                       <div
                         key={i}
-                        className={`pointer-events-none absolute flex items-center justify-center gap-1 rounded-2xl border-4 px-2 text-center text-base leading-tight font-black text-[#1e293b] sm:text-2xl ${tachada ? 'border-[#fca5a5] bg-[#fee2e2] line-through opacity-60' : hover === i ? 'scale-105 border-[#10b981] bg-[#ecfdf5] shadow-xl' : 'border-[#cbd5e1] bg-[#ffffff]'}`}
-                        style={{ left: `${z.x * 100}%`, top: `${z.y * 100}%`, width: `${z.w * 100}%`, height: `${z.h * 100}%`, transition: 'transform .12s' }}
+                        className={`pointer-events-none absolute flex items-center justify-center gap-1 rounded-2xl border-4 px-2 text-center leading-tight font-black text-[#1e293b] ${vertical ? '' : 'text-base sm:text-2xl'} ${tachada ? 'border-[#fca5a5] bg-[#fee2e2] line-through opacity-60' : hover === i ? 'scale-105 border-[#10b981] bg-[#ecfdf5] shadow-xl' : 'border-[#cbd5e1] bg-[#ffffff]'}`}
+                        style={{ left: `${z.x * 100}%`, top: `${z.y * 100}%`, width: `${z.w * 100}%`, height: `${z.h * 100}%`, transition: 'transform .12s', ...(vertical ? { fontSize: q.opciones.length > 3 ? 'clamp(.82rem, 4.8cqw, 1.15rem)' : 'clamp(.9rem, 5.4cqw, 1.3rem)' } : {}) }}
                       >
-                        <span className="rounded-full bg-[#e2e8f0] px-1.5 text-xs sm:text-sm">{i + 1}</span>
+                        <span className={`shrink-0 rounded-full bg-[#e2e8f0] px-1.5 ${vertical ? 'text-xs' : 'text-xs sm:text-sm'}`}>{i + 1}</span>
                         <span>{o}</span>
                       </div>
                     );
