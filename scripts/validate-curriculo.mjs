@@ -6,6 +6,8 @@ import { parsearNivel, ejecutar, desdeCompacto, contarBloques } from '../src/dom
 import { generarSopa } from '../src/dominio/juegos/sopa.js';
 import { MODOS as MODOS_CALCULO } from '../src/dominio/juegos/calculo.js';
 import { problemasOracion } from '../src/dominio/juegos/detectiveLogica.js';
+import { MAX_LETRAS, letrasDe } from '../src/dominio/juegos/trazoLogica.js';
+import { PROBLEMAS_POR_TIPO } from '../src/dominio/juegos/validadores.js';
 
 const ruta = process.argv[2] || 'public/curriculo-data.json';
 const errores = [];
@@ -212,6 +214,14 @@ function validarActividad(a, donde) {
         if (!(r.correcta >= 0 && r.correcta < (r.opciones?.length || 0))) err(`${donde} › reto ${i + 1}`, '"correcta" fuera de rango');
       });
       break;
+    case 'trazar-letras':
+      if (!Array.isArray(a.letras) || !a.letras.length) err(donde, 'necesita "letras" (una lista, ej. ["a", "e"])');
+      else {
+        const validas = letrasDe(a).length;
+        if (validas === 0) err(donde, 'ninguna letra es válida (cada una: de 1 a 3 caracteres entre a-z, A-Z, ñ, vocales con tilde y 0-9)');
+        else if (validas < a.letras.length) aviso(donde, `solo ${validas} de ${a.letras.length} letras se usarán (se descartan las repetidas, las de más de 3 caracteres, las que tienen símbolos que no se pueden trazar, y las pasadas de ${MAX_LETRAS})`);
+      }
+      break;
     case 'memoria':
       if (!a.pares?.length || a.pares.length < 2) err(donde, 'necesita al menos 2 "pares"');
       if (a.pares?.some((p) => !Array.isArray(p) || p.length !== 2)) err(donde, 'cada par debe ser ["texto A", "texto B"]');
@@ -239,7 +249,8 @@ function validarActividad(a, donde) {
       if (['inhalar', 'exhalar'].some((k) => a[k] != null && !(a[k] > 0 && a[k] <= 10))) err(donde, 'inhalar/exhalar deben estar entre 1 y 10 segundos');
       break;
     default:
-      err(donde, `tipo de actividad desconocido "${a.tipo}"`);
+      if (PROBLEMAS_POR_TIPO[a.tipo]) PROBLEMAS_POR_TIPO[a.tipo](a).forEach((p) => err(donde, p));
+      else err(donde, `tipo de actividad desconocido "${a.tipo}"`);
   }
 }
 

@@ -1,4 +1,8 @@
-# CLAUDE.md — Recursos didácticos Prolipa
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Recursos didácticos Prolipa
 
 PWA educativa gamificada para estudiantes ecuatorianos de 1.º de Básica a 3.º de Bachillerato
 (currículo MINEDUC). Funciona sin internet. Tiene lecciones con minijuegos, juegos en pareja en
@@ -19,12 +23,21 @@ tiempo real y un panel para docentes sin conocimientos técnicos.
 |---|---|
 | `npm run dev` | Desarrollo (prepara MediaPipe antes) |
 | `npm run dev:movil` | HTTPS en la red local (sensores y cámara en celulares) |
-| `npm test` | `node --test tests/*.test.mjs` (≈280 pruebas, sin dependencias extra) |
+| `npm run dev:lan` / `npm run serve:lan` / `npm run serve:movil` | Desarrollo o `dist/` en la red local (HTTP / HTTP / HTTPS), puerto 4173 en `serve:*` |
+| `npm test` | `node --test tests/*.test.mjs` (≈480 pruebas, sin dependencias extra) |
+| `node --test tests/oferta.test.mjs` | Una sola prueba (archivo). Por nombre: `node --test --test-name-pattern="texto" tests/*.test.mjs` |
 | `npm run validate:data` | Valida `public/curriculo-data.json` (campos, robots con solución) |
 | `npm run build` / `npm run preview` | Compilar y servir `dist/` (puerto 4173) |
+| `npm run package` | `validate:data` + `build` + `scripts/package-dist.mjs` (empaqueta `dist/`) |
+| `npm run icons` | Regenera los iconos de la PWA (`scripts/generate-icons.mjs`) |
+| `node scripts/generar-tema-oscuro.mjs` | Regenera `src/tema-oscuro.css` (no lo edites a mano) |
+| `node scripts/generar-geometria-mapas.mjs <geojson> [europa\|africa\|asia]` | Genera `dominio/juegos/mapas/<continente>Geometria.js` desde Natural Earth (`ne_10m_admin_0_countries.geojson`) |
 | `node scripts/validar-bancos.mjs` | Valida los bancos `contenido/bancos/*.json` |
 | `node scripts/generar-juegos.mjs` | Regenera la unidad «Zona de juegos» de cada grado (ver *Cuidado*) |
 | `npx firebase-tools deploy --only firestore:rules` | Publica `firestore.rules` (la CLI ya tiene sesión iniciada) |
+
+`predev` y `prebuild` ejecutan `scripts/setup-mediapipe.mjs` solos. El paquete se llama `aula-aventura`
+(de ahí el prefijo `aa:` de las claves de `localStorage`); su `description` en `package.json` está desactualizada.
 
 **Verificación mínima antes de entregar:** `npm test` + `npm run validate:data` + `npm run build`.
 Si el cambio toca pantallas, pruébalo además en un navegador (ver *Pruebas en navegador*).
@@ -86,7 +99,7 @@ corrige el import; no relajes la prueba.
 
 ## Cómo se implementa un juego individual (tipo de actividad)
 
-Hay 42 tipos de actividad. Cada juego individual es una actividad dentro de una lección.
+Hay 75 tipos de actividad. Cada juego individual es una actividad dentro de una lección.
 **Ejemplo de referencia:** «Oferta relámpago» →
 [ofertaLogica.js](src/dominio/juegos/ofertaLogica.js) + [OfertaRelampago.jsx](src/features/games/OfertaRelampago.jsx)
 + [oferta.test.mjs](tests/oferta.test.mjs).
@@ -140,13 +153,32 @@ Hay 42 tipos de actividad. Cada juego individual es una actividad dentro de una 
    `{ nombre, ayuda, nuevo: {plantilla}, campos: [...] }`. Así el docente lo crea y edita sin JSON.
 3. [ui.jsx del admin](src/features/admin/ui.jsx): agrega el emoji en `ICONO_TIPO` y el tipo en
    el grupo del selector (`'juegos'`, etc.).
-4. [validate-curriculo.mjs](scripts/validate-curriculo.mjs): agrega un `case 'tipo':` que
-   exija sus datos (p. ej. `rondas`).
+4. Validación de datos: en los juegos nuevos, exporta `problemasX(actividad)` desde su `…Logica.js` (devuelve una
+   lista de textos; vacía = datos buenos) y regístralo en [validadores.js](src/dominio/juegos/validadores.js)
+   (`PROBLEMAS_POR_TIPO`, junto a los centinelas `// @nuevos-imports` y `// @nuevos-validadores`). Con eso lo usan
+   solos `validacion.js` (antes de guardar), `scripts/validate-curriculo.mjs` (su `default:`) y `plantillas.js`.
+   Los tipos antiguos siguen con su `case 'tipo':` en `validate-curriculo.mjs`.
 5. *(Opcional)* Para la IA, agrega una entrada en `GENERADORES` de
    [actividades.js](src/dominio/ia/actividades.js). Si el juego usa preguntas, reutiliza `juegoPreguntas(…)`.
    Para la «Zona de juegos», agrégalo al generador `scripts/generar-juegos.mjs`.
 
 Si los datos usan `rondas` o `preguntas`, los juegos en pareja ya los aprovechan solos (`recolectarPreguntas`).
+
+### Atajo: juegos «de rondas» (`MarcoRondas`)
+Los juegos de ejercicios generados (dinero, medidas, reloj de rondas, calendario, ciclos, mapa, línea de tiempo,
+sinónimos, emociones, inglés, sudoku…) no repiten el ciclo inicio → juego → fin: usan
+[MarcoRondas.jsx](src/features/games/MarcoRondas.jsx) con `<MarcoRondas juego={{ icono, titulo, reglas, generar, Ronda, evaluar, pista, explicacion, pregunta, correcta, voz?, lang? }} />`.
+- Da 2 intentos por ronda, pista, explicación, puntos y racha, `FinJuego` y un diseño sin scroll
+  (escenario a la izquierda y controles a la derecha; en celular vertical, uno debajo del otro).
+- `Ronda({ ronda, ctx })` dibuja con `EscenaJuego`, `Opciones`, `Paso`, `Comprobar`, `Marcado` y `PistaTeclado`;
+  `ctx.responder(valor)` evalúa. Los estilos propios usan el prefijo `mj-`.
+  En las `@media` escribe `and (` con espacio (sin él, la regla es inválida).
+- La lógica común está en [rondasComun.js](src/dominio/juegos/rondasComun.js): `rondasDe`, `opcionDe`,
+  `conDistractores` (respuesta + distractores únicos), `partidaAlternada`, `problemasRondas`.
+- Los campos del docente que ya existen: `rondas` (3–15), `modo`, `nivel`, `pares` (`[a, b]`; pueden venir vacíos)
+  y `strs`. Si el docente escribe sus propios datos, valida mínimos en `problemasX` (p. ej. «al menos 4 parejas»).
+- Para registrar un tipo nuevo en todos los puntos del paso 4 de una vez, escribe un script temporal que edite
+  los archivos respetando CRLF (hay centinelas `// @nuevos-tipos|nombres|juegos` en `ActivityRenderer.jsx`).
 
 ## Cómo se implementa un juego en pareja
 
@@ -232,6 +264,28 @@ export default {
   y primero van las preguntas propias del docente.
 - **Configuración del docente:** vive en `data.pareja` y se publica con el resto del contenido.
   El formato está en el encabezado de `configPareja.js`.
+
+## Juegos con cámara y micrófono
+
+- **Cámara (`features/camara/`):** globos, cuenta con tus dedos, clasifica con pinza, test de visión, dirige al robot
+  (`camara-robot`) y ordena la secuencia con pinza (`camara-secuencia`).
+  - Usan **MediaPipe `HandLandmarker`** (`@mediapipe/tasks-vision`) en el navegador (WebAssembly, GPU y, si no hay, CPU),
+    unas 15 veces por segundo; el video nunca sale del dispositivo. Los archivos se preparan en `public/mediapipe/`
+    con `scripts/setup-mediapipe.mjs` (corre solo antes de `dev` y `build`); si faltan, se piden al CDN.
+  - `signs/useHandTracking.js` abre la cámara (`getUserMedia`) y entrega los 21 puntos de cada mano.
+  - `camara/Escenario.jsx` los convierte en **un cursor único** `{ visible, x, y, pinch, dedos }` (más `sx`/`sy` suavizados y
+    `dwell` para el anillo de espera). El índice (punto 8) da la posición, espejada y recortada al 70 % central;
+    la pinza es pulgar–índice sobre el largo de la palma, con histéresis (cierra < 0,32, abre > 0,5); los dedos salen de
+    `dominio/senas/handShape.js`. El mouse y el dedo en pantalla alimentan el mismo cursor: **todo juego con cámara
+    debe poder jugarse sin ella** (`ModoCamara` ofrece «Jugar tocando la pantalla»).
+  - Cada juego lee `cursorRef.current` en su propio `requestAnimationFrame`. Para un toque (sin cámara) usa `c.x`/`c.y`
+    en el cuadro de la pinza: `sx`/`sy` van un cuadro atrasados.
+  - Puntos y rapidez: `dominio/camara/puntuacion.js` (`puntosAcierto`, `rapidezDe`, `aciertosNetos`). 3 vidas.
+  - La lógica geométrica va en `dominio/juegos/` con pruebas (laberinto, posiciones de casilleros, etc.).
+  - La cámara necesita **HTTPS o localhost** (`npm run dev:movil`).
+- **Micrófono:** `games/SoplaAvanza.jsx` (Web Audio, `AnalyserNode` sin conectar a los altavoces); su lógica pura está en
+  `dominio/juegos/soplido.js`. Sin micrófono ofrece un botón.
+- Las pruebas con cámara real no se pueden automatizar: en Edge solo se prueban con el mouse y el teclado.
 
 ## Panel del docente (`#/admin`, `features/admin/`)
 
@@ -332,6 +386,9 @@ export default {
   - Haz ediciones puntuales de líneas y valida después.
   - `generar-juegos.mjs` lo reformatea entero: si solo lo ejecutaste para probar, restaura el
     archivo con `git checkout -- public/curriculo-data.json`.
+- **Archivos generados, no editar a mano:** `src/tema-oscuro.css` y las geometrías de mapas
+  (`dominio/juegos/mapas/*Geometria.js`, `mapaGeometria.js`, `mapaAmericaGeometria.js`). Los datos de
+  `dominio/juegos/mapas/<continente>.js` y `laminas/` sí se editan a mano.
 - **Saltos de línea:** muchos archivos están en CRLF y git usa `core.autocrlf=true`. Los scripts
   que editan archivos deben conservar el salto de línea original.
 - **Colores:** usa valores hexadecimales arbitrarios (`from-[#047857]`) para degradados oscuros;
@@ -358,5 +415,6 @@ temporales que manejan dos navegadores.
   `ZonaSegura`…). Conviene pasar más lógica a `dominio/juegos/` cuando se toquen.
 - Avisos de `react-hooks/exhaustive-deps` en `CajaFuerte`, `KartRespuestas`, `Race`, `SoplaAvanza`
   y `Tutor`. Son intencionales en bucles de juego; revísalos uno por uno y pruébalos en navegador antes de cambiarlos.
+- `README-ADMIN.md` está desactualizado (habla de «Publicar», de la pantalla «Respaldos» y de editar JSON con plantillas).
 - La lista de tipos de actividad del `README.md` está desactualizada: incluye tipos retirados y le faltan los nuevos.
 - Publicar en Firestore real requiere una sesión de administrador; no hay prueba automática de esa ruta.

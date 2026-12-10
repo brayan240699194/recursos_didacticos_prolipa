@@ -1,6 +1,8 @@
 // Catálogo de plantillas (tipos de actividad): ejemplos reales para la vista previa y
 // reglas para agregar una actividad a una lección. Reglas puras.
 
+import { PROBLEMAS_POR_TIPO } from '../juegos/validadores.js';
+
 const clon = (o) => JSON.parse(JSON.stringify(o));
 const todasLasActividades = function* (data) {
   for (const g of data?.grados || [])
@@ -25,7 +27,13 @@ export function usosPorTipo(data) {
 export function ejemploDeTipo(data, tipo, plantilla) {
   for (const { g, l, a } of todasLasActividades(data)) if (a.tipo === tipo) return { actividad: clon(a), origen: { leccion: l.titulo, grado: g.nombre } };
   const clave = Array.isArray(plantilla?.preguntas) ? 'preguntas' : Array.isArray(plantilla?.rondas) ? 'rondas' : null;
-  if (!clave) return null;
+  if (!clave) {
+    // Tipos con datos propios (p. ej. «trazar-letras»): la plantilla ya trae un ejemplo jugable.
+    if (Array.isArray(plantilla?.letras) && plantilla.letras.some((x) => typeof x === 'string' && x.trim())) return { actividad: { ...clon(plantilla), titulo: plantilla.titulo || 'Ejemplo' }, origen: null };
+    // «fracciones» y «reloj» generan sus ejercicios al momento: la plantilla basta para jugarlo.
+    if (Object.hasOwn(PROBLEMAS_POR_TIPO, plantilla?.tipo)) return { actividad: { ...clon(plantilla), titulo: plantilla.titulo || 'Ejemplo' }, origen: null };
+    return null;
+  }
   const preguntas = [];
   for (const { a } of todasLasActividades(data)) {
     for (const p of [...(a.preguntas || []), ...(a.rondas || [])]) if (preguntaValida(p) && p.opciones.length <= 4) preguntas.push(clon(p));

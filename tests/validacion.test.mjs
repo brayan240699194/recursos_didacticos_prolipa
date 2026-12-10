@@ -54,6 +54,38 @@ test('mezclar no pierde elementos ni muta el original; limitar acota', () => {
   assert.equal(limitar(2), 1);
 });
 
+test('el panel avisa de las letras que no se pueden trazar', () => {
+  const con = (letras) => {
+    const d = clon(base);
+    d.grados[0].unidades[0].lecciones.push({ ...clon(primeraLeccion(d)), id: 'prueba-trazo', modulo: d.materias[0].id, actividades: [{ tipo: 'trazar-letras', letras }] });
+    return validarCurriculo(d).map((p) => p.texto);
+  };
+  assert.deepEqual(con(['a', 'ñ', 'ma', '7', '']), [], 'lo trazable pasa y las casillas en blanco se ignoran');
+  assert.ok(con(['', ' ']).some((t) => t.includes('escribe al menos una letra')));
+  assert.ok(con(['a', 'ü']).some((t) => t.includes('«ü»') && t.includes('no se puede trazar')));
+  assert.ok(con(['a', 'abcd']).some((t) => t.includes('más de 3 caracteres')));
+  assert.ok(con(['a', 'a']).some((t) => t.includes('repetida')));
+  assert.ok(con('abcdefghijklm'.split('')).some((t) => t.includes('máximo es 12')));
+});
+
+test('el panel avisa de las rondas del reloj fuera de rango', () => {
+  const d = clon(base);
+  d.grados[0].unidades[0].lecciones.push({ ...clon(primeraLeccion(d)), id: 'prueba-reloj', modulo: d.materias[0].id, actividades: [{ tipo: 'reloj', rondas: 99 }] });
+  assert.ok(validarCurriculo(d).some((p) => p.texto.includes('entre 3 y 15')));
+});
+
+test('el panel avisa de las fracciones mal escritas', () => {
+  const con = (extra) => {
+    const d = clon(base);
+    d.grados[0].unidades[0].lecciones.push({ ...clon(primeraLeccion(d)), id: 'prueba-fracciones', modulo: d.materias[0].id, actividades: [{ tipo: 'fracciones', ...extra }] });
+    return validarCurriculo(d).map((p) => p.texto);
+  };
+  assert.deepEqual(con({ modo: 'mixto', maxDenominador: 8, rondas: 8, fracciones: ['1/2', '', '3/4'] }), []);
+  assert.ok(con({ fracciones: ['5/4'] }).some((t) => t.includes('«5/4» no es una fracción válida')));
+  assert.ok(con({ maxDenominador: 30 }).some((t) => t.includes('entre 3 y 12')));
+  assert.ok(con({ rondas: 99 }).some((t) => t.includes('entre 3 y 15')));
+});
+
 test('el panel avisa de las oraciones rotas del Detective de ortografía', () => {
   const d = clon(base);
   d.grados[0].unidades[0].lecciones.push({
