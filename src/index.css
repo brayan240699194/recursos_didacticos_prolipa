@@ -389,8 +389,8 @@
   .modo-juego .tarjeta:has(> :is(.esc-camara, .cd-numeros)) .mb-3 { margin-bottom: .35rem; }
   .modo-juego .tarjeta:has(> :is(.esc-camara, .cd-numeros)) h2 { font-size: 1rem; }
 }
-/* Pantalla ancha y horizontal: la cabecera pasa a una columna a la izquierda y el escenario toma todo el alto. */
-@media (min-width: 900px) and (orientation: landscape) {
+/* Pantalla horizontal (también celulares girados, desde 640 px): la cabecera pasa a una columna a la izquierda y el escenario toma todo el alto. */
+@media (min-width: 640px) and (orientation: landscape) {
   .modo-juego > .tarjeta:has(> .esc-camara) { display: grid; grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr); grid-template-rows: repeat(5, max-content) minmax(0, 1fr); column-gap: 1.25rem; }
   .modo-juego > .tarjeta:has(> .esc-camara) > :not(.esc-camara) { grid-column: 1; }
   .modo-juego > .tarjeta:has(> .esc-camara) > .esc-camara { grid-column: 2; grid-row: 1 / -1; }

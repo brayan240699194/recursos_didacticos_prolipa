@@ -59,6 +59,21 @@ export function puertasEn(lab, cantidad) {
   return [...new Set(out)];
 }
 
+// Ritmo del robot. Al tacto sigue al dedo; con cámara la mano siempre está «presente» (se mueve sin querer),
+// así que solo avanza si el dedo se queda un momento sobre la casilla destino, y más despacio.
+export const PASO_TOQUE_MS = 220;
+export const PASO_CAMARA_MS = 600;
+export const ESPERA_DESTINO_MS = 450;
+
+/** ¿Da el robot un paso ahora? `tPaso`: instante del último paso; `tDestino`: desde cuándo el dedo está sobre la casilla destino. */
+export function debeAvanzar({ camara, t, tPaso, tDestino }) {
+  if (!camara) return t - tPaso >= PASO_TOQUE_MS;
+  return t - tDestino >= ESPERA_DESTINO_MS && t - tPaso >= PASO_CAMARA_MS;
+}
+
+/** Cuánto lleva el dedo firme sobre el destino (0 a 1), para dibujar el anillo de espera. */
+export const progresoEspera = (t, tDestino) => limitar((t - tDestino) / ESPERA_DESTINO_MS, 0, 1);
+
 /** Proporción de la escena en «unidades»: horizontal 4×3 (por defecto) o vertical 4×5 (celular en vertical). */
 export const ESCENA = { horizontal: { ancho: 4, alto: 3 }, vertical: { ancho: 4, alto: 5 } };
 

@@ -148,6 +148,10 @@ Hay 73 tipos de actividad (se retiraron «Linterna en la oscuridad» y «Central
     se suaviza con `dominio/camara/filtro.js` (One Euro). En el bucle del juego mueve los nodos directo
     (refs + `style`), sin `setState` por cuadro: React solo dibuja cuando algo cambia (acierto, ronda).
   - Las animaciones propias van en una constante `ESTILOS` con sus `@keyframes`, dentro del mismo archivo.
+  - **Ritmo de «Dirige al robot» con cámara:** la mano siempre está presente y se mueve sin querer, así que el robot solo avanza si el dedo se queda `ESPERA_DESTINO_MS` (450 ms) sobre la casilla destino
+    (se dibuja la casilla y el anillo de espera) y da un paso cada `PASO_CAMARA_MS` (600 ms); al tacto sigue al dedo cada `PASO_TOQUE_MS` (220 ms). Reglas puras: `debeAvanzar`, `progresoEspera`. Al abrir o responder una puerta se
+    reinicia la espera (el robot no sale corriendo solo). No se puede probar con cámara real en el navegador automatizado: se prueba la regla con `tests/robotLaberinto.test.mjs`.
+  - **Pantalla horizontal:** el diseño de dos columnas (cabecera a la izquierda, escenario a la derecha con todo el alto) empieza desde 640 px de ancho en horizontal (antes 900 px), para que un celular girado no deje el escenario diminuto.
   - **Celular en vertical (`Escenario vertical`):** la escena pasa a 4:5 (`.esc-vertical`, ancho = alto libre × 0,8) para no dejar la mitad de la pantalla vacía. Hoy solo lo usa `camara-robot`
     (`RobotLaberinto.jsx`): decide al empezar con `matchMedia('(max-width: 640px) and (orientation: portrait)')`, gira el laberinto (`generarPartida(cfg, r, true)`: más filas que columnas),
     `casillaEn(lab, x, y, ESCENA.vertical)` y dibuja dentro del tablero la pregunta arriba y las respuestas en una columna grande (`PREGUNTA_VERTICAL`, `zonaOpcion`; letra con `cqw`). El título de arriba no se repite (queda el botón de escuchar). Si otro juego de cámara lo adopta, dibuja su tablero en 4×5 y pasa `vertical` a `Escenario`.
