@@ -6,16 +6,29 @@ import { INTENTOS_RONDA, MODOS, configDe, evaluarRespuesta, explicacionRonda, ge
 // Con banco propio por nivel, o con las parejas que escriba el docente (eligiendo «Solo sinónimos» o «Solo antónimos»).
 // { tipo: "sinonimos", titulo?, instruccion?, modo?: "mixto"|"sinonimos"|"antonimos", nivel?: "facil"|"medio"|"dificil", rondas?: 3..15, pares?: [["frío","caliente"]] }
 
+const ESTILOS = `
+.sn-card{--sn-fondo:color-mix(in srgb,var(--sn) 9%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7rem;min-height:11rem;height:100%;padding:1rem;text-align:center;border-radius:inherit;background:radial-gradient(circle at 50% 0%,var(--sn-fondo),transparent 70%)}
+.sn-etiqueta{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .9rem;border-radius:999px;font-size:.85rem;font-weight:900;letter-spacing:.02em;color:var(--sn);background:color-mix(in srgb,var(--sn) 14%,transparent);border:1.5px solid color-mix(in srgb,var(--sn) 35%,transparent)}
+.sn-palabra{display:flex;align-items:center;justify-content:center;max-width:100%;min-width:55%;padding:.45rem 1.4rem;border-radius:1.1rem;font-size:clamp(2rem,11cqmin,4.5rem);font-weight:900;line-height:1.1;word-break:break-word;border:2px solid var(--mj-borde);background:var(--mj-tarjeta)}
+.sn-flecha{display:grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:50%;font-size:1.5rem;font-weight:900;color:#fff;background:var(--sn);box-shadow:0 4px 14px color-mix(in srgb,var(--sn) 45%,transparent)}
+.sn-respuesta{color:var(--mj-suave);border:2px dashed color-mix(in srgb,var(--sn) 55%,transparent);background:transparent}
+.sn-ver{color:#10b981;border:2px solid #10b981;background:color-mix(in srgb,#10b981 12%,transparent);animation:sn-sube .35s ease-out}
+@keyframes sn-sube{from{opacity:0;transform:translateY(.6rem) scale(.95)}to{opacity:1;transform:none}}
+@media ((min-width:768px) or (orientation:landscape)) and (max-height:520px){.sn-card{min-height:6rem;gap:.3rem;padding:.4rem}.sn-palabra{font-size:1.5rem;padding:.2rem 1rem}.sn-flecha{width:1.7rem;height:1.7rem;font-size:1rem}.sn-etiqueta{font-size:.7rem;padding:.15rem .6rem}}
+@media (max-height:700px){.sn-card{min-height:8rem;gap:.45rem}}
+@media (prefers-reduced-motion:reduce){.sn-ver{animation:none}}
+`;
+
 function Tarjeta({ ronda, ctx }) {
   const sin = ronda.tipo === 'sinonimo';
   const color = sin ? '#2563eb' : '#e11d48';
   return (
     <div className="sn-card" style={{ '--sn': color }}>
-      <span className="sn-etiqueta">{sin ? '= significa lo mismo' : '↔ significa lo contrario'}</span>
+      <span className="sn-etiqueta">{sin ? '＝ significa lo mismo' : '⇄ significa lo contrario'}</span>
       <span className="sn-palabra">{ronda.palabra}</span>
       <span className="sn-flecha" aria-hidden="true">{sin ? '＝' : '⇄'}</span>
       <span className={`sn-palabra sn-respuesta ${ctx.resuelta ? 'sn-ver' : ''}`}>{ctx.resuelta ? ronda.respuesta : '?'}</span>
-      <style>{'.sn-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;min-height:11rem;padding:.8rem;text-align:center}.sn-etiqueta{font-size:.85rem;font-weight:800;color:var(--sn)}.sn-palabra{font-size:2.2rem;font-weight:900;line-height:1.05;word-break:break-word}.sn-flecha{font-size:1.6rem;color:var(--sn);font-weight:900}.sn-respuesta{color:var(--mj-suave)}.sn-ver{color:#10b981}@media ((min-width:768px) or (orientation:landscape)) and (max-height:520px){.sn-card{min-height:6rem;gap:.1rem}.sn-palabra{font-size:1.4rem}.sn-flecha{font-size:1rem}}@media (max-height:700px){.sn-card{min-height:8rem}.sn-palabra{font-size:1.8rem}}'}</style>
+      <style>{ESTILOS}</style>
     </div>
   );
 }

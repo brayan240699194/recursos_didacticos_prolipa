@@ -2,6 +2,7 @@
 // Escritorio: barra de iconos (Riel) que se despliega al pasar el mouse, con las asignaturas del
 // grado siempre visibles. Celulares y tablets: barra inferior de pestañas.
 import { useState } from 'react';
+import useRielFijo from '../hooks/useRielFijo.js';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { BookOpen, Flame, House, KeyRound, LogOut, Trophy, UserRound, Users, Zap } from 'lucide-react';
 import { useProgress } from '../../app/contexto/ProgressContext.jsx';
@@ -118,6 +119,8 @@ export default function AppShell() {
   const grado = getGrado(perfil.grado);
   const materias = materiasDeGrado(grado.id);
   const hayPareja = resumenPareja(data, grado.id).ids.length > 0;
+  // Menú lateral: en pantallas grandes arranca abierto (los iconos solos no dicen a dónde lleva cada uno).
+  const [fijo, alternarRiel] = useRielFijo();
 
   const grupos = [
     { clave: 'inicio', nombre: 'Inicio', Icono: House, to: '/', activo: pathname === '/' },
@@ -142,8 +145,8 @@ export default function AppShell() {
   ];
 
   return (
-    <div className="min-h-dvh bg-linear-to-br from-[#e8effa] via-fondo to-[#f8eef5] lg:pl-16 dark:from-fondo dark:to-fondo">
-      <Riel grupos={grupos} arriba={<BuscadorTemas enMenu />} pie={<BotonInstalar className="w-full justify-center" />} />
+    <div className={`min-h-dvh bg-linear-to-br from-[#e8effa] via-fondo to-[#f8eef5] ${fijo ? 'lg:pl-64' : 'lg:pl-16'} dark:from-fondo dark:to-fondo`}>
+      <Riel grupos={grupos} fijo={fijo} alternar={alternarRiel} arriba={<BuscadorTemas enMenu />} pie={<BotonInstalar className="w-full justify-center" />} />
 
       <header className="sticky top-0 z-30 border-b border-borde/70 bg-fondo/80 backdrop-blur">
         <div className="flex h-16 w-full items-center gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">

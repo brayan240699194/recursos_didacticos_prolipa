@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, ChevronRight, Lock, Play, RotateCcw } from 'lucide-react';
 import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
@@ -9,26 +10,40 @@ import { NOMBRES_TIPO } from '../lesson/ActivityRenderer.jsx';
 
 const nombreTipo = (a) => (a.tipo === 'simulador' && a.simulador === 'monedas' ? 'Simulador de dinero' : NOMBRES_TIPO[a.tipo] || a.tipo);
 
-function FilaLeccion({ leccion, numero, materia }) {
+function FilaLeccion({ leccion, numero, materia, actual, pendiente, avisar }) {
   const { estaDesbloqueada } = useCurriculum();
   const { progreso } = useProgress();
   const navigate = useNavigate();
   const hecho = progreso.lecciones[leccion.id];
   const abierta = estaDesbloqueada(leccion.id, progreso.lecciones);
+  const ref = useRef(null);
+  // Si ya empezó la asignatura, la lección «Aquí vas» queda a la vista.
+  useEffect(() => {
+    if (actual && avisar) ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [actual, avisar]);
 
   return (
-    <li className={`tarjeta flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5 ${abierta ? '' : 'opacity-60'}`}>
+    <li
+      ref={ref}
+      className={`tarjeta flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5`}
+      style={actual ? { boxShadow: `0 0 0 3px ${materia.color}` } : undefined}
+    >
       <span
-        className="flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-black"
-        style={hecho ? { background: materia.color, color: '#fff' } : abierta ? { background: tinte(materia.color), color: materia.color } : { background: '#eef0f4', color: '#94a3b8' }}
+        className={`flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-black ${abierta ? '' : 'bg-slate-100 text-suave opacity-70'}`}
+        style={hecho ? { background: materia.color, color: '#fff' } : abierta ? { background: tinte(materia.color), color: materia.color } : undefined}
         aria-hidden="true"
       >
         {hecho ? <Check className="size-6" strokeWidth={3} /> : abierta ? numero : <Lock className="size-5" />}
       </span>
 
-      <div className="min-w-0 flex-1">
+      <div className={`min-w-0 flex-1 ${abierta ? '' : 'opacity-60'}`}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h3 className="text-lg font-black">{leccion.titulo}</h3>
+          {actual && (
+            <span className="chip text-xs text-white" style={{ background: materia.color }}>
+              Aquí vas
+            </span>
+          )}
           {hecho && <Estrellas cantidad={hecho.estrellas} tamano="size-4" />}
         </div>
         <ul className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Actividades de la lección">
@@ -57,7 +72,20 @@ function FilaLeccion({ leccion, numero, materia }) {
             {hecho ? 'Jugar de nuevo' : 'Empezar'}
           </Boton>
         ) : (
-          <span className="ml-auto text-sm font-bold text-suave sm:ml-0">Completa la anterior</span>
+          <span className="ml-auto flex flex-col gap-1 text-sm font-bold text-suave sm:ml-0 sm:items-end sm:text-right">
+            {pendiente ? (
+              <>
+                <span>
+                  Primero termina «{pendiente.titulo}»
+                </span>
+                <Link to={`/leccion/${pendiente.id}`} className="font-extrabold text-marca-700 underline">
+                  Ir a esa lección
+                </Link>
+              </>
+            ) : (
+              <span>Completa la anterior</span>
+            )}
+          </span>
         )}
       </div>
     </li>
@@ -85,15 +113,18 @@ export default function SubjectPage() {
     else unidades.push({ unidad, lecciones: [leccion] });
   });
   let contador = 0;
+  // La primera lección pendiente que ya se puede jugar: «Aquí vas».
+  const actual = lista.find(({ leccion }) => !progreso.lecciones[leccion.id] && estaDesbloqueada(leccion.id, progreso.lecciones))?.leccion;
 
   return (
     <div className="space-y-6">
-      <Link
-        to="/"
-        className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-borde bg-white px-5 py-2.5 text-base font-extrabold text-tinta shadow-[0_3px_0_0_var(--color-borde)] transition hover:border-marca-300 hover:bg-marca-50 active:translate-y-0.5 active:shadow-none"
-      >
-        <ArrowLeft className="size-5" aria-hidden="true" /> Volver a asignaturas
-      </Link>
+      <nav aria-label="Ruta" className="flex min-h-10 items-center gap-1 text-sm font-extrabold text-suave">
+        <Link to="/" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg pr-2 hover:text-marca-700 hover:underline">
+          <ArrowLeft className="size-4" aria-hidden="true" /> Asignaturas
+        </Link>
+        <ChevronRight className="size-4" aria-hidden="true" />
+        <span className="truncate text-tinta" aria-current="page">{materia.nombre}</span>
+      </nav>
 
       {/* Cabecera de la asignatura */}
       <header className="overflow-hidden rounded-3xl p-6 text-white sm:p-8" style={{ background: `linear-gradient(135deg, ${materia.color}, ${materia.color}cc)` }}>
@@ -146,7 +177,7 @@ export default function SubjectPage() {
               <p className="etiqueta mb-3">{unidad.titulo}</p>
               <ol className="space-y-3">
                 {lecciones.map((l) => (
-                  <FilaLeccion key={l.id} leccion={l} numero={++contador} materia={materia} />
+                  <FilaLeccion key={l.id} leccion={l} numero={++contador} materia={materia} actual={l.id === actual?.id} pendiente={actual} avisar={hechas > 0} />
                 ))}
               </ol>
             </section>

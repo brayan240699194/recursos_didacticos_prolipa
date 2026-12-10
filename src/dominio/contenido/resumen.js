@@ -5,6 +5,15 @@ import { esVisible, soloVisible } from './visibilidad.js';
 const leccionesDe = (g) => (g.unidades || []).flatMap((u) => u.lecciones || []);
 const actividadesDe = (lecciones) => lecciones.reduce((n, l) => n + (l.actividades?.length || 0), 0);
 
+/** Etapa escolar de un grado según su número (1–13): elemental, media, superior o bachillerato. */
+export function etapaDe(numero) {
+  const n = Number(numero) || 0;
+  if (n >= 11) return 'Bachillerato';
+  if (n >= 8) return 'Básica superior';
+  if (n >= 5) return 'Básica media';
+  return 'Básica elemental';
+}
+
 /** Cuántas preguntas y parejas propias agregó el docente a los juegos en pareja (todos los grados). */
 function propiasPareja(data) {
   let n = 0;
@@ -36,7 +45,7 @@ export function resumenCurriculo(data) {
     porGrado: grados.map((g) => {
       const vg = (visible.grados || []).find((x) => x.id === g.id);
       const lecciones = vg ? leccionesDe(vg) : [];
-      return { id: g.id, nombre: g.nombre || g.id, visible: esVisible(g), lecciones: lecciones.length, actividades: actividadesDe(lecciones) };
+      return { id: g.id, nombre: g.nombre || g.id, etapa: etapaDe(g.numero), visible: esVisible(g), lecciones: lecciones.length, actividades: actividadesDe(lecciones) };
     }),
   };
 }

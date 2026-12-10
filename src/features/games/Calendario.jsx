@@ -9,10 +9,10 @@ const ICONO = { secuencia: '📅', dias: '🗓️', fechas: '🎉' };
 
 function Tarjeta({ ronda }) {
   return (
-    <div className="ca-card">
+    <div className="mj-card ca-card">
       <span className="ca-emoji" aria-hidden="true">{ICONO[ronda.tipo]}</span>
       <span className="ca-texto">{ronda.pregunta}</span>
-      <style>{'.ca-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;min-height:10rem;padding:.8rem;text-align:center}.ca-emoji{font-size:3.5rem;line-height:1}.ca-texto{font-size:1.5rem;font-weight:900;line-height:1.2}@media (max-height:700px){.ca-card{min-height:6.5rem}.ca-emoji{font-size:2.4rem}.ca-texto{font-size:1.2rem}}@media ((min-width:768px) or (orientation:landscape)) and (max-height:520px){.ca-card{min-height:4rem;gap:.1rem}.ca-emoji{font-size:1.6rem}.ca-texto{font-size:1rem}}'}</style>
+      <style>{'.ca-emoji{font-size:clamp(2.5rem,26cqmin,8rem);line-height:1}.ca-texto{font-size:clamp(1.2rem,9cqmin,3rem);font-weight:900;line-height:1.2}'}</style>
     </div>
   );
 }

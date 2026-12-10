@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Flame, Hand, Repeat } from 'lucide-react';
+import { Flame, Hand } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, Marcador, useCuentaRegresiva } from '../games/comun.jsx';
-import ModoCamara, { Escenario } from './Escenario.jsx';
+import ModoCamara, { BotonCambiarModo, Escenario } from './Escenario.jsx';
 import { puntosAcierto } from '../../dominio/camara/puntuacion.js';
 
 // Cuenta con tus dedos
@@ -184,19 +184,13 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       <Marcador puntos={puntos} vidas={vidas} combo={racha} tiempo={tiempo} progreso={`${i + 1}/${total}`} />
 
       <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
-        <span className="chip bg-sky-100 text-sky-800">
-          {camara ? <Camera className="size-4" aria-hidden="true" /> : <Hand className="size-4" aria-hidden="true" />}
-          {camara ? 'Muestra los dedos y sostén 1 segundo' : 'Toca el número (o usa las teclas 0-9)'}
-        </span>
         {racha > 1 && (
           <span key={racha} className="chip animate-pop bg-orange-100 text-orange-800">
             <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidos!
           </span>
         )}
         <span className="flex-1" />
-        <button type="button" onClick={volver} className="chip min-h-12 bg-slate-100 text-suave hover:bg-slate-200">
-          <Repeat className="size-4" aria-hidden="true" /> Cambiar modo
-        </button>
+        <BotonCambiarModo onConfirmar={volver} />
       </div>
 
       <div key={`p${i}`} className="cd-entra mb-3">
@@ -248,8 +242,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
           }}
         </Escenario>
       ) : (
-        <div className="relative">
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6" role="group" aria-label="Elige el número">
+        <div className="cd-numeros relative">
+          <div className="grid h-full auto-rows-fr grid-cols-4 gap-2 sm:grid-cols-6" role="group" aria-label="Elige el número">
             {Array.from({ length: 11 }, (_, n) => {
               const bien = ok && n === reto.respuesta;
               return (
@@ -258,7 +252,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                   type="button"
                   disabled={ok || pausa}
                   onClick={() => elegir(n)}
-                  className={`min-h-14 rounded-2xl border-2 text-2xl font-black tabular-nums transition active:translate-y-1 active:shadow-none disabled:opacity-60 sm:min-h-16 sm:text-3xl ${
+                  className={`min-h-14 rounded-2xl border-2 text-[length:clamp(1.5rem,14cqmin,5rem)] font-black tabular-nums transition active:translate-y-1 active:shadow-none disabled:opacity-60 sm:min-h-16 ${
                     bien
                       ? 'cd-salta border-emerald-600 bg-emerald-500 text-white shadow-[0_4px_0_0_#047857]'
                       : 'border-amber-300 bg-amber-50 text-amber-950 shadow-[0_4px_0_0_#d97706] hover:bg-amber-100'

@@ -13,7 +13,7 @@ export function Marcador({ puntos, vidas, maxVidas = 3, combo = 0, tiempo, progr
     <div className="mb-4 space-y-2">
       <div className="flex items-center gap-2">
         <span className="chip bg-marca-50 text-marca-700 tabular-nums" aria-label={`${puntos} puntos`}>
-          <Zap className="size-4" aria-hidden="true" /> {puntos}
+          <Zap className="size-4" aria-hidden="true" /> {puntos} <span className="text-xs font-bold opacity-80">pts</span>
         </span>
         {combo > 1 && (
           <span key={combo} className="chip animate-[rebote_.3s_ease-out] bg-amber-100 text-amber-700">

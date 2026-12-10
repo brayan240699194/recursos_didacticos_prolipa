@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, Hand, LoaderCircle, RotateCcw } from 'lucide-react';
+import { Camera, Hand, LoaderCircle, Repeat, RotateCcw } from 'lucide-react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import { sonar } from '../../ui/sonido.js';
@@ -37,6 +37,26 @@ const zona = (v) => Math.min(1, Math.max(0, (v - MARGEN) / ZONA));
 // Para soltar hacen falta 2 detecciones seguidas con la pinza abierta: un solo cuadro dudoso
 // de la cámara ya no deja caer la tarjeta que se arrastra.
 const CUADROS_PARA_SOLTAR = 2;
+
+/** «Cambiar modo» sin accidentes: el primer toque pide confirmar (3 s) y el segundo sale. */
+export function BotonCambiarModo({ onConfirmar }) {
+  const [seguro, setSeguro] = useState(false);
+  useEffect(() => {
+    if (!seguro) return undefined;
+    const id = setTimeout(() => setSeguro(false), 3000);
+    return () => clearTimeout(id);
+  }, [seguro]);
+  return (
+    <button
+      type="button"
+      aria-live="polite"
+      onClick={() => (seguro ? onConfirmar() : setSeguro(true))}
+      className={`chip min-h-12 ${seguro ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-suave hover:bg-slate-200'}`}
+    >
+      <Repeat className="size-4" aria-hidden="true" /> {seguro ? 'Toca otra vez para salir' : 'Cambiar modo'}
+    </button>
+  );
+}
 
 /**
  * Escenario 4:3 con la cámara (espejada) de fondo y un cursor.
@@ -165,7 +185,8 @@ export function Escenario({ camara, onSinCamara, children, className = '', clase
   };
 
   return (
-    <div className={className}>
+    <div className={`esc-camara ${className}`}>
+      <div className="esc-area">
       <div
         ref={escenaRef}
         className={`relative mx-auto aspect-[4/3] w-full ${claseEscena} touch-none overflow-hidden rounded-3xl bg-slate-900 select-none`}
@@ -197,6 +218,7 @@ export function Escenario({ camara, onSinCamara, children, className = '', clase
             <span className="text-sm font-bold text-[#cbd5e1]">Si el navegador pregunta, elige «Permitir».</span>
           </div>
         )}
+      </div>
       </div>
       {camara && estado === 'activo' && (
         <p className={`mx-auto mt-2 w-fit rounded-full px-3 py-1 text-xs font-extrabold ${vistaMano ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`} aria-live="polite">

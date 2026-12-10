@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { CircleCheck, Play } from 'lucide-react';
+import { CircleCheck, Flame, Play } from 'lucide-react';
+import { META_DIARIA_XP, rachaEnRiesgo, xpDelDia } from '../../dominio/progreso/gamificacion.js';
 import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
 import { useProgress } from '../../app/contexto/ProgressContext.jsx';
 import { IconoMateria, tinte } from '../../ui/componentes/Iconos.jsx';
@@ -72,6 +73,9 @@ export default function Home() {
   const sugerida = materiaSugerida && siguienteDeMateria(grado.id, materiaSugerida.id, progreso.lecciones);
   const leccionesSug = materiaSugerida ? leccionesDeMateria(grado.id, materiaSugerida.id) : [];
   const hechasSug = leccionesSug.filter(({ leccion }) => progreso.lecciones[leccion.id]).length;
+  const xpHoy = xpDelDia(progreso);
+  const metaCumplida = xpHoy >= META_DIARIA_XP;
+  const riesgo = rachaEnRiesgo(progreso.racha) && xpHoy === 0;
 
   return (
     <div className="space-y-6">
@@ -101,6 +105,28 @@ export default function Home() {
               {joven ? 'Continuar' : '¡A jugar!'}
             </Boton>
           )}
+          <div className="relative w-full">
+            {riesgo && (
+              <p className="mb-2 flex items-center gap-1.5 text-sm font-extrabold text-amber-200">
+                <Flame className="size-4 shrink-0" aria-hidden="true" /> ¡Juega hoy para no perder tus {progreso.racha.actual} {progreso.racha.actual === 1 ? 'día seguido' : 'días seguidos'}!
+              </p>
+            )}
+            <div className="flex items-center gap-3">
+              <div
+                className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/25"
+                role="progressbar"
+                aria-valuenow={Math.min(xpHoy, META_DIARIA_XP)}
+                aria-valuemin={0}
+                aria-valuemax={META_DIARIA_XP}
+                aria-label="Meta de hoy"
+              >
+                <div className="siempre-blanco h-full rounded-full bg-white transition-[width] duration-500" style={{ width: `${Math.min(100, (xpHoy / META_DIARIA_XP) * 100)}%` }} />
+              </div>
+              <span className="shrink-0 text-xs font-extrabold text-white/90 tabular-nums">
+                {metaCumplida ? '¡Meta de hoy cumplida! 🎉' : `Meta de hoy: ${xpHoy}/${META_DIARIA_XP} XP`}
+              </span>
+            </div>
+          </div>
         </div>
       </section>
 

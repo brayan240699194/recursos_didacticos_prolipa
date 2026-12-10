@@ -2,7 +2,7 @@
 // Cada asignatura se crea en los grados que elija el docente (una unidad vacía por grado).
 // (Ocultar una asignatura en un solo grado se hace desde «Grados».)
 import { useState } from 'react';
-import { Check, Search } from 'lucide-react';
+import { Check, Pencil, Search } from 'lucide-react';
 import { esVisible } from '../../dominio/contenido/visibilidad.js';
 import { agregarMateriaAGrados, gradosDeMateria, leccionesEnGrado, quitarMateriaDeGrado } from '../../dominio/contenido/asignaturas.js';
 import { EmojiInput } from './ui.jsx';
@@ -136,11 +136,12 @@ export default function PanelMaterias({ data, setData }) {
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-borde bg-superficie shadow-tarjeta">
-        <div className="hidden grid-cols-[1fr_minmax(0,220px)_90px_110px] gap-3 border-b border-borde px-4 py-2.5 text-xs font-bold text-suave md:grid">
+        <div className="hidden grid-cols-[1fr_minmax(0,220px)_90px_110px_32px] gap-3 border-b border-borde px-4 py-2.5 text-xs font-bold text-suave md:grid">
           <span>Asignatura</span>
           <span>Grados</span>
           <span className="text-right">Lecciones</span>
           <span>Estado</span>
+          <span className="sr-only">Editar</span>
         </div>
         <ul className="divide-y divide-borde">
           {lista.map(({ m: x }) => {
@@ -148,7 +149,7 @@ export default function PanelMaterias({ data, setData }) {
             const textoGrados = gs.length ? gs.map((id) => corto(data.grados.find((g) => g.id === id))).join(', ') : 'Sin grado';
             return (
             <li key={x.id}>
-              <button type="button" onClick={() => setEditar(x.id)} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-2.5 text-left text-sm transition hover:bg-marca-50/60 md:grid-cols-[1fr_minmax(0,220px)_90px_110px]">
+              <button type="button" onClick={() => setEditar(x.id)} aria-label={`Editar ${x.nombre}`} className="group grid w-full grid-cols-[1fr_auto_auto] items-center gap-x-3 px-4 py-2.5 text-left text-sm transition hover:bg-marca-50/60 md:grid-cols-[1fr_minmax(0,220px)_90px_110px_32px]">
                 <span className="flex min-w-0 items-center gap-3">
                   <Muestra m={x} />
                   <span className="min-w-0">
@@ -163,6 +164,9 @@ export default function PanelMaterias({ data, setData }) {
                 </span>
                 <span className="text-right text-suave tabular-nums max-md:hidden">{usos(x.id)}</span>
                 <span>{esVisible(x) ? <Estado>Visible</Estado> : <Estado tono="gris">Oculta</Estado>}</span>
+                <span className="flex size-8 items-center justify-center rounded-lg border border-borde text-suave transition group-hover:border-marca-300 group-hover:bg-marca-50 group-hover:text-marca-700" aria-hidden="true">
+                  <Pencil className="size-4" />
+                </span>
               </button>
             </li>
             );
@@ -234,7 +238,7 @@ export default function PanelMaterias({ data, setData }) {
       {creando && (
         <PanelEdicion
           titulo="Nueva asignatura"
-          subtitulo="1. Ponle nombre · 2. Elige sus grados · 3. Agrégale temas en «Lecciones y actividades»."
+          subtitulo="1. Ponle nombre · 2. Elige sus grados · 3. Agrégale temas en «Crear juegos»."
           onCerrar={() => setCreando(false)}
           pie={
             <>

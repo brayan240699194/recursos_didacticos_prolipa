@@ -4,7 +4,7 @@
 // tiene la cuenta de servicio, el docente queda en la fase 'docente': solo «Mis cursos».
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { BookOpen, Bot, CircleCheck, GraduationCap, House, LayoutDashboard, LayoutTemplate, Redo2, Save, School, Settings, Tags, TriangleAlert, Undo2, Users, X } from 'lucide-react';
+import { BookOpen, Bot, Download, Upload, CircleCheck, GraduationCap, House, LayoutDashboard, LayoutTemplate, Redo2, Save, School, Settings, Tags, TriangleAlert, Undo2, Users, X } from 'lucide-react';
 import {
   CLAVE_BORRADOR, adminLocalPermitido, cargarCurriculo, esCurriculoValido, guardarCurriculo, modoFirebase, observarSesion, salir,
 } from '../../aplicacion/contenido.js';
@@ -26,11 +26,11 @@ import { Confirmar } from './ui.jsx';
 /** Secciones del menú lateral, agrupadas, con una ayuda corta para el docente. */
 const SECCIONES = {
   resumen: { grupo: 'General', nombre: 'Resumen', Icono: LayoutDashboard, ayuda: 'Así está tu contenido hoy. Toca una cifra o un grado para ir a editarlo.' },
-  contenido: { grupo: 'Contenido', nombre: 'Lecciones y actividades', Icono: BookOpen, ayuda: 'Elige el grado y la asignatura; luego toca una lección para cambiar sus actividades, preguntas y juegos.' },
+  contenido: { grupo: 'Contenido', nombre: 'Crear juegos', Icono: BookOpen, ayuda: 'Elige el grado y la asignatura, crea un tema con su primer juego y personalízalo: tus preguntas, el nivel y cómo se ve.' },
   plantillas: { grupo: 'Contenido', nombre: 'Plantillas', Icono: LayoutTemplate, ayuda: 'Prueba cada tipo de actividad tal como lo verá el estudiante y úsalo en una lección con un clic.' },
   pareja: { grupo: 'Contenido', nombre: 'Juegos en pareja', Icono: Users, ayuda: 'Enciende o apaga cada juego y elige qué grados lo ven. Opcional: agrega tus propias preguntas.' },
-  asignaturas: { grupo: 'Organización', nombre: 'Asignaturas', Icono: Tags, ayuda: 'Toca una asignatura para cambiar su nombre, ícono o color, u ocultarla sin borrar nada. Para ocultarla solo en un grado, hazlo desde Grados.' },
   cursos: { grupo: 'Organización', nombre: 'Mis cursos', Icono: School, ayuda: 'Toca un curso para elegir qué asignaturas ven sus estudiantes.' },
+  asignaturas: { grupo: 'Organización', nombre: 'Asignaturas', Icono: Tags, ayuda: 'Toca una asignatura para cambiar su nombre, ícono o color, u ocultarla sin borrar nada. Para ocultarla solo en un grado, hazlo desde Grados.' },
   grados: { grupo: 'Organización', nombre: 'Grados', Icono: GraduationCap, ayuda: 'Toca un grado para cambiar su nombre, color u orden, u ocultarlo sin borrar su contenido.' },
   ia: { grupo: 'Organización', nombre: 'Tutor IA', Icono: Bot, ayuda: 'Configura el asistente que da pistas y explicaciones a los estudiantes.' },
 };
@@ -508,10 +508,10 @@ export default function Admin() {
   const herramientas = (
     <>
       <Herramienta onClick={descargar}>
-        Descargar una copia del contenido
+        <Download className="size-4 shrink-0" aria-hidden="true" /> Descargar una copia
       </Herramienta>
       <Herramienta onClick={() => archivoRef.current?.click()}>
-        Cargar una copia guardada
+        <Upload className="size-4 shrink-0" aria-hidden="true" /> Cargar una copia
       </Herramienta>
     </>
   );

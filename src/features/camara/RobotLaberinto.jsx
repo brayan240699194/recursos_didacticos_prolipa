@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, Camera, DoorClosed, Flame, Hand, Repeat } from 'lucide-react';
+import { Bot, DoorClosed, Flame } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { FinJuego, Marcador } from '../games/comun.jsx';
-import ModoCamara, { Escenario } from './Escenario.jsx';
+import ModoCamara, { BotonCambiarModo, Escenario } from './Escenario.jsx';
 import { aciertosNetos, puntosAcierto, rapidezDe } from '../../dominio/camara/puntuacion.js';
 import { NIVELES, VIDAS_ROBOT, casillaEn, configDe, generarPartida, pasoDireccion, siguientePaso } from '../../dominio/juegos/robotLaberintoLogica.js';
 
@@ -219,14 +219,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidas!
           </span>
         )}
-        <span className="chip bg-sky-100 text-sky-800">
-          {camara ? <Camera className="size-4" aria-hidden="true" /> : <Hand className="size-4" aria-hidden="true" />}
-          {camara ? 'Mueve el índice: el robot te sigue' : 'Arrastra el dedo por el laberinto'}
-        </span>
         <span className="flex-1" />
-        <button type="button" onClick={volver} className="chip min-h-12 bg-slate-100 text-suave hover:bg-slate-200">
-          <Repeat className="size-4" aria-hidden="true" /> Cambiar modo
-        </button>
+        <BotonCambiarModo onConfirmar={volver} />
       </div>
 
       <div className="mb-3 flex items-center gap-2">

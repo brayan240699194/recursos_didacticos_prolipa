@@ -1,10 +1,10 @@
-// Pestaña «Lecciones y actividades»: filtro Grado → Asignatura, árbol de unidades y lecciones,
+// Pestaña «Crear juegos»: filtro Grado → Asignatura, árbol de unidades y lecciones,
 // y el editor de cada lección con sus actividades.
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Search, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, EyeOff, MousePointerClick, Play, Plus, Search, Trash2 } from 'lucide-react';
 import { esVisible } from '../../dominio/contenido/visibilidad.js';
 import { Campos, TIPOS } from './formularios.jsx';
-import { EmojiInput, SelectorActividad } from './ui.jsx';
+import { EmojiInput, ICONO_TIPO, SelectorActividad } from './ui.jsx';
 import { VistaPlantilla } from './PanelPlantillas.jsx';
 import NuevaLeccion from './NuevaLeccion.jsx';
 import { mostrarToast, ocultarToast } from '../../ui/componentes/Toast.jsx';
@@ -35,12 +35,17 @@ function EditorActividad({ act, onChange, onBorrar, onMover, onVista, onDuplicar
   const resumen = act.titulo || act.instruccion || act.frase || '';
   return (
     <div className="group rounded-xl border border-borde bg-superficie p-3">
-      <div className="flex items-center gap-1">
-        <button type="button" aria-expanded={abierta} className="min-w-0 flex-1 truncate text-left text-sm font-black" onClick={() => { setAbierta(!abierta); if (!def && !abierta) abrirJson(); }}>
-          <span className="mr-1 text-suave">{abierta ? '▾' : '▸'}</span>{n + 1}. {def?.nombre || act.tipo} <span className="font-normal text-suave">· {resumen}</span>
+      <div className="flex flex-wrap items-center gap-1">
+        <button type="button" aria-expanded={abierta} className="flex min-w-0 flex-1 items-center gap-2.5 text-left max-sm:basis-full" onClick={() => { setAbierta(!abierta); if (!def && !abierta) abrirJson(); }}>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-lg" aria-hidden="true">{ICONO_TIPO[act.tipo] || '🎮'}</span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-black">{n + 1}. {def?.nombre || act.tipo}</span>
+            <span className="block truncate text-xs text-suave">{resumen || 'Sin título todavía'}</span>
+          </span>
         </button>
-        <span className="flex items-center gap-0.5 transition md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
-        <button type="button" aria-label="Vista previa de esta actividad" title="Vista previa" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" onClick={onVista}><Eye className="size-4" /></button>
+        <button type="button" className="shrink-0 rounded-lg bg-marca-50 px-2.5 py-1.5 text-xs font-bold text-marca-700 hover:bg-marca-100" onClick={() => { setAbierta(!abierta); if (!def && !abierta) abrirJson(); }}>{abierta ? 'Cerrar' : 'Editar'}</button>
+        <button type="button" aria-label="Probar este juego como estudiante" className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-suave hover:bg-marca-50" onClick={onVista}><Play className="size-3.5 fill-current" aria-hidden="true" /><span className="max-sm:sr-only">Probar</span></button>
+        <span className="flex items-center gap-0.5 transition max-sm:ml-auto md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
         <button type="button" aria-label="Duplicar actividad" title="Duplicar" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" onClick={onDuplicar}><Copy className="size-4" /></button>
         <button type="button" aria-label="Subir" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" onClick={() => onMover(-1)}><ArrowUp className="size-4" /></button>
         <button type="button" aria-label="Bajar" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" onClick={() => onMover(1)}><ArrowDown className="size-4" /></button>
@@ -77,18 +82,18 @@ function EditorLeccion({ leccion, data, onChange, abrirPrimera }) {
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
-        <Campo label="Nombre del tema"><input className={inp} value={leccion.titulo || ''} onChange={(e) => set('titulo', e.target.value)} /></Campo>
+        <Campo label="Nombre del tema (lo ven los estudiantes)"><input className={inp} value={leccion.titulo || ''} onChange={(e) => set('titulo', e.target.value)} /></Campo>
         <Campo label="Ícono (emoji)"><EmojiInput className={inp} value={leccion.icono || ''} onChange={(v) => set('icono', v)} /></Campo>
         <details className="text-sm sm:col-span-2">
-          <summary className="cursor-pointer text-xs font-bold text-suave">Premios al terminar: {leccion.xp ?? 0} XP y {leccion.monedas ?? 0} monedas</summary>
+          <summary className="cursor-pointer text-xs font-bold text-suave">Lo que gana el estudiante al terminar: {leccion.xp ?? 0} puntos y {leccion.monedas ?? 0} monedas</summary>
           <div className="mt-2 grid max-w-sm grid-cols-2 gap-3">
-            <Campo label="Puntos (XP)"><input className={inp} type="number" value={leccion.xp ?? 0} onChange={(e) => set('xp', +e.target.value)} /></Campo>
+            <Campo label="Puntos"><input className={inp} type="number" value={leccion.xp ?? 0} onChange={(e) => set('xp', +e.target.value)} /></Campo>
             <Campo label="Monedas"><input className={inp} type="number" value={leccion.monedas ?? 0} onChange={(e) => set('monedas', +e.target.value)} /></Campo>
           </div>
         </details>
       </div>
       <div className="flex flex-wrap items-center gap-2 pt-2">
-        <h3 className="mr-auto text-sm font-black">Actividades ({acts.length})</h3>
+        <h3 className="mr-auto text-sm font-black">Juegos y actividades de este tema ({acts.length})</h3>
         {acts.length > 1 && (
           <>
             <button type="button" className="rounded-lg px-2 py-1 text-xs font-bold text-suave hover:bg-marca-50" onClick={() => setTodas({ v: true })}>Expandir todas</button>
@@ -110,7 +115,9 @@ function EditorLeccion({ leccion, data, onChange, abrirPrimera }) {
           onDuplicar={() => set('actividades', [...acts.slice(0, i + 1), clon(a), ...acts.slice(i + 1)])}
         />
       ))}
+      {!acts.length && <p className="rounded-xl border border-dashed border-borde p-4 text-center text-sm text-suave">Este tema todavía no tiene juegos. Agrega el primero con el botón de abajo.</p>}
       <SelectorActividad tipos={TIPOS} onElegir={(id) => agregar(clon(TIPOS[id].nuevo))} onVer={setProbar} />
+      {acts.length > 0 && <p className="text-xs text-suave">Toca un juego para abrirlo y cambiar sus preguntas. Cuando termines, pulsa «Guardar» arriba a la derecha para que los estudiantes lo vean.</p>}
       {probar && <VistaPlantilla tipo={probar} data={data} onCerrar={() => setProbar(null)} onUsar={() => { agregar(clon(TIPOS[probar].nuevo)); setProbar(null); }} />}
     </div>
   );
@@ -248,7 +255,7 @@ export default function PanelContenido({ data, setData, inicial }) {
     <div className="space-y-4">
       {/* ---------- Filtros en cascada ---------- */}
       <div className="grid gap-3 rounded-2xl bg-white p-4 shadow-tarjeta md:grid-cols-[1fr_1fr_auto] md:items-end">
-        <Campo label="1. Grado *">
+        <Campo label="Grado *">
           <select className={inp} value={gradoId} onChange={(e) => { setGradoId(e.target.value); setSel(null); }} required aria-required="true">
             <option value="">Elige un grado…</option>
             {data.grados.map((g) => (
@@ -259,28 +266,28 @@ export default function PanelContenido({ data, setData, inicial }) {
             ))}
           </select>
         </Campo>
-        <Campo label="2. Asignatura *">
+        <Campo label="Asignatura *">
           <select className={inp} value={materiaId} onChange={(e) => { setMateriaId(e.target.value); setSel(null); }} disabled={!grado} required aria-required="true">
             <option value="">{grado ? 'Elige una asignatura…' : 'Primero elige el grado'}</option>
             {data.materias.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.icono} {m.nombre} · {cuenta(m.id)} lecc.{esVisible(m) ? '' : ' (oculta)'}
+                {m.icono} {m.nombre} · {cuenta(m.id)} {cuenta(m.id) === 1 ? 'tema' : 'temas'}{esVisible(m) ? '' : ' (oculta)'}
               </option>
             ))}
           </select>
         </Campo>
         <div className="flex gap-2">
-          <button type="button" className={`${btn} bg-slate-200`} disabled={!listo} onClick={addUnidad} title={listo ? 'Agregar unidad' : 'Elige grado y asignatura primero'}>
-            + Unidad
+          <button type="button" className={`${btn} bg-slate-200`} disabled={!listo} onClick={addUnidad} title={listo ? 'Agrupa varios temas bajo un título (opcional)' : 'Elige grado y asignatura primero'}>
+            + Unidad (opcional)
           </button>
           <button
             type="button"
             className={`${btn} bg-marca-600 text-white`}
             disabled={!listo}
             onClick={() => addLeccion(unidadDestino)}
-            title={listo ? 'Crear una lección nueva' : 'Elige grado y asignatura primero'}
+            title={listo ? 'Crear un tema nuevo con su primer juego' : 'Elige grado y asignatura primero'}
           >
-            + Lección
+            <Plus className="mr-1 inline size-4" aria-hidden="true" />Nuevo tema
           </button>
         </div>
       </div>
@@ -311,11 +318,11 @@ export default function PanelContenido({ data, setData, inicial }) {
             )}
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" />
-              <input className={`${inp} pl-9`} type="search" placeholder="Buscar lección…" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar lecciones" />
+              <input className={`${inp} pl-9`} type="search" placeholder="Buscar tema…" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar temas" />
             </div>
             {!arbol.length && (
               <p className="rounded-xl bg-white p-4 text-sm text-suave shadow-tarjeta">
-                Todavía no hay lecciones de <strong>{materia.nombre}</strong> en <strong>{grado.nombre}</strong>. Pulsa <strong>+ Lección</strong> para crear la primera.
+                Todavía no hay temas de <strong>{materia.nombre}</strong> en <strong>{grado.nombre}</strong>. Pulsa <strong>Nuevo tema</strong> para crear el primero.
               </p>
             )}
             {arbol.map(({ u, ui, lecs }) => {
@@ -345,21 +352,35 @@ export default function PanelContenido({ data, setData, inicial }) {
                         </button>
                       </li>
                     ))}
-                    {!lecs.length && <li className="px-2 text-xs text-suave">Sin lecciones todavía.</li>}
+                    {!lecs.length && <li className="px-2 text-xs text-suave">Sin temas todavía.</li>}
                   </ul>
                   <button type="button" className="mt-2 text-xs font-bold text-marca-700" onClick={() => addLeccion(ui)}>
-                    + Lección
+                    + Tema
                   </button>
                 </div>
               );
             })}
           </aside>
           <section className="min-h-[60vh] rounded-2xl bg-white p-5 shadow-tarjeta lg:p-6">
-            {!sel && <p className="text-suave">Elige una unidad o lección de la izquierda.</p>}
+            {!sel && (
+              <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
+                <span className="flex size-14 items-center justify-center rounded-2xl bg-marca-50 text-marca-700">
+                  <MousePointerClick className="size-7" aria-hidden="true" />
+                </span>
+                <h2 className="font-display text-lg font-black">Abre un tema o crea uno nuevo</h2>
+                <p className="max-w-sm text-sm text-suave">Toca un tema de la lista para cambiar sus juegos y preguntas.</p>
+                <button type="button" className={`${btn} bg-marca-600 text-white hover:bg-marca-700`} onClick={() => addLeccion(unidadDestino)}>
+                  <Plus className="mr-1 inline size-4" aria-hidden="true" />Crear un tema con su juego
+                </button>
+              </div>
+            )}
             {sel && sel.l == null && unidad && (
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
-                  <h2 className="mr-auto font-black">Unidad</h2>
+                  <div className="mr-auto">
+                    <h2 className="font-black">Unidad</h2>
+                    <p className="text-xs text-suave">Agrupa varios temas bajo un título, como un capítulo. Es opcional.</p>
+                  </div>
                   {!esVisible(unidad) && <EtiquetaOculto />}
                   <BotonVisible visible={esVisible(unidad)} nombre={`la unidad ${unidad.titulo}`} onClick={() => alternarVisible(data, 'unidad', unidad, (v) => setUnidad(sel.u, (x) => conVisible(x, v)))} />
                 </div>
@@ -374,7 +395,7 @@ export default function PanelContenido({ data, setData, inicial }) {
                 </Campo>
                 {unidad.lecciones.some((l) => l.modulo !== materiaId) && (
                   <p className="rounded-lg bg-amber-50 p-2.5 text-xs font-semibold text-amber-800">
-                    Esta unidad también tiene {unidad.lecciones.filter((l) => l.modulo !== materiaId).length} lección(es) de otras asignaturas. Ocultarla o borrarla también las afecta.
+                    Esta unidad también tiene {unidad.lecciones.filter((l) => l.modulo !== materiaId).length} tema(s) de otras asignaturas. Ocultarla o borrarla también las afecta.
                   </p>
                 )}
                 <div className="border-t border-borde pt-3">
@@ -401,18 +422,22 @@ export default function PanelContenido({ data, setData, inicial }) {
             )}
             {leccion && (
               <>
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="font-black">
-                    <span title={`Código interno: ${leccion.id}`}>Lección</span>
-                  </h2>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0 max-sm:basis-full">
+                    <h2 className="font-black">
+                      <span title={`Código interno: ${leccion.id}`}>Tema</span>
+                      <span className="ml-1.5 text-xs font-semibold text-suave">en la unidad «{unidad.titulo}»</span>
+                    </h2>
+                    <p className="text-xs text-suave">Es lo que el estudiante abre en la app: reúne uno o más juegos.</p>
+                  </div>
                   <div className="flex flex-wrap items-center gap-1">
                     <button type="button" className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-marca-700 hover:bg-marca-50" onClick={() => vista(leccion.id, 0)}>
-                      Vista previa
+                      <Play className="mr-1 inline size-3.5 fill-current" aria-hidden="true" />Probar como estudiante
                     </button>
-                    <button type="button" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" aria-label="Subir lección" title="Subir" onClick={() => { setUnidad(sel.u, (x) => ({ ...x, lecciones: mover(x.lecciones, sel.l, -1) })); setSel({ ...sel, l: Math.max(0, sel.l - 1) }); }}>
+                    <button type="button" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" aria-label="Subir tema" title="Subir" onClick={() => { setUnidad(sel.u, (x) => ({ ...x, lecciones: mover(x.lecciones, sel.l, -1) })); setSel({ ...sel, l: Math.max(0, sel.l - 1) }); }}>
                       <ArrowUp className="size-4" />
                     </button>
-                    <button type="button" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" aria-label="Bajar lección" title="Bajar" onClick={() => { setUnidad(sel.u, (x) => ({ ...x, lecciones: mover(x.lecciones, sel.l, 1) })); setSel({ ...sel, l: Math.min(unidad.lecciones.length - 1, sel.l + 1) }); }}>
+                    <button type="button" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" aria-label="Bajar tema" title="Bajar" onClick={() => { setUnidad(sel.u, (x) => ({ ...x, lecciones: mover(x.lecciones, sel.l, 1) })); setSel({ ...sel, l: Math.min(unidad.lecciones.length - 1, sel.l + 1) }); }}>
                       <ArrowDown className="size-4" />
                     </button>
                     <button
@@ -430,7 +455,7 @@ export default function PanelContenido({ data, setData, inicial }) {
                     <button
                       type="button"
                       className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50"
-                      onClick={() => pedir({ titulo: '¿Borrar esta lección?', texto: `Se borrará «${leccion.titulo}» con sus ${leccion.actividades?.length || 0} actividades.`, boton: 'Borrar lección', onSi: () => { setUnidad(sel.u, (x) => ({ ...x, lecciones: x.lecciones.filter((_, i) => i !== sel.l) })); setSel(null); } })}
+                      onClick={() => pedir({ titulo: '¿Borrar este tema?', texto: `Se borrará «${leccion.titulo}» con sus ${leccion.actividades?.length || 0} actividades.`, boton: 'Borrar tema', onSi: () => { setUnidad(sel.u, (x) => ({ ...x, lecciones: x.lecciones.filter((_, i) => i !== sel.l) })); setSel(null); } })}
                     >
                       Borrar
                     </button>

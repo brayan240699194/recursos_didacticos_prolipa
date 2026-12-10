@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef } from 'react';
 import Cargando from '../../ui/componentes/Cargando.jsx';
 import { useEscenarioLibre } from '../../ui/hooks/useEscenarioLibre.js';
+import AjusteAPantalla from '../../ui/componentes/AjusteAPantalla.jsx';
 
 // Registro de tipos de actividad → componente. Para agregar un tipo nuevo:
 //  1) crea el componente con props { actividad, onComplete({ aciertos, total, detalle }) }
@@ -204,7 +205,7 @@ const JUEGOS = new Set([
 ]);
 export const esJuego = (tipo) => JUEGOS.has(tipo);
 
-export default function ActivityRenderer({ actividad, onComplete }) {
+export default function ActivityRenderer({ actividad, onComplete, ajustar = false }) {
   const marco = useRef(null);
   useEscenarioLibre(marco); // los juegos llenan la pantalla (ver .escenario en index.css)
   const Componente = TIPOS[actividad.tipo];
@@ -218,9 +219,18 @@ export default function ActivityRenderer({ actividad, onComplete }) {
       </div>
     );
   return (
-    <div ref={marco} className={esJuego(actividad.tipo) ? 'modo-juego' : undefined}>
+    <div ref={marco} className={ajustar ? 'h-full' : esJuego(actividad.tipo) ? 'modo-juego' : undefined}>
       <Suspense fallback={<Cargando texto="Preparando actividad…" />}>
-        <Componente actividad={actividad} onComplete={onComplete} />
+        {ajustar && esJuego(actividad.tipo) ? (
+          // Vista previa del panel: el juego se reduce hasta caber en su recuadro.
+          <AjusteAPantalla>
+            <div className="modo-juego">
+              <Componente actividad={actividad} onComplete={onComplete} />
+            </div>
+          </AjusteAPantalla>
+        ) : (
+          <Componente actividad={actividad} onComplete={onComplete} />
+        )}
       </Suspense>
     </div>
   );

@@ -13,27 +13,33 @@ const COLORES = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#a855f7
 function Tablero({ ronda, usadas, perdio }) {
   const errores = erroresDe(ronda.palabra, usadas);
   const cas = casilleros(ronda.palabra, usadas, perdio);
-  const w = Math.min(10, 112 / cas.length);
+  const restan = MAX_ERRORES - errores;
+  const w = Math.min(15, 114 / cas.length); // ancho de cada casilla
+  const h = Math.min(w * 1.25, 19);
   const x0 = (120 - w * cas.length) / 2;
   return (
-    <svg viewBox="0 0 120 70" className="mj-svg" role="img" aria-label={`${MAX_ERRORES - errores} globos de ${MAX_ERRORES}. La palabra tiene ${cas.length} letras.`}>
+    <svg viewBox="0 0 120 80" className="mj-svg" role="img" aria-label={`${restan} globos de ${MAX_ERRORES}. La palabra tiene ${cas.length} letras.`}>
       {COLORES.map((c, i) => {
-        const x = 18 + i * 17;
+        const x = 17 + i * 17.2;
         const vivo = i >= errores;
         return (
-          <g key={i} opacity={vivo ? 1 : 0.18} style={{ transition: 'opacity .3s' }}>
-            <ellipse cx={x} cy="16" rx="7" ry="9" fill={vivo ? c : 'none'} stroke={vivo ? '#0f172a66' : c} strokeWidth="1" strokeDasharray={vivo ? undefined : '2 1.5'} />
-            {vivo && <path d={`M${x} 25 q-2 5 0 9`} stroke="#475569" strokeWidth=".8" fill="none" />}
+          <g key={i} opacity={vivo ? 1 : 0.2} style={{ transition: 'opacity .3s' }}>
+            <ellipse cx={x} cy="17" rx="8" ry="10.5" fill={vivo ? c : 'none'} stroke={vivo ? '#0f172a66' : c} strokeWidth="1" strokeDasharray={vivo ? undefined : '2 1.5'} />
+            {vivo && <ellipse cx={x - 2.6} cy="12.5" rx="1.6" ry="2.6" fill="#ffffff66" />}
+            {vivo && <path d={`M${x} 27.5 q-2.4 5 0 10`} stroke="#64748b" strokeWidth=".9" fill="none" />}
           </g>
         );
       })}
-      <text x="60" y="42" textAnchor="middle" fontSize="5.4" className="mj-txt">{MAX_ERRORES - errores} {MAX_ERRORES - errores === 1 ? 'globo' : 'globos'}</text>
-      {cas.map((c, i) => (
-        <g key={i}>
-          <line x1={x0 + i * w + 1} y1="64" x2={x0 + (i + 1) * w - 1} y2="64" stroke="var(--mj-tinta)" strokeWidth="1.2" strokeLinecap="round" />
-          {c.visible && <text x={x0 + i * w + w / 2} y="61" textAnchor="middle" fontSize={w * 0.95} className="mj-txt" style={{ fill: usadas.includes(normalizar(c.letra)) ? 'var(--mj-tinta)' : '#ef4444' }}>{c.letra}</text>}
-        </g>
-      ))}
+      <text x="60" y="46" textAnchor="middle" fontSize="6.4" className="mj-txt">{restan} {restan === 1 ? 'globo' : 'globos'}</text>
+      {cas.map((c, i) => {
+        const x = x0 + i * w;
+        return (
+          <g key={i}>
+            <rect x={x + 0.8} y={58 - h / 2 + 4} width={w - 1.6} height={h} rx="2.2" fill="var(--mj-tarjeta)" stroke={c.visible ? 'var(--mj-acento)' : 'var(--mj-borde)'} strokeWidth="1" />
+            {c.visible && <text x={x + w / 2} y={58 + 4.4} textAnchor="middle" dominantBaseline="central" fontSize={Math.min(w * 0.85, 13)} className="mj-txt" style={{ fill: usadas.includes(normalizar(c.letra)) ? 'var(--mj-tinta)' : '#ef4444' }}>{c.letra}</text>}
+          </g>
+        );
+      })}
     </svg>
   );
 }
@@ -64,7 +70,7 @@ function Ronda({ ronda, ctx }) {
 
   const esta = new Set([...ronda.palabra].map(normalizar));
   return (
-    <EscenaJuego ctx={ctx} escena={<Tablero ronda={ronda} usadas={usadas} perdio={perdio} />} ratio={120 / 70} max="36rem" alto={1} ayuda={`Pista: ${ronda.pista}`}>
+    <EscenaJuego ctx={ctx} escena={<Tablero ronda={ronda} usadas={usadas} perdio={perdio} />} ratio={120 / 80} max="36rem" alto={1} ayuda={`Pista: ${ronda.pista}`}>
       <div className="ad-teclas" role="group" aria-label="Letras">
         {ALFABETO.map((l) => {
           const usada = usadas.includes(l);
@@ -74,7 +80,7 @@ function Ronda({ ronda, ctx }) {
           );
         })}
       </div>
-      <style>{'.ad-teclas{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:.25rem}.ad-tecla{height:2.3rem;border:2px solid var(--mj-borde);border-radius:.7rem;background:var(--mj-tarjeta);color:inherit;font-weight:900;font-size:1rem}.ad-tecla:not(:disabled):hover{border-color:var(--mj-acento)}.ad-tecla:active{transform:scale(.94)}.ad-bien{background:#10b98133;border-color:#10b981}.ad-mal{opacity:.35;text-decoration:line-through}@media ((min-width:768px) or (orientation:landscape)) and (max-height:520px){.ad-teclas{grid-template-columns:repeat(14,minmax(0,1fr));gap:.15rem}.ad-tecla{height:1.9rem;font-size:.7rem;border-radius:.4rem;border-width:1px}}'}</style>
+      <style>{'.ad-teclas{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:.3rem}.ad-tecla{height:clamp(2.3rem,6.2dvh,3.6rem);border:2px solid var(--mj-borde);border-radius:.8rem;background:var(--mj-tarjeta);color:inherit;font-weight:900;font-size:clamp(1rem,2.6dvh,1.4rem);transition:transform .1s,border-color .1s}.ad-tecla:not(:disabled):hover{border-color:var(--mj-acento)}.ad-tecla:active{transform:scale(.94)}.ad-bien{background:#10b98133;border-color:#10b981;color:var(--mj-verde)}.ad-mal{opacity:.3;text-decoration:line-through}@media (min-width:768px) and (min-height:521px){.ad-teclas{gap:.4rem}}@media ((min-width:768px) or (orientation:landscape)) and (max-height:520px){.ad-teclas{grid-template-columns:repeat(14,minmax(0,1fr));gap:.15rem}.ad-tecla{height:1.9rem;font-size:.7rem;border-radius:.4rem;border-width:1px}}'}</style>
     </EscenaJuego>
   );
 }

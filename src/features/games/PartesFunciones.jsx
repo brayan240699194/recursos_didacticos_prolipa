@@ -9,12 +9,12 @@ import { INTENTOS_RONDA, MODOS, configDe, evaluarRespuesta, explicacionRonda, ge
 function Tarjeta({ ronda, ctx }) {
   const f = ronda.tipo === 'funcion';
   return (
-    <div className="pf-card">
+    <div className="mj-card pf-card">
       <span className="pf-emoji" aria-hidden="true">{ronda.emoji}</span>
       <span className="pf-tema">{ronda.conjunto}</span>
       <span className="pf-texto">{f ? ronda.parte : (ctx.resuelta ? ronda.parte : ronda.funcion)}</span>
       {f && ctx.resuelta && <span className="pf-ok">{ronda.funcion}</span>}
-      <style>{'.pf-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;min-height:11rem;padding:.8rem;text-align:center}.pf-emoji{font-size:3rem;line-height:1}.pf-tema{font-size:.85rem;font-weight:800;color:var(--mj-suave)}.pf-texto{font-size:1.5rem;font-weight:900;line-height:1.15}.pf-ok{font-size:.95rem;font-weight:700;color:#10b981}@media (max-height:700px){.pf-card{min-height:7rem}.pf-emoji{font-size:2.2rem}.pf-texto{font-size:1.2rem}}@media ((min-width:768px) or (orientation:landscape)) and (max-height:520px){.pf-card{min-height:4.5rem;gap:.1rem}.pf-emoji{font-size:1.5rem}.pf-texto{font-size:1rem}.pf-ok{font-size:.75rem}}'}</style>
+      <style>{'.pf-emoji{font-size:clamp(2.5rem,24cqmin,7rem);line-height:1}.pf-tema{padding:.2rem .8rem;border-radius:999px;border:1.5px solid var(--mj-borde);font-size:clamp(.75rem,3.4cqmin,1.05rem);font-weight:800;color:var(--mj-suave)}.pf-texto{font-size:clamp(1.2rem,8.5cqmin,2.8rem);font-weight:900;line-height:1.15}.pf-ok{padding:.2rem .9rem;border-radius:999px;font-size:clamp(.95rem,4.5cqmin,1.5rem);font-weight:900;color:#10b981;background:color-mix(in srgb,#10b981 14%,transparent);animation:mj-entra .25s ease-out}'}</style>
     </div>
   );
 }

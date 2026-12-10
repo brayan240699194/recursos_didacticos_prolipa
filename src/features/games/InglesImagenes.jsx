@@ -8,11 +8,11 @@ import { INTENTOS_RONDA, MODOS, configDe, evaluarRespuesta, explicacionRonda, ge
 
 function Tarjeta({ ronda, ctx }) {
   return (
-    <div className="in-card">
+    <div className="mj-card in-card">
       {ronda.tipo === 'palabra' ? <span className="in-emoji" role="img" aria-label={ronda.es}>{ronda.emoji}</span> : <span className="in-palabra">{ronda.en}</span>}
       {ctx.resuelta && ronda.tipo !== 'espanol' && ronda.es !== ronda.en && <span className="in-es">{ronda.es}</span>}
       {ctx.resuelta && ronda.tipo === 'espanol' && <span className="in-es">{ronda.emoji}</span>}
-      <style>{'.in-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;min-height:10rem;padding:.8rem;text-align:center}.in-emoji{font-size:6.5rem;line-height:1}.in-palabra{font-size:2.6rem;font-weight:900;line-height:1.1}.in-es{font-size:1.1rem;font-weight:800;color:#10b981}.in-op{font-size:3rem;line-height:1}@media (max-height:700px){.in-card{min-height:6.5rem}.in-emoji{font-size:4.2rem}.in-palabra{font-size:1.8rem}.in-op{font-size:2.4rem}}@media ((min-width:768px) or (orientation:landscape)) and (max-height:520px){.in-card{min-height:4rem;gap:0}.in-emoji{font-size:2.6rem}.in-palabra{font-size:1.4rem}.in-es{font-size:.85rem}.in-op{font-size:1.8rem}}'}</style>
+      <style>{'.in-emoji{font-size:clamp(3.5rem,42cqmin,12rem);line-height:1}.in-palabra{font-size:clamp(1.8rem,16cqmin,5rem);font-weight:900;line-height:1.1}.in-es{padding:.2rem .9rem;border-radius:999px;font-size:clamp(1rem,6cqmin,1.8rem);font-weight:900;color:#10b981;background:color-mix(in srgb,#10b981 14%,transparent);animation:mj-entra .25s ease-out}.in-op{font-size:3rem;line-height:1}@media (max-height:700px){.in-op{font-size:2.4rem}}@media ((min-width:768px) or (orientation:landscape)) and (max-height:520px){.in-op{font-size:1.8rem}}'}</style>
     </div>
   );
 }
