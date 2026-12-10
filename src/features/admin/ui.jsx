@@ -114,12 +114,20 @@ export function EmojiInput({ value, onChange, className = '', placeholder }) {
 }
 
 /* ---------------- Selector visual de actividades ---------------- */
+/**
+ * Categorías de las plantillas por forma de jugar, cada tipo en una sola.
+ * `tono`: colores del ícono de la tarjeta.
+ */
 const CATEGORIAS = [
-  { id: 'preguntas', nombre: 'Preguntas', icono: '❓', tipos: ['opcion-multiple', 'desliza', 'completar-letra', 'detective-ortografia', 'calculo-rapido', 'fracciones', 'reloj', 'dinero', 'medidas', 'geometria', 'recta', 'arreglos', 'graficos'] },
-  { id: 'juegos', nombre: 'Juegos', icono: '🎮', tipos: ['globos', 'carrera', 'atrapar', 'sopa-letras', 'unir', 'memoria', 'clasificar', 'ordenar', 'ordenar-palabras', 'patron', 'laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa', 'catapulta', 'pesca', 'alimenta', 'carrera-carriles', 'linterna', 'chat-misterio', 'ritmo', 'caja-fuerte', 'emergencias', 'stream-chat', 'oferta-relampago', 'dj-mezclas', 'kart', 'zona-segura', 'ciclos', 'planta-partes', 'mapa', 'mapa-america', 'cuerpo-organos', 'tiempo', 'partes', 'clasificar', 'calendario', 'sudoku'] },
-  { id: 'lectura', nombre: 'Lectura y voz', icono: '📖', tipos: ['lectura-karaoke', 'pronunciacion', 'escucha', 'dictado', 'trazar-letras', 'silabas', 'ahorcado', 'oraciones', 'sinonimos', 'alfabeto', 'emociones', 'ingles'] },
-  { id: 'camara', nombre: 'Cámara', icono: '📷', tipos: ['camara-dedos', 'camara-globos', 'camara-clasificar', 'camara-robot', 'camara-secuencia'] },
-  { id: 'otros', nombre: 'Otros', icono: '🧩', tipos: ['respiracion', 'robot', 'senas', 'simulador'] },
+  { id: 'preguntas', nombre: 'Preguntas y tarjetas', icono: '❓', tono: 'bg-marca-50 text-marca-700', tipos: ['opcion-multiple', 'desliza', 'unir', 'memoria', 'clasificar', 'ordenar', 'ordenar-palabras', 'oraciones', 'completar-letra', 'detective-ortografia', 'silabas', 'alfabeto', 'sinonimos', 'patron', 'sopa-letras', 'ahorcado'] },
+  { id: 'ejercicios', nombre: 'Ejercicios con rondas', icono: '🧮', tono: 'bg-emerald-50 text-emerald-700', tipos: ['calculo-rapido', 'fracciones', 'reloj', 'dinero', 'medidas', 'geometria', 'recta', 'arreglos', 'graficos', 'calendario', 'sudoku', 'emociones', 'ingles'] },
+  { id: 'explorar', nombre: 'Explorar y ubicar', icono: '🗺️', tono: 'bg-amber-50 text-amber-700', tipos: ['mapa', 'mapa-america', 'tiempo', 'ciclos', 'partes', 'planta-partes', 'cuerpo-organos', 'esqueleto-huesos', 'celula-partes', 'sistema-solar'] },
+  { id: 'voz', nombre: 'Lectura, voz y escritura', icono: '🎤', tono: 'bg-teal-50 text-teal-700', tipos: ['lectura-karaoke', 'pronunciacion', 'escucha', 'dictado', 'trazar-letras'] },
+  { id: 'accion', nombre: 'Juegos de acción', icono: '🎮', tono: 'bg-orange-50 text-orange-700', tipos: ['globos', 'carrera', 'atrapar', 'kart', 'zona-segura', 'carrera-carriles', 'pesca', 'alimenta', 'catapulta', 'linterna', 'ritmo'] },
+  { id: 'apps', nombre: 'Juegos tipo app', icono: '📱', tono: 'bg-indigo-50 text-indigo-700', tipos: ['dj-mezclas', 'oferta-relampago', 'stream-chat', 'emergencias', 'chat-misterio', 'caja-fuerte'] },
+  { id: 'sensores', nombre: 'Con sensores', icono: '📲', tono: 'bg-cyan-50 text-cyan-700', tipos: ['laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa'] },
+  { id: 'camara', nombre: 'Con cámara', icono: '📷', tono: 'bg-rose-50 text-rose-700', tipos: ['camara-dedos', 'camara-globos', 'camara-clasificar', 'camara-robot', 'camara-secuencia', 'senas'] },
+  { id: 'robot', nombre: 'Robot y simuladores', icono: '🤖', tono: 'bg-violet-50 text-violet-700', tipos: ['robot', 'simulador', 'respiracion'] },
 ];
 /** Actividades más usadas por los docentes: se muestran primero. */
 const MAS_USADAS = ['opcion-multiple', 'desliza', 'unir', 'memoria', 'sopa-letras', 'globos', 'ordenar', 'completar-letra'];

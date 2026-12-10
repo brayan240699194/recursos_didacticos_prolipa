@@ -1,27 +1,22 @@
 // Sección «Plantillas»: catálogo de tipos de actividad. El docente prueba cada una en vivo con un
 // ejemplo real y, si le gusta, la agrega a una lección (existente o nueva).
 import { useMemo, useState } from 'react';
-import { Info, RotateCcw, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info, RotateCcw, Search, X } from 'lucide-react';
 import ActivityRenderer, { esJuego } from '../lesson/ActivityRenderer.jsx';
 import { Modal } from '../../ui/componentes/Comunes.jsx';
 import { IconoActividad } from '../../ui/componentes/Iconos.jsx';
 import AjusteAPantalla from '../../ui/componentes/AjusteAPantalla.jsx';
 import { agregarActividad, crearLeccionCon, ejemploDeTipo, leccionesDe, usosPorTipo } from '../../dominio/contenido/plantillas.js';
 import { esVisible } from '../../dominio/contenido/visibilidad.js';
+import { paginar } from '../../dominio/comun/utilidades.js';
 import { TIPOS } from './formularios.jsx';
 import { CATEGORIAS, ICONO_TIPO } from './ui.jsx';
 import { Campo, btn, clon, inp, norm, nuevoId, useAcciones } from './compartido.jsx';
 
 const CLAVE_FILTRO = 'aa:admin:filtro';
-/** Color de cada categoría (ícono de la tarjeta). */
-const TONO_CATEGORIA = {
-  Preguntas: 'bg-marca-50 text-marca-700',
-  Juegos: 'bg-amber-50 text-amber-700',
-  'Lectura y voz': 'bg-emerald-50 text-emerald-700',
-  Cámara: 'bg-rose-50 text-rose-700',
-  Otros: 'bg-violet-50 text-violet-700',
-};
-const categoriaDe = (id) => CATEGORIAS.find((c) => c.tipos.includes(id))?.nombre || 'Otros';
+const OTRA = { id: 'otros', nombre: 'Otros', tono: 'bg-violet-50 text-violet-700' };
+/** Categoría de un tipo (con su nombre y el color de su ícono). */
+const categoriaDe = (id) => CATEGORIAS.find((c) => c.tipos.includes(id)) || OTRA;
 
 /** Pantalla completa para probar una plantilla tal como la verá el estudiante. */
 export function VistaPlantilla({ tipo, data, onCerrar, onUsar }) {
@@ -40,7 +35,7 @@ export function VistaPlantilla({ tipo, data, onCerrar, onUsar }) {
       <header className="relative flex items-center gap-2 border-b border-borde bg-superficie px-3 py-2 sm:px-4">
         <div className="mr-auto flex min-w-0 items-center gap-2">
           <h2 className="truncate font-display text-base font-black sm:text-lg">{def?.nombre}</h2>
-          <span className="hidden shrink-0 rounded-full bg-marca-50 px-2 py-0.5 text-xs font-bold text-marca-700 sm:inline">{categoriaDe(tipo)}</span>
+          <span className="hidden shrink-0 rounded-full bg-marca-50 px-2 py-0.5 text-xs font-bold text-marca-700 sm:inline">{categoriaDe(tipo).nombre}</span>
           <button type="button" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" onClick={() => setInfo((v) => !v)} aria-expanded={info} aria-label="Qué hace esta actividad">
             <Info className="size-5" aria-hidden="true" />
           </button>
@@ -187,51 +182,65 @@ function UsarPlantilla({ tipo, data, onCerrar, onListo }) {
   );
 }
 
+const chip = (activo) => `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-bold whitespace-nowrap transition ${activo ? 'border-marca-600 bg-marca-600 text-white' : 'border-borde text-tinta/80 hover:bg-marca-50'}`;
+
+const POR_PAGINA = 12;
+
 export default function PanelPlantillas({ data, setData }) {
   const { ir } = useAcciones();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('todas');
+  const [pagina, setPagina] = useState(1);
   const [ver, setVer] = useState(null);
   const [usar, setUsar] = useState(null);
   const usos = useMemo(() => usosPorTipo(data), [data]);
-  const ids = Object.keys(TIPOS);
+  // En el orden de las categorías, para que «Todas» no salga mezclado.
+  const orden = (id) => CATEGORIAS.findIndex((c) => c.id === categoriaDe(id).id);
+  const ids = useMemo(() => Object.keys(TIPOS).sort((x, y) => orden(x) - orden(y)), []);
   const t = norm(q);
-  const lista = ids.filter((id) => (cat === 'todas' || categoriaDe(id) === cat) && (!t || norm(`${TIPOS[id].nombre} ${TIPOS[id].ayuda}`).includes(t)));
-  const cats = ['todas', ...new Set(ids.map(categoriaDe))];
+  const lista = ids.filter((id) => (cat === 'todas' || categoriaDe(id).id === cat) && (!t || norm(`${TIPOS[id].nombre} ${TIPOS[id].ayuda}`).includes(t)));
+  const pag = paginar(lista, pagina, POR_PAGINA);
+  // Cada cambio de búsqueda o categoría vuelve a la primera página.
+  const cambiarCat = (c) => (setCat(c), setPagina(1));
+  const irA = (n) => {
+    setPagina(n);
+    document.getElementById('lista-plantillas')?.scrollIntoView({ block: 'start' });
+  };
+  // Cuántas plantillas tiene cada categoría (solo se muestran las que tienen).
+  const cuenta = ids.reduce((m, id) => m.set(categoriaDe(id).id, (m.get(categoriaDe(id).id) || 0) + 1), new Map());
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" aria-hidden="true" />
-          <input className={`${inp} pl-9`} type="search" placeholder="Buscar plantilla…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar plantilla" />
+          <input className={`${inp} pl-9`} type="search" placeholder="Buscar plantilla…" value={q} onChange={(e) => (setQ(e.target.value), setPagina(1))} aria-label="Buscar plantilla" />
         </div>
-        <div className="flex flex-wrap gap-1" role="tablist" aria-label="Categorías">
-          {cats.map((c) => (
-            <button
-              key={c}
-              type="button"
-              role="tab"
-              aria-selected={cat === c}
-              onClick={() => setCat(c)}
-              className={`rounded-lg px-3 py-1.5 text-sm font-bold transition ${cat === c ? 'bg-marca-600 text-white' : 'text-suave hover:bg-marca-50'}`}
-            >
-              {c === 'todas' ? 'Todas' : c}
+        <p className="ml-auto text-xs text-suave">{pag.total ? `${pag.desde}–${pag.hasta} de ${pag.total} plantillas` : '0 plantillas'}</p>
+      </div>
+
+      <div className="-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:thin] sm:mx-0 sm:px-0" role="tablist" aria-label="Categorías">
+        <div className="flex gap-1.5 sm:flex-wrap">
+          <button type="button" role="tab" aria-selected={cat === 'todas'} onClick={() => cambiarCat('todas')} className={chip(cat === 'todas')}>
+            Todas <span className="opacity-70">{ids.length}</span>
+          </button>
+          {CATEGORIAS.filter((c) => cuenta.get(c.id)).map((c) => (
+            <button key={c.id} type="button" role="tab" aria-selected={cat === c.id} onClick={() => cambiarCat(c.id)} className={chip(cat === c.id)}>
+              <span aria-hidden="true">{c.icono}</span> {c.nombre} <span className="opacity-70">{cuenta.get(c.id)}</span>
             </button>
           ))}
         </div>
-        <p className="ml-auto text-xs text-suave">{lista.length} plantilla(s)</p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {lista.map((id) => (
+      <div id="lista-plantillas" className="grid scroll-mt-4 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {pag.items.map((id) => (
           <article key={id} className="flex flex-col rounded-2xl border border-borde bg-superficie p-4 shadow-tarjeta transition hover:border-marca-300 hover:shadow-elevada">
             <div className="flex items-start gap-3">
-              <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${TONO_CATEGORIA[categoriaDe(id)] || TONO_CATEGORIA.Otros}`}>
+              <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${categoriaDe(id).tono}`}>
                 {ICONO_TIPO[id] ? <span className="text-xl leading-none" aria-hidden="true">{ICONO_TIPO[id]}</span> : <IconoActividad tipo={id} className="size-5" />}
               </span>
               <div className="min-w-0">
-                <p className="text-[11px] font-black tracking-wider text-suave uppercase">{categoriaDe(id)}</p>
+                <p className="text-[11px] font-black tracking-wider text-suave uppercase">{categoriaDe(id).nombre}</p>
                 <h3 className="font-black">{TIPOS[id].nombre}</h3>
               </div>
             </div>
@@ -248,6 +257,31 @@ export default function PanelPlantillas({ data, setData }) {
           </article>
         ))}
       </div>
+      {pag.paginas > 1 && (
+        <nav className="flex items-center justify-center gap-1.5 pt-1 max-sm:justify-between" aria-label="Páginas de plantillas">
+          <button type="button" className={`${btn} flex items-center gap-1 border border-borde hover:bg-marca-50 disabled:opacity-40`} disabled={pag.pagina === 1} onClick={() => irA(pag.pagina - 1)}>
+            <ChevronLeft className="size-4" aria-hidden="true" /> <span className="max-sm:sr-only">Anterior</span>
+          </button>
+          <span className="px-3 text-sm font-bold sm:hidden">
+            Página {pag.pagina} de {pag.paginas}
+          </span>
+          {Array.from({ length: pag.paginas }, (_, i) => i + 1).map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => irA(n)}
+              aria-current={n === pag.pagina ? 'page' : undefined}
+              aria-label={`Página ${n}`}
+              className={`hidden size-9 rounded-lg text-sm font-bold transition sm:block ${n === pag.pagina ? 'bg-marca-600 text-white' : 'border border-borde text-tinta/80 hover:bg-marca-50'}`}
+            >
+              {n}
+            </button>
+          ))}
+          <button type="button" className={`${btn} flex items-center gap-1 border border-borde hover:bg-marca-50 disabled:opacity-40`} disabled={pag.pagina === pag.paginas} onClick={() => irA(pag.pagina + 1)}>
+            <span className="max-sm:sr-only">Siguiente</span> <ChevronRight className="size-4" aria-hidden="true" />
+          </button>
+        </nav>
+      )}
       {!lista.length && <p className="rounded-2xl border border-dashed border-borde p-8 text-center text-sm text-suave">No hay plantillas con ese nombre.</p>}
 
       {ver && <VistaPlantilla tipo={ver} data={data} onCerrar={() => setVer(null)} onUsar={() => (setUsar(ver), setVer(null))} />}
