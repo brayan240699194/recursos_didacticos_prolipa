@@ -315,7 +315,8 @@ export default {
   (`camara-robot`), ordena la secuencia con pinza (`camara-secuencia`) y responde con la cabeza (`camara-cabeza`).
   - «Responde con la cabeza» (`CabezaResponde.jsx`) no usa manos: `camara/useCara.js` corre MediaPipe `FaceDetector`
     (BlazeFace, ~230 KB, en el hilo principal) y `dominio/juegos/cabezaLogica.js` calcula el giro con la nariz respecto
-    de los ojos (calibra el frente, histéresis, sostener 650 ms y volver al centro). `ModoCamara` recibe `precargar`.
+    de los ojos (calibra el frente, histéresis, sostener 650 ms y volver al centro). Un puntero amarillo sigue la nariz en el video y lanza un rayo hacia el lado al que apunta. `ModoCamara` recibe `precargar`.
+  - En la partida no narres la posición ni repitas el texto de la opción donde está el jugador («Carril del medio «Rojo»», «Emisora: …»): adelanta la respuesta y sobra.
   - En una caja con efecto (`key` que cambia para reanimar) y `Chispas` como hermano, usa claves distintas
     (`caja-…` / `chispa-…`): con la misma clave React deja copias viejas de la caja.
   - Usan **MediaPipe `HandLandmarker`** (`@mediapipe/tasks-vision`) en el navegador (WebAssembly, GPU y, si no hay, CPU),
@@ -342,7 +343,7 @@ export default {
   - Cabecera: `Marcador` + consigna. No repitas la instrucción en una etiqueta; el «cómo se juega» va en el texto de ayuda de
     abajo. «Cambiar modo» es `BotonCambiarModo` (pide un segundo toque para no salir por accidente).
 - **Micrófono:** `games/SoplaAvanza.jsx` (Web Audio, `AnalyserNode` sin conectar a los altavoces); su lógica pura está en
-  `dominio/juegos/soplido.js`. Sin micrófono ofrece un botón.
+  `dominio/juegos/soplido.js`. La voz no empuja el barco: `periodicidad` (autocorrelación, la voz tiene tono y el soplido es ruido) ≥ 0,5 anula la fuerza mientras se habla y 400 ms después. Sin micrófono ofrece un botón.
 - Las pruebas con cámara real no se pueden automatizar: en Edge solo se prueban con el mouse y el teclado.
 
 ## App del estudiante (`features/home/`, `features/lesson/`, `ui/layout/AppShell.jsx`)

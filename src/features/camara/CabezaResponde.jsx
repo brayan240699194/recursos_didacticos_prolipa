@@ -47,6 +47,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const fraccion = useRef(1);
   const lector = useRef(crearLectorGiro());
   const indicador = useRef(null);
+  const puntero = useRef(null);
+  const rayo = useRef(null);
   const relleno = useRef({ izq: null, der: null });
   const ronda = rondas[i];
 
@@ -57,6 +59,21 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     if (indicador.current) {
       indicador.current.style.transform = `translateX(${-r.posicion * 17.5}cqw)`;
       indicador.current.style.opacity = r.estado === 'sinCara' ? '0.35' : '1';
+    }
+    // Puntero sobre la nariz (video espejado: x = 1 − x) con un rayo hacia el lado al que apunta.
+    const nariz = puntosCara?.[2];
+    if (puntero.current) {
+      puntero.current.style.opacity = nariz ? '1' : '0';
+      if (nariz) {
+        puntero.current.style.left = `${(1 - nariz.x) * 100}%`;
+        puntero.current.style.top = `${nariz.y * 100}%`;
+      }
+    }
+    if (rayo.current) {
+      const largo = Math.abs(r.posicion) * 22;
+      rayo.current.style.width = `${largo}cqw`;
+      rayo.current.style.transform = r.posicion > 0 ? 'translateX(-100%)' : 'none';
+      rayo.current.style.background = r.lado ? '#facc15' : '#ffffffb3';
     }
     for (const lado of ['izq', 'der']) {
       const el = relleno.current[lado];
@@ -185,9 +202,6 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
           style={{ transform: 'scaleY(0)' }}
         />
         <span className="relative text-[clamp(1rem,5.5cqw,3rem)] break-words">{texto}</span>
-        <span aria-hidden="true" className="absolute top-[1.5cqw] text-[clamp(.7rem,2.6cqw,1.2rem)] opacity-70">
-          {lado === 'izq' ? '← gira' : 'gira →'}
-        </span>
         {chispa?.lado === lado && <Chispas key={chispa.id} x="50%" y="40%" color={COLOR} texto={chispa.texto} />}
       </button>
     );
@@ -234,6 +248,13 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
           {tarjeta('izq')}
           {tarjeta('der')}
         </div>
+
+        {camara && camEstado === 'activo' && (
+          <div ref={puntero} className="pointer-events-none absolute z-20 size-0 opacity-0" aria-hidden="true">
+            <span ref={rayo} className="absolute top-[-0.6cqw] left-0 h-[1.2cqw] rounded-full" />
+            <span className="absolute top-[-2cqw] left-[-2cqw] size-[4cqw] rounded-full border-[0.8cqw] border-[#ffffff] bg-[#facc15] shadow-[0_0_2cqw_#facc15]" />
+          </div>
+        )}
 
         {camara && camEstado === 'activo' && (
           <div className="pointer-events-none absolute inset-x-[30%] bottom-[4cqw] z-20" aria-hidden="true">

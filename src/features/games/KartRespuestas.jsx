@@ -671,10 +671,6 @@ export default function KartRespuestas({ actividad, onComplete }) {
     );
 
   const pctVel = Math.round(((velVista - VEL_MIN) / (VEL_MAX - VEL_MIN)) * 100);
-  const filaVista = ola[Math.min(filaActual, ola.length - 1)] || [];
-  const casilla = filaVista[carril];
-  const textoCarril = casilla ? (casilla.tipo === 'opcion' ? `«${ronda.opciones[casilla.indice]}»` : casilla.tipo === 'cono' ? 'un cono' : 'carril libre') : '';
-  const describir = (it) => (it.tipo === 'opcion' ? ronda.opciones[it.indice] : it.tipo === 'cono' ? 'cono' : 'libre');
 
   return (
     <div className="tarjeta overflow-hidden" key={partida}>
@@ -720,9 +716,7 @@ export default function KartRespuestas({ actividad, onComplete }) {
           viewBox={`0 0 ${W} ${H}`}
           className="block w-full touch-none rounded-3xl shadow-inner ring-4 ring-teal-900/20 select-none"
           role="img"
-          aria-label={`Pista de carreras de 3 carriles. Tu kart va por el carril ${NOMBRE_CARRIL[carril]}. Vienen: ${filaVista
-            .map((it, k) => `${NOMBRE_CARRIL[k]}: ${describir(it)}`)
-            .join('; ')}.`}
+          aria-label={`Pista de carreras de 3 carriles. Tu kart va por el carril ${NOMBRE_CARRIL[carril]}.`}
           {...bindGesto()}
         >
           {fondo}
@@ -828,10 +822,9 @@ export default function KartRespuestas({ actividad, onComplete }) {
         >
           <ChevronLeft className="size-8" aria-hidden="true" />
         </button>
-        <p className="min-w-0 flex-1 text-center text-sm font-bold text-suave" aria-live="polite">
+        <span className="sr-only" aria-live="polite">
           Carril {NOMBRE_CARRIL[carril]}
-          {textoCarril && <span className="block truncate font-black text-tinta">{textoCarril}</span>}
-        </p>
+        </span>
         <button
           type="button"
           onClick={() => cambiarCarril(1)}
