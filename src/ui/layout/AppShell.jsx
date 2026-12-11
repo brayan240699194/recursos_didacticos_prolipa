@@ -180,7 +180,7 @@ export default function AppShell() {
       {/* ---------- Barra inferior (tablets y celulares) ---------- */}
       <nav
         aria-label="Principal"
-        className={`fixed inset-x-0 bottom-0 z-30 grid border-t border-borde bg-superficie/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden ${pestanas.length === 4 ? 'grid-cols-4' : 'grid-cols-3'}`}
+        className={`nav-inferior fixed inset-x-0 bottom-0 z-30 grid border-t border-borde bg-superficie/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden ${pestanas.length === 4 ? 'grid-cols-4' : 'grid-cols-3'}`}
       >
         {pestanas.map(({ to, Icono, texto, end }) => (
           <NavLink

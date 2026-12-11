@@ -335,7 +335,7 @@ function Ronda({ ronda, ctx }) {
 
         {/* Barra de herramientas */}
         <div className="flex flex-col gap-2 rounded-2xl border border-borde bg-superficie p-2">
-          <div className="flex gap-1.5">
+          <div className="df-herramientas flex gap-1.5">
             <Herramienta activa={herramienta === 'lapiz'} onClick={() => setHerramienta('lapiz')} etiqueta="Lápiz">
               <Pencil className="size-5" aria-hidden="true" />
             </Herramienta>
@@ -352,7 +352,7 @@ function Ronda({ ronda, ctx }) {
               <Trash2 className="size-5" aria-hidden="true" />
             </Herramienta>
             <span className="mx-0.5 w-px self-stretch bg-borde" aria-hidden="true" />
-            <div className="flex flex-[1.6] items-center gap-1" role="radiogroup" aria-label="Grosor">
+            <div className="df-grosores flex flex-[1.6] items-center gap-1" role="radiogroup" aria-label="Grosor">
               {GROSORES.map(([px, nombre]) => (
                 <button
                   key={px}
@@ -424,6 +424,8 @@ function Ronda({ ronda, ctx }) {
 }
 
 const ESTILOS = `
+/* Panel angosto (celular en horizontal): los grosores bajan a su propia fila. */
+@media (orientation: landscape) and (max-height: 520px) { .df-herramientas { flex-wrap: wrap; } .df-herramientas > .df-grosores { flex-basis: 100%; } .df-herramientas > span[aria-hidden] { display: none; } }
 .df-traza { stroke-dasharray: 1; stroke-dashoffset: 1; animation: df-traza .9s ease-out forwards, df-suave 1.2s 2.4s ease forwards; }
 @keyframes df-traza { to { stroke-dashoffset: 0; } }
 @keyframes df-suave { to { opacity: .45; } }

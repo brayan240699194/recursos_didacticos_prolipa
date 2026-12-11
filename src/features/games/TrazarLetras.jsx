@@ -487,7 +487,7 @@ const ESTILOS = `
   .tz-largo { display: inline; }
 }
 @media ((min-width: 768px) or (orientation: landscape)) and (max-height: 520px) {
-  .tz-escena { --reservado: 13.5rem; }
+  .tz-escena { --reservado: 10.5rem; }
   .tz-estado { min-height: 2.25rem; font-size: .9rem; }
   .tz-botones button { min-height: 2.5rem !important; }
   .tz-marcador { display: none; }

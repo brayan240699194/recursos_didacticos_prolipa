@@ -170,13 +170,13 @@
      alto y la pregunta, opciones, marcadores y botones del juego pasan a una columna a la derecha.
      Si el juego ya acomoda su escenario en una rejilla propia (.grid, p. ej. la sopa de letras) o el escenario
      está solo en su contenedor (juegos con cámara), se respeta el diseño de una columna. */
-  @media (orientation: landscape) and (min-width: 56rem) {
+  @media (orientation: landscape) and (min-width: 40rem) {
     .modo-juego :has(> .escenario):has(> :not(.escenario)):not(.grid) {
       display: grid;
       /* La columna derecha no pasa de 34rem y el conjunto va centrado: sin huecos enormes a la derecha. */
-      grid-template-columns: auto minmax(16rem, 34rem);
+      grid-template-columns: auto minmax(13rem, 34rem);
       justify-content: center;
-      column-gap: 2rem;
+      column-gap: clamp(.75rem, 2.5vw, 2rem);
       align-items: start;
       align-content: start;
     }
@@ -195,7 +195,7 @@
       grid-column: 1;
       grid-row: 1 / span 40;
       /* !important: le gana a utilidades como w-full (capa «utilities»), que en la rejilla dejarían el ancho en 0 */
-      width: min(calc(var(--alto-libre, calc(100dvh - 10rem)) * var(--ratio, 0.75)), 64vw) !important;
+      width: min(calc(var(--alto-libre, calc(100dvh - 10rem)) * var(--ratio, 0.75)), 64vw, calc(100vw - 17rem)) !important;
       max-width: none;
       margin: 0;
     }
@@ -383,6 +383,19 @@
 .modo-juego .tarjeta > .cd-numeros { flex: 1; min-height: 0; container-type: size; }
 .modo-juego .tarjeta > .esc-camara > .esc-area { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
 .modo-juego .tarjeta > .esc-camara > .esc-area > .escenario { width: min(100cqw, 133.333cqh); max-width: none; margin: 0; container-type: size; }
+/* Celular en horizontal (poco alto): la barra de arriba del juego se hace más baja para dejar más alto al juego. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .cab-juego { height: 2.75rem; }
+  .cab-juego .etiqueta { display: none; }
+  .main-juego { height: calc(100dvh - 2.75rem - 1px); padding-block: .25rem; }
+  .modo-juego > .tarjeta, .modo-juego > :is(.mj, .rl, .fr) { padding: .5rem .75rem; }
+  .modo-juego > :is(.mj, .rl, .fr), .modo-juego > .tarjeta:has(> :is(.esc-camara, .cd-numeros)) { --alto-juego: calc(100dvh - 3.5rem); }
+}
+/* Celular en horizontal: la barra inferior pone el ícono junto al nombre (fila más baja). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .nav-inferior > a { flex-direction: row; justify-content: center; gap: .4rem; padding-block: .3rem; }
+  .nav-inferior > a > span { padding-block: .15rem; padding-inline: .9rem; }
+}
 /* Juegos de rostro (`esc-llena`): con la pantalla en vertical el escenario ocupa todo el espacio libre; el video se recorta (object-cover). */
 @media (orientation: portrait) {
   .modo-juego .tarjeta > .esc-camara > .esc-area > .escenario.esc-llena { width: 100cqw; height: 100cqh; aspect-ratio: auto; }

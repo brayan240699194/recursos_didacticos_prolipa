@@ -93,7 +93,7 @@ function Reproductor({ leccionId }) {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-20 border-b border-borde bg-white/95 backdrop-blur">
-        <div className="flex h-16 w-full items-center gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="cab-juego flex h-16 w-full items-center gap-4 px-4 sm:px-6 lg:px-8">
           <button type="button" onClick={salir} className="rounded-xl p-2 text-suave hover:bg-slate-100" aria-label="Salir de la lección">
             <X className="size-6" />
           </button>
@@ -114,7 +114,7 @@ function Reproductor({ leccionId }) {
         </div>
       </header>
 
-      <main className={`w-full ${esJuego(actividades[indice]?.tipo) ? 'h-[calc(100dvh-4rem-1px)] px-2 py-2 sm:px-4 sm:py-3' : 'px-4 py-6 sm:px-6 lg:px-8'}`}>
+      <main className={`w-full ${esJuego(actividades[indice]?.tipo) ? 'main-juego h-[calc(100dvh-4rem-1px)] px-2 py-2 sm:px-4 sm:py-3' : 'px-4 py-6 sm:px-6 lg:px-8'}`}>
         {retomado && (
           <p role="status" className="fixed inset-x-3 top-[4.5rem] z-30 mx-auto flex max-w-md flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-xl border border-marca-300 bg-marca-50 px-3 py-2 text-center text-sm font-bold text-tinta shadow-elevada">
             Seguimos donde te quedaste (actividad {indice + 1} de {actividades.length}).
