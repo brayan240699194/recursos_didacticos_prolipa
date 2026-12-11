@@ -27,11 +27,12 @@ const PAUSA_FALLO_MS = 1900;
 const PAUSA_LLAVE_MS = 1100; // se ve la respuesta correcta antes de cerrar la pregunta
 const MQ_VERTICAL = '(max-width: 640px) and (orientation: portrait)';
 
+// Cruceta: arriba y abajo en el centro, izquierda y derecha a los lados (como las flechas del teclado).
 const BOTONES = [
-  { orden: 'izquierda', Icono: ArrowLeft, tecla: 'ArrowLeft' },
-  { orden: 'arriba', Icono: ArrowUp, tecla: 'ArrowUp' },
-  { orden: 'abajo', Icono: ArrowDown, tecla: 'ArrowDown' },
-  { orden: 'derecha', Icono: ArrowRight, tecla: 'ArrowRight' },
+  { orden: 'arriba', Icono: ArrowUp, tecla: 'ArrowUp', celda: 'col-start-2 row-start-1' },
+  { orden: 'izquierda', Icono: ArrowLeft, tecla: 'ArrowLeft', celda: 'col-start-1 row-start-2' },
+  { orden: 'derecha', Icono: ArrowRight, tecla: 'ArrowRight', celda: 'col-start-3 row-start-2' },
+  { orden: 'abajo', Icono: ArrowDown, tecla: 'ArrowDown', celda: 'col-start-2 row-start-3' },
 ];
 
 const ESTILOS = `
@@ -47,6 +48,16 @@ const ESTILOS = `
   @keyframes vl-latido { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.14) } }
   .vl-escucha { animation: vl-pulso 1.3s ease-in-out infinite }
   @keyframes vl-pulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .55) } 50% { box-shadow: 0 0 0 .9rem rgba(220, 38, 38, 0) } }
+  /* escena baja (celular en horizontal): el cuadro de pregunta se compacta y las respuestas van en dos columnas */
+  @container (max-height: 340px) {
+    .vl-pregunta { gap: .3rem !important; padding: .5rem !important }
+    .vl-pregunta .vl-cab { display: none }
+    .vl-pregunta .vl-texto { font-size: .95rem !important; line-height: 1.15 !important }
+    .vl-pregunta .vl-opciones { grid-template-columns: 1fr 1fr }
+    .vl-pregunta .vl-opcion { min-height: 2.5rem !important; padding: .25rem .5rem !important; font-size: .85rem !important }
+    .vl-pregunta .vl-num { width: 1.4rem !important; height: 1.4rem !important; font-size: .75rem !important }
+    .vl-pregunta .vl-nota { min-height: 0 !important; font-size: .75rem !important }
+  }
   @media (prefers-reduced-motion: reduce) { .vl-respira, .vl-camina, .vl-golpe, .vl-baila, .vl-meta, .vl-escucha { animation: none } }
 `;
 
@@ -388,19 +399,20 @@ function Juego({ actividad, onComplete, onRepetir }) {
   const ayuda = voz.soportado
     ? voz.escuchando ? 'Di una de las palabras de abajo.' : 'Toca el micrófono para hablar, o toca una palabra.'
     : 'Tu navegador no entiende la voz: toca las palabras (o usa las flechas).';
-  const estadoTexto = aviso?.texto || ayuda;
+  const estadoTexto = aviso?.texto || (voz.error ? voz.error.mensaje : voz.textoParcial ? `«${voz.textoParcial}»` : ayuda);
   const vidas = Math.max(0, VIDAS_VOZ - choques);
 
   // Micrófono, palabras y pista: dentro de la escena en celular vertical; en la columna izquierda en pantallas anchas.
   const controles = (
-    <div className={vertical ? 'relative z-10 flex flex-col gap-2 px-1 pb-1' : 'mt-3'}>
-      <p role="status" aria-live="polite" className={`flex min-h-11 items-center justify-center rounded-2xl px-3 text-center text-sm leading-tight font-extrabold ${vertical ? (aviso?.tipo === 'ok' ? 'bg-[#047857]/90 text-[#ffffff]' : aviso?.tipo === 'mal' ? 'bg-[#be123c]/90 text-[#ffffff]' : 'bg-[#0f172a]/75 text-[#ffffff]') : aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave'}`}>
+    <div className={vertical ? 'relative z-10 flex flex-col gap-2 px-1 pb-1' : 'mt-3 [@media(max-height:520px)]:mt-1 [@media(max-height:520px)]:space-y-1'}>
+      <p role="status" aria-live="polite" className={`flex min-h-11 [@media(max-height:520px)]:min-h-7 items-center justify-center rounded-2xl px-3 text-center text-sm leading-tight font-extrabold ${vertical ? (aviso?.tipo === 'ok' ? 'bg-[#047857]/90 text-[#ffffff]' : aviso?.tipo === 'mal' ? 'bg-[#be123c]/90 text-[#ffffff]' : 'bg-[#0f172a]/75 text-[#ffffff]') : aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave'}`}>
         <span className="line-clamp-2">{estadoTexto}</span>
       </p>
 
-      <div className="flex items-center justify-center gap-3">
-        {voz.soportado && (
-          <>
+      <div className="flex items-center justify-center gap-3 [@media(max-height:520px)]:gap-2">
+        {/* micrófono y pista a un lado, la cruceta de palabras al otro */}
+        <div className="flex flex-col items-center gap-2">
+          {voz.soportado && (
             <button
               type="button"
               onClick={alternarMicrofono}
@@ -410,29 +422,26 @@ function Juego({ actividad, onComplete, onRepetir }) {
             >
               {voz.escuchando ? <Mic className="size-7" aria-hidden="true" /> : <MicOff className="size-7" aria-hidden="true" />}
             </button>
-            <p className={`min-w-0 flex-1 truncate text-sm font-bold ${vertical ? 'text-[#0f172a]' : 'text-suave'}`} aria-live="off">
-              {voz.error ? voz.error.mensaje : voz.textoParcial ? `«${voz.textoParcial}»` : voz.escuchando ? 'Escuchando…' : 'Micrófono apagado'}
-            </p>
-          </>
-        )}
-        <button type="button" onClick={pedirPista} className="chip min-h-11 shrink-0 bg-amber-100 text-amber-900 hover:bg-amber-200">
-          <Lightbulb className="size-4" aria-hidden="true" /> Pista
-        </button>
-      </div>
-
-      <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Palabras para guiar al personaje">
-        {BOTONES.map(({ orden, Icono }) => (
-          <button
-            key={orden}
-            type="button"
-            onClick={() => encolar([orden])}
-            className={`flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 text-[0.95rem] font-black text-[#ffffff] shadow-md transition-transform active:scale-95 ${pista === orden ? 'ring-4 ring-[#fde047] ring-offset-2' : ''}`}
-            style={{ background: COLOR }}
-          >
-            <Icono className="size-6" aria-hidden="true" />
-            {NOMBRE_ORDEN[orden]}
+          )}
+          <button type="button" onClick={pedirPista} className="chip min-h-11 shrink-0 bg-amber-100 text-amber-900 hover:bg-amber-200">
+            <Lightbulb className="size-4" aria-hidden="true" /> Pista
           </button>
-        ))}
+        </div>
+
+        <div className="grid grid-cols-3 gap-1" role="group" aria-label="Palabras para guiar al personaje">
+          {BOTONES.map(({ orden, Icono, celda }) => (
+            <button
+              key={orden}
+              type="button"
+              onClick={() => encolar([orden])}
+              className={`${celda} flex h-[2.9rem] [@media(max-height:520px)]:h-[2.15rem] w-[4.6rem] flex-col items-center justify-center rounded-2xl px-0.5 text-[0.78rem] leading-none font-black text-[#ffffff] shadow-md transition-transform active:scale-95 ${vertical ? 'h-[3.3rem]!' : ''} ${pista === orden ? 'ring-4 ring-[#fde047] ring-offset-2' : ''}`}
+              style={{ background: COLOR }}
+            >
+              <Icono className="size-5" aria-hidden="true" />
+              {NOMBRE_ORDEN[orden]}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -517,10 +526,10 @@ function Juego({ actividad, onComplete, onRepetir }) {
             {/* la pregunta de la llave, dentro de la escena para que ocupe la pantalla del juego */}
             {pregunta && preguntaActual && (
               <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0f172a]/70 p-2.5" role="dialog" aria-modal="true" aria-label="Pregunta para conseguir la llave">
-                <div className="flex max-h-full w-full max-w-md flex-col gap-2 overflow-y-auto rounded-3xl bg-[#ffffff] p-3 shadow-2xl">
-                  <p className="text-center text-sm font-extrabold text-[#b45309]">🔑 Responde para conseguir la llave</p>
-                  <p className="text-center text-lg leading-snug font-black text-[#0f172a]">{preguntaActual.pregunta}</p>
-                  <div className="flex flex-col gap-2">
+                <div className="vl-pregunta flex max-h-full w-full max-w-md flex-col gap-2 overflow-y-auto rounded-3xl bg-[#ffffff] p-3 shadow-2xl">
+                  <p className="vl-cab text-center text-sm font-extrabold text-[#b45309]">🔑 Responde para conseguir la llave</p>
+                  <p className="vl-texto text-center text-lg leading-snug font-black text-[#0f172a]">{preguntaActual.pregunta}</p>
+                  <div className="vl-opciones grid grid-cols-1 gap-2">
                     {preguntaActual.opciones.map((op, k) => {
                       const mala = pregunta.malas.includes(k);
                       const buena = pregunta.ok && k === preguntaActual.correcta;
@@ -530,15 +539,15 @@ function Juego({ actividad, onComplete, onRepetir }) {
                           type="button"
                           disabled={mala || pregunta.ok}
                           onClick={() => responder(k)}
-                          className={`flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left text-base font-extrabold shadow-sm transition-transform active:scale-[.98] ${buena ? 'border-[#047857] bg-[#d1fae5] text-[#064e3b]' : mala ? 'border-[#be123c] bg-[#ffe4e6] text-[#9f1239] line-through opacity-80' : 'border-[#0f766e] bg-[#f0fdfa] text-[#0f172a]'}`}
+                          className={`vl-opcion flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left text-base font-extrabold shadow-sm transition-transform active:scale-[.98] ${buena ? 'border-[#047857] bg-[#d1fae5] text-[#064e3b]' : mala ? 'border-[#be123c] bg-[#ffe4e6] text-[#9f1239] line-through opacity-80' : 'border-[#0f766e] bg-[#f0fdfa] text-[#0f172a]'}`}
                         >
-                          <span className="flex size-7 shrink-0 items-center justify-center rounded-full text-sm text-[#ffffff]" style={{ background: mala ? '#be123c' : buena ? '#047857' : COLOR }} aria-hidden="true">{k + 1}</span>
+                          <span className="vl-num flex size-7 shrink-0 items-center justify-center rounded-full text-sm text-[#ffffff]" style={{ background: mala ? '#be123c' : buena ? '#047857' : COLOR }} aria-hidden="true">{k + 1}</span>
                           <span className="min-w-0 flex-1 break-words">{op}</span>
                         </button>
                       );
                     })}
                   </div>
-                  <p role="status" aria-live="polite" className="min-h-5 text-center text-sm font-bold text-[#475569]">
+                  <p role="status" aria-live="polite" className="vl-nota min-h-5 text-center text-sm font-bold text-[#475569]">
                     {pregunta.ok ? (preguntaActual.explicacion || '¡Correcto!') : pregunta.malas.length ? `Casi… prueba otra. Te ${VIDAS_VOZ - choques === 1 ? 'queda 1 vida' : `quedan ${Math.max(0, VIDAS_VOZ - choques)} vidas`}.` : ''}
                   </p>
                 </div>
