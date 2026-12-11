@@ -8,7 +8,7 @@
 
 import { limitar, mezclar } from '../comun/utilidades.js';
 import { tokenizar } from '../comun/texto.js';
-import { OPERACIONES, camino, generarLaberinto, preguntasDePuertas, preguntasPropias } from './robotLaberintoLogica.js';
+import { camino, generarLaberinto, preguntasPropias } from './robotLaberintoLogica.js';
 import { opcionDe } from './rondasComun.js';
 
 // Dificultad = tamaño del laberinto: más casillas, más pasillos que no llevan a ningún lado y más órdenes para llegar.
@@ -21,7 +21,7 @@ export const NIVELES_VOZ = {
 
 export const VIDAS_VOZ = 5; // fallos que se permiten en cada laberinto: choques contra la pared y respuestas equivocadas
 export const LABERINTOS_MIN = 1;
-export const LABERINTOS_MAX = 3;
+export const LABERINTOS_MAX = 5;
 export const LABERINTOS_POR_DEFECTO = 2;
 export const LLAVES_MIN = 0; // 0 = la puerta ya está abierta
 export const LLAVES_MAX = 5;
@@ -36,6 +36,43 @@ export const PERSONAJES = {
   perro: { nombre: 'Perrito', emoji: '🐶' },
   conejo: { nombre: 'Conejito', emoji: '🐰' },
 };
+
+export const IMAGEN_PERSONAJE_MAX = 60000; // caracteres de la imagen propia (data URL ya reducida por el formulario)
+
+/** ¿Es una imagen propia válida? (data URL de imagen, no demasiado grande). */
+export const imagenValida = (v) => typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,/.test(v) && v.length <= IMAGEN_PERSONAJE_MAX;
+
+// Cómo se nombran las respuestas de la pregunta de la llave (el docente elige; sirve para decirlas en voz alta).
+export const ESTILOS_RESPUESTA = {
+  numeros: { nombre: '1, 2, 3', rotulo: (k) => String(k + 1), ejemplo: (k) => String(k + 1) },
+  letras: { nombre: 'A, B, C', rotulo: (k) => 'ABCD'[k], ejemplo: (k) => 'ABCD'[k] },
+  opcion: { nombre: 'Opción 1, Opción 2, Opción 3', rotulo: (k) => String(k + 1), ejemplo: (k) => `opción ${k + 1}` },
+};
+
+const NUM_PALABRAS = [['uno', 'un', 'una'], ['dos'], ['tres'], ['cuatro']];
+const LETRA_PALABRAS = [['a', 'ah'], ['b', 'be', 've'], ['c', 'ce', 'se'], ['d', 'de']];
+const RELLENO = new Set(['la', 'el', 'letra', 'numero', 'respuesta', 'es', 'quiero']);
+
+/** Cómo se dice la respuesta `k` según el estilo (para la ayuda en pantalla): «A», «2», «opción 3». */
+export const decirRespuesta = (estilo, k) => (ESTILOS_RESPUESTA[estilo] || ESTILOS_RESPUESTA.numeros).ejemplo(k);
+
+/**
+ * Qué respuesta (índice) se dijo en una frase, según cómo las nombra el docente, o -1 si no se entiende.
+ * numeros: «uno», «2»… · letras: «a», «be», «letra c»… · opcion: «opción 1», «opción dos»…
+ */
+export function respuestaDeVoz(texto = '', estilo = 'numeros', cantidad = 4) {
+  let palabras = tokenizar(texto);
+  const tabla = estilo === 'letras' ? LETRA_PALABRAS : NUM_PALABRAS;
+  if (estilo === 'opcion') {
+    const i = palabras.indexOf('opcion');
+    if (i < 0) return -1;
+    palabras = palabras.slice(i + 1);
+  }
+  palabras = palabras.filter((p) => !RELLENO.has(p) && (estilo !== 'opcion' || p !== 'opcion'));
+  if (!palabras.length || palabras.length > 2) return -1;
+  const k = tabla.findIndex((alias) => alias.includes(palabras[0]));
+  return k >= 0 && k < cantidad ? k : -1;
+}
 
 export const NOMBRE_ORDEN = { arriba: 'Arriba', abajo: 'Abajo', izquierda: 'Izquierda', derecha: 'Derecha' };
 
@@ -175,7 +212,7 @@ export function recorridoOptimo(lab, llaves = []) {
   return mejor;
 }
 
-/** Configuración del docente con valores seguros: { nivel, laberintos, personaje, llaves, operaciones }. */
+/** Configuración del docente con valores seguros: { nivel, laberintos, personaje, personajeImagen, llaves, respuestas }. */
 export function configVoz(actividad = {}) {
   const nivel = Object.hasOwn(NIVELES_VOZ, actividad.nivel) ? actividad.nivel : 'facil';
   const personaje = Object.hasOwn(PERSONAJES, actividad.personaje) ? actividad.personaje : 'raton';
@@ -188,8 +225,34 @@ export function configVoz(actividad = {}) {
     personaje,
     laberintos: entero(actividad.laberintos, LABERINTOS_MIN, LABERINTOS_MAX, LABERINTOS_POR_DEFECTO),
     llaves: entero(actividad.llaves, LLAVES_MIN, LLAVES_MAX, LLAVES_POR_DEFECTO),
-    operaciones: opcionDe(actividad.operaciones, OPERACIONES, 'ninguna'),
+    personajeImagen: imagenValida(actividad.personajeImagen) ? actividad.personajeImagen : '',
+    respuestas: opcionDe(actividad.respuestas, ESTILOS_RESPUESTA, 'numeros'),
   };
+}
+
+/** Datos para dibujar al personaje: { nombre, emoji, imagen } (la imagen propia del docente manda sobre el emoji). */
+export function personajeDe(cfg) {
+  if (cfg.personajeImagen) return { nombre: 'Tu personaje', emoji: '', imagen: cfg.personajeImagen };
+  return { ...PERSONAJES[cfg.personaje], imagen: '' };
+}
+
+/** Preguntas que hacen falta en toda la partida: una por llave de cada laberinto. */
+export const preguntasNecesarias = (actividad = {}) => {
+  const { laberintos, llaves } = configVoz(actividad);
+  return laberintos * llaves;
+};
+
+/** Reparte las preguntas del docente entre todas las llaves: sin repetir mientras alcancen; con las respuestas mezcladas. */
+export function repartirPreguntas(propias, total, r = Math.random) {
+  const out = [];
+  let baraja = [];
+  while (propias.length && out.length < total) {
+    if (!baraja.length) baraja = mezclar(propias, r);
+    const p = baraja.pop();
+    const orden = mezclar(p.opciones.map((_, i) => i), r);
+    out.push({ ...p, opciones: orden.map((i) => p.opciones[i]), correcta: orden.indexOf(p.correcta) });
+  }
+  return out;
 }
 
 /**
@@ -198,19 +261,15 @@ export function configVoz(actividad = {}) {
  * `vertical` (celular en vertical) los hace más altos que anchos, para que llenen la pantalla.
  */
 export function armarPartida(actividad = {}, r = Math.random, vertical = false) {
-  const { nivel, laberintos, llaves: cuantas, operaciones } = configVoz(actividad);
+  const { nivel, laberintos, llaves: cuantas } = configVoz(actividad);
   const { cols, filas } = NIVELES_VOZ[nivel];
-  const propias = preguntasPropias(actividad);
-  return Array.from({ length: laberintos }, () => {
+  // Una pregunta distinta por llave en toda la partida; si el docente dejó menos, se repiten (sin ellas no hay llaves).
+  const reparto = repartirPreguntas(preguntasPropias(actividad), laberintos * cuantas, r);
+  return Array.from({ length: laberintos }, (_, n) => {
     const lab = vertical ? generarLaberinto(filas, cols, r) : generarLaberinto(cols, filas, r);
-    const llaves = colocarLlaves(lab, cuantas, r);
-    return {
-      lab,
-      dir: direccionInicial(lab),
-      llaves,
-      preguntas: llaves.length ? preguntasDePuertas({ propias, operaciones }, llaves.length, r) : [],
-      optimo: recorridoOptimo(lab, llaves),
-    };
+    const preguntas = reparto.slice(n * cuantas, (n + 1) * cuantas);
+    const llaves = colocarLlaves(lab, preguntas.length, r);
+    return { lab, dir: direccionInicial(lab), llaves, preguntas, optimo: recorridoOptimo(lab, llaves) };
   });
 }
 
@@ -232,6 +291,12 @@ export function problemasVozLaberinto(actividad = {}) {
   const propias = preguntasPropias(actividad);
   const escritas = (Array.isArray(actividad.preguntas) ? actividad.preguntas : Array.isArray(actividad.rondas) ? actividad.rondas : []).filter((p) => String(p?.pregunta ?? '').trim());
   if (escritas.length > propias.length) out.push('Revisa tus preguntas: cada una necesita de 2 a 4 respuestas distintas y una marcada como correcta.');
-  if (cfg.llaves > 0 && !propias.length && cfg.operaciones === 'ninguna') out.push('Para las llaves escribe al menos una pregunta o elige un tipo de operaciones (o pon 0 llaves).');
+  if (actividad.respuestas != null && actividad.respuestas !== '' && !Object.hasOwn(ESTILOS_RESPUESTA, actividad.respuestas)) out.push('Las respuestas se nombran con números, letras u «opción 1».');
+  if (actividad.personajeImagen && !imagenValida(actividad.personajeImagen)) out.push('La imagen del personaje no se puede usar: sube otra más pequeña (PNG, JPG o WEBP).');
+  const hacen = preguntasNecesarias(actividad);
+  if (hacen > 0 && propias.length < hacen) {
+    const faltan = hacen - propias.length;
+    out.push(`Faltan ${faltan} ${faltan === 1 ? 'pregunta' : 'preguntas'}: con ${cfg.laberintos} ${cfg.laberintos === 1 ? 'laberinto' : 'laberintos'} y ${cfg.llaves} ${cfg.llaves === 1 ? 'llave' : 'llaves'} en cada uno necesitas ${hacen} y tienes ${propias.length}.`);
+  }
   return out;
 }

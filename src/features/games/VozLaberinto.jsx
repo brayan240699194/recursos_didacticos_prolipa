@@ -5,16 +5,17 @@ import { useSpeechRecognition } from '../../ui/hooks/useSpeechRecognition.js';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import {
-  NOMBRE_ORDEN, ORDENES_MAX, PERSONAJES, PUNTOS_LLAVE, VIDAS_VOZ, aplicarOrden, armarPartida, configVoz, destinoDePista, ordenesDe, puntosLaberinto, siguienteOrden,
+  ESTILOS_RESPUESTA, NOMBRE_ORDEN, ORDENES_MAX, PUNTOS_LLAVE, VIDAS_VOZ, aplicarOrden, armarPartida, configVoz, decirRespuesta, destinoDePista, ordenesDe, personajeDe, puntosLaberinto, respuestaDeVoz, siguienteOrden,
 } from '../../dominio/juegos/vozLaberintoLogica.js';
 
 // Laberinto de voz: el estudiante guía a un personaje DICIÉNDOLE «izquierda», «derecha», «arriba» o «abajo» (las palabras
 // que ve en los botones; no se entiende nada más). Son desde la vista del jugador: «izquierda» mueve al personaje a la
 // izquierda de la pantalla, sin importar hacia dónde mire.
 // La meta es una puerta que solo abre con todas las llaves 🔑 del laberinto; al pisar una llave sale una pregunta del docente
-// (o una operación) y la llave se recoge al responder bien. Cada error de pregunta o choque contra la pared quita una vida.
-// { tipo: "voz-laberinto", titulo, instruccion?, nivel?: "facil" | "medio" | "dificil" | "experto", laberintos?: 1 a 3, llaves?: 0 a 5,
-//   operaciones?: "ninguna" | "suma" | …, preguntas?: [{ pregunta, opciones, correcta }], personaje?: "raton" | "gato" | "perro" | "conejo" }
+// (se responde tocando o por voz) y la llave se recoge al responder bien. Cada error de pregunta o choque contra la pared quita una vida.
+// { tipo: "voz-laberinto", titulo, instruccion?, nivel?: "facil" | "medio" | "dificil" | "experto", laberintos?: 1 a 5, llaves?: 0 a 5,
+//   preguntas?: [{ pregunta, opciones, correcta }] (una por llave: laberintos × llaves), personaje?: "raton" | "gato" | "perro" | "conejo",
+//   personajeImagen?: data URL (imagen propia del docente), respuestas?: "numeros" | "letras" | "opcion" (cómo se dicen las respuestas) }
 // Sin micrófono (o si el navegador no entiende voz) se juega con los botones o las flechas del teclado.
 // Pantalla completa como «Dispara la respuesta»: en celular vertical todo va dentro de la escena; en pantallas anchas
 // el marcador y los controles van en la columna de la izquierda.
@@ -79,7 +80,8 @@ function trazoParedes(lab) {
 }
 
 function Juego({ actividad, onComplete, onRepetir }) {
-  const personaje = PERSONAJES[configVoz(actividad).personaje];
+  const cfgVoz = configVoz(actividad);
+  const personaje = personajeDe(cfgVoz);
   // Se decide al empezar (como «Dispara la respuesta»): girar el teléfono a mitad de partida no cambia el diseño.
   const [vertical] = useState(() => typeof matchMedia === 'function' && matchMedia(MQ_VERTICAL).matches);
   const partida = useMemo(() => armarPartida(actividad, Math.random, vertical), [actividad, vertical]);
@@ -244,7 +246,17 @@ function Juego({ actividad, onComplete, onRepetir }) {
     if (final.length < procesado.current) procesado.current = 0;
     const nuevoFinal = final.slice(procesado.current).trim();
     procesado.current = final.length;
-    if (nuevoFinal) {
+    if (nuevoFinal && s.pausa) {
+      // Hay una pregunta abierta: la voz responde (según cómo las nombra el docente), no mueve al personaje.
+      s.usoVoz = true;
+      const q = preguntaRef.current;
+      const pr = q && !q.ok ? partida[s.idx].preguntas[q.k] : null;
+      if (pr) {
+        const k = respuestaDeVoz(nuevoFinal, cfgVoz.respuestas, pr.opciones.length);
+        if (k >= 0) responderRef.current(k);
+        else setPregunta({ ...q, oyo: nuevoFinal });
+      }
+    } else if (nuevoFinal) {
       s.usoVoz = true;
       const ordenes = ordenesDe(nuevoFinal);
       const faltan = ordenes.slice(adelantadas.current);
@@ -257,7 +269,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
       }
     }
     const parcial = voz.textoParcial;
-    if (parcial) {
+    if (parcial && !s.pausa) {
       s.usoVoz = true;
       const ordenes = ordenesDe(parcial);
       if (ordenes.length > adelantadas.current) {
@@ -302,6 +314,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (st.current.pausa) {
         if (/^[1-4]$/.test(e.key)) responderRef.current(Number(e.key) - 1);
+        else if (cfgVoz.respuestas === 'letras' && /^[a-dA-D]$/.test(e.key)) responderRef.current('abcd'.indexOf(e.key.toLowerCase()));
         return;
       }
       const b = BOTONES.find((x) => x.tecla === e.key);
@@ -347,7 +360,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
     setChoques(s.choques);
     sonar('incorrecto');
     vibrar([80, 40, 80]);
-    setPregunta({ ...q, malas: [...q.malas, opcion] });
+    setPregunta({ ...q, malas: [...q.malas, opcion], oyo: '' });
     if (s.choques >= VIDAS_VOZ) {
       s.cerrado = true;
       s.cola = [];
@@ -511,9 +524,11 @@ function Juego({ actividad, onComplete, onRepetir }) {
                 {/* el personaje: camina, se golpea y baila; mira hacia el lado al que se movió */}
                 <g style={{ transform: `translate(${(x + 0.5) * U}px, ${(y + 0.5) * U}px)`, transition: 'transform .32s ease-in-out' }}>
                   <g className="vl-respira">
-                    <g style={{ transform: `scaleX(${mirar.current})` }}>
+                    <g style={{ transform: personaje.imagen ? undefined : `scaleX(${mirar.current})` }}>
                       <g key={accion.n} className={accion.tipo === 'camina' ? 'vl-camina' : accion.tipo === 'golpe' ? 'vl-golpe' : accion.tipo === 'baila' ? 'vl-baila' : ''}>
-                        <text fontSize="6.2" textAnchor="middle" dominantBaseline="central" y=".3">{personaje.emoji}</text>
+                        {personaje.imagen
+                          ? <image href={personaje.imagen} x={-U * 0.4} y={-U * 0.4} width={U * 0.8} height={U * 0.8} preserveAspectRatio="xMidYMid meet" />
+                          : <text fontSize="6.2" textAnchor="middle" dominantBaseline="central" y=".3">{personaje.emoji}</text>}
                       </g>
                     </g>
                   </g>
@@ -527,7 +542,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
             {pregunta && preguntaActual && (
               <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0f172a]/70 p-2.5" role="dialog" aria-modal="true" aria-label="Pregunta para conseguir la llave">
                 <div className="vl-pregunta flex max-h-full w-full max-w-md flex-col gap-2 overflow-y-auto rounded-3xl bg-[#ffffff] p-3 shadow-2xl">
-                  <p className="vl-cab text-center text-sm font-extrabold text-[#b45309]">🔑 Responde para conseguir la llave</p>
+                  <p className="vl-cab text-center text-sm font-extrabold text-[#b45309]">🔑 Responde para conseguir la llave · di «{preguntaActual.opciones.map((_, k) => decirRespuesta(cfgVoz.respuestas, k)).join('», «')}»</p>
                   <p className="vl-texto text-center text-lg leading-snug font-black text-[#0f172a]">{preguntaActual.pregunta}</p>
                   <div className="vl-opciones grid grid-cols-1 gap-2">
                     {preguntaActual.opciones.map((op, k) => {
@@ -541,14 +556,14 @@ function Juego({ actividad, onComplete, onRepetir }) {
                           onClick={() => responder(k)}
                           className={`vl-opcion flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left text-base font-extrabold shadow-sm transition-transform active:scale-[.98] ${buena ? 'border-[#047857] bg-[#d1fae5] text-[#064e3b]' : mala ? 'border-[#be123c] bg-[#ffe4e6] text-[#9f1239] line-through opacity-80' : 'border-[#0f766e] bg-[#f0fdfa] text-[#0f172a]'}`}
                         >
-                          <span className="vl-num flex size-7 shrink-0 items-center justify-center rounded-full text-sm text-[#ffffff]" style={{ background: mala ? '#be123c' : buena ? '#047857' : COLOR }} aria-hidden="true">{k + 1}</span>
+                          <span className="vl-num flex size-7 shrink-0 items-center justify-center rounded-full text-sm text-[#ffffff]" style={{ background: mala ? '#be123c' : buena ? '#047857' : COLOR }} aria-hidden="true">{ESTILOS_RESPUESTA[cfgVoz.respuestas].rotulo(k)}</span>
                           <span className="min-w-0 flex-1 break-words">{op}</span>
                         </button>
                       );
                     })}
                   </div>
                   <p role="status" aria-live="polite" className="vl-nota min-h-5 text-center text-sm font-bold text-[#475569]">
-                    {pregunta.ok ? (preguntaActual.explicacion || '¡Correcto!') : pregunta.malas.length ? `Casi… prueba otra. Te ${VIDAS_VOZ - choques === 1 ? 'queda 1 vida' : `quedan ${Math.max(0, VIDAS_VOZ - choques)} vidas`}.` : ''}
+                    {pregunta.ok ? (preguntaActual.explicacion || '¡Correcto!') : pregunta.oyo ? `Escuché «${pregunta.oyo}». Di «${decirRespuesta(cfgVoz.respuestas, 0)}», «${decirRespuesta(cfgVoz.respuestas, 1)}»…` : pregunta.malas.length ? `Casi… prueba otra. Te ${VIDAS_VOZ - choques === 1 ? 'queda 1 vida' : `quedan ${Math.max(0, VIDAS_VOZ - choques)} vidas`}.` : ''}
                   </p>
                 </div>
               </div>
@@ -564,16 +579,17 @@ function Juego({ actividad, onComplete, onRepetir }) {
 export default function VozLaberinto({ actividad, onComplete }) {
   const [jugando, setJugando] = useState(false);
   const [partida, setPartida] = useState(0);
-  const { personaje: clavePersonaje, llaves } = configVoz(actividad);
-  const personaje = PERSONAJES[clavePersonaje];
+  const { llaves, ...cfgExterior } = configVoz(actividad);
+  const personaje = personajeDe(cfgExterior);
+  const quien = `${personaje.nombre.toLowerCase()} ${personaje.emoji}`.trim();
   if (!jugando) {
     return (
       <InicioJuego
         icono={Mic}
         titulo="Laberinto de voz"
-        instruccion={actividad.instruccion || (llaves > 0 ? `Guía a ${personaje.nombre.toLowerCase()} ${personaje.emoji} para recoger las llaves 🔑 respondiendo y salir por la puerta 🚪.` : `Guía a ${personaje.nombre.toLowerCase()} ${personaje.emoji} hasta la puerta 🚪 diciéndole hacia dónde ir en la pantalla.`)}
+        instruccion={actividad.instruccion || (llaves > 0 ? `Guía a ${quien} para recoger las llaves 🔑 respondiendo y salir por la puerta 🚪.` : `Guía a ${quien} hasta la puerta 🚪 diciéndole hacia dónde ir en la pantalla.`)}
         color={COLOR}
-        reglas={['Di: «izquierda», «derecha», «arriba» o «abajo»', ...(llaves > 0 ? [`Recoge ${llaves === 1 ? 'la llave' : `las ${llaves} llaves`} 🔑 respondiendo: sin todas, la puerta no abre`] : ['Puedes decir varias seguidas']), `${VIDAS_VOZ} fallos por laberinto (choques o respuestas mal)`]}
+        reglas={['Di: «izquierda», «derecha», «arriba» o «abajo»', ...(llaves > 0 ? [`Recoge ${llaves === 1 ? 'la llave' : `las ${llaves} llaves`} 🔑 respondiendo (tocando o con la voz): sin todas, la puerta no abre`] : ['Puedes decir varias seguidas']), `${VIDAS_VOZ} fallos por laberinto (choques o respuestas mal)`]}
         onJugar={() => setJugando(true)}
         extra={<p className="mx-auto mt-4 max-w-sm text-sm font-bold text-suave">Necesita permiso para usar el micrófono. Si no funciona, toca las palabras.</p>}
       />

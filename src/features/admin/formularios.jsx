@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { EmojiInput } from './ui.jsx';
+import { ESTILOS_RESPUESTA, configVoz, preguntasNecesarias } from '../../dominio/juegos/vozLaberintoLogica.js';
 
 // ============================================================================
 //  Editor por formularios: cada tipo de actividad se describe con una lista de
@@ -97,7 +98,7 @@ export const TIPOS = {
   kart: { nombre: 'Kart de respuestas', ayuda: 'Carrera de karts: por la pista vienen cápsulas con las opciones; el estudiante cambia de carril para recoger la correcta y esquivar las incorrectas. Opciones cortas (2 a 4).', nuevo: { tipo: 'kart', titulo: '', instruccion: 'Cambia de carril y recoge la cápsula con la respuesta correcta. ¡Esquiva las demás!', rondas: [{ pregunta: '', opciones: ['', ''], correcta: 0 }] }, campos: [TITULO, INSTR, { k: 'lista', n: 'rondas', l: 'Rondas', add: 'Agregar ronda', nuevo: { pregunta: '', opciones: ['', ''], correcta: 0 }, tit: (p) => p.pregunta, campos: [T('pregunta', 'Pregunta'), { k: 'opc' }, T('explicacion', 'Explicación (opcional, se muestra al acertar)')] }] },
   'dj-mezclas': { nombre: 'DJ de mezclas', ayuda: 'App de música con una pista distorsionada: el estudiante arrastra al reproductor la carátula con la respuesta correcta para que la canción suene limpia. Opciones cortas (2 a 4), pueden llevar emoji.', nuevo: { tipo: 'dj-mezclas', titulo: '', instruccion: 'La canción suena rara: arrastra al reproductor la carátula con la respuesta correcta para arreglarla.', rondas: [{ pregunta: '', opciones: ['', ''], correcta: 0 }] }, campos: [TITULO, INSTR, { k: 'lista', n: 'rondas', l: 'Rondas', add: 'Agregar ronda', nuevo: { pregunta: '', opciones: ['', ''], correcta: 0 }, tit: (p) => p.pregunta, campos: [T('pregunta', 'Pregunta'), { k: 'opc' }, T('explicacion', 'Explicación (opcional, se muestra al acertar)')] }] },
   'camara-escalada': { nombre: 'Cámara: escalada del conocimiento', ayuda: 'Juego para el proyector: un escalador sube una montaña, un tramo por cada respuesta correcta. El estudiante pasa la mano abierta sobre la respuesta que cree correcta y cierra la mano (puño) para agarrarla (sin cámara se toca). Una respuesta equivocada es un resbalón: quita una vida. Funciona con cualquier materia: escribe tus preguntas (2 a 4 respuestas cada una; se usan hasta 10 por partida). Con el teclado: teclas 1 a 4.', nuevo: { tipo: 'camara-escalada', titulo: '', instruccion: 'Sube a la cima: abre la mano sobre la respuesta correcta y ciérrala para agarrarla.', rondas: [{ pregunta: '', opciones: ['', ''], correcta: 0 }] }, campos: [TITULO, INSTR, { k: 'lista', n: 'rondas', l: 'Preguntas (al menos 3)', add: 'Agregar pregunta', nuevo: { pregunta: '', opciones: ['', ''], correcta: 0 }, tit: (p) => p.pregunta, campos: [T('pregunta', 'Pregunta'), { k: 'opc' }, T('explicacion', 'Explicación (opcional, se muestra al acertar)')] }] },
-  'voz-laberinto': { nombre: 'Voz: laberinto de voz', ayuda: 'El estudiante guía a un personaje (ratón, gatito, perrito o conejito) por un laberinto hablando: dice «izquierda», «derecha», «arriba» o «abajo», las palabras que ve en pantalla (también varias seguidas). Las direcciones son desde la vista del estudiante, como se ve la pantalla. La salida es una puerta que solo se abre cuando recoge todas las llaves: al pisar una llave sale una pregunta y, si responde bien, la consigue (si se equivoca pierde una vida y puede probar otra respuesta). Escribe tus preguntas (2 a 4 respuestas) o elige operaciones y se crean solas; puedes usar las dos. Necesita el micrófono; si no hay, se juega tocando las palabras o con las flechas. Los laberintos se crean solos: elige la dificultad (a más dificultad, laberinto más grande y enredado), cuántos serán, cuántas llaves y el personaje.', nuevo: { tipo: 'voz-laberinto', titulo: '', instruccion: 'Recoge las llaves respondiendo y sal por la puerta diciendo: izquierda, derecha, arriba o abajo.', nivel: 'facil', laberintos: 2, llaves: 2, operaciones: 'suma', personaje: 'raton', preguntas: [{ pregunta: '', opciones: ['', ''], correcta: 0 }] }, campos: [TITULO, INSTR, { k: 'sel', n: 'personaje', l: 'Personaje', o: [['raton', 'Ratón 🐭'], ['gato', 'Gatito 🐱'], ['perro', 'Perrito 🐶'], ['conejo', 'Conejito 🐰']] }, { k: 'sel', n: 'nivel', l: 'Dificultad del laberinto', o: [['facil', 'Fácil (pequeño: 5×4 casillas)'], ['medio', 'Medio (7×5)'], ['dificil', 'Difícil (grande: 9×7)'], ['experto', 'Experto (muy grande y enredado: 11×8)']] }, { k: 'num', n: 'laberintos', l: 'Cuántos laberintos (de 1 a 3)', min: 1, max: 3 }, { k: 'num', n: 'llaves', l: 'Llaves en cada laberinto (de 0 a 5; con 0 la puerta ya está abierta)', min: 0, max: 5 }, { k: 'sel', n: 'operaciones', l: 'Operaciones automáticas (si faltan preguntas tuyas)', o: [['ninguna', 'Solo mis preguntas'], ['suma', 'Sumas'], ['resta', 'Restas'], ['multiplicacion', 'Multiplicaciones'], ['mixto', 'Operaciones mixtas']] }, OPC()] },
+  'voz-laberinto': { nombre: 'Voz: laberinto de voz', ayuda: 'El estudiante guía a un personaje (ratón, gatito, perrito o conejito) por un laberinto hablando: dice «izquierda», «derecha», «arriba» o «abajo», las palabras que ve en pantalla (también varias seguidas). Las direcciones son desde la vista del estudiante, como se ve la pantalla. La salida es una puerta que solo se abre cuando recoge todas las llaves: al pisar una llave sale una pregunta y, si responde bien, la consigue (si se equivoca pierde una vida y puede probar otra respuesta). Escribe una pregunta (2 a 4 respuestas) por cada llave de la partida: laberintos × llaves. Si faltan, el formulario te avisa. El estudiante puede responder tocando o por voz, diciendo como tú elijas (1, 2, 3 · A, B, C · opción 1). Necesita el micrófono; si no hay, se juega tocando las palabras o con las flechas. Los laberintos se crean solos: elige la dificultad (a más dificultad, laberinto más grande y enredado), cuántos serán (hasta 5), cuántas llaves y el personaje (uno de la lista o una imagen tuya).', nuevo: { tipo: 'voz-laberinto', titulo: '', instruccion: 'Recoge las llaves respondiendo y sal por la puerta diciendo: izquierda, derecha, arriba o abajo.', nivel: 'facil', laberintos: 2, llaves: 2, respuestas: 'numeros', personaje: 'raton', personajeImagen: '', preguntas: [0, 1, 2, 3].map(() => ({ pregunta: '', opciones: ['', ''], correcta: 0 })) }, campos: [TITULO, INSTR, { k: 'sel', n: 'personaje', l: 'Personaje', o: [['raton', 'Ratón 🐭'], ['gato', 'Gatito 🐱'], ['perro', 'Perrito 🐶'], ['conejo', 'Conejito 🐰']] }, { k: 'imagen', n: 'personajeImagen', l: 'O sube una imagen para tu personaje (opcional; si la subes, se usa en lugar del animal)' }, { k: 'sel', n: 'nivel', l: 'Dificultad del laberinto', o: [['facil', 'Fácil (pequeño: 5×4 casillas)'], ['medio', 'Medio (7×5)'], ['dificil', 'Difícil (grande: 9×7)'], ['experto', 'Experto (muy grande y enredado: 11×8)']] }, { k: 'num', n: 'laberintos', l: 'Cuántos laberintos (de 1 a 5)', min: 1, max: 5 }, { k: 'num', n: 'llaves', l: 'Llaves en cada laberinto (de 0 a 5; con 0 la puerta ya está abierta)', min: 0, max: 5 }, { k: 'sel', n: 'respuestas', l: 'Cómo dicen las respuestas los estudiantes (por voz o tocando)', o: Object.entries(ESTILOS_RESPUESTA).map(([id, e]) => [id, e.nombre]) }, { k: 'aviso', fn: (a) => { const hacen = preguntasNecesarias(a); const { llaves } = configVoz(a); const tiene = (a.preguntas || []).filter((p) => String(p?.pregunta ?? '').trim()).length; if (!llaves) return null; return tiene >= hacen ? { ok: true, texto: `✅ Tienes ${tiene} preguntas: las ${hacen} que necesita la partida.` } : { ok: false, texto: `⚠️ Faltan ${hacen - tiene} preguntas: ${configVoz(a).laberintos} laberintos × ${llaves} llaves = ${hacen} y tienes ${tiene}. Agrega las que faltan abajo.` }; } }, OPC()] },
   'camara-baldosas': { nombre: 'Cámara: dispara la respuesta', ayuda: 'Juego para el proyector: las respuestas son dianas y la mano es la mira. El estudiante apunta con la mano abierta a la que cree correcta y cierra el puño para disparar (sin cámara se toca la diana). Elige jugar con un estudiante (con vidas) o con dos equipos por turnos. Funciona con cualquier materia: escribe tus preguntas (2 a 4 respuestas cortas cada una; se usan hasta 10 por partida). Con el teclado: teclas 1 a 4.', nuevo: { tipo: 'camara-baldosas', titulo: '', instruccion: 'Apunta a la respuesta correcta con la mano abierta y cierra el puño para disparar.', equipos: 1, rondas: [{ pregunta: '', opciones: ['', ''], correcta: 0 }] }, campos: [TITULO, INSTR, { k: 'sel', n: 'equipos', l: 'Cómo se juega', o: [['1', 'Un estudiante (3 vidas)'], ['2', 'Dos equipos por turnos']] }, { k: 'lista', n: 'rondas', l: 'Preguntas (al menos 3)', add: 'Agregar pregunta', nuevo: { pregunta: '', opciones: ['', ''], correcta: 0 }, tit: (p) => p.pregunta, campos: [T('pregunta', 'Pregunta'), { k: 'opc' }, T('explicacion', 'Explicación (opcional, se muestra al responder)')] }] },
   'salta-responde': { nombre: 'Salta y responde', ayuda: 'Juego de plataformas para cualquier materia: el niño salta, toma la ficha con la respuesta correcta y llega a la puerta antes de que se acabe el tiempo. Una ficha equivocada quita una vida. Escribe respuestas cortas (2 a 4 por pregunta); las de hasta 4 letras se ven en la ficha y las más largas se leen en la lista de abajo.', nuevo: { tipo: 'salta-responde', titulo: '', instruccion: 'Salta por las plataformas, toma la ficha con la respuesta correcta y llega a la puerta antes de que se acabe el tiempo.', segundos: 40, rondas: [{ pregunta: '', opciones: ['', ''], correcta: 0 }] }, campos: [TITULO, INSTR, { k: 'num', n: 'segundos', l: 'Segundos por pregunta (de 15 a 90)', min: 15 }, { k: 'lista', n: 'rondas', l: 'Preguntas', add: 'Agregar pregunta', nuevo: { pregunta: '', opciones: ['', ''], correcta: 0 }, tit: (p) => p.pregunta, campos: [T('pregunta', 'Pregunta'), { k: 'opc' }, T('explicacion', 'Explicación (opcional, se muestra al acertar)')] }] },
   'oferta-relampago': { nombre: 'Oferta relámpago', ayuda: 'Tienda online con ofertas flash: los productos tienen las opciones; el estudiante añade al carrito y compra solo la correcta antes de que se acabe el tiempo. Opciones cortas (2 a 4), pueden llevar emoji.', nuevo: { tipo: 'oferta-relampago', titulo: '', instruccion: 'Añade al carrito la respuesta correcta y pulsa «Comprar ahora» antes de que se agote la oferta.', rondas: [{ pregunta: '', opciones: ['', ''], correcta: 0 }] }, campos: [TITULO, INSTR, { k: 'lista', n: 'rondas', l: 'Rondas', add: 'Agregar ronda', nuevo: { pregunta: '', opciones: ['', ''], correcta: 0 }, tit: (p) => p.pregunta, campos: [T('pregunta', 'Pregunta'), { k: 'opc' }, T('explicacion', 'Explicación (opcional, se muestra al acertar)')] }] },
@@ -256,6 +257,56 @@ function Lista({ f, valor = [], onChange, raiz }) {
   );
 }
 
+/** Imagen propia: se reduce a 128 px (PNG) y se guarda dentro de la actividad. */
+function reducirImagen(archivo, lado = 128) {
+  return new Promise((resolver, rechazar) => {
+    const lector = new FileReader();
+    lector.onerror = () => rechazar(new Error('No se pudo leer el archivo.'));
+    lector.onload = () => {
+      const img = new Image();
+      img.onerror = () => rechazar(new Error('Ese archivo no es una imagen válida.'));
+      img.onload = () => {
+        const escala = Math.min(1, lado / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * escala));
+        c.height = Math.max(1, Math.round(img.height * escala));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolver(c.toDataURL('image/png'));
+      };
+      img.src = lector.result;
+    };
+    lector.readAsDataURL(archivo);
+  });
+}
+
+function CampoImagen({ f, v, onChange }) {
+  const [error, setError] = useState('');
+  const elegir = async (e) => {
+    const archivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!archivo) return;
+    try {
+      setError('');
+      onChange(await reducirImagen(archivo));
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+  return (
+    <Etiqueta l={f.l}>
+      <div className="flex items-center gap-3">
+        {v ? <img src={v} alt="Tu personaje" className="size-14 rounded-lg border border-borde bg-slate-100 object-contain" /> : <span className="flex size-14 items-center justify-center rounded-lg border border-dashed border-borde text-xs text-suave">Sin imagen</span>}
+        <label className={`${btnMini} cursor-pointer`}>
+          {v ? 'Cambiar imagen' : 'Subir imagen'}
+          <input type="file" accept="image/*" className="hidden" onChange={elegir} />
+        </label>
+        {v && <button type="button" className={btnMini} onClick={() => onChange('')}>Quitar</button>}
+      </div>
+      {error && <p className="mt-1 text-xs font-bold text-rose-600">{error}</p>}
+    </Etiqueta>
+  );
+}
+
 const esOpcional = (f) => f.k === 'text' && /\(opcional/i.test(f.l || '');
 const sinOpcional = (l) => l.replace(/\s*\(opcional[^)]*\)/i, '');
 
@@ -293,6 +344,12 @@ export function Campos({ campos, obj, onChange, raiz = obj }) {
             return <Etiqueta key={key} l={f.l}><textarea className={`${inp} min-h-24`} value={v ?? ''} onChange={(e) => set(f.n, e.target.value)} /></Etiqueta>;
           case 'num':
             return <Etiqueta key={key} l={f.l}><input className={inp} type="number" step={f.step} min={f.min} max={f.max} value={v ?? ''} onChange={(e) => set(f.n, e.target.value === '' ? '' : Number(e.target.value))} /></Etiqueta>;
+          case 'imagen':
+            return <CampoImagen key={key} f={f} v={v} onChange={(x) => set(f.n, x)} />;
+          case 'aviso': {
+            const r = f.fn(obj);
+            return r ? <p key={key} role="status" className={`rounded-lg px-3 py-2 text-sm font-bold ${r.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`}>{r.texto}</p> : null;
+          }
           case 'sel': {
             const opts = f.dyn ? f.dyn(raiz) : f.o;
             const cur = f.bool ? String(v ?? f.def ?? false) : v ?? '';

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LLAVES_MAX, NIVELES_VOZ, alcanzablesSinPuerta, PERSONAJES, ORDENES_MAX, colocarLlaves, destinoDePista, recorridoOptimo, aplicarOrden, armarPartida, configVoz, direccionInicial, ordenesDe, problemasVozLaberinto, puntosLaberinto, siguienteOrden, vecino,
+  LLAVES_MAX, NIVELES_VOZ, alcanzablesSinPuerta, PERSONAJES, ORDENES_MAX, colocarLlaves, destinoDePista, recorridoOptimo, aplicarOrden, armarPartida, configVoz, direccionInicial, ordenesDe, personajeDe, preguntasNecesarias, problemasVozLaberinto, puntosLaberinto, respuestaDeVoz, siguienteOrden, vecino,
 } from '../src/dominio/juegos/vozLaberintoLogica.js';
 import { camino, generarLaberinto } from '../src/dominio/juegos/robotLaberintoLogica.js';
 
@@ -95,10 +95,10 @@ test('siguiendo la pista siempre se llega a la meta en el mínimo de órdenes', 
 });
 
 test('configVoz y armarPartida: valores seguros y laberintos del tamaño pedido', () => {
-  assert.deepEqual(configVoz({}), { nivel: 'facil', personaje: 'raton', laberintos: 2, llaves: 2, operaciones: 'ninguna' });
-  assert.deepEqual(configVoz({ nivel: 'raro', laberintos: 99, personaje: 'dragon', llaves: 99, operaciones: 'raro' }), { nivel: 'facil', personaje: 'raton', laberintos: 3, llaves: 5, operaciones: 'ninguna' });
-  assert.deepEqual(configVoz({ nivel: 'dificil', laberintos: '1', personaje: 'gato', llaves: 0, operaciones: 'suma' }), { nivel: 'dificil', personaje: 'gato', laberintos: 1, llaves: 0, operaciones: 'suma' });
-  const p = armarPartida({ nivel: 'medio', laberintos: 3 }, semilla(5));
+  assert.deepEqual(configVoz({}), { nivel: 'facil', personaje: 'raton', personajeImagen: '', laberintos: 2, llaves: 2, respuestas: 'numeros' });
+  assert.deepEqual(configVoz({ nivel: 'raro', laberintos: 99, personaje: 'dragon', llaves: 99, respuestas: 'raro', personajeImagen: 'http://x' }), { nivel: 'facil', personaje: 'raton', personajeImagen: '', laberintos: 5, llaves: 5, respuestas: 'numeros' });
+  assert.deepEqual(configVoz({ nivel: 'dificil', laberintos: '1', personaje: 'gato', llaves: 0, respuestas: 'letras' }), { nivel: 'dificil', personaje: 'gato', personajeImagen: '', laberintos: 1, llaves: 0, respuestas: 'letras' });
+  const p = armarPartida({ nivel: 'medio', laberintos: 3, llaves: 0 }, semilla(5));
   assert.equal(p.length, 3);
   for (const { lab, optimo, dir } of p) {
     assert.equal(lab.cols, 7);
@@ -139,12 +139,13 @@ test('puntosLaberinto premia ir directo y resta choques, con un mínimo', () => 
 
 test('problemasVozLaberinto avisa de datos mal puestos y acepta los vacíos', () => {
   assert.deepEqual(problemasVozLaberinto({ tipo: 'voz-laberinto', llaves: 0 }), []);
-  assert.deepEqual(problemasVozLaberinto({ nivel: 'medio', laberintos: 2, operaciones: 'suma' }), []);
+  assert.deepEqual(problemasVozLaberinto({ nivel: 'medio', laberintos: 2, llaves: 0 }), []);
   assert.equal(problemasVozLaberinto({ nivel: 'gigante', llaves: 0 }).length, 1);
-  assert.deepEqual(problemasVozLaberinto({ nivel: 'experto', operaciones: 'suma' }), []);
-  assert.equal(problemasVozLaberinto({ laberintos: 7, llaves: 0 }).length, 1);
+  assert.deepEqual(problemasVozLaberinto({ nivel: 'experto', llaves: 0 }), []);
+  assert.equal(problemasVozLaberinto({ laberintos: 6, llaves: 0 }).length, 1);
+  assert.deepEqual(problemasVozLaberinto({ laberintos: 5, llaves: 0 }), []);
   assert.equal(problemasVozLaberinto({ personaje: 'dragon', llaves: 0 }).length, 1);
-  assert.deepEqual(problemasVozLaberinto({ personaje: 'perro', operaciones: 'suma' }), []);
+  assert.deepEqual(problemasVozLaberinto({ personaje: 'perro', llaves: 0 }), []);
 });
 
 const pregunta = (n) => ({ pregunta: `Pregunta ${n}`, opciones: ['uno', 'dos', 'tres'], correcta: 1 });
@@ -209,7 +210,7 @@ test('la pista va a la llave más cercana y, con todas recogidas, a la puerta', 
 
 test('se puede jugar un laberinto entero con la pista: llaves primero y puerta al final', () => {
   for (let k = 1; k <= 12; k++) {
-    const [{ lab, llaves, dir, optimo }] = armarPartida({ nivel: 'medio', laberintos: 1, llaves: 3, operaciones: 'suma' }, semilla(k));
+    const [{ lab, llaves, dir, optimo }] = armarPartida({ nivel: 'medio', laberintos: 1, llaves: 3, preguntas: [pregunta(1), pregunta(2), pregunta(3)] }, semilla(k));
     let estado = { i: lab.inicio, dir };
     const pendientes = new Set(llaves);
     let ordenes = 0;
@@ -228,25 +229,54 @@ test('se puede jugar un laberinto entero con la pista: llaves primero y puerta a
   }
 });
 
-test('armarPartida: una pregunta por llave, con las del docente primero y operaciones si faltan', () => {
-  const propias = [pregunta(1), pregunta(2)];
-  const [a] = armarPartida({ llaves: 2, laberintos: 1, preguntas: propias }, semilla(3));
-  assert.equal(a.llaves.length, 2);
-  assert.equal(a.preguntas.length, 2);
-  assert.ok(a.preguntas.every((p) => p.pregunta.startsWith('Pregunta')));
-  const [b] = armarPartida({ llaves: 4, laberintos: 1, preguntas: propias, operaciones: 'suma' }, semilla(3));
-  assert.equal(b.preguntas.length, 4);
-  assert.ok(b.preguntas.slice(2).every((p) => p.pregunta.endsWith('= ?')));
+test('armarPartida: una pregunta distinta por llave en toda la partida', () => {
+  const propias = [1, 2, 3, 4].map(pregunta);
+  const p = armarPartida({ llaves: 2, laberintos: 2, preguntas: propias }, semilla(3));
+  assert.deepEqual(p.map((l) => l.llaves.length), [2, 2]);
+  const textos = p.flatMap((l) => l.preguntas.map((q) => q.pregunta));
+  assert.equal(new Set(textos).size, 4, 'sin repetir mientras alcancen');
+  for (const q of p.flatMap((l) => l.preguntas)) assert.equal(q.opciones[q.correcta], 'dos');
   const [c] = armarPartida({ llaves: 0, laberintos: 1 }, semilla(3));
   assert.deepEqual([c.llaves, c.preguntas], [[], []]);
   assert.equal(c.optimo, camino(c.lab, c.lab.inicio, c.lab.meta).length - 1);
 });
 
-test('problemasVozLaberinto: las llaves piden preguntas u operaciones', () => {
-  assert.equal(problemasVozLaberinto({ llaves: 2 }).length, 1); // sin preguntas ni operaciones
-  assert.deepEqual(problemasVozLaberinto({ llaves: 2, preguntas: [pregunta(1)] }), []);
-  assert.deepEqual(problemasVozLaberinto({ llaves: 2, operaciones: 'resta' }), []);
+test('armarPartida: si faltan preguntas se repiten, y sin ninguna no hay llaves', () => {
+  const [a, b] = armarPartida({ llaves: 2, laberintos: 2, preguntas: [pregunta(1)] }, semilla(3));
+  assert.equal(a.llaves.length + b.llaves.length, 4);
+  const [sin] = armarPartida({ llaves: 2, laberintos: 1 }, semilla(3));
+  assert.deepEqual(sin.llaves, []);
+});
+
+test('problemasVozLaberinto: avisa cuántas preguntas faltan (laberintos × llaves)', () => {
+  assert.equal(preguntasNecesarias({ laberintos: 3, llaves: 2 }), 6);
+  assert.deepEqual(problemasVozLaberinto({ laberintos: 2, llaves: 2, preguntas: [1, 2, 3, 4].map(pregunta) }), []);
+  const faltan = problemasVozLaberinto({ laberintos: 2, llaves: 2, preguntas: [1, 2, 3].map(pregunta) });
+  assert.equal(faltan.length, 1);
+  assert.match(faltan[0], /Faltan 1 pregunta/);
+  assert.match(problemasVozLaberinto({ laberintos: 2, llaves: 2 })[0], /Faltan 4 preguntas/);
   assert.deepEqual(problemasVozLaberinto({ llaves: 0 }), []);
-  assert.equal(problemasVozLaberinto({ llaves: LLAVES_MAX + 1, operaciones: 'suma' }).length, 1);
-  assert.equal(problemasVozLaberinto({ llaves: 1, preguntas: [{ pregunta: 'Mal', opciones: ['a', 'a'], correcta: 0 }] }).length >= 1, true);
+  assert.equal(problemasVozLaberinto({ llaves: LLAVES_MAX + 1, preguntas: [pregunta(1)] }).length >= 1, true);
+  assert.equal(problemasVozLaberinto({ llaves: 1, laberintos: 1, preguntas: [{ pregunta: 'Mal', opciones: ['a', 'a'], correcta: 0 }] }).length >= 1, true);
+  assert.equal(problemasVozLaberinto({ llaves: 0, personajeImagen: 'http://x/y.png' }).length, 1);
+});
+
+test('respuestaDeVoz entiende las respuestas según el estilo del docente', () => {
+  assert.equal(respuestaDeVoz('uno', 'numeros'), 0);
+  assert.equal(respuestaDeVoz('la 3', 'numeros'), 2);
+  assert.equal(respuestaDeVoz('cuatro', 'numeros', 3), -1);
+  assert.equal(respuestaDeVoz('a', 'numeros'), -1);
+  assert.equal(respuestaDeVoz('b', 'letras'), 1);
+  assert.equal(respuestaDeVoz('letra ce', 'letras'), 2);
+  assert.equal(respuestaDeVoz('hola me llamo juan', 'letras'), -1);
+  assert.equal(respuestaDeVoz('Opción 2', 'opcion'), 1);
+  assert.equal(respuestaDeVoz('opción tres', 'opcion'), 2);
+  assert.equal(respuestaDeVoz('dos', 'opcion'), -1);
+  assert.equal(respuestaDeVoz('', 'numeros'), -1);
+});
+
+test('personajeDe usa la imagen propia si es válida y el animal si no', () => {
+  const img = 'data:image/png;base64,AAAA';
+  assert.equal(personajeDe(configVoz({ personajeImagen: img })).imagen, img);
+  assert.equal(personajeDe(configVoz({ personaje: 'gato' })).emoji, '🐱');
 });
