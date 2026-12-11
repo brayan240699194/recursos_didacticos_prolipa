@@ -38,8 +38,8 @@ const zona = (v) => Math.min(1, Math.max(0, (v - MARGEN) / ZONA));
 // de la cámara ya no deja caer la tarjeta que se arrastra.
 const CUADROS_PARA_SOLTAR = 2;
 
-/** «Cambiar modo» sin accidentes: el primer toque pide confirmar (3 s) y el segundo sale. */
-export function BotonCambiarModo({ onConfirmar }) {
+/** «Cambiar modo» sin accidentes: el primer toque pide confirmar (3 s) y el segundo sale. `compacto`: solo el ícono (hasta pedir confirmar). */
+export function BotonCambiarModo({ onConfirmar, compacto = false }) {
   const [seguro, setSeguro] = useState(false);
   useEffect(() => {
     if (!seguro) return undefined;
@@ -51,9 +51,10 @@ export function BotonCambiarModo({ onConfirmar }) {
       type="button"
       aria-live="polite"
       onClick={() => (seguro ? onConfirmar() : setSeguro(true))}
-      className={`chip min-h-12 ${seguro ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-suave hover:bg-slate-200'}`}
+      aria-label={compacto ? (seguro ? 'Toca otra vez para salir' : 'Cambiar modo') : undefined}
+      className={`chip min-h-12 ${compacto && !seguro ? 'min-w-12 justify-center px-0' : ''} ${seguro ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-suave hover:bg-slate-200'}`}
     >
-      <Repeat className="size-4" aria-hidden="true" /> {seguro ? 'Toca otra vez para salir' : 'Cambiar modo'}
+      <Repeat className="size-4" aria-hidden="true" /> {compacto && !seguro ? null : seguro ? 'Toca otra vez para salir' : 'Cambiar modo'}
     </button>
   );
 }
