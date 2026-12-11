@@ -95,6 +95,7 @@ const TIPOS = {
   'camara-mirada': lazy(() => import('../camara/EligeMirada.jsx')),
   'ritmo-palmas': lazy(() => import('../games/CofrePalmas.jsx')),
   'dibuja-figura': lazy(() => import('../games/DibujaFigura.jsx')),
+  francotirador: lazy(() => import('../games/Francotirador.jsx')),
   // @nuevos-tipos
 };
 
@@ -181,6 +182,7 @@ export const NOMBRES_TIPO = {
   'camara-mirada': 'Cámara: elige con la mirada',
   'ritmo-palmas': 'Cofre de las palmas',
   'dibuja-figura': 'Dibuja y colorea',
+  francotirador: 'Francotirador de respuestas',
   // @nuevos-nombres
 };
 
@@ -228,6 +230,7 @@ const JUEGOS = new Set([
   'camara-mirada',
   'ritmo-palmas',
   'dibuja-figura',
+  'francotirador',
   // @nuevos-juegos
 ]);
 export const esJuego = (tipo) => JUEGOS.has(tipo);
