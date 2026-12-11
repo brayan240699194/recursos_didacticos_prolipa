@@ -180,7 +180,7 @@ export const GENERADORES = {
     armar: (j, ctx) => ({ ...juegoPreguntas('camara-mirada', { maxLargo: 22, campo: 'rondas' }).armar(j, ctx), instruccion: 'Mira la respuesta correcta y sostén la mirada un momento.' }),
   },
   francotirador: {
-    grupo: 'Juegos', icono: '🎯', nombre: 'Francotirador de respuestas', sub: 'Apunta y dispara al cartel correcto', unidad: 'rondas',
+    grupo: 'Juegos', icono: '🏹', nombre: 'Francotirador de respuestas', sub: 'Apunta y dispara al cartel correcto', unidad: 'rondas',
     ...juegoPreguntas('francotirador', { maxLargo: 20, campo: 'rondas', extra: 'Respuestas cortas (van en carteles que se mueven); pueden llevar un emoji.' }),
     armar: (j, ctx) => ({ ...juegoPreguntas('francotirador', { maxLargo: 20, campo: 'rondas' }).armar(j, ctx), instruccion: 'Apunta al cartel con la respuesta correcta y dispara.' }),
   },
@@ -345,9 +345,9 @@ export const GENERADORES = {
 
   // ---------- Cámara ----------
   'camara-baldosas': {
-    grupo: 'Cámara', icono: '🟪', nombre: 'Baldosas gigantes', sub: 'Mano abierta sobre la respuesta y puño para elegirla', unidad: 'preguntas',
+    grupo: 'Cámara', icono: '🎯', nombre: 'Dispara la respuesta', sub: 'Apunta con la mano abierta y dispara con el puño', unidad: 'preguntas',
     ...juegoPreguntas('camara-baldosas', { maxLargo: 24, campo: 'rondas', extra: 'Respuestas cortas: se leen desde lejos en un proyector.' }),
-    armar: (j, ctx) => ({ ...juegoPreguntas('camara-baldosas', { maxLargo: 24, campo: 'rondas' }).armar(j, ctx), equipos: 1, instruccion: 'Abre la mano sobre la baldosa correcta y ciérrala para elegirla.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('camara-baldosas', { maxLargo: 24, campo: 'rondas' }).armar(j, ctx), equipos: 1, instruccion: 'Apunta a la respuesta correcta con la mano abierta y cierra el puño para disparar.' }),
   },
   'camara-escalada': {
     grupo: 'Cámara', icono: '🧗', nombre: 'Escalada del conocimiento', sub: 'Mano abierta sobre la respuesta y puño para subir', unidad: 'preguntas',

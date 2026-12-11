@@ -170,7 +170,7 @@ export const NOMBRES_TIPO = {
   'camara-robot': 'Cámara: dirige al robot',
   'camara-secuencia': 'Cámara: ordena la secuencia con la pinza',
   'camara-escalada': 'Cámara: escalada del conocimiento',
-  'camara-baldosas': 'Cámara: baldosas gigantes',
+  'camara-baldosas': 'Cámara: dispara la respuesta',
   'planta-partes': 'La planta',
   'sistema-solar': 'Sistema solar',
   'esqueleto-huesos': 'El esqueleto',

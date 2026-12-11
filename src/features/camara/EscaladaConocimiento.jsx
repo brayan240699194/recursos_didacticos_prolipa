@@ -82,13 +82,15 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const responder = (k) => {
     const s = st.current;
     if (s.bloqueado || s.fin || !ronda || s.descartadas.includes(k)) return;
+    sonar('agarre');
     if (k === ronda.correcta) {
       s.bloqueado = true;
       const r = s.racha + 1;
       s.racha = r;
       const ganados = puntosAcierto({ base: 100, rapidez: rapidezDe(((performance.now() - (s.tRonda ?? performance.now())) / 1000), SEG_REFERENCIA), racha: r });
       s.altura = subir(s.altura, n);
-      sonar(r >= 3 ? 'racha' : 'correcto');
+      agendar(() => sonar(s.altura >= n ? 'cima' : r >= 3 ? 'racha' : 'escalada'), 140);
+      if (s.altura < n) agendar(() => sonar('correcto'), 420);
       vibrar([90, 60, 160]);
       setAcertada(k);
       setAltura(s.altura);
@@ -123,7 +125,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       s.racha = 0;
       s.descartadas = [...s.descartadas, k];
       s.puno = PUNO_INICIAL;
-      sonar('incorrecto');
+      agendar(() => sonar('resbalon'), 120);
       vibrar([100, 50, 100]);
       setVidas(r.vidas);
       setRacha(0);
@@ -195,6 +197,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       }
       if (s.puno.armado !== s.armada) {
         s.armada = s.puno.armado;
+        if (s.armada) sonar('click'); // la mano ya está lista: se puede cerrar
         setArmada(s.puno.armado);
       }
       Object.entries(nodos.current).forEach(([k, el]) => {
