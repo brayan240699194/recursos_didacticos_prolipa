@@ -372,6 +372,44 @@
 /* Dentro de AjusteAPantalla (vista del estudiante y vista previa) la tarjeta llena la caja. */
 .ajuste-caja > .modo-juego { height: 100%; }
 .ajuste-caja > .modo-juego > :is(.mj, .rl, .fr) { --alto-juego: 100%; }
+/* Barra que reemplaza al botón «Siguiente»: se llena sola y pasa a la siguiente ronda (ver AvanceAuto en games/comun.jsx). */
+.avance-auto { display: block; width: 100%; padding: .75rem .25rem; cursor: pointer; background: transparent; border: 0; }
+.avance-auto-barra { display: block; height: .625rem; border-radius: 9999px; background: var(--color-marca-600); transform-origin: left; transform: scaleX(0); animation: avance-auto linear forwards; box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--color-marca-600) 18%, transparent); }
+.avance-auto:focus-visible { outline: 2px solid var(--color-marca-600); outline-offset: 2px; border-radius: .5rem; }
+@keyframes avance-auto { to { transform: scaleX(1); } }
+/* Portada de un juego dentro de AjusteAPantalla: llena la pantalla, centrada y con todo más grande. */
+.ajuste-caja > .modo-juego > .inicio-juego { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+.ajuste-caja > .modo-juego > .inicio-juego .inicio-icono { width: clamp(5rem, 18vmin, 10rem); height: clamp(5rem, 18vmin, 10rem); }
+.ajuste-caja > .modo-juego > .inicio-juego .inicio-icono > svg { width: 50%; height: 50%; }
+.ajuste-caja > .modo-juego > .inicio-juego h2 { font-size: clamp(1.875rem, 7vmin, 4rem); }
+.ajuste-caja > .modo-juego > .inicio-juego p { font-size: clamp(1.125rem, 3vmin, 1.75rem); }
+.ajuste-caja > .modo-juego > .inicio-juego button { font-size: clamp(1.125rem, 3vmin, 1.75rem); }
+.vista-completa .ajuste-caja > .modo-juego > .inicio-juego { border: 0; box-shadow: none; background: transparent; }
+/* Juegos con tarjeta propia dentro del recuadro: la tarjeta llena el alto y centra su contenido. Si la tarjeta ES la rejilla
+   (escenario + controles), se conserva esa rejilla y solo se centra; si no, se centra en columna. */
+.ajuste-caja > .modo-juego > .tarjeta:not(.inicio-juego, .mj, .rl, .fr) { min-height: 100%; }
+.ajuste-caja > .modo-juego > .tarjeta:not(.inicio-juego, .mj, .rl, .fr):not(:has(> .escenario)) { display: flex; flex-direction: column; justify-content: center; }
+.ajuste-caja > .modo-juego > .tarjeta:not(.inicio-juego):has(> .escenario) { align-content: center !important; align-items: center !important; }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta:not(.inicio-juego) { border: 0; box-shadow: none; background: transparent; max-width: 96rem; margin-inline: auto; width: 100%; }
+/* Celular en vertical: la escena ignora su proporción y llena todo el alto libre (lo mide useEscenarioLibre).
+   Los juegos de cámara y de rostro dimensionan su propia escena y quedan fuera. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .ajuste-caja .modo-juego > :not(:has(.esc-camara, .cd-numeros)) .escenario:not(.esc-vertical) {
+    width: 100% !important;
+    max-width: none !important;
+    height: var(--alto-libre) !important;
+    aspect-ratio: auto !important;
+    margin-inline: 0 !important;
+  }
+}
+.vista-completa .enfoque-oculto { display: none !important; }
+@media (max-height: 520px) { .vista-completa .tutor-franja { display: none; } }
+/* Actividades de texto (sin escenario) en la vista previa: columna centrada que llena el alto. */
+.vista-completa .marco-texto { height: 100%; display: flex; flex-direction: column; justify-content: safe center; }
+.vista-completa .marco-texto > * { width: 100%; max-width: 52rem; margin-inline: auto; }
+.vista-completa { background: radial-gradient(120% 90% at 50% 0%, var(--color-superficie) 0%, var(--color-fondo) 70%); }
+.vista-completa .ajuste-caja > .modo-juego :is(.mj-panel, .rl-panel, .fr-panel) { background: var(--color-superficie); border: 1px solid color-mix(in srgb, var(--color-borde) 70%, transparent); border-radius: 1.5rem; padding: clamp(1rem, 2.5vmin, 2rem); box-shadow: 0 10px 30px -12px rgb(15 23 42 / .18); }
+.vista-completa .ajuste-caja > .modo-juego :is(.mj-lado, .rl-lado, .fr-lado) .escenario { box-shadow: 0 14px 36px -14px rgb(15 23 42 / .22); border-radius: 1.5rem; }
 .vista-completa .ajuste-caja > .modo-juego > :is(.mj, .rl, .fr) { max-width: 96rem; margin-inline: auto; border: 0; box-shadow: none; background: transparent; }
 @media (min-width: 768px) and (min-height: 521px) {
   .modo-juego :is(.mj-escena, .rl-escena, .fr-escena) { justify-content: center; gap: clamp(1.5rem, 5vw, 5rem); }

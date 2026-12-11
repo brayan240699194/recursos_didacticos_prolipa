@@ -27,7 +27,7 @@ import { Confirmar } from './ui.jsx';
 const SECCIONES = {
   resumen: { grupo: 'General', nombre: 'Resumen', Icono: LayoutDashboard, ayuda: 'Así está tu contenido hoy. Toca una cifra o un grado para ir a editarlo.' },
   contenido: { grupo: 'Contenido', nombre: 'Crear juegos', Icono: BookOpen, ayuda: 'Elige el grado y la asignatura, crea un tema con su primer juego y personalízalo: tus preguntas, el nivel y cómo se ve.' },
-  plantillas: { grupo: 'Contenido', nombre: 'Plantillas', Icono: LayoutTemplate, ayuda: 'Prueba cada tipo de actividad tal como lo verá el estudiante y úsalo en una lección con un clic.' },
+  plantillas: { grupo: 'Contenido', nombre: 'Plantillas', Icono: LayoutTemplate, ayuda: '' },
   pareja: { grupo: 'Contenido', nombre: 'Juegos en pareja', Icono: Users, ayuda: 'Enciende o apaga cada juego y elige qué grados lo ven. Opcional: agrega tus propias preguntas.' },
   cursos: { grupo: 'Organización', nombre: 'Mis cursos', Icono: School, ayuda: 'Toca un curso para elegir qué asignaturas ven sus estudiantes.' },
   asignaturas: { grupo: 'Organización', nombre: 'Asignaturas', Icono: Tags, ayuda: 'Toca una asignatura para cambiar su nombre, ícono o color, u ocultarla sin borrar nada. Para ocultarla solo en un grado, hazlo desde Grados.' },
@@ -285,16 +285,18 @@ export default function Admin() {
     return () => window.removeEventListener('pagehide', f);
   }, [sucio]);
   const errores = useMemo(() => (data ? validarCurriculo(data) : []), [data]);
-  const publicar = async () => {
-    if (publicando || !sucio) return;
-    if (errores.length) {
+  // `datos`: guardar justo lo que se acaba de cambiar (el estado aún no se actualizó); `forzar`: aunque no haya marca de «sin guardar».
+  const publicar = async (datos = data, forzar = false) => {
+    if (publicando || (!sucio && !forzar)) return;
+    const problemas = datos === data ? errores : validarCurriculo(datos);
+    if (problemas.length) {
       setVerErrores(true);
-      return setMsg(`Corrige antes de guardar: ${errores[0].texto}`);
+      return setMsg(`Corrige antes de guardar: ${problemas[0].texto}`);
     }
     setPublicando(true);
     setMsg('Verificando permisos y creando respaldo…');
     try {
-      await guardarCurriculo(data, { autor: usuario?.email || (usuarioPanel?.nombre ? `${usuarioPanel.nombre} (cuenta Prolipa)` : '') });
+      await guardarCurriculo(datos, { autor: usuario?.email || (usuarioPanel?.nombre ? `${usuarioPanel.nombre} (cuenta Prolipa)` : '') });
       clearTimeout(timerBorrador.current);
       setSucio(false);
       try {
@@ -393,6 +395,11 @@ export default function Admin() {
     window.open(`${window.location.pathname}#${ruta}${sucio ? '?borrador=1' : ''}`, '_blank', 'noopener');
   };
   const acciones = {
+    // Agrega el cambio al borrador y lo guarda de una vez (desde Plantillas).
+    guardar: (d) => {
+      cambiar(d);
+      return publicar(d, true);
+    },
     pedir: setConf,
     vista: abrirVista,
     ir: ({ grado, materia, leccion, tab: t }) => {
@@ -463,7 +470,7 @@ export default function Admin() {
       <button
         className={`${btn} ${sucio ? 'bg-marca-600 text-white shadow-azul hover:bg-marca-700' : 'bg-transparent text-suave'}`}
         disabled={!sucio || publicando}
-        onClick={publicar}
+        onClick={() => publicar()}
         title="Guardar (Ctrl+S)"
       >
         {sucio ? <Save className={`size-4 ${publicando ? 'animate-pulse' : ''}`} /> : <CircleCheck className="size-4 text-emerald-600" />}
@@ -531,7 +538,7 @@ export default function Admin() {
         sucio={sucio}
         herramientas={herramientas}
         onSalir={firebaseOn ? salirTodo : null}
-        acciones={accionesTitulo}
+        acciones={tab !== 'plantillas' && (sucio || publicando) ? accionesTitulo : null}
         avisos={avisos}
       >
         {tab === 'resumen' && <PanelResumen data={data} sucio={sucio} errores={errores} setTab={setTab} />}

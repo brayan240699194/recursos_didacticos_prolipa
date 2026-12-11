@@ -4,7 +4,7 @@ import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
-import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { AvanceAuto, FinJuego, InicioJuego, Marcador, msAvance } from './comun.jsx';
 import { INTENTOS_RONDA, puntosRonda } from '../../dominio/juegos/rondasComun.js';
 
 // Marco común de los juegos «de rondas». Se ocupa de todo lo que se repite:
@@ -220,9 +220,7 @@ export function EscenaJuego({ ctx, escena, ratio = 1, max = '30rem', ayuda, marc
               {r.ok ? <Check className="size-6 shrink-0" aria-hidden="true" /> : <X className="size-6 shrink-0" aria-hidden="true" />} {r.texto}
             </p>
             <p className="mj-explica rounded-xl p-2 text-center text-sm font-bold">💡 {r.explicacion}</p>
-            <Boton ref={ctx.botonSeguir} tamano="lg" className="w-full" onClick={ctx.siguiente}>
-              {ctx.ultima ? 'Ver resultados' : 'Siguiente'} <ArrowRight className="size-5" aria-hidden="true" />
-            </Boton>
+            <AvanceAuto ref={ctx.botonSeguir} ultima={ctx.ultima} ms={msAvance(r.explicacion)} onAvanzar={ctx.siguiente} />
           </div>
         ) : (
           <>

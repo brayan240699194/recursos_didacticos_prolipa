@@ -5,7 +5,7 @@ import { BotonEscuchar, Retroalimentacion } from '../../ui/componentes/Comunes.j
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
 import { sonar } from '../../ui/sonido.js';
-import { FinJuego, InicioJuego, Marcador } from '../games/comun.jsx';
+import { AvanceAuto, FinJuego, InicioJuego, Marcador } from '../games/comun.jsx';
 import { AvisoJuego, AyudasJuego, BarraBonus, EstilosArcade, PuntosFlotantes, enBoton, esTactil, prefiereReducido, useTeclado, vibrar } from '../lesson/activities/arcade.jsx';
 import { OBJETIVO_RAPIDEZ, mediaSegundos, puntosAcierto, teclaAOpcion, vidasDe } from '../../dominio/lecciones/arcadeLogica.js';
 import { rondasDetective } from '../../dominio/juegos/detectiveLogica.js';
@@ -249,9 +249,7 @@ export default function DetectiveOrtografia({ actividad, onComplete }) {
           tipo={ok ? 'ok' : 'error'}
           titulo={ok ? `¡Correcto! Se escribe «${r.bien}»` : `Se escribe «${r.bien}»`}
           accion={
-            <Boton variante={ok ? 'exito' : sinVidas ? 'peligro' : 'primario'} onClick={siguiente} autoFocus>
-              {sinVidas || i + 1 >= total ? 'Ver resultado' : 'Continuar'}
-            </Boton>
+            <AvanceAuto ultima={sinVidas || i + 1 >= total} ms={ok ? 2400 : 3800} onAvanzar={siguiente} />
           }
         >
           {aviso?.texto && <p className="font-black">{aviso.texto}</p>}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Boton from '../../ui/componentes/Boton.jsx';
+import { AvanceAuto } from '../games/comun.jsx';
 import { Retroalimentacion } from '../../ui/componentes/Comunes.jsx';
 import { sonar } from '../../ui/sonido.js';
 import { Preguntas } from '../lesson/activities/MultipleChoice.jsx';
@@ -132,7 +133,7 @@ function PruebaCamara({ actividad, onComplete, onSinCamara }) {
         <Retroalimentacion
           tipo={correcta ? 'ok' : 'error'}
           titulo={correcta ? '¡Correcto!' : `La respuesta era: ${p.opciones[p.correcta]}`}
-          accion={<Boton variante={correcta ? 'exito' : 'peligro'} onClick={siguiente} autoFocus>Continuar</Boton>}
+          accion={<AvanceAuto ms={correcta ? 2400 : 3800} onAvanzar={siguiente} />}
         >
           {p.explicacion}
         </Retroalimentacion>

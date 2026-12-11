@@ -42,7 +42,7 @@ export function AvisoJuego({ aviso, porDefecto = '' }) {
     <p
       role="status"
       aria-live="polite"
-      className={`mt-3 min-h-7 text-center text-lg font-black ${aviso?.tipo === 'ok' ? 'text-emerald-700' : aviso?.tipo === 'mal' ? 'text-rose-700' : 'text-suave'}`}
+      className={`mt-3 min-h-7 text-center text-lg font-black ${aviso?.texto ? '' : 'enfoque-oculto'} ${aviso?.tipo === 'ok' ? 'text-emerald-700' : aviso?.tipo === 'mal' ? 'text-rose-700' : 'text-suave'}`}
     >
       {aviso?.texto || porDefecto}
     </p>
@@ -53,7 +53,7 @@ export function AvisoJuego({ aviso, porDefecto = '' }) {
 export function AyudasJuego({ racha = 0, teclas, tactil }) {
   if (racha < 2 && (tactil || !teclas)) return null;
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
+    <div className="enfoque-oculto mt-3 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
       {racha > 1 && (
         <span key={racha} className="chip animate-pop bg-orange-100 text-orange-800">
           <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidas!

@@ -5,7 +5,7 @@ import { Retroalimentacion } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
 import { sonar } from '../../ui/sonido.js';
-import { FinJuego, InicioJuego, Marcador } from '../games/comun.jsx';
+import { AvanceAuto, FinJuego, InicioJuego, Marcador } from '../games/comun.jsx';
 import { AyudasJuego, EstilosArcade, PuntosFlotantes, esTactil, vibrar } from '../lesson/activities/arcade.jsx';
 import { medallaDe, puntosAcierto } from '../../dominio/lecciones/arcadeLogica.js';
 import { diffLetras, pistaDeError } from '../../dominio/ortografia/ortografia.js';
@@ -295,9 +295,7 @@ export default function Dictation({ actividad, onComplete }) {
           }
           accion={
             resultado.final && (
-              <Boton variante={resultado.correcto ? 'exito' : 'primario'} onClick={siguiente} autoFocus>
-                {i + 1 < items.length ? 'Continuar' : 'Ver resultado'}
-              </Boton>
+              <AvanceAuto ultima={i + 1 >= items.length} ms={resultado.correcto ? 2400 : 3800} onAvanzar={siguiente} />
             )
           }
         >

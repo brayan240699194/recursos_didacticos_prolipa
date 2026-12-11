@@ -31,7 +31,7 @@ export function SelectorTutor({ activo, onChange }) {
     </button>
   );
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3">
+    <div className="enfoque-oculto mb-4 flex flex-wrap items-center gap-3">
       <span className="text-sm font-bold text-suave">Modo del test:</span>
       <div role="radiogroup" aria-label="Modo del test" className="inline-flex gap-1 rounded-full bg-slate-100 p-1">
         {op(true, 'Con tutor')}
@@ -144,7 +144,7 @@ export default function TutorAyuda({ pregunta, eleccion, verificado, lang = 'es-
   const palabras = texto ? texto.split(/\s+/) : [];
 
   return (
-    <div className="mb-4 flex min-h-[4.5rem] items-center gap-3 rounded-2xl border-2 border-marca-200 bg-marca-50 py-1.5 pr-2 pl-1.5" role="status" aria-live="polite">
+    <div className="tutor-franja mb-4 flex min-h-[4.5rem] items-center gap-3 rounded-2xl border-2 border-marca-200 bg-marca-50 py-1.5 pr-2 pl-1.5" role="status" aria-live="polite">
       <div className="relative shrink-0">
         {hablando && <span className="tutor-anillo absolute inset-0 rounded-full border-2 border-[#7cc4ff]" />}
         <span className="relative flex size-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-[#1d6fd8] to-[#0a3a7e] sm:size-16">

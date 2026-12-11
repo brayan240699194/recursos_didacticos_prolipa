@@ -3,7 +3,7 @@ import { useDrag } from '@use-gesture/react';
 import { Hand, Keyboard } from 'lucide-react';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
-import { Chispas, FinJuego, InicioJuego } from './comun.jsx';
+import { AvanceAuto, Chispas, FinJuego, InicioJuego, msAvance } from './comun.jsx';
 import { TIEMPO_CARTA, VIDAS, aplicarRespuesta, decisionArrastre, estadoInicial, mensajeAnimo, multiplicador } from '../../dominio/juegos/deslizaLogica.js';
 import { mezclar } from '../../dominio/comun/utilidades.js';
 
@@ -395,9 +395,7 @@ function Resultado({ resultado, final, onSiguiente }) {
       {carta.explicacion ? (
         <>
           <p className="mt-2 max-w-prose rounded-2xl bg-[#ffffff] px-3 py-2 text-[clamp(.85rem,3.2cqw,1.1rem)] font-bold text-[#0f172a]">💡 {carta.explicacion}</p>
-          <button type="button" onClick={onSiguiente} autoFocus className="swp-siguiente mt-3">
-            {final ? 'Ver resultados' : 'Siguiente'} <span aria-hidden="true">⏎</span>
-          </button>
+          <AvanceAuto ultima={final} ms={msAvance(carta.explicacion)} onAvanzar={onSiguiente} className="mt-2 max-w-xs" />
         </>
       ) : (
         <span className="swp-auto mt-3" aria-hidden="true" />

@@ -1,10 +1,11 @@
 // Sección «Plantillas»: catálogo de tipos de actividad. El docente prueba cada una en vivo con un
 // ejemplo real y, si le gusta, la agrega a una lección (existente o nueva).
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Info, RotateCcw, Search, X } from 'lucide-react';
 import ActivityRenderer, { esJuego } from '../lesson/ActivityRenderer.jsx';
 import { Modal } from '../../ui/componentes/Comunes.jsx';
 import { IconoActividad } from '../../ui/componentes/Iconos.jsx';
+import { Distintivo } from '../../ui/componentes/Iconos.jsx';
 import AjusteAPantalla from '../../ui/componentes/AjusteAPantalla.jsx';
 import { agregarActividad, crearLeccionCon, ejemploDeTipo, leccionesDe, usosPorTipo } from '../../dominio/contenido/plantillas.js';
 import { esVisible } from '../../dominio/contenido/visibilidad.js';
@@ -29,13 +30,23 @@ export function VistaPlantilla({ tipo, data, onCerrar, onUsar }) {
     setRes(null);
     setIntento((n) => n + 1);
   };
+  // La vista cubre toda la pantalla: la página de atrás no debe mostrar ni mover su propio scroll.
+  useEffect(() => {
+    const antes = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = antes;
+    };
+  }, []);
   const nota = ejemplo?.origen ? `Ejemplo tomado de «${ejemplo.origen.leccion}» (${ejemplo.origen.grado}).` : ejemplo ? 'Ejemplo con preguntas de otras lecciones.' : '';
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-fondo" role="dialog" aria-modal="true" aria-label={`Vista previa: ${def?.nombre}`}>
-      <header className="relative flex items-center gap-2 border-b border-borde bg-superficie px-3 py-2 sm:px-4">
-        <div className="mr-auto flex min-w-0 items-center gap-2">
-          <h2 className="truncate font-display text-base font-black sm:text-lg">{def?.nombre}</h2>
-          <span className="hidden shrink-0 rounded-full bg-marca-50 px-2 py-0.5 text-xs font-bold text-marca-700 sm:inline">{categoriaDe(tipo).nombre}</span>
+      <header className="relative flex h-11 shrink-0 items-center [@media(max-height:520px)]:h-9 gap-1.5 border-b border-borde bg-superficie px-2 sm:px-3">
+        <div className="mr-auto flex min-w-0 items-center gap-2.5">
+          <Distintivo className="size-8 shrink-0" />
+          <span className="hidden h-5 w-px shrink-0 bg-borde sm:block" aria-hidden="true" />
+          <h2 className="truncate font-display text-sm font-black sm:text-base">{def?.nombre}</h2>
+          <span className="hidden shrink-0 rounded-full bg-marca-50 px-2 py-0.5 text-xs font-bold text-marca-700 lg:inline">{categoriaDe(tipo).nombre}</span>
           <button type="button" className="rounded-lg p-1.5 text-suave hover:bg-marca-50" onClick={() => setInfo((v) => !v)} aria-expanded={info} aria-label="Qué hace esta actividad">
             <Info className="size-5" aria-hidden="true" />
           </button>
@@ -58,7 +69,7 @@ export function VistaPlantilla({ tipo, data, onCerrar, onUsar }) {
           </div>
         )}
       </header>
-      <div className="vista-completa relative min-h-0 flex-1 overflow-y-auto px-2 py-2 sm:px-4 sm:py-3">
+      <div className="vista-completa relative min-h-0 flex-1 overflow-y-auto">
         {!ejemplo ? (
           <p className="tarjeta text-center text-suave">Todavía no hay un ejemplo de esta actividad. Úsala en una lección y llénala con tu contenido.</p>
         ) : res ? (
@@ -79,7 +90,7 @@ export function VistaPlantilla({ tipo, data, onCerrar, onUsar }) {
             </div>
           </div>
         ) : (
-          <div className="absolute inset-2 sm:inset-x-4 sm:inset-y-3">
+          <div className="absolute inset-0">
             {esJuego(ejemplo.actividad.tipo) ? (
               <ActivityRenderer key={intento} actividad={ejemplo.actividad} onComplete={setRes} ajustar />
             ) : (
@@ -90,6 +101,9 @@ export function VistaPlantilla({ tipo, data, onCerrar, onUsar }) {
           </div>
         )}
       </div>
+      <footer className="flex h-8 shrink-0 [@media(max-height:520px)]:h-6 items-center justify-center border-t border-borde bg-superficie px-3 text-[11px] text-suave">
+        <span className="truncate">© {new Date().getFullYear()} Prolipa · Vanguardia en educación. Todos los derechos reservados.</span>
+      </footer>
     </div>
   );
 }
@@ -115,14 +129,14 @@ function UsarPlantilla({ tipo, data, onCerrar, onListo }) {
   const [nivel, setNivel] = useState(def.nuevo?.nivel ?? campoNivel?.o?.[0]?.[0] ?? '');
   const destino = leccionId && lecciones.some((l) => l.id === leccionId) ? leccionId : '';
 
-  const aplicar = () => {
+  const aplicar = (guardar = false) => {
     const ejemplo = ejemploDeTipo(data, tipo, def.nuevo);
     const act = conEjemplo && ejemplo ? ejemplo.actividad : clon(def.nuevo);
     if (campoNivel && def.nuevo && 'nivel' in def.nuevo && nivel) act.nivel = nivel;
     const materia = data.materias.find((m) => m.id === materiaId);
-    if (destino) return onListo(agregarActividad(data, destino, act), { grado: gradoId, materia: materiaId, leccion: destino });
+    if (destino) return onListo(agregarActividad(data, destino, act), { grado: gradoId, materia: materiaId, leccion: destino }, guardar);
     const r = crearLeccionCon(data, gradoId, materia, act, { titulo: titulo.trim() || def.nombre, nuevoId });
-    onListo(r.data, { grado: gradoId, materia: materiaId, leccion: r.leccionId });
+    onListo(r.data, { grado: gradoId, materia: materiaId, leccion: r.leccionId }, guardar);
   };
 
   return (
@@ -188,8 +202,11 @@ function UsarPlantilla({ tipo, data, onCerrar, onListo }) {
           <button type="button" className={`${btn} bg-slate-200`} onClick={onCerrar}>
             Cancelar
           </button>
-          <button type="button" className={`${btn} bg-marca-600 text-white`} onClick={aplicar} disabled={!gradoId || !materiaId}>
+          <button type="button" className={`${btn} border border-borde hover:bg-marca-50`} onClick={() => aplicar(false)} disabled={!gradoId || !materiaId}>
             Agregar y abrir
+          </button>
+          <button type="button" className={`${btn} bg-marca-600 text-white shadow-azul hover:bg-marca-700`} onClick={() => aplicar(true)} disabled={!gradoId || !materiaId}>
+            Agregar y guardar
           </button>
         </div>
       </div>
@@ -197,14 +214,14 @@ function UsarPlantilla({ tipo, data, onCerrar, onListo }) {
   );
 }
 
-const chip = (activo) => `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-bold whitespace-nowrap transition ${activo ? 'border-marca-600 bg-marca-600 text-white' : 'border-borde text-tinta/80 hover:bg-marca-50'}`;
 
 const POR_PAGINA = 12;
 
 export default function PanelPlantillas({ data, setData }) {
-  const { ir } = useAcciones();
+  const { ir, guardar } = useAcciones();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('todas');
+  const [materia, setMateria] = useState('');
   const [pagina, setPagina] = useState(1);
   const [ver, setVer] = useState(null);
   const [usar, setUsar] = useState(null);
@@ -212,11 +229,24 @@ export default function PanelPlantillas({ data, setData }) {
   // En el orden de las categorías, para que «Todas» no salga mezclado.
   const orden = (id) => CATEGORIAS.findIndex((c) => c.id === categoriaDe(id).id);
   const ids = useMemo(() => Object.keys(TIPOS).sort((x, y) => orden(x) - orden(y)), []);
+  // Sugerencias por asignatura: los tipos que ya se usan en sus temas, los más usados primero.
+  const usosMateria = useMemo(() => {
+    const m = new Map();
+    if (!materia) return m;
+    for (const g of data.grados || [])
+      for (const u of g.unidades || [])
+        for (const l of u.lecciones || [])
+          if (l.modulo === materia) for (const a of l.actividades || []) m.set(a.tipo, (m.get(a.tipo) || 0) + 1);
+    return m;
+  }, [data, materia]);
+  const nombreMateria = data.materias.find((x) => x.id === materia)?.nombre;
   const t = norm(q);
-  const lista = ids.filter((id) => (cat === 'todas' || categoriaDe(id).id === cat) && (!t || norm(`${TIPOS[id].nombre} ${TIPOS[id].ayuda}`).includes(t)));
+  const lista = ids.filter((id) => (!materia || usosMateria.has(id)) && (cat === 'todas' || categoriaDe(id).id === cat) && (!t || norm(`${TIPOS[id].nombre} ${TIPOS[id].ayuda}`).includes(t)));
+  if (materia) lista.sort((x, y) => usosMateria.get(y) - usosMateria.get(x));
   const pag = paginar(lista, pagina, POR_PAGINA);
   // Cada cambio de búsqueda o categoría vuelve a la primera página.
   const cambiarCat = (c) => (setCat(c), setPagina(1));
+  const cambiarMateria = (m) => (setMateria(m), setPagina(1));
   const irA = (n) => {
     setPagina(n);
     document.getElementById('lista-plantillas')?.scrollIntoView({ block: 'start' });
@@ -226,28 +256,31 @@ export default function PanelPlantillas({ data, setData }) {
 
   return (
     <div className="space-y-4">
+      {/* Una sola barra: búsqueda + categoría (en celular, una debajo de la otra) */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-72">
+        <div className="relative min-w-0 flex-1 basis-56">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" aria-hidden="true" />
           <input className={`${inp} pl-9`} type="search" placeholder="Buscar plantilla…" value={q} onChange={(e) => (setQ(e.target.value), setPagina(1))} aria-label="Buscar plantilla" />
         </div>
-        <p className="ml-auto text-xs text-suave">{pag.total ? `${pag.desde}–${pag.hasta} de ${pag.total} plantillas` : '0 plantillas'}</p>
-      </div>
-
-      <div className="-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:thin] sm:mx-0 sm:px-0" role="tablist" aria-label="Categorías">
-        <div className="flex gap-1.5 sm:flex-wrap">
-          <button type="button" role="tab" aria-selected={cat === 'todas'} onClick={() => cambiarCat('todas')} className={chip(cat === 'todas')}>
-            Todas <span className="opacity-70">{ids.length}</span>
-          </button>
-          {CATEGORIAS.filter((c) => cuenta.get(c.id)).map((c) => (
-            <button key={c.id} type="button" role="tab" aria-selected={cat === c.id} onClick={() => cambiarCat(c.id)} className={chip(cat === c.id)}>
-              <span aria-hidden="true">{c.icono}</span> {c.nombre} <span className="opacity-70">{cuenta.get(c.id)}</span>
-            </button>
+        <select className={`${inp} w-full sm:w-56`} value={materia} onChange={(e) => cambiarMateria(e.target.value)} aria-label="Asignatura">
+          <option value="">Todas las asignaturas</option>
+          {data.materias.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.nombre}
+            </option>
           ))}
-        </div>
+        </select>
+        <select className={`${inp} w-full sm:w-64`} value={cat} onChange={(e) => cambiarCat(e.target.value)} aria-label="Categoría">
+          <option value="todas">Todas las categorías ({ids.length})</option>
+          {CATEGORIAS.filter((c) => cuenta.get(c.id)).map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.icono} {c.nombre} ({cuenta.get(c.id)})
+            </option>
+          ))}
+        </select>
       </div>
 
-      <div id="lista-plantillas" className="grid scroll-mt-4 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div id="lista-plantillas" className="grid scroll-mt-4 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {pag.items.map((id) => (
           <article key={id} className="flex flex-col rounded-2xl border border-borde bg-superficie p-4 shadow-tarjeta transition hover:border-marca-300 hover:shadow-elevada">
             <div className="flex items-start gap-3">
@@ -255,13 +288,12 @@ export default function PanelPlantillas({ data, setData }) {
                 {ICONO_TIPO[id] ? <span className="text-xl leading-none" aria-hidden="true">{ICONO_TIPO[id]}</span> : <IconoActividad tipo={id} className="size-5" />}
               </span>
               <div className="min-w-0">
-                <p className="text-[11px] font-black tracking-wider text-suave uppercase">{categoriaDe(id).nombre}</p>
-                <h3 className="font-black">{TIPOS[id].nombre}</h3>
+                <h3 className="leading-tight font-black">{TIPOS[id].nombre}</h3>
               </div>
             </div>
             <p className="mt-2 line-clamp-2 flex-1 text-sm text-suave">{TIPOS[id].ayuda}</p>
             <div className="mt-3 flex items-center gap-2 border-t border-borde pt-3">
-              <span className={`mr-auto text-xs ${usos[id] ? 'font-bold text-emerald-700' : 'text-suave'}`}>{usos[id] ? `Usada ${usos[id]} ${usos[id] === 1 ? 'vez' : 'veces'}` : 'Sin usar'}</span>
+              <span className={`mr-auto text-xs ${usos[id] ? 'font-bold text-emerald-700' : 'text-suave'}`}>{materia ? `Usada ${usosMateria.get(id)} ${usosMateria.get(id) === 1 ? 'vez' : 'veces'} en ${nombreMateria}` : usos[id] ? `Usada ${usos[id]} ${usos[id] === 1 ? 'vez' : 'veces'}` : 'Sin usar'}</span>
               <button type="button" className={`${btn} border border-borde hover:bg-marca-50`} onClick={() => setVer(id)}>
                 Ver
               </button>
@@ -297,7 +329,7 @@ export default function PanelPlantillas({ data, setData }) {
           </button>
         </nav>
       )}
-      {!lista.length && <p className="rounded-2xl border border-dashed border-borde p-8 text-center text-sm text-suave">No hay plantillas con ese nombre.</p>}
+      {!lista.length && <p className="rounded-2xl border border-dashed border-borde p-8 text-center text-sm text-suave">{materia ? `Aún no hay juegos en ${nombreMateria} con esos filtros.` : 'No hay plantillas con ese nombre.'}</p>}
 
       {ver && <VistaPlantilla tipo={ver} data={data} onCerrar={() => setVer(null)} onUsar={() => (setUsar(ver), setVer(null))} />}
       {usar && (
@@ -305,8 +337,9 @@ export default function PanelPlantillas({ data, setData }) {
           tipo={usar}
           data={data}
           onCerrar={() => setUsar(null)}
-          onListo={(d, destino) => {
+          onListo={(d, destino, guardarYa) => {
             setUsar(null);
+            if (guardarYa) return guardar(d); // se queda en Plantillas: el aviso confirma que quedó guardado
             setData(d);
             ir(destino);
           }}

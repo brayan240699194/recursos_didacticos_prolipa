@@ -1,0 +1,189 @@
+# Optimización de plantillas (vista previa y juego)
+
+Archivo de trabajo para revisar y mejorar, plantilla por plantilla, cómo se ven en **«Ver» / «Probar»** del panel (`VistaPlantilla`) y en la app del estudiante. Se lee y se actualiza a mano o pidiéndole a Claude: «optimiza la plantilla X».
+
+## Objetivo
+
+1. **Portada** (`InicioJuego`): llena toda la pantalla, centrada, sin scroll.
+2. **Juego**: ocupa toda la pantalla; el juego es lo único que se ve. Sin cabeceras, párrafos de ayuda ni pistas que distraigan.
+3. **Sin scroll** de la página ni del juego en PC y en celular, en vertical y en horizontal.
+4. Tema claro y oscuro; táctil y teclado.
+
+## Requisitos acordados (aplican a TODAS las plantillas)
+
+1. **Misma estructura en todas:** barra superior delgada (logo Prolipa + nombre + acciones) · juego a pantalla completa · pie con «© Prolipa».
+2. **Celular (vertical y horizontal):** el juego llena todo el alto libre entre la barra y el pie; sin espacios vacíos grandes ni scroll. El escenario crece y el resto (marcador, pregunta, botones) se compacta.
+3. **Sin botón «Siguiente»:** al terminar una ronda se muestra el resultado y una **barra de avance** (≈ 2–3 s; más larga si hay explicación) que pasa sola a la siguiente ronda. Un toque sobre la barra o la tecla Enter adelanta. No debe haber botón «Siguiente» en ningún juego. (El botón final «Continuar» de la pantalla de resultados se mantiene.)
+4. Menos distractores: sin consigna repetida, sin pistas de teclado en pantallas táctiles, sin textos largos sobre el juego.
+
+## Cómo se revisa cada plantilla
+
+| Vista | Tamaño |
+|---|---|
+| PC ancho | 1280×650 y 1598×740 |
+| Laptop baja | 1260×566 |
+| Celular vertical | 390×780 y 360×740 |
+| Celular horizontal | 740×360, 844×390 y 915×412 |
+
+Para cada una: (a) la portada llena la pantalla; (b) en juego hay un `.escenario`/escena y `document.scrollingElement.scrollHeight ≤ innerHeight`; (c) no hay texto que no sea del juego (instrucción larga, pista de teclado en táctil, repetición de la consigna); (d) en la pantalla final no hay scroll.
+
+Método: arnés temporal con `ActivityRenderer` en `iframe`s (ver «Probar un juego aislado» en `CLAUDE.md`) o directo en `#/admin → Plantillas → Ver`.
+
+## Lo ya hecho en el marco común
+
+- `VistaPlantilla` (`PanelPlantillas.jsx`): cabecera delgada (44 px), sin relleno alrededor, bloquea el scroll de la página de atrás.
+- `InicioJuego` (`comun.jsx`): clase `inicio-juego`; dentro de `AjusteAPantalla` llena el alto, centra y escala con `vmin` (`index.css`).
+- `useEscenarioLibre`: dentro del recuadro (`data-ajustar`) calcula el alto libre con el alto del recuadro menos lo que ocupan, en su misma columna, marcador/pregunta/controles (así un escenario centrado no se encoge solo).
+- `AvanceAuto` + `msAvance` (`games/comun.jsx`): barra de avance que reemplaza a «Siguiente» (MarcoRondas y sus derivados: ElReloj, Fracciones, TrazarLetras, DibujaFigura; BalloonPop, Swipe, Pattern, MultipleChoice, DetectiveOrtografia, FillLetter, Dictation, TestVision, CoinsSim, FractionsSim). Se dejaron con botón los que no son «ronda»: `SpeechPractice` (lectura a su ritmo), `LogicGame` («Siguiente paso») y `SignLanguage`.
+- Celular vertical (`index.css`): el `.escenario` ignora `--ratio` y toma todo el alto libre (excepto juegos de cámara/rostro).
+- Modo enfoque en la vista previa (`index.css`): `.enfoque-oculto` esconde el selector «Con tutor / Sin tutor», la consigna por defecto y las pistas de teclas; `.tutor-franja` se oculta en pantallas bajas (≤ 520 px). Las actividades de texto (`.marco-texto`, ver `ActivityRenderer`) quedan en una columna centrada que llena el alto. Para ocultar otro elemento distractor, ponle la clase `enfoque-oculto`.
+- Barras de la vista previa más bajas en pantallas bajas (≤ 520 px): cabecera 36 px y pie 24 px.
+- Verificado en celular horizontal (740×360): opción múltiple, globos y sílabas caben sin scroll.
+- Pendiente en el marco: ocultar `Marcador`/consigna repetida y las pistas de teclado dentro de la vista previa; evaluar un modo «enfoque» (`.modo-enfoque`) para todos los juegos.
+
+## Estado por plantilla
+
+Leyenda: ⬜ sin revisar · 🟨 en curso · ✅ listo. «Pantalla completa» = el juego llena la pantalla (clase de `JUEGOS`). Columnas: **Portada**, **PC**, **Cel. vert.**, **Cel. horiz.**.
+
+### Preguntas y tarjetas (16)
+
+| Tipo | Nombre | Pant. completa | Portada | PC | Cel. vert. | Cel. horiz. | Notas |
+|---|---|:-:|:-:|:-:|:-:|:-:|---|
+| `opcion-multiple` | Preguntas | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `desliza` | ¿Verdadero o falso? | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `unir` | Conecta parejas | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `memoria` | Memoria | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `clasificar` | Clasificación | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `ordenar` | Ordena la secuencia | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `ordenar-palabras` | Ordenar palabras | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `oraciones` | Armar oraciones | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `completar-letra` | Completa la letra | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `detective-ortografia` | Detective de ortografía | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `silabas` | Separar en sílabas | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `alfabeto` | Letra y dibujo | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `sinonimos` | Sinónimos y antónimos | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `patron` | Patrones | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `sopa-letras` | Sopa de letras | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `ahorcado` | Adivina la palabra | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+
+### Ejercicios con rondas (14)
+
+| Tipo | Nombre | Pant. completa | Portada | PC | Cel. vert. | Cel. horiz. | Notas |
+|---|---|:-:|:-:|:-:|:-:|:-:|---|
+| `calculo-rapido` | Cálculo relámpago | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `fracciones` | Fracciones | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `reloj` | El reloj | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `dinero` | Dinero y vueltos | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `medidas` | Balanza y medidas | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `geometria` | Figuras y simetría | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `dibuja-figura` | Dibuja y colorea | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `recta` | Recta numérica | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `arreglos` | Multiplicación con arreglos | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `graficos` | Gráficos de barras | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `calendario` | Calendario | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `sudoku` | Sudoku mini | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `emociones` | Emociones | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `ingles` | Inglés con imágenes | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+
+### Explorar y ubicar (10)
+
+| Tipo | Nombre | Pant. completa | Portada | PC | Cel. vert. | Cel. horiz. | Notas |
+|---|---|:-:|:-:|:-:|:-:|:-:|---|
+| `mapa` | Mapa del Ecuador | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `mapa-america` | Mapa de América | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `tiempo` | Línea de tiempo | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `ciclos` | Ciclos y procesos | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `partes` | Partes y funciones | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `planta-partes` | La planta | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `cuerpo-organos` | Cuerpo humano | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `esqueleto-huesos` | El esqueleto | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `celula-partes` | La célula | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `sistema-solar` | Sistema solar | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+
+### Lectura, voz y escritura (5)
+
+| Tipo | Nombre | Pant. completa | Portada | PC | Cel. vert. | Cel. horiz. | Notas |
+|---|---|:-:|:-:|:-:|:-:|:-:|---|
+| `lectura-karaoke` | Lectura en voz alta | no | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `pronunciacion` | Práctica oral | no | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `escucha` | Comprensión auditiva | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `dictado` | Dictado | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `trazar-letras` | Trazar letras | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+
+### Juegos de acción (12)
+
+| Tipo | Nombre | Pant. completa | Portada | PC | Cel. vert. | Cel. horiz. | Notas |
+|---|---|:-:|:-:|:-:|:-:|:-:|---|
+| `salta-responde` | Salta y responde | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `globos` | Explota el globo | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `carrera` | Carrera de preguntas | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `atrapar` | Lluvia de palabras | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `kart` | Kart de respuestas | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `francotirador` | Francotirador de respuestas | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `zona-segura` | Zona segura | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `carrera-carriles` | Carrera de obstáculos (carriles) | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `pesca` | Pesca submarina | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `alimenta` | Alimenta al monstruo | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `catapulta` | Lanza y acierta (resortera) | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `ritmo` | Beat del saber | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+
+### Juegos tipo app (5)
+
+| Tipo | Nombre | Pant. completa | Portada | PC | Cel. vert. | Cel. horiz. | Notas |
+|---|---|:-:|:-:|:-:|:-:|:-:|---|
+| `dj-mezclas` | DJ de mezclas | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `oferta-relampago` | Oferta relámpago | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `stream-chat` | Moderador del directo | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `chat-misterio` | Chat de misterio | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `caja-fuerte` | Decodificador de caja fuerte | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+
+### Con sensores (6)
+
+| Tipo | Nombre | Pant. completa | Portada | PC | Cel. vert. | Cel. horiz. | Notas |
+|---|---|:-:|:-:|:-:|:-:|:-:|---|
+| `laberinto-sensor` | Fútbol del saber (inclina y agita) | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `sopla` | Sopla y navega (micrófono) | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `sintonizador` | Sintoniza la radio (dial) | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `esquiva-atrapa` | Atrapa en el espacio (inclina) | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `ritmo-palmas` | Cofre de las palmas | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `voz-laberinto` | Voz: laberinto de voz | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+
+### Con cámara (12)
+
+| Tipo | Nombre | Pant. completa | Portada | PC | Cel. vert. | Cel. horiz. | Notas |
+|---|---|:-:|:-:|:-:|:-:|:-:|---|
+| `camara-portales` | Cámara: laberinto de portales | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `camara-dedos` | Cámara: cuenta con tus dedos | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `camara-globos` | Cámara: revienta los globos | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `camara-clasificar` | Cámara: clasifica con la pinza | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `camara-cabeza` | Cámara: apunta con la nariz | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `camara-sino` | Cámara: sí o no con la cabeza | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `camara-boca` | Cámara: come la respuesta | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `camara-mirada` | Cámara: elige con la mirada | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `camara-secuencia` | Cámara: ordena la secuencia con la pinza | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `camara-escalada` | Cámara: escalada del conocimiento | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `camara-baldosas` | Cámara: dispara la respuesta | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `senas` | Señas con cámara | no | ⬜ | ⬜ | ⬜ | ⬜ | |
+
+### Robot y simuladores (3)
+
+| Tipo | Nombre | Pant. completa | Portada | PC | Cel. vert. | Cel. horiz. | Notas |
+|---|---|:-:|:-:|:-:|:-:|:-:|---|
+| `robot` | Programa al robot | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `simulador` | Simulador | no | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `respiracion` | Respiración guiada | no | ⬜ | ⬜ | ⬜ | ⬜ | |
+
+## Hallazgos de la auditoría en celular vertical (390 px, 2026-12-11)
+
+- Bien (escena ≥ 35 % del alto, sin scroll): juegos de `MarcoRondas` (sílabas, palabra, oraciones, sinónimos, reloj, dinero, medidas, geometría, recta, arreglos, gráficos, calendario), memoria, unir, globos, atrapar, mapas, partes, trazar letras.
+- Por revisar (se reducen a < 80 % para caber o quedan con scroll): **Lectura en voz alta** (0,72), **Lengua de señas** (0,78), **Preguntas de opción múltiple** (0,80), **Robot** (escena 17 %), **Sopa de letras**, **Ordenar elementos**.
+- Las plantillas de texto sin escenario (opción múltiple, ordenar la frase, verdadero o falso, patrones, completar letra, detective, dictado, escucha) necesitan un diseño común «tarjeta que llena el alto, respuestas grandes».
+- Cámara y rostro: no se pueden medir sin cámara real (usar modo táctil).
+- Falta auditar en horizontal (740×360, 844×390) y en PC.
+
+## Registro de cambios
+
+| Fecha | Plantilla | Qué se cambió | Resultado |
+|---|---|---|---|
+| 2026-12-11 | Marco común (rondas) | Auto-avance con barra de progreso en lugar de «Siguiente»; celular vertical a pantalla completa | Verificado en iframe de 390 px: globos y sílabas llenan la pantalla; auto-avance sin probar a mano |
+| 2026-12-11 | Marco común | Cabecera delgada, portada a pantalla completa | Por verificar en navegador |

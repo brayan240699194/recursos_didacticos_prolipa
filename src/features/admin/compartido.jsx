@@ -6,7 +6,7 @@ import { esVisible, impactoOcultar } from '../../dominio/contenido/visibilidad.j
 export { inp } from './formularios.jsx';
 
 // Acciones compartidas por todos los paneles: confirmaciones (modal), vista previa y navegación.
-export const Acciones = createContext({ pedir: () => {}, vista: () => {}, ir: () => {} });
+export const Acciones = createContext({ guardar: () => {}, pedir: () => {}, vista: () => {}, ir: () => {} });
 export const useAcciones = () => useContext(Acciones);
 
 export const nuevoId = (p) => `${p}-${Math.random().toString(36).slice(2, 7)}`;

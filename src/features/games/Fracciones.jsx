@@ -4,7 +4,7 @@ import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
-import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { AvanceAuto, FinJuego, InicioJuego, Marcador, msAvance } from './comun.jsx';
 import {
   INTENTOS_RONDA,
   MODOS,
@@ -326,9 +326,7 @@ export default function Fracciones({ actividad, onComplete }) {
                 {resultado.ok ? <Check className="size-6 shrink-0" aria-hidden="true" /> : <X className="size-6 shrink-0" aria-hidden="true" />} {resultado.texto}
               </p>
               <p className="fr-explica rounded-xl p-2 text-center text-sm font-bold">💡 {resultado.explicacion}</p>
-              <Boton ref={botonSeguir} tamano="lg" className="w-full" onClick={siguiente}>
-                {ultima ? 'Ver resultados' : 'Siguiente'} <ArrowRight className="size-5" aria-hidden="true" />
-              </Boton>
+              <AvanceAuto ref={botonSeguir} ultima={ultima} ms={msAvance(resultado.explicacion)} onAvanzar={siguiente} />
             </div>
           ) : (
             <>

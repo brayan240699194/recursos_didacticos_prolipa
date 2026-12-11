@@ -4,7 +4,7 @@ import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
-import { Chispas, FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from './comun.jsx';
+import { AvanceAuto, Chispas, FinJuego, InicioJuego, Marcador, msAvance, useCuentaRegresiva } from './comun.jsx';
 import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // ¡Explota el globo! Cada respuesta flota en un globo: revienta el correcto antes de que
@@ -336,9 +336,7 @@ export default function BalloonPop({ actividad, onComplete }) {
       {etapa === 'resuelta' && (resultado === 'tiempo' || p.explicacion) && (
         <div className="gl-entra mx-auto mt-2 max-w-lg rounded-2xl border-2 border-amber-300 bg-amber-50 p-3 text-center">
           {p.explicacion && <p className="font-bold text-amber-900">💡 {p.explicacion}</p>}
-          <Boton ref={botonSeguir} tamano="lg" className="mt-3 w-full max-w-xs" onClick={avanzar}>
-            {i + 1 >= preguntas.length ? 'Ver resultados' : 'Siguiente'} <ArrowRight className="size-5" aria-hidden="true" />
-          </Boton>
+          <AvanceAuto ref={botonSeguir} ultima={i + 1 >= preguntas.length} ms={msAvance(p.explicacion)} onAvanzar={avanzar} className="mt-2" />
         </div>
       )}
 

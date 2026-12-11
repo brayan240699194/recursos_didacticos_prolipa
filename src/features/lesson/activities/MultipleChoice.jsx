@@ -4,7 +4,7 @@ import Boton from '../../../ui/componentes/Boton.jsx';
 import { BotonEscuchar, Retroalimentacion } from '../../../ui/componentes/Comunes.jsx';
 import Confetti from '../../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../../ui/sonido.js';
-import { FinJuego, InicioJuego, Marcador } from '../../games/comun.jsx';
+import { AvanceAuto, FinJuego, InicioJuego, Marcador } from '../../games/comun.jsx';
 import { AvisoJuego, AyudasJuego, BarraBonus, EstilosArcade, PuntosFlotantes, enBoton, esTactil, prefiereReducido, useTeclado, vibrar } from './arcade.jsx';
 import { OBJETIVO_RAPIDEZ, letraOpcion, mediaSegundos, puntosAcierto, teclaAOpcion, vidasDe } from '../../../dominio/lecciones/arcadeLogica.js';
 const TestVision = lazy(() => import('../../camara/TestVision.jsx'));
@@ -190,9 +190,7 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
           tipo={correcta ? 'ok' : 'error'}
           titulo={correcta ? aviso?.texto || '¡Correcto!' : `La respuesta era: ${p.opciones[p.correcta]}`}
           accion={
-            <Boton variante={correcta ? 'exito' : sinVidas ? 'peligro' : 'primario'} onClick={siguiente} autoFocus>
-              {sinVidas || i + 1 >= preguntas.length ? 'Ver resultado' : 'Continuar'}
-            </Boton>
+            <AvanceAuto ultima={sinVidas || i + 1 >= preguntas.length} ms={correcta ? 2400 : 3800} onAvanzar={siguiente} />
           }
         >
           {!correcta && aviso?.texto && <p className="font-black">{aviso.texto}</p>}

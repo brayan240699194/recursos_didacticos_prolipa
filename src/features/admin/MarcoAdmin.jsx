@@ -194,12 +194,14 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
                 ))}
               </div>
             )}
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="mr-auto min-w-0">
-                {s?.ayuda && <p className="text-sm text-suave">{s.ayuda}</p>}
+            {(s?.ayuda || acciones) && (
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="mr-auto min-w-0">
+                  {s?.ayuda && <p className="text-sm text-suave">{s.ayuda}</p>}
+                </div>
+                {acciones}
               </div>
-              {acciones}
-            </div>
+            )}
           </div>
           <div className="space-y-4 p-3 sm:p-6">
             {avisos}

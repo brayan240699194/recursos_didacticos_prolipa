@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Download, Eraser, PaintBucket, Palette, Pencil, Shapes, Trash2, Undo2 } from 'lucide-react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import MarcoRondas, { Comprobar } from './MarcoRondas.jsx';
+import { AvanceAuto } from './comun.jsx';
 import {
   FIGURAS,
   INTENTOS_RONDA,
@@ -410,9 +411,7 @@ function Ronda({ ronda, ctx }) {
             <Boton variante="secundario" onClick={guardarPng} className="w-full">
               <Download className="size-5" aria-hidden="true" /> Guardar dibujo
             </Boton>
-            <Boton ref={ctx.botonSeguir} tamano="lg" className="w-full" onClick={ctx.siguiente}>
-              {ctx.ultima ? 'Ver resultados' : 'Siguiente'} <ArrowRight className="size-5" aria-hidden="true" />
-            </Boton>
+            <AvanceAuto ref={ctx.botonSeguir} ultima={ctx.ultima} ms={6500} onAvanzar={ctx.siguiente} />
           </div>
         ) : (
           <Comprobar onClick={listo} deshabilitado={libre ? !hayAlgo : !hayLapiz} texto={libre ? '✓ Terminé' : '✓ Listo'} />

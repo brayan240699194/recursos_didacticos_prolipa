@@ -4,7 +4,7 @@ import Boton from '../../../ui/componentes/Boton.jsx';
 import { BotonEscuchar, Retroalimentacion } from '../../../ui/componentes/Comunes.jsx';
 import Confetti from '../../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../../ui/sonido.js';
-import { Chispas, FinJuego, InicioJuego, Marcador } from '../../games/comun.jsx';
+import { AvanceAuto, Chispas, FinJuego, InicioJuego, Marcador } from '../../games/comun.jsx';
 
 /**
  * Desarrollo del pensamiento: descubrir el patrón y elegir lo que sigue.
@@ -254,9 +254,7 @@ export default function Pattern({ actividad, onComplete }) {
           tipo={ok ? 'ok' : 'error'}
           titulo={ok ? '¡Descubriste el patrón!' : vidas <= 0 ? 'Se acabaron las vidas' : 'Observa otra vez la secuencia'}
           accion={
-            <Boton variante={ok ? 'exito' : 'primario'} onClick={siguiente} autoFocus>
-              {ultima ? 'Ver resultados' : 'Siguiente'}
-            </Boton>
+            <AvanceAuto ultima={ultima} ms={ok ? 2800 : 4200} onAvanzar={siguiente} />
           }
         >
           {ok && ganado && (

@@ -4,7 +4,7 @@ import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
-import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { AvanceAuto, FinJuego, InicioJuego, Marcador, msAvance } from './comun.jsx';
 import {
   INTENTOS_LETRA,
   LADO,
@@ -415,9 +415,7 @@ export default function TrazarLetras({ actividad, onComplete }) {
                   <Star key={n} className={`size-10 ${n <= resultado.estrellas ? 'tz-estrella fill-amber-400 text-amber-500' : 'fill-slate-200 text-slate-300'}`} style={{ animationDelay: `${n * 120}ms` }} aria-hidden="true" />
                 ))}
               </div>
-              <Boton ref={botonSeguir} tamano="lg" className="w-full" onClick={siguiente}>
-                {ultima ? 'Ver resultados' : 'Siguiente letra'} <ArrowRight className="size-5" aria-hidden="true" />
-              </Boton>
+              <AvanceAuto ref={botonSeguir} ultima={ultima} ms={2800} onAvanzar={siguiente} />
             </div>
           ) : (
             <div className="tz-botones">

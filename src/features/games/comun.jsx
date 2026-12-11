@@ -107,8 +107,8 @@ export function Chispas({ x, y, color = '#f59e0b', texto }) {
 /** Pantalla previa: explica el juego en una frase y un botón grande. */
 export function InicioJuego({ icono: Icono, titulo, instruccion, color = 'var(--color-marca-600)', onJugar, reglas = [], extra = null }) {
   return (
-    <div className="tarjeta text-center">
-      <span className="mx-auto flex size-20 animate-[rebote_.5s_ease-out] items-center justify-center rounded-3xl text-white shadow-lg" style={{ background: color }}>
+    <div className="tarjeta inicio-juego text-center">
+      <span className="inicio-icono mx-auto flex size-20 animate-[rebote_.5s_ease-out] items-center justify-center rounded-3xl text-white shadow-lg" style={{ background: color }}>
         <Icono className="size-10" aria-hidden="true" />
       </span>
       <h2 className="mt-5 text-3xl font-black">{titulo}</h2>
@@ -138,6 +138,27 @@ export function InicioJuego({ icono: Icono, titulo, instruccion, color = 'var(--
       </Boton>
       {extra}
     </div>
+  );
+}
+
+/** Milisegundos que se muestra el resultado de una ronda antes de pasar sola a la siguiente (más si hay explicación que leer). */
+export const msAvance = (explicacion = '', base = 2600) => Math.min(7500, base + String(explicacion || '').length * 40);
+
+/**
+ * Reemplaza al botón «Siguiente»: una barra que se llena y pasa sola a la siguiente ronda (o a los resultados si es la última).
+ * Un toque sobre la barra, o Enter, adelanta. `ref` permite darle el foco para que Enter funcione sin buscar nada.
+ */
+export function AvanceAuto({ onAvanzar, ms = 2600, ultima = false, ref, className = '' }) {
+  const ultimo = useRef(onAvanzar);
+  ultimo.current = onAvanzar;
+  useEffect(() => {
+    const t = setTimeout(() => ultimo.current(), ms);
+    return () => clearTimeout(t);
+  }, [ms]);
+  return (
+    <button ref={ref} type="button" onClick={onAvanzar} className={`avance-auto ${className}`} aria-label={ultima ? 'Ver los resultados ahora' : 'Pasar a la siguiente ahora'}>
+      <span className="avance-auto-barra" style={{ animationDuration: `${ms}ms` }} aria-hidden="true" />
+    </button>
   );
 }
 

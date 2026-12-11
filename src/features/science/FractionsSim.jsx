@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Boton from '../../ui/componentes/Boton.jsx';
+import { AvanceAuto } from '../games/comun.jsx';
 import { Retroalimentacion } from '../../ui/componentes/Comunes.jsx';
 import { sonar } from '../../ui/sonido.js';
 
@@ -117,9 +118,7 @@ export default function FractionsSim({ config, onLogro }) {
           titulo={verificado === 'ok' ? `¡Exacto! ${reto.numerador}/${reto.denominador}` : 'Revisa cuántas partes pintaste'}
           accion={
             verificado === 'ok' ? (
-              <Boton variante="exito" onClick={siguiente}>
-                Continuar
-              </Boton>
+              <AvanceAuto ms={2600} onAvanzar={siguiente} />
             ) : null
           }
         >
