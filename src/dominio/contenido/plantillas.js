@@ -26,6 +26,16 @@ export function usosPorTipo(data) {
  */
 export function ejemploDeTipo(data, tipo, plantilla) {
   for (const { g, l, a } of todasLasActividades(data)) if (a.tipo === tipo) return { actividad: clon(a), origen: { leccion: l.titulo, grado: g.nombre } };
+  if (Array.isArray(plantilla?.afirmaciones)) {
+    // Verdadero o falso (p. ej. «camara-sino»): afirmaciones reales de otras actividades.
+    const afirmaciones = [];
+    for (const { a } of todasLasActividades(data)) {
+      for (const x of a.afirmaciones || []) if (x?.texto?.trim() && typeof x.verdadero === 'boolean') afirmaciones.push(clon(x));
+      if (afirmaciones.length >= 6) break;
+    }
+    if (!afirmaciones.length) return null;
+    return { actividad: { ...clon(plantilla), titulo: plantilla.titulo || 'Ejemplo', afirmaciones: afirmaciones.slice(0, 6) }, origen: null };
+  }
   const clave = Array.isArray(plantilla?.preguntas) ? 'preguntas' : Array.isArray(plantilla?.rondas) ? 'rondas' : null;
   if (!clave) {
     // Tipos con datos propios (p. ej. «trazar-letras»): la plantilla ya trae un ejemplo jugable.

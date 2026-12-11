@@ -10,7 +10,7 @@ import { precargarCara, useCara } from './useCara.js';
 import { puntosAcierto } from '../../dominio/camara/puntuacion.js';
 import { SEGUNDOS_CABEZA, VIDAS_CABEZA, crearLectorGiro, giroDe, leerGiro, pedirCentro, rondasCabeza } from '../../dominio/juegos/cabezaLogica.js';
 
-// Responde con la cabeza
+// Apunta con la nariz
 // Dos respuestas, una a cada lado de la cámara. El estudiante gira la cabeza (la cámara sigue la nariz)
 // hacia la correcta y la sostiene un momento; después vuelve a mirar al frente para la siguiente.
 // Sin cámara: toca la respuesta (o usa las flechas ← →).
@@ -25,7 +25,7 @@ const MENSAJES = {
   sinCara: 'No veo tu cara: ponte frente a la cámara, con buena luz.',
   calibrando: 'Mira al frente un momento…',
   alCentro: 'Vuelve a mirar al frente.',
-  listo: 'Gira la cabeza hacia la respuesta correcta y sostenla.',
+  listo: 'Apunta con la nariz a la respuesta correcta y sostenla.',
 };
 
 function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }) {
@@ -321,11 +321,11 @@ export default function CabezaResponde({ actividad, onComplete }) {
   return (
     <ModoCamara
       actividad={actividad}
-      etiqueta="Responde con la cabeza"
-      instruccion={actividad.instruccion || 'Gira la cabeza hacia la respuesta correcta y sostenla un momento.'}
+      etiqueta="Apunta con la nariz"
+      instruccion={actividad.instruccion || 'Apunta con la nariz a la respuesta correcta y sostenla un momento.'}
       icono={ScanFace}
       color={COLOR}
-      reglas={[`${VIDAS_CABEZA} vidas`, '← o → con la cabeza', 'Rapidez = más puntos']}
+      reglas={[`${VIDAS_CABEZA} vidas`, '← o → con la nariz', 'Rapidez = más puntos']}
       sinTarjeta
       precargar={precargarCara}
     >

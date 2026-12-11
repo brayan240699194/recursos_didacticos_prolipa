@@ -105,7 +105,7 @@ export function Chispas({ x, y, color = '#f59e0b', texto }) {
 }
 
 /** Pantalla previa: explica el juego en una frase y un botón grande. */
-export function InicioJuego({ icono: Icono, titulo, instruccion, color = 'var(--color-marca-600)', onJugar, reglas = [] }) {
+export function InicioJuego({ icono: Icono, titulo, instruccion, color = 'var(--color-marca-600)', onJugar, reglas = [], extra = null }) {
   return (
     <div className="tarjeta text-center">
       <span className="mx-auto flex size-20 animate-[rebote_.5s_ease-out] items-center justify-center rounded-3xl text-white shadow-lg" style={{ background: color }}>
@@ -136,6 +136,7 @@ export function InicioJuego({ icono: Icono, titulo, instruccion, color = 'var(--
       >
         <Play className="size-5 fill-current" aria-hidden="true" /> ¡Jugar!
       </Boton>
+      {extra}
     </div>
   );
 }

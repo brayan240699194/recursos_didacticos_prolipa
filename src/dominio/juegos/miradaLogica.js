@@ -11,13 +11,14 @@ import { normalizarRondas } from './kartLogica.js';
 
 export const VIDAS_MIRADA = 3;
 export const SEGUNDOS_MIRADA = 20; // por ronda
-export const PERMANENCIA_MS = 1500; // sostener la mirada sobre una tarjeta para elegirla
-export const GRACIA_MS = 220; // un temblor corto fuera de la tarjeta no reinicia la cuenta
+export const PERMANENCIA_MS = 900; // sostener la mirada (leyendo) sobre una tarjeta para elegirla
+export const GRACIA_MS = 350; // un temblor corto fuera de la tarjeta no reinicia la cuenta
 export const CALIBRACION_MS = 1000; // mirar la estrella del centro para saber dónde está «el frente»
-export const PESO_OJOS_X = 0.3; // cuánto suman los ojos al giro de la cabeza
-export const PESO_OJOS_Y = 0.22;
-export const GANANCIA_X = 3.2; // un giro moderado (≈ 0,15) llega al borde
-export const GANANCIA_Y = 5;
+export const PESO_OJOS_X = 0.5; // cuánto suman los ojos al giro de la cabeza
+export const PESO_OJOS_Y = 0.35;
+export const GANANCIA_X = 4.6; // un giro pequeño (≈ 0,1) ya llega al borde
+export const GANANCIA_Y = 7;
+export const ZONA_CENTRO = 0.13; // alrededor del centro no se elige nada (para descansar la vista)
 
 /**
  * Rondas listas para jugar: pregunta y 2–4 opciones en orden al azar.
@@ -108,10 +109,25 @@ export function cursorDe(dir, centro) {
   };
 }
 
-/** Índice de la tarjeta bajo el cursor (con un pequeño margen alrededor), o -1. */
+/**
+ * Tarjeta a la que se está mirando, o -1. Encima de una tarjeta (con margen) es esa; fuera de la zona
+ * del centro cuenta la más cercana: basta mirar hacia su lado, no hace falta apuntar exacto.
+ */
 export function tarjetaBajo(cursor, lugares, margen = 0.03) {
   if (!cursor) return -1;
-  return lugares.findIndex((l) => cursor.x >= l.x - margen && cursor.x <= l.x + l.w + margen && cursor.y >= l.y - margen && cursor.y <= l.y + l.h + margen);
+  const encima = lugares.findIndex((l) => cursor.x >= l.x - margen && cursor.x <= l.x + l.w + margen && cursor.y >= l.y - margen && cursor.y <= l.y + l.h + margen);
+  if (encima >= 0) return encima;
+  if (Math.hypot(cursor.x - 0.5, cursor.y - 0.5) < ZONA_CENTRO) return -1;
+  let mejor = -1;
+  let dist = Infinity;
+  lugares.forEach((l, k) => {
+    const d = Math.hypot(cursor.x - (l.x + l.w / 2), cursor.y - (l.y + l.h / 2));
+    if (d < dist) {
+      mejor = k;
+      dist = d;
+    }
+  });
+  return mejor;
 }
 
 /** Estado de la permanencia sobre las tarjetas (uno por partida). */

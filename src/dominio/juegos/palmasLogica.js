@@ -154,6 +154,9 @@ export function crearDetectorGolpes({
   refractario = REFRACTARIO_MS,
   tau = 120,
   techoAmbiente = 0.08,
+  caida = 0.4,
+  ventana = 140,
+  umbralVoz = 0.5,
 } = {}) {
   let inicio = null;
   let muestras = [];
@@ -161,15 +164,18 @@ export function crearDetectorGolpes({
   let promedio = 0;
   let anterior = null;
   let ultimo = -Infinity;
+  let pendiente = null; // { t0, pico, voz }: un arranque que aún no se sabe si es palma
+  let sostenido = false; // sonido largo (voz, ruido): no hay arranques nuevos hasta que baje
 
   const umbral = () => Math.max((ambiente ?? 0) * factor, (ambiente ?? 0) + margen, piso);
 
-  function leer(rms, ahora) {
+  function leer(rms, ahora, periodo = 0) {
     const x = Number.isFinite(rms) ? Math.max(0, rms) : 0;
+    const esVoz = Number.isFinite(periodo) && periodo >= umbralVoz;
     if (ambiente == null) {
       if (inicio == null) inicio = ahora;
       muestras.push(x);
-      if (ahora - inicio < calibracion) return { calibrando: true, golpe: false, nivel: 0 };
+      if (ahora - inicio < calibracion) return { calibrando: true, golpe: false, en: null, nivel: 0 };
       const orden = [...muestras].sort((a, b) => a - b);
       ambiente = Math.min(techoAmbiente, orden[Math.floor(orden.length / 2)] || 0);
       muestras = [];
@@ -179,13 +185,35 @@ export function crearDetectorGolpes({
     const dt = anterior == null ? 16 : Math.max(1, ahora - anterior);
     anterior = ahora;
     const u = umbral();
-    const golpe = x > u && x > promedio * subida && ahora - ultimo >= refractario;
-    if (golpe) ultimo = ahora;
+    // Una palma o un golpe en la mesa sube de golpe y se apaga en menos de ~140 ms, sin tono.
+    // La voz y los ruidos largos se sostienen (o tienen tono): se descartan.
+    let golpe = false;
+    let en = null;
+    if (pendiente) {
+      pendiente.pico = Math.max(pendiente.pico, x);
+      if (esVoz) pendiente.voz = true;
+      if (x < pendiente.pico * caida) {
+        if (!pendiente.voz) {
+          golpe = true;
+          en = pendiente.t0;
+          ultimo = pendiente.t0;
+        }
+        pendiente = null;
+      } else if (ahora - pendiente.t0 > ventana) {
+        pendiente = null;
+        sostenido = true;
+      }
+    } else if (sostenido) {
+      if (x < u) sostenido = false;
+    } else if (x > u && x > promedio * subida && ahora - ultimo >= refractario) {
+      pendiente = { t0: ahora, pico: x, voz: esVoz };
+      ultimo = ahora; // un eco justo después no abre otro arranque
+    }
     promedio += (x - promedio) * Math.min(1, dt / tau);
     // Piso de ruido: baja enseguida si el aula se calma, sube muy despacio con ruido de fondo constante.
     if (x < ambiente) ambiente += (x - ambiente) * 0.05;
     else if (x < u) ambiente = Math.min(techoAmbiente, ambiente + (x - ambiente) * 0.002);
-    return { calibrando: false, golpe, nivel: limitar(x / (u * 3), 0, 1) };
+    return { calibrando: false, golpe, en, nivel: limitar(x / (u * 3), 0, 1) };
   }
 
   return {
@@ -197,10 +225,13 @@ export function crearDetectorGolpes({
       ambiente = null;
       promedio = 0;
       anterior = null;
+      pendiente = null;
+      sostenido = false;
     },
     /** Tras la demostración: no cuenta como golpe el final de los sonidos del propio juego. */
     silenciar(ahora) {
       ultimo = ahora;
+      pendiente = null;
     },
     get ambiente() {
       return ambiente;

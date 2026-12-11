@@ -93,3 +93,11 @@ test('mirada: un temblor corto no reinicia la cuenta; salir de verdad sí', () =
   assert.equal(leerPermanencia(p, -1, 700 + GRACIA_MS + 10).indice, -1);
   assert.equal(leerPermanencia(p, 0, 1200).progreso, 0);
 });
+
+test('mirada: basta mirar hacia el lado de la tarjeta (fuera del centro)', () => {
+  const cuatro = lugaresTarjetas(4);
+  assert.equal(tarjetaBajo({ x: 0.45, y: 0.2 }, cuatro), 0);
+  assert.equal(tarjetaBajo({ x: 0.7, y: 0.75 }, cuatro), 3);
+  assert.equal(tarjetaBajo({ x: 0.52, y: 0.48 }, cuatro), -1, 'el centro sigue libre');
+  assert.equal(tarjetaBajo({ x: 0.3, y: 0.5 }, lugaresTarjetas(2)), 0);
+});

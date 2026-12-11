@@ -150,9 +150,9 @@ export const GENERADORES = {
     armar: (j, ctx) => ({ ...juegoPreguntas('zona-segura', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Mueve al personaje hasta el refugio con la respuesta correcta antes de que llegue la tormenta.' }),
   },
   'camara-cabeza': {
-    grupo: 'Juegos', icono: '🙆', nombre: 'Responde con la cabeza', sub: 'Gira la cabeza hacia la respuesta correcta', unidad: 'rondas',
+    grupo: 'Juegos', icono: '👃', nombre: 'Apunta con la nariz', sub: 'Apunta con la nariz a la respuesta correcta', unidad: 'rondas',
     ...juegoPreguntas('camara-cabeza', { maxLargo: 18, campo: 'rondas', extra: 'Respuestas muy cortas (se leen a los lados de la cámara); las opciones pueden llevar un emoji.' }),
-    armar: (j, ctx) => ({ ...juegoPreguntas('camara-cabeza', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Gira la cabeza hacia la respuesta correcta y sostenla un momento.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('camara-cabeza', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Apunta con la nariz a la respuesta correcta y sostenla un momento.' }),
   },
   'camara-sino': {
     grupo: 'Juegos', icono: '🙂', nombre: 'Sí o no con la cabeza', sub: 'Asiente si es verdad, niega si es falso', unidad: 'afirmaciones',
