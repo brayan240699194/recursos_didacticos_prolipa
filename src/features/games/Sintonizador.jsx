@@ -645,7 +645,7 @@ export default function Sintonizador({ actividad, onComplete }) {
           (yaProbada
             ? 'Esa emisora ya la probaste. ¡Busca otra!'
             : textoEmisora
-              ? `Emisora: «${textoEmisora}». ¿Es la respuesta? ¡Toca Sintonizar!`
+              ? '¿Es la respuesta? ¡Toca Sintonizar!'
               : 'Gira la perilla para buscar una emisora.')}
       </p>
     </div>

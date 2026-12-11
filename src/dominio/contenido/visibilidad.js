@@ -5,11 +5,13 @@
 // La ocultación es EN CASCADA: un grado oculto oculta sus unidades y lecciones; una asignatura
 // oculta oculta todas sus lecciones en todos los grados; una unidad oculta, sus lecciones.
 // Además, un grado puede ocultar asignaturas solo para él con `materiasOcultas: [id, …]`.
+// Con `ahora` (ms) también se quitan las actividades programadas fuera de su horario (`horario.js`).
+import { leccionEnHorario } from './horario.js';
 
 export const esVisible = (x) => x?.visible !== false;
 
 /** Devuelve una copia del currículo solo con lo que el estudiante debe ver. No modifica `data`. */
-export function soloVisible(data) {
+export function soloVisible(data, ahora = null) {
   if (!data) return data;
   const materias = (data.materias || []).filter(esVisible);
   const materiasOk = new Set(materias.map((m) => m.id));
@@ -19,7 +21,11 @@ export function soloVisible(data) {
   const grados = (data.grados || []).filter(esVisible).map((g) => {
     const ocultasAqui = new Set(g.materiasOcultas || []);
     const visibleAqui = (l) => leccionVisible(l) && !ocultasAqui.has(l.modulo);
-    return { ...g, unidades: (g.unidades || []).filter(esVisible).map((u) => ({ ...u, lecciones: (u.lecciones || []).filter(visibleAqui) })) };
+    const lecciones = (u) => {
+      const vis = (u.lecciones || []).filter(visibleAqui);
+      return ahora == null ? vis : vis.map((l) => leccionEnHorario(l, ahora)).filter(Boolean);
+    };
+    return { ...g, unidades: (g.unidades || []).filter(esVisible).map((u) => ({ ...u, lecciones: lecciones(u) })) };
   });
   return { ...data, materias, grados };
 }

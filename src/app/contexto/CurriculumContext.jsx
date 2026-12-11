@@ -6,6 +6,7 @@ const CurriculumContext = createContext(null);
 
 import { cargarCurriculo, esVistaBorrador } from '../../aplicacion/contenido.js';
 import { soloMateriasDelCurso, soloVisible } from '../../dominio/contenido/visibilidad.js';
+import { firmaHorarios, proximoCambioHorario } from '../../dominio/contenido/horario.js';
 const clave = (gradoId, materiaId) => `${gradoId}|${materiaId}`;
 
 function indexar(data) {
@@ -27,20 +28,50 @@ function indexar(data) {
 }
 
 export function CurriculumProvider({ children }) {
-  const [data, setData] = useState(null);
+  const [bruto, setBruto] = useState(null);
   const [error, setError] = useState(null);
+  // Hora con la que se filtran las actividades programadas: cambia solo cuando algo se abre o se cierra.
+  const [corte, setCorte] = useState(() => Date.now());
 
   useEffect(() => {
     let cancelado = false;
     cargarCurriculo()
-      // El estudiante solo ve lo visible (soft-delete del admin: `visible: false`).
-      // En la vista previa del admin también se ven las lecciones ocultas que se están editando.
-      .then((d) => !cancelado && setData(esVistaBorrador() ? d : soloVisible(d)))
+      .then((d) => !cancelado && setBruto(d))
       .catch((e) => !cancelado && setError(e));
     return () => {
       cancelado = true;
     };
   }, []);
+
+  // Programación del docente: a la hora exacta aparece o desaparece la actividad, sin recargar.
+  // Al volver a la app (pestaña en segundo plano) se revisa también, por si el reloj se detuvo.
+  useEffect(() => {
+    if (!bruto || esVistaBorrador()) return undefined;
+    let t;
+    const revisar = () => {
+      const ahora = Date.now();
+      if (firmaHorarios(bruto, ahora) === firmaHorarios(bruto, corte)) return false;
+      setCorte(ahora);
+      return true;
+    };
+    const armar = () => {
+      const proximo = proximoCambioHorario(bruto, Date.now());
+      if (proximo == null) return;
+      // setTimeout no admite esperas muy largas: se revisa como mucho cada 6 h.
+      t = setTimeout(() => revisar() || armar(), Math.min(proximo - Date.now() + 250, 6 * 3600 * 1000));
+    };
+    armar();
+    const alVolver = () => document.visibilityState === 'visible' && revisar();
+    document.addEventListener('visibilitychange', alVolver);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('visibilitychange', alVolver);
+    };
+  }, [bruto, corte]);
+
+  // El estudiante solo ve lo visible (soft-delete del admin: `visible: false`) y lo que está en horario.
+  // En la vista previa del admin también se ven las lecciones ocultas o programadas que se están editando.
+  const data = useMemo(() => (bruto ? (esVistaBorrador() ? bruto : soloVisible(bruto, corte)) : null), [bruto, corte]);
 
   const valor = useMemo(() => (data ? construirValor(data) : { data: null, error, cargando: !error }), [data, error]);
 

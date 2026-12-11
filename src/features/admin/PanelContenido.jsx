@@ -1,8 +1,9 @@
 // Pestaña «Crear juegos»: filtro Grado → Asignatura, árbol de unidades y lecciones,
 // y el editor de cada lección con sus actividades.
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Copy, EyeOff, MousePointerClick, Play, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarClock, Copy, EyeOff, MousePointerClick, Play, Plus, Search, Trash2 } from 'lucide-react';
 import { esVisible } from '../../dominio/contenido/visibilidad.js';
+import { estadoHorario, problemasHorario, tieneHorario } from '../../dominio/contenido/horario.js';
 import { Campos, TIPOS } from './formularios.jsx';
 import { EmojiInput, ICONO_TIPO, SelectorActividad } from './ui.jsx';
 import { VistaPlantilla } from './PanelPlantillas.jsx';
@@ -12,6 +13,122 @@ import { crearLeccionCon } from '../../dominio/contenido/plantillas.js';
 import { BotonVisible, Campo, EtiquetaOculto, btn, clon, conVisible, inp, mover, norm, nuevoId, useAcciones, useAlternarVisible } from './compartido.jsx';
 
 const CLAVE_FILTRO = 'aa:admin:filtro';
+
+// ---- Programar cuándo se juega una actividad (desde / hasta) ----
+const dos = (n) => String(n).padStart(2, '0');
+/** Fecha → texto de <input type="datetime-local"> en la hora de este equipo ("2026-12-10T08:00"). */
+const aLocal = (d) => `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}`;
+const fechaCorta = (v) => {
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? v : d.toLocaleString('es-EC', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+
+/** Etiqueta del estado de la programación (en la tarjeta de la actividad). */
+function ChipHorario({ act }) {
+  if (!tieneHorario(act)) return null;
+  const estado = estadoHorario(act, Date.now());
+  const [texto, tono] =
+    estado === 'pronto'
+      ? [`Se abre ${fechaCorta(act.desde)}`, 'bg-amber-100 text-amber-800']
+      : estado === 'cerrada'
+        ? ['Cerrada (ya pasó la fecha)', 'bg-slate-200 text-slate-700']
+        : [act.hasta ? `Abierta hasta ${fechaCorta(act.hasta)}` : 'Abierta', 'bg-emerald-100 text-emerald-800'];
+  return (
+    <span className={`mt-0.5 inline-flex max-w-full items-center gap-1 truncate rounded-full px-2 py-0.5 text-[11px] font-bold ${tono}`}>
+      <CalendarClock className="size-3 shrink-0" aria-hidden="true" /> {texto}
+    </span>
+  );
+}
+
+const finDelDia = (d) => {
+  const f = new Date(d);
+  f.setHours(23, 59, 0, 0);
+  return f;
+};
+/** Opciones rápidas: un toque y listo. «Elegir fechas» muestra los campos de fecha y hora. */
+const OPCIONES_HORARIO = [
+  { id: 'siempre', nombre: 'Siempre' },
+  { id: 'hoy', nombre: 'Solo hoy', fechas: () => [new Date(), finDelDia(new Date())] },
+  {
+    id: 'manana',
+    nombre: 'Mañana',
+    fechas: () => {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      d.setHours(0, 0, 0, 0);
+      return [d, finDelDia(d)];
+    },
+  },
+  { id: 'semana', nombre: '7 días', fechas: () => [new Date(), finDelDia(Date.now() + 6 * 864e5)] },
+  { id: 'elegir', nombre: 'Elegir fechas' },
+];
+
+/** Un campo «Desde» o «Hasta»: fecha y hora por separado (más fácil en el celular). */
+function FechaHora({ etiqueta, valor, horaPorDefecto, onChange }) {
+  const [fecha = '', hora = ''] = (valor || '').split('T');
+  const poner = (f, h) => onChange(f ? `${f}T${h || horaPorDefecto}` : '');
+  return (
+    <div>
+      <span className="text-xs font-bold text-suave">{etiqueta}</span>
+      <div className="mt-1 grid max-w-md grid-cols-2 gap-1.5">
+        <input type="date" aria-label={`${etiqueta}: fecha`} className={inp} value={fecha} onChange={(e) => poner(e.target.value, hora)} />
+        <input type="time" aria-label={`${etiqueta}: hora`} className={inp} value={hora} onChange={(e) => poner(fecha || aLocal(new Date()).slice(0, 10), e.target.value)} />
+      </div>
+    </div>
+  );
+}
+
+/** Cuándo pueden jugarlo: «Siempre» por defecto, opciones rápidas o fechas a elección. */
+function ProgramarActividad({ act, onChange }) {
+  const [modo, setModo] = useState(tieneHorario(act) ? 'elegir' : 'siempre');
+  const poner = (desde, hasta) => {
+    const o = { ...act, desde, hasta };
+    for (const k of ['desde', 'hasta']) if (!o[k]) delete o[k];
+    onChange(o);
+  };
+  const elegir = (op) => {
+    setModo(op.id);
+    if (op.id === 'siempre') poner('', '');
+    else if (op.fechas) {
+      const [d, h] = op.fechas();
+      poner(aLocal(d), aLocal(h));
+    }
+  };
+  const problemas = problemasHorario(act);
+  const resumen = !tieneHorario(act)
+    ? 'Los estudiantes lo ven siempre'
+    : `Lo verán ${act.desde ? `desde el ${fechaCorta(act.desde)}` : 'desde ya'}${act.hasta ? ` hasta el ${fechaCorta(act.hasta)}` : ', sin fecha de cierre'}`;
+  return (
+    <div className="rounded-xl border border-borde p-3">
+      <p className="flex items-center gap-1.5 text-sm font-bold">
+        <CalendarClock className="size-4 text-marca-600" aria-hidden="true" /> ¿Cuándo pueden jugarlo?
+      </p>
+      <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Cuándo pueden jugarlo">
+        {OPCIONES_HORARIO.map((op) => (
+          <button
+            key={op.id}
+            type="button"
+            role="radio"
+            aria-checked={modo === op.id}
+            onClick={() => elegir(op)}
+            className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${modo === op.id ? 'bg-marca-600 text-white' : 'border border-borde text-suave hover:bg-marca-50'}`}
+          >
+            {op.nombre}
+          </button>
+        ))}
+      </div>
+      {modo === 'elegir' && (
+        <div className="mt-3 space-y-2">
+          <FechaHora etiqueta="Desde" valor={act.desde} horaPorDefecto="00:00" onChange={(v) => poner(v, act.hasta)} />
+          <FechaHora etiqueta="Hasta" valor={act.hasta} horaPorDefecto="23:59" onChange={(v) => poner(act.desde, v)} />
+        </div>
+      )}
+      <p className={`mt-2 text-xs ${problemas.length ? 'font-bold text-rose-600' : 'text-suave'}`}>
+        {problemas.length ? `Revisa: ${problemas.join('; ')}.` : resumen}
+      </p>
+    </div>
+  );
+}
 
 function EditorActividad({ act, onChange, onBorrar, onMover, onVista, onDuplicar, n, todas, abrir = false }) {
   const def = TIPOS[act.tipo];
@@ -41,6 +158,7 @@ function EditorActividad({ act, onChange, onBorrar, onMover, onVista, onDuplicar
           <span className="min-w-0">
             <span className="block truncate text-sm font-black">{n + 1}. {def?.nombre || act.tipo}</span>
             <span className="block truncate text-xs text-suave">{resumen || 'Sin título todavía'}</span>
+            <ChipHorario act={act} />
           </span>
         </button>
         <button type="button" className="shrink-0 rounded-lg bg-marca-50 px-2.5 py-1.5 text-xs font-bold text-marca-700 hover:bg-marca-100" onClick={() => { setAbierta(!abierta); if (!def && !abierta) abrirJson(); }}>{abierta ? 'Cerrar' : 'Editar'}</button>
@@ -55,6 +173,7 @@ function EditorActividad({ act, onChange, onBorrar, onMover, onVista, onDuplicar
       {abierta && (
         <div className="mt-3 space-y-3">
           {def && <p className="text-xs text-suave">{def.ayuda}</p>}
+          <ProgramarActividad act={act} onChange={onChange} />
           {def && <Campos campos={def.campos} obj={act} onChange={onChange} />}
           {json && (
             <>

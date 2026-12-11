@@ -89,7 +89,7 @@ export default function EntrarCuenta({ usuarioInicial = '', onListo, onCancelar 
       try {
         if (!(await modoFirebase())) throw new Error('El ingreso con correo no está disponible en este equipo.');
         await entrarConCorreo(usuario.trim(), clave);
-        return navegar('/admin');
+        return navegar('/admin', { replace: true }); // «atrás» no vuelve a la pantalla de inicio de sesión
       } catch (err) {
         setError(err?.code ? 'Correo o contraseña incorrectos.' : err.message || 'No se pudo entrar. Inténtalo de nuevo.');
         return setCargando(false);
@@ -99,7 +99,7 @@ export default function EntrarCuenta({ usuarioInicial = '', onListo, onCancelar 
       const r = await entrarConCuenta(usuario, clave, grados.map((g) => g.id));
       if (r.panel) {
         guardarSesionPanel(r.panel);
-        return navegar('/admin');
+        return navegar('/admin', { replace: true });
       }
       if (r.faltaGrado) setPendiente(r);
       else onListo?.(r.perfil);

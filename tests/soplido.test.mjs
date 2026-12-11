@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BARCO, RIO, avanzarAtraque, bytesAMuestras, crearDetectorSoplido, muelleCercano, pasoBarco, posicionesMuelles, rmsDe, velocidadRegreso } from '../src/dominio/juegos/soplido.js';
+import { BARCO, RIO, avanzarAtraque, bytesAMuestras, crearDetectorSoplido, muelleCercano, pasoBarco, periodicidad, posicionesMuelles, rmsDe, velocidadRegreso } from '../src/dominio/juegos/soplido.js';
 
 /** Alimenta el detector con un nivel constante (o función del tiempo) durante `ms` (cuadros de 16 ms). */
 function alimentar(det, nivel, desde, ms) {
@@ -133,4 +133,39 @@ test('el regreso al inicio es suave y siempre avanza', () => {
   assert.ok(velocidadRegreso(RIO.inicio) >= 30);
   assert.ok(velocidadRegreso(RIO.fin) > velocidadRegreso(100));
   assert.ok(velocidadRegreso(RIO.fin) <= 190);
+});
+
+// Voz sintética (tono con armónicos) y soplido (ruido de aire, con y sin retumbo grave), a 48 kHz.
+const FS = 48000;
+const vozSint = (f0) => Float32Array.from({ length: 2048 }, (_, i) => {
+  let s = 0;
+  for (let h = 1; h <= 10; h++) s += Math.sin((2 * Math.PI * f0 * h * i) / FS + h) / h;
+  return 0.3 * s + 0.1 * (Math.random() * 2 - 1);
+});
+const soplidoSint = (grave) => {
+  let y = 0;
+  return Float32Array.from({ length: 2048 }, () => (grave ? (y = 0.98 * y + 0.1 * (Math.random() * 2 - 1)) : Math.random() * 2 - 1));
+};
+
+test('periodicidad: la voz es periódica, el soplido no', () => {
+  for (const f0 of [110, 200, 320]) assert.ok(periodicidad(vozSint(f0), FS) > 0.6, `voz ${f0} Hz`);
+  for (let k = 0; k < 10; k++) {
+    assert.ok(periodicidad(soplidoSint(false), FS) < 0.4, 'soplido');
+    assert.ok(periodicidad(soplidoSint(true), FS) < 0.4, 'soplido con retumbo');
+  }
+  assert.equal(periodicidad(new Float32Array(10), FS), 0);
+});
+
+test('hablar no mueve el barco; soplar sí', () => {
+  const det = crearDetectorSoplido();
+  alimentar(det, 0.01, 0, 700);
+  let r;
+  for (let t = 700; t < 1000; t += 16) r = det.leer(0.2, t, 0.85); // voz fuerte
+  assert.equal(r.voz, true);
+  assert.equal(r.fuerza, 0);
+  r = det.leer(0.2, 1010, 0.1); // consonante justo después: aún cuenta como voz
+  assert.equal(r.fuerza, 0);
+  for (let t = 1500; t < 1800; t += 16) r = det.leer(0.2, t, 0.15); // soplido
+  assert.equal(r.voz, false);
+  assert.ok(r.fuerza > 0.5);
 });

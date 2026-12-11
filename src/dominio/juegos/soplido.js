@@ -17,12 +17,56 @@ export function bytesAMuestras(bytes, destino = new Float32Array(bytes.length)) 
 }
 
 /**
+ * Cuánto se parece el sonido a una voz (0..1): la voz (vocales, «aaa», «uuu», hablar, cantar) es periódica
+ * (repite su forma de onda al ritmo del tono, 80–500 Hz); el soplido es aire turbulento, un ruido sin tono.
+ * Autocorrelación normalizada del bloque, bajado a ~8 kHz y con preénfasis (quita el retumbo grave del
+ * viento en el micrófono, que de otro modo parece «periódico»). Solo cuentan los picos de la autocorrelación.
+ */
+export function periodicidad(muestras, frecuencia = 48000, { fMin = 80, fMax = 500, objetivo = 8000 } = {}) {
+  if (!muestras || muestras.length < 64 || !(frecuencia > 0)) return 0;
+  const k = Math.max(1, Math.floor(frecuencia / objetivo));
+  const fs = frecuencia / k;
+  const n = Math.floor(muestras.length / k);
+  const x = new Float32Array(n);
+  let previo = 0;
+  for (let i = 0; i < n; i++) {
+    let s = 0;
+    for (let j = 0; j < k; j++) s += muestras[i * k + j];
+    s /= k;
+    x[i] = s - 0.95 * previo; // preénfasis
+    previo = s;
+  }
+  const lagMin = Math.max(2, Math.floor(fs / fMax));
+  const lagMax = Math.min(Math.floor(n / 2), Math.ceil(fs / fMin));
+  if (lagMax <= lagMin + 1) return 0;
+  const r = new Float32Array(lagMax + 2);
+  for (let lag = lagMin - 1; lag <= lagMax + 1; lag++) {
+    let xy = 0;
+    let xx = 0;
+    let yy = 0;
+    for (let i = 0; i + lag < n; i++) {
+      xy += x[i] * x[i + lag];
+      xx += x[i] * x[i];
+      yy += x[i + lag] * x[i + lag];
+    }
+    r[lag] = xx > 0 && yy > 0 ? xy / Math.sqrt(xx * yy) : 0;
+  }
+  let mejor = 0;
+  for (let lag = lagMin; lag <= lagMax; lag++) {
+    if (r[lag] > r[lag - 1] && r[lag] >= r[lag + 1] && r[lag] > mejor) mejor = r[lag];
+  }
+  return limitar(mejor, 0, 1);
+}
+
+/**
  * Detector de soplido con calibración del ruido ambiente y umbral relativo.
  * - Durante `calibracion` ms promedia el ruido del ambiente (se le pide al niño silencio).
  * - Umbral = máx(ambiente × factor, ambiente + margen, piso).
  * - La señal se suaviza: sube rápido (ataque) y baja más despacio (liberación) para que el barco no tiemble.
  * - Si el ambiente baja (p. ej. el niño sopló durante la calibración), el piso de ruido se adapta hacia abajo.
- * leer(rms, ms) → { calibrando, fuerza: 0..1, soplando, nivel: 0..1 (señal cruda para el medidor) }
+ * - La voz no empuja: si el sonido es periódico (`periodicidad` ≥ umbralVoz), la fuerza es 0 mientras se habla
+ *   y un momento después (las consonantes entre vocales tampoco cuentan).
+ * leer(rms, ms, periodicidad?) → { calibrando, fuerza: 0..1, soplando, voz, nivel: 0..1 (señal cruda para el medidor) }
  */
 export function crearDetectorSoplido({
   calibracion = 600,
@@ -33,32 +77,41 @@ export function crearDetectorSoplido({
   ataque = 0.45,
   liberacion = 0.12,
   rango = 0.12,
+  umbralVoz = 0.5,
+  pausaVoz = 400,
 } = {}) {
   let inicio = null;
   let muestras = [];
   let ambiente = null;
   let suave = 0;
+  let vozHasta = -Infinity;
 
   const umbral = () => Math.max((ambiente ?? 0) * factor, (ambiente ?? 0) + margen, piso);
 
-  function leer(rms, ahora) {
+  function leer(rms, ahora, periodo = 0) {
     const x = Number.isFinite(rms) ? Math.max(0, rms) : 0;
     if (ambiente == null) {
       if (inicio == null) inicio = ahora;
       muestras.push(x);
-      if (ahora - inicio < calibracion) return { calibrando: true, fuerza: 0, soplando: false, nivel: 0 };
+      if (ahora - inicio < calibracion) return { calibrando: true, fuerza: 0, soplando: false, voz: false, nivel: 0 };
       // Mediana: un golpe o una palabra suelta durante la calibración no la arruina.
       const orden = [...muestras].sort((a, b) => a - b);
       ambiente = Math.min(techoAmbiente, orden[Math.floor(orden.length / 2)] || 0);
       muestras = [];
     }
-    suave += (x - suave) * (x > suave ? ataque : liberacion);
     const u = umbral();
+    if (periodo >= umbralVoz && x > u) vozHasta = ahora + pausaVoz;
+    if (ahora < vozHasta) {
+      // Hablando: no empuja ni cambia el piso de ruido; la fuerza acumulada se apaga.
+      suave += (0 - suave) * liberacion;
+      return { calibrando: false, fuerza: 0, soplando: false, voz: true, nivel: limitar(x / (u + rango + u), 0, 1) };
+    }
+    suave += (x - suave) * (x > suave ? ataque : liberacion);
     // Piso de ruido adaptativo: baja enseguida si el ambiente se calma, sube muy despacio si no hay soplido.
     if (x < ambiente) ambiente += (x - ambiente) * 0.05;
     else if (suave < u) ambiente = Math.min(techoAmbiente, ambiente + (x - ambiente) * 0.002);
     const fuerza = limitar((suave - u) / (rango + u), 0, 1);
-    return { calibrando: false, fuerza, soplando: fuerza > 0.02, nivel: limitar(suave / (u + rango + u), 0, 1) };
+    return { calibrando: false, fuerza, soplando: fuerza > 0.02, voz: false, nivel: limitar(suave / (u + rango + u), 0, 1) };
   }
 
   return {
@@ -69,6 +122,7 @@ export function crearDetectorSoplido({
       muestras = [];
       ambiente = null;
       suave = 0;
+      vozHasta = -Infinity;
     },
     get ambiente() {
       return ambiente;

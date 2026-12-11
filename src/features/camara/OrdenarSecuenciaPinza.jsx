@@ -194,8 +194,9 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                 const activa = sobre === k;
                 return (
                   <div key={k} className="pointer-events-none absolute" style={{ left: `${(p.x - 0.45 / n) * 100}%`, top: '4%', width: `${(0.9 / n) * 100}%`, height: `${(ALTO_RANURAS - 0.08) * 100}%` }}>
+                    {/* Clave distinta de la de Chispas: con la misma, React dejaba copias viejas de la ranura. */}
                     <div
-                      key={fx?.id}
+                      key={`ranura-${fx?.id ?? 0}`}
                       className={`relative flex size-full flex-col items-center justify-center rounded-2xl border-4 border-dashed p-1 text-center font-black text-[#1e293b] transition-[background-color,transform] duration-150 ${fx ? (fx.ok ? 'sq-bien' : 'sq-mal') : ''} ${activa ? 'scale-105' : ''}`}
                       style={{
                         borderColor: fx && !fx.ok ? '#dc2626' : COLOR,
@@ -213,7 +214,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                         <span className="text-[length:clamp(1.2rem,4cqw,2.2rem)] text-[#94a3b8]" aria-hidden="true">{k === 0 ? '▶' : '…'}</span>
                       )}
                     </div>
-                    {fx?.ok && <Chispas key={fx.id} x="50%" y="55%" color={COLOR} texto={fx.texto} />}
+                    {fx?.ok && <Chispas key={`chispa-${fx.id}`} x="50%" y="55%" color={COLOR} texto={fx.texto} />}
                   </div>
                 );
               })}

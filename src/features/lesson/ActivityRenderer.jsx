@@ -88,7 +88,13 @@ const TIPOS = {
   'sistema-solar': lazy(() => import('../games/SistemaSolar.jsx')),
   'esqueleto-huesos': lazy(() => import('../games/EsqueletoHuesos.jsx')),
   'celula-partes': lazy(() => import('../games/CelulaPartes.jsx')),
+  'camara-cabeza': lazy(() => import('../camara/CabezaResponde.jsx')),
   'salta-responde': lazy(() => import('../games/SaltaResponde.jsx')),
+  'camara-sino': lazy(() => import('../camara/SiNoCabeza.jsx')),
+  'camara-boca': lazy(() => import('../camara/ComeRespuesta.jsx')),
+  'camara-mirada': lazy(() => import('../camara/EligeMirada.jsx')),
+  'ritmo-palmas': lazy(() => import('../games/CofrePalmas.jsx')),
+  'dibuja-figura': lazy(() => import('../games/DibujaFigura.jsx')),
   // @nuevos-tipos
 };
 
@@ -168,7 +174,13 @@ export const NOMBRES_TIPO = {
   'sistema-solar': 'Sistema solar',
   'esqueleto-huesos': 'El esqueleto',
   'celula-partes': 'La célula',
+  'camara-cabeza': 'Cámara: responde con la cabeza',
   'salta-responde': 'Salta y responde',
+  'camara-sino': 'Cámara: sí o no con la cabeza',
+  'camara-boca': 'Cámara: come la respuesta',
+  'camara-mirada': 'Cámara: elige con la mirada',
+  'ritmo-palmas': 'Cofre de las palmas',
+  'dibuja-figura': 'Dibuja la figura',
   // @nuevos-nombres
 };
 
@@ -209,7 +221,13 @@ const JUEGOS = new Set([
   'sistema-solar',
   'esqueleto-huesos',
   'celula-partes',
+  'camara-cabeza',
   'salta-responde',
+  'camara-sino',
+  'camara-boca',
+  'camara-mirada',
+  'ritmo-palmas',
+  'dibuja-figura',
   // @nuevos-juegos
 ]);
 export const esJuego = (tipo) => JUEGOS.has(tipo);

@@ -24,7 +24,7 @@ tiempo real y un panel para docentes sin conocimientos técnicos.
 | `npm run dev` | Desarrollo (prepara MediaPipe antes) |
 | `npm run dev:movil` | HTTPS en la red local (sensores y cámara en celulares) |
 | `npm run dev:lan` / `npm run serve:lan` / `npm run serve:movil` | Desarrollo o `dist/` en la red local (HTTP / HTTP / HTTPS), puerto 4173 en `serve:*` |
-| `npm test` | `node --test tests/*.test.mjs` (≈583 pruebas, sin dependencias extra; requiere Node 20+) |
+| `npm test` | `node --test tests/*.test.mjs` (≈631 pruebas, sin dependencias extra; requiere Node 20+) |
 | `node --test tests/oferta.test.mjs` | Una sola prueba (archivo). Por nombre: `node --test --test-name-pattern="texto" tests/*.test.mjs` |
 | `npm run validate:data` | Valida `public/curriculo-data.json` (campos, robots con solución) |
 | `npm run build` / `npm run preview` | Compilar y servir `dist/` (puerto 4173) |
@@ -92,6 +92,11 @@ corrige el import; no relajes la prueba.
     haya contenido publicado.
 - **Visibilidad:** `visible: false` oculta sin borrar, en cascada (grado → unidades → lecciones;
   materia → sus lecciones). Los estudiantes reciben `soloVisible(data)`.
+- **Programación de actividades:** una actividad puede tener `desde` y `hasta` (texto de `datetime-local`, hora local).
+  El docente lo pone en «¿Cuándo pueden jugarlo?» (`ProgramarActividad` en `PanelContenido.jsx`: Siempre · Solo hoy · Mañana · 7 días · Elegir fechas). Reglas puras en
+  `dominio/contenido/horario.js`; `soloVisible(data, ahora)` quita las actividades fuera de horario (y la lección si no le queda
+  ninguna). `CurriculumContext` vuelve a filtrar solo a la hora exacta del próximo cambio (y al volver a la app). La vista
+  previa del docente (`?borrador=1`, que «Probar» usa siempre) no filtra.
 - **Bancos y generador:**
   - `contenido/bancos/<grado>.json` tienen, por asignatura, `tema`, 5 preguntas, 5 afirmaciones,
     5 pares, 6 palabras y una secuencia opcional. El formato está en `contenido/GUIA-BANCOS.md`.
@@ -101,7 +106,7 @@ corrige el import; no relajes la prueba.
 
 ## Cómo se implementa un juego individual (tipo de actividad)
 
-Hay 76 tipos de actividad (se retiraron «Linterna en la oscuridad» y «Central de emergencias»). Cada juego individual es una actividad dentro de una lección.
+Hay 82 tipos de actividad (se retiraron «Linterna en la oscuridad» y «Central de emergencias»). Cada juego individual es una actividad dentro de una lección.
 **Ejemplo de referencia:** «Oferta relámpago» →
 [ofertaLogica.js](src/dominio/juegos/ofertaLogica.js) + [OfertaRelampago.jsx](src/features/games/OfertaRelampago.jsx)
 + [oferta.test.mjs](tests/oferta.test.mjs).
@@ -312,7 +317,21 @@ export default {
 ## Juegos con cámara y micrófono
 
 - **Cámara (`features/camara/`):** globos, cuenta con tus dedos, clasifica con pinza, test de visión, dirige al robot
-  (`camara-robot`) y ordena la secuencia con pinza (`camara-secuencia`).
+  (`camara-robot`), ordena la secuencia con pinza (`camara-secuencia`), responde con la cabeza (`camara-cabeza`), sí o no con la cabeza
+  (`camara-sino`), come la respuesta (`camara-boca`) y elige con la mirada (`camara-mirada`).
+  - «Sí o no con la cabeza» (`SiNoCabeza.jsx`, `sinoLogica.js`): usa `useCara`; asentir (oscilación vertical de la nariz respecto de los ojos) = verdadero,
+    negar (oscilación horizontal) = falso; cuenta cambios de dirección en una ventana de 1,5 s y pide quietud entre respuestas. Formato `afirmaciones`.
+  - «Come la respuesta» y «Elige con la mirada» usan `camara/useRostro.js`: MediaPipe `FaceLandmarker` (478 puntos + blendshapes, ~3,6 MB,
+    `public/mediapipe/models/face_landmarker.task`). Boca: `jawOpen` con histéresis, el monstruito sigue los labios (13/14). Mirada: pose de la cabeza
+    + blendshapes `eyeLook*`, calibra el centro (estrella) y elige al sostener 1,5 s sobre la tarjeta. Sin probar con cámara real en el navegador automatizado.
+  - Con Tailwind 4, `-translate-x-1/2` usa la propiedad CSS `translate`: una animación propia con `translate:` lo pisa (las burbujas se salían);
+    incluye el `-50% -50%` en los `@keyframes` o anima con `transform`.
+  - «Responde con la cabeza» (`CabezaResponde.jsx`) no usa manos: `camara/useCara.js` corre MediaPipe `FaceDetector`
+    (BlazeFace, ~230 KB, en el hilo principal) y `dominio/juegos/cabezaLogica.js` calcula el giro con la nariz respecto
+    de los ojos (calibra el frente, histéresis, sostener 650 ms y volver al centro). Un puntero amarillo sigue la nariz en el video y lanza un rayo hacia el lado al que apunta. `ModoCamara` recibe `precargar`.
+  - En la partida no narres la posición ni repitas el texto de la opción donde está el jugador («Carril del medio «Rojo»», «Emisora: …»): adelanta la respuesta y sobra.
+  - En una caja con efecto (`key` que cambia para reanimar) y `Chispas` como hermano, usa claves distintas
+    (`caja-…` / `chispa-…`): con la misma clave React deja copias viejas de la caja.
   - Usan **MediaPipe `HandLandmarker`** (`@mediapipe/tasks-vision`) en el navegador (WebAssembly, GPU y, si no hay, CPU),
     unas 15 veces por segundo; el video nunca sale del dispositivo. Los archivos se preparan en `public/mediapipe/`
     con `scripts/setup-mediapipe.mjs` (corre solo antes de `dev` y `build`); si faltan, se piden al CDN.
@@ -342,8 +361,13 @@ export default {
   Usan `useHandTracking` con 1 mano pero NO `Escenario` (dibujan su propia escena dentro de `.esc-camara > .esc-area`; la tarjeta debe ser hija directa de `.modo-juego`). El aviso de error de cámara compartido es `camara/ErrorCamara.jsx`.
   Reglas puras en `escaladaLogica.js` y `baldosasLogica.js` (partida, turnos y ganador) con `tests/eleccionMano.test.mjs`, `tests/escalada.test.mjs` y `tests/baldosas.test.mjs`.
   Sin cámara se toca la respuesta o se usan las teclas 1–4. Para probar en el navegador sin cámara real: modo táctil.
+- **Dibujo:** `games/DibujaFigura.jsx` (`dibuja-figura`, sobre `MarcoRondas`): hoja blanca con lápiz, bote de pintura (`rellenar`), borrador, deshacer,
+  8 colores y 3 grosores. `dibujoLogica.js` reconoce figuras sin IA (cierre, vértices, curvatura, lados y ángulos) usando solo los trazos del lápiz;
+  modos dibujar, completar el lado que falta, mixto y libre (consignas del docente, sin calificar, «Guardar dibujo» en PNG).
+- **Palmas:** `games/CofrePalmas.jsx` (`ritmo-palmas`): `palmasLogica.js` detecta golpes por subida brusca de energía (refractario 150 ms) e ignora el
+  micrófono mientras el juego habla o toca. Modos: una palma por sílaba (`silabasLogica.js`) o repetir un ritmo (intervalos con 35 % de tolerancia).
 - **Micrófono:** `games/SoplaAvanza.jsx` (Web Audio, `AnalyserNode` sin conectar a los altavoces); su lógica pura está en
-  `dominio/juegos/soplido.js`. Sin micrófono ofrece un botón.
+  `dominio/juegos/soplido.js`. La voz no empuja el barco: `periodicidad` (autocorrelación, la voz tiene tono y el soplido es ruido) ≥ 0,5 anula la fuerza mientras se habla y 400 ms después. Sin micrófono ofrece un botón.
 - Las pruebas con cámara real no se pueden automatizar: en Edge solo se prueban con el mouse y el teclado.
 
 ## App del estudiante (`features/home/`, `features/lesson/`, `ui/layout/AppShell.jsx`)
@@ -357,6 +381,9 @@ export default {
 - **Lecciones de una asignatura (`SubjectPage.jsx`):** la primera pendiente y desbloqueada lleva el borde y la etiqueta «Aquí vas» (y la
   lista baja hasta ella si ya empezó). Una lección bloqueada dice «Primero termina «X»» con un enlace a esa lección. No atenúes la
   tarjeta entera (el enlace dejaría de leerse): solo el ícono y el título.
+- **Botón «atrás» del celular:** `ui/componentes/GuardiaSalida.jsx` (montado en `App.jsx`) marca la primera entrada del historial;
+  «atrás» retrocede pantallas y, cuando saldría de la app, pregunta «¿Quieres salir de la app?» (Cancelar / Salir). Al entrar al panel
+  desde el inicio de sesión se navega con `replace`, para que «atrás» no vuelva al login.
 - **Reproductor (`LessonPlayer.jsx`):** el avance se guarda al terminar cada actividad en `aa:avance:<perfilId>:<leccionId>`
   (`{ indice, resultados }`) y se borra al completar la lección. Al volver aparece un aviso flotante «Seguimos donde te quedaste» (se oculta
   solo; es `fixed` para no cambiar el alto de los juegos a pantalla completa) con «Empezar de nuevo». La «X» sale directo si `indice === 0`;

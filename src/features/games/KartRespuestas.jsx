@@ -24,7 +24,6 @@ import TextoSvg from './TextoSvg.jsx';
 const { ancho: W, alto: H, horizonte: HZ, piso: PISO } = ESCENA_RUNNER;
 const COLORES = ['#db2777', '#2563eb', '#059669'];
 const NOMBRE_CARRIL = ['izquierdo', 'del medio', 'derecho'];
-const NOMBRE_CORTO = ['Izquierda', 'Centro', 'Derecha'];
 const ESPERA_LECTURA = 1200; // ms con todo quieto al empezar cada ronda («¡Prepárate!»)
 const LADO = 6; // objetos decorativos por lado (se reciclan al pasar)
 const CAPSULA = { w: 106, h: 70, alto: 46 }; // alto = cuánto flota sobre la pista
@@ -672,10 +671,6 @@ export default function KartRespuestas({ actividad, onComplete }) {
     );
 
   const pctVel = Math.round(((velVista - VEL_MIN) / (VEL_MAX - VEL_MIN)) * 100);
-  const filaVista = ola[Math.min(filaActual, ola.length - 1)] || [];
-  const casilla = filaVista[carril];
-  const textoCarril = casilla ? (casilla.tipo === 'opcion' ? `«${ronda.opciones[casilla.indice]}»` : casilla.tipo === 'cono' ? 'un cono' : 'carril libre') : '';
-  const describir = (it) => (it.tipo === 'opcion' ? ronda.opciones[it.indice] : it.tipo === 'cono' ? 'cono' : 'libre');
 
   return (
     <div className="tarjeta overflow-hidden" key={partida}>
@@ -687,28 +682,12 @@ export default function KartRespuestas({ actividad, onComplete }) {
         <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
       </div>
 
-      {/* Lo que viene por cada carril, en grande (mismo color que la cápsula) */}
-      <div className="mx-auto mb-2 max-w-2xl">
-        {ola.length > 1 && (
-          <p className="mb-1 text-center text-xs font-extrabold text-suave">
-            Fila {Math.min(filaActual, ola.length - 1) + 1} de {ola.length}
-          </p>
-        )}
-        <ul className="grid grid-cols-3 gap-1.5" aria-label="Lo que viene por cada carril">
-          {filaVista.map((it, k) => (
-            <li
-              key={`${i}-${filaActual}-${k}`}
-              className={`flex min-h-12 items-center justify-center rounded-xl border-2 bg-white px-1 py-1 text-center text-sm leading-tight font-black text-tinta transition ${
-                k === carril ? 'ring-2 ring-slate-500' : ''
-              }`}
-              style={{ borderColor: it.tipo === 'opcion' ? COLORES[k] : '#94a3b8' }}
-            >
-              <span className="sr-only">{NOMBRE_CORTO[k]}: </span>
-              {it.tipo === 'opcion' ? ronda.opciones[it.indice] : it.tipo === 'cono' ? '🚧 Cono' : <span className="text-suave">Libre</span>}
-            </li>
-          ))}
-        </ul>
-      </div>
+      {/* Sin adelantar las respuestas: se leen solo en las cápsulas de la pista */}
+      {ola.length > 1 && (
+        <p className="mb-1 text-center text-xs font-extrabold text-suave">
+          Fila {Math.min(filaActual, ola.length - 1) + 1} de {ola.length}
+        </p>
+      )}
 
       <div className="mb-2 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
         <span className="chip bg-teal-100 text-teal-800" aria-label={`Velocidad ${pctVel} por ciento`}>
@@ -737,9 +716,7 @@ export default function KartRespuestas({ actividad, onComplete }) {
           viewBox={`0 0 ${W} ${H}`}
           className="block w-full touch-none rounded-3xl shadow-inner ring-4 ring-teal-900/20 select-none"
           role="img"
-          aria-label={`Pista de carreras de 3 carriles. Tu kart va por el carril ${NOMBRE_CARRIL[carril]}. Vienen: ${filaVista
-            .map((it, k) => `${NOMBRE_CARRIL[k]}: ${describir(it)}`)
-            .join('; ')}.`}
+          aria-label={`Pista de carreras de 3 carriles. Tu kart va por el carril ${NOMBRE_CARRIL[carril]}.`}
           {...bindGesto()}
         >
           {fondo}
@@ -845,10 +822,9 @@ export default function KartRespuestas({ actividad, onComplete }) {
         >
           <ChevronLeft className="size-8" aria-hidden="true" />
         </button>
-        <p className="min-w-0 flex-1 text-center text-sm font-bold text-suave" aria-live="polite">
+        <span className="sr-only" aria-live="polite">
           Carril {NOMBRE_CARRIL[carril]}
-          {textoCarril && <span className="block truncate font-black text-tinta">{textoCarril}</span>}
-        </p>
+        </span>
         <button
           type="button"
           onClick={() => cambiarCarril(1)}

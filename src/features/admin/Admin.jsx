@@ -379,10 +379,13 @@ export default function Admin() {
     setMsg('Se descartaron los cambios sin guardar.');
     setData(null);
   };
-  /** Vista previa: abre la actividad en la app. Con cambios sin publicar, muestra el borrador (no lo publica). */
+  /**
+   * Vista previa: abre la actividad en la app. Con cambios sin publicar, muestra el borrador (no lo publica).
+   * Siempre en modo vista previa (`borrador=1`): así se prueba también una actividad programada fuera de horario.
+   */
   const abrirVista = (id, i) => {
     if (sucio) guardarBorrador(dataRef.current, true);
-    window.open(`${window.location.pathname}#/practica/${id}/${i}${sucio ? '?borrador=1' : ''}`, '_blank', 'noopener');
+    window.open(`${window.location.pathname}#/practica/${id}/${i}?borrador=1`, '_blank', 'noopener');
   };
   /** Abre una pantalla de la app en otra pestaña (con el borrador si hay cambios sin publicar). */
   const abrirRuta = (ruta) => {

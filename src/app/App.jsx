@@ -6,6 +6,7 @@ import { ProgressProvider, useProgress } from './contexto/ProgressContext.jsx';
 import { filtroDeCurso } from '../dominio/cuentas/cuentas.js';
 import AppShell from '../ui/layout/AppShell.jsx';
 import Cargando from '../ui/componentes/Cargando.jsx';
+import GuardiaSalida from '../ui/componentes/GuardiaSalida.jsx';
 import ProfileSelect from '../features/profile/ProfileSelect.jsx';
 import Home from '../features/home/Home.jsx';
 
@@ -81,6 +82,7 @@ export default function App() {
         <ProgressProvider>
           <ContenidoDelCurso>
             <Rutas />
+            <GuardiaSalida />
           </ContenidoDelCurso>
         </ProgressProvider>
       </CurriculumProvider>

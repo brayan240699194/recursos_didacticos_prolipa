@@ -431,8 +431,6 @@ export default function CarreraCarriles({ actividad, onComplete }) {
     );
 
   const pctVel = Math.round(((velVista - VEL_MIN) / (VEL_MAX - VEL_MIN)) * 100);
-  const itemActual = items[carril];
-  const textoCarril = itemActual ? (itemActual.tipo === 'valla' ? 'una valla' : `«${ronda.opciones[itemActual.indice]}»`) : '';
 
   return (
     <div className="tarjeta overflow-hidden" key={partida}>
@@ -650,10 +648,10 @@ export default function CarreraCarriles({ actividad, onComplete }) {
         >
           <ChevronLeft className="size-8" aria-hidden="true" />
         </button>
-        <p className="flex-1 text-center text-sm font-bold text-suave" aria-live="polite">
+        <span className="flex-1" />
+        <span className="sr-only" aria-live="polite">
           Carril {NOMBRE_CARRIL[carril]}
-          {textoCarril && <span className="block truncate font-black text-tinta">{textoCarril}</span>}
-        </p>
+        </span>
         <button
           type="button"
           onClick={() => cambiarCarril(1)}

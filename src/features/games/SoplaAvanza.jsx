@@ -6,7 +6,7 @@ import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
-import { BARCO, RIO, avanzarAtraque, bytesAMuestras, crearDetectorSoplido, muelleCercano, pasoBarco, posicionesMuelles, rmsDe, velocidadRegreso } from '../../dominio/juegos/soplido.js';
+import { BARCO, RIO, avanzarAtraque, bytesAMuestras, crearDetectorSoplido, muelleCercano, pasoBarco, periodicidad, posicionesMuelles, rmsDe, velocidadRegreso } from '../../dominio/juegos/soplido.js';
 import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // Sopla y navega (micrófono, 1.º de Básica)
@@ -62,6 +62,7 @@ export default function SoplaAvanza({ actividad, onComplete }) {
   const [modo, setModo] = useState('boton'); // micro | boton
   const [motivo, setMotivo] = useState(null);
   const [calibrando, setCalibrando] = useState(false);
+  const [hablando, setHablando] = useState(false); // se oye voz (no soplido): el barco no avanza
   const [i, setI] = useState(0);
   const [estado, setEstado] = useState('navegar'); // navegar | regreso | pausa
   const [vidas, setVidas] = useState(3);
@@ -90,6 +91,7 @@ export default function SoplaAvanza({ actividad, onComplete }) {
   const micro = useRef(null); // { ctx, stream, analyser, buf, bytes }
   const detector = useRef(crearDetectorSoplido());
   const calibRef = useRef(false);
+  const vozRef = useRef(false);
   const manual = useRef({ boton: false, tecla: false, fuerza: 0 });
   const atraque = useRef({ idx: -1, p: 0 });
   const cercaRef = useRef(-1);
@@ -173,7 +175,7 @@ export default function SoplaAvanza({ actividad, onComplete }) {
       if (ctx.state === 'suspended') await ctx.resume();
       const fuente = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
-      analyser.fftSize = 1024;
+      analyser.fftSize = 2048; // ~43 ms: alcanza para reconocer el tono de la voz
       analyser.smoothingTimeConstant = 0;
       fuente.connect(analyser); // no se conecta a los altavoces: sin eco
       micro.current = { ctx, stream, analyser, buf: new Float32Array(analyser.fftSize), bytes: new Uint8Array(analyser.fftSize) };
@@ -323,7 +325,14 @@ export default function SoplaAvanza({ actividad, onComplete }) {
           m.analyser.getByteTimeDomainData(m.bytes);
           muestras = bytesAMuestras(m.bytes, m.buf);
         }
-        const r = detector.current.leer(rmsDe(muestras), t);
+        const rms = rmsDe(muestras);
+        // La voz (hablar, «aaa») es periódica y el soplido no: solo se mide si suena por encima del umbral.
+        const periodo = rms > detector.current.umbral ? periodicidad(muestras, m.ctx.sampleRate) : 0;
+        const r = detector.current.leer(rms, t, periodo);
+        if (r.voz !== vozRef.current) {
+          vozRef.current = r.voz;
+          setHablando(r.voz);
+        }
         if (r.calibrando !== calibRef.current) {
           calibRef.current = r.calibrando;
           setCalibrando(r.calibrando);
@@ -701,7 +710,7 @@ export default function SoplaAvanza({ actividad, onComplete }) {
         <div className="relative h-5 flex-1 overflow-hidden rounded-full bg-slate-200 ring-1 ring-slate-300 dark:bg-slate-700 dark:ring-slate-600">
           <div ref={medidor} className="h-full w-0 rounded-full bg-linear-to-r from-sky-400 via-emerald-400 to-amber-400" />
           <span className="absolute inset-0 flex items-center justify-center text-[11px] font-extrabold text-slate-700 dark:text-slate-200">
-            {calibrando ? 'Shhh… escuchando el silencio' : 'Fuerza del soplido'}
+            {calibrando ? 'Shhh… escuchando el silencio' : hablando ? 'Eso es tu voz: ¡sopla sin hablar!' : 'Fuerza del soplido'}
           </span>
         </div>
       </div>
@@ -740,7 +749,7 @@ export default function SoplaAvanza({ actividad, onComplete }) {
         aria-live="assertive"
         className={`mt-3 min-h-7 text-center text-lg font-black ${aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : aviso?.tipo === 'info' ? 'text-amber-600' : 'text-suave'}`}
       >
-        {aviso?.texto || (cerca >= 0 && estado === 'navegar' ? `Atracando en «${textoMuelle(cerca)}»… quédate quieto.` : ayuda)}
+        {aviso?.texto || (cerca >= 0 && estado === 'navegar' ? 'Atracando… ¡quédate quieto!' : ayuda)}
       </p>
     </div>
   );
