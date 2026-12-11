@@ -318,7 +318,7 @@ export default {
 
 - **Cámara (`features/camara/`):** globos, cuenta con tus dedos, clasifica con pinza, test de visión, dirige al robot
   (`camara-robot`), ordena la secuencia con pinza (`camara-secuencia`), responde con la cabeza (`camara-cabeza`), sí o no con la cabeza
-  (`camara-sino`), come la respuesta (`camara-boca`) y elige con la mirada (`camara-mirada`).
+  (`camara-sino`), come la respuesta (`camara-boca`), elige con la mirada (`camara-mirada`) y, para el proyector, la escalada (`camara-escalada`) y las baldosas gigantes (`camara-baldosas`; ver «Para el proyector»).
   - «Sí o no con la cabeza» (`SiNoCabeza.jsx`, `sinoLogica.js`): usa `useCara`; asentir (oscilación vertical de la nariz respecto de los ojos) = verdadero,
     negar (oscilación horizontal) = falso; cuenta cambios de dirección en una ventana de 1,5 s y pide quietud entre respuestas. Formato `afirmaciones`.
   - «Come la respuesta» y «Elige con la mirada» usan `camara/useRostro.js`: MediaPipe `FaceLandmarker` (478 puntos + blendshapes, ~3,6 MB,
@@ -361,6 +361,7 @@ export default {
   Usan `useHandTracking` con 1 mano pero NO `Escenario` (dibujan su propia escena dentro de `.esc-camara > .esc-area`; la tarjeta debe ser hija directa de `.modo-juego`). El aviso de error de cámara compartido es `camara/ErrorCamara.jsx`.
   Reglas puras en `escaladaLogica.js` y `baldosasLogica.js` (partida, turnos y ganador) con `tests/eleccionMano.test.mjs`, `tests/escalada.test.mjs` y `tests/baldosas.test.mjs`.
   Sin cámara se toca la respuesta o se usan las teclas 1–4. Para probar en el navegador sin cámara real: modo táctil.
+  No hay seguimiento de cuerpo entero: se probó con `PoseLandmarker` (modelo de ~6 MB, worker aparte) y se retiró porque el gesto de la mano es más claro para niños. Si se quisiera volver, hay que agregar un worker y el modelo en `scripts/setup-mediapipe.mjs`.
 - **Dibujo:** `games/DibujaFigura.jsx` (`dibuja-figura`, sobre `MarcoRondas`): hoja blanca con lápiz, bote de pintura (`rellenar`), borrador, deshacer,
   8 colores y 3 grosores. `dibujoLogica.js` reconoce figuras sin IA (cierre, vértices, curvatura, lados y ángulos) usando solo los trazos del lápiz;
   modos dibujar, completar el lado que falta, mixto y libre (consignas del docente, sin calificar, «Guardar dibujo» en PNG).
