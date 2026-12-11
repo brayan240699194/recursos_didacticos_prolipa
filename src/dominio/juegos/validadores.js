@@ -24,7 +24,6 @@ import { problemasCalendario } from './calendarioLogica.js';
 import { problemasEmociones } from './emocionesLogica.js';
 import { problemasIngles } from './inglesLogica.js';
 import { problemasSudoku } from './sudokuLogica.js';
-import { problemasRobot } from './robotLaberintoLogica.js';
 import { problemasSecuenciaPinza } from './secuenciaPinzaLogica.js';
 import { problemasMapaAmerica } from './mapaAmericaLogica.js';
 import { problemasOrganos } from './organosLogica.js';
@@ -41,6 +40,7 @@ import { problemasBoca } from './bocaLogica.js';
 import { problemasMirada } from './miradaLogica.js';
 import { problemasPalmas } from './palmasLogica.js';
 import { problemasDibujo } from './dibujoLogica.js';
+import { problemasVozLaberinto } from './vozLaberintoLogica.js';
 import { problemasFrancotirador } from './francotiradorLogica.js';
 // @nuevos-imports
 
@@ -69,7 +69,6 @@ export const PROBLEMAS_POR_TIPO = {
   emociones: problemasEmociones,
   ingles: problemasIngles,
   sudoku: problemasSudoku,
-  "camara-robot": problemasRobot,
   "camara-secuencia": problemasSecuenciaPinza,
   'planta-partes': problemasPlanta,
   'sistema-solar': problemasSolar,
@@ -84,6 +83,7 @@ export const PROBLEMAS_POR_TIPO = {
   'camara-mirada': problemasMirada,
   'ritmo-palmas': problemasPalmas,
   'dibuja-figura': problemasDibujo,
+  'voz-laberinto': problemasVozLaberinto,
   francotirador: problemasFrancotirador,
   // @nuevos-validadores
 };

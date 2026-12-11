@@ -72,7 +72,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const [confeti, setConfeti] = useState(0);
   const [manoVisible, setManoVisible] = useState(true);
   const [bala, setBala] = useState(null); // disparo en vuelo / impacto: { id, k, dx, dy }
-  // Se decide al empezar (como «Dirige al robot»): girar el teléfono a mitad de partida no cambia el diseño.
+  // Se decide al empezar (al empezar): girar el teléfono a mitad de partida no cambia el diseño.
   const [vertical] = useState(() => typeof matchMedia === 'function' && matchMedia(MQ_VERTICAL).matches);
 
   const st = useRef({ idx: 0, descartadas: [], bloqueado: false, fin: false, vidas: VIDAS_BALDOSAS, rachas: [0, 0], puntos: [0, 0], correctas: 0, tRonda: null, vertical, puno: PUNO_INICIAL, mano: null, visto: 0, visible: true, sobre: null, armada: false, gesto: null, xs: null, ys: null, camActiva: false, disparando: false });

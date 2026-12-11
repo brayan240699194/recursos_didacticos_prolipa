@@ -1,4 +1,4 @@
-// Lógica pura de «Dirige al robot»: un laberinto con puertas que se abren al responder una pregunta u operación.
+// Lógica pura del laberinto (antes «Dirige al robot», juego retirado; hoy la usa «Laberinto de voz»): un laberinto con puertas que se abren al responder una pregunta u operación.
 // El robot sigue la punta del índice (o el dedo / mouse) por los pasillos, sin atravesar paredes.
 
 import { limitar, mezclar } from '../comun/utilidades.js';

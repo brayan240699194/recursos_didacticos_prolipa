@@ -49,7 +49,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const [resbalon, setResbalon] = useState(0);
   const [confeti, setConfeti] = useState(0);
   const [manoVisible, setManoVisible] = useState(true);
-  // Se decide al empezar (como «Dirige al robot»): girar el teléfono a mitad de partida no cambia el diseño.
+  // Se decide al empezar (al empezar): girar el teléfono a mitad de partida no cambia el diseño.
   const [vertical] = useState(() => typeof matchMedia === 'function' && matchMedia(MQ_VERTICAL).matches);
 
   const st = useRef({ idx: 0, descartadas: [], bloqueado: false, fin: false, vidas: VIDAS_ESCALADA, racha: 0, altura: 0, tRonda: null, vertical, puno: PUNO_INICIAL, mano: null, armada: false, gesto: null, xs: null, ys: null, visto: 0, cuerpo: true, sobre: null, camActiva: false });
