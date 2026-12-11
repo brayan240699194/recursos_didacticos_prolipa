@@ -95,6 +95,7 @@ const TIPOS = {
   'ritmo-palmas': lazy(() => import('../games/CofrePalmas.jsx')),
   'dibuja-figura': lazy(() => import('../games/DibujaFigura.jsx')),
   'voz-laberinto': lazy(() => import('../games/VozLaberinto.jsx')),
+  francotirador: lazy(() => import('../games/Francotirador.jsx')),
   // @nuevos-tipos
 };
 
@@ -181,6 +182,7 @@ export const NOMBRES_TIPO = {
   'ritmo-palmas': 'Cofre de las palmas',
   'dibuja-figura': 'Dibuja y colorea',
   'voz-laberinto': 'Voz: laberinto de voz',
+  francotirador: 'Francotirador de respuestas',
   // @nuevos-nombres
 };
 
@@ -228,6 +230,7 @@ const JUEGOS = new Set([
   'ritmo-palmas',
   'dibuja-figura',
   'voz-laberinto',
+  'francotirador',
   // @nuevos-juegos
 ]);
 export const esJuego = (tipo) => JUEGOS.has(tipo);

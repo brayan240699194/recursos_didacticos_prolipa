@@ -24,7 +24,7 @@ tiempo real y un panel para docentes sin conocimientos técnicos.
 | `npm run dev` | Desarrollo (prepara MediaPipe antes) |
 | `npm run dev:movil` | HTTPS en la red local (sensores y cámara en celulares) |
 | `npm run dev:lan` / `npm run serve:lan` / `npm run serve:movil` | Desarrollo o `dist/` en la red local (HTTP / HTTP / HTTPS), puerto 4173 en `serve:*` |
-| `npm test` | `node --test tests/*.test.mjs` (≈647 pruebas, sin dependencias extra; requiere Node 20+) |
+| `npm test` | `node --test tests/*.test.mjs` (≈653 pruebas, sin dependencias extra; requiere Node 20+) |
 | `node --test tests/oferta.test.mjs` | Una sola prueba (archivo). Por nombre: `node --test --test-name-pattern="texto" tests/*.test.mjs` |
 | `npm run validate:data` | Valida `public/curriculo-data.json` (campos, robots con solución) |
 | `npm run build` / `npm run preview` | Compilar y servir `dist/` (puerto 4173) |
@@ -106,7 +106,7 @@ corrige el import; no relajes la prueba.
 
 ## Cómo se implementa un juego individual (tipo de actividad)
 
-Hay 82 tipos de actividad (se retiraron «Linterna en la oscuridad», «Central de emergencias» y «Dirige al robot con cámara»). Cada juego individual es una actividad dentro de una lección.
+Hay 83 tipos de actividad (se retiraron «Linterna en la oscuridad», «Central de emergencias» y «Dirige al robot con cámara»). Cada juego individual es una actividad dentro de una lección.
 **Ejemplo de referencia:** «Oferta relámpago» →
 [ofertaLogica.js](src/dominio/juegos/ofertaLogica.js) + [OfertaRelampago.jsx](src/features/games/OfertaRelampago.jsx)
 + [oferta.test.mjs](tests/oferta.test.mjs).
@@ -235,6 +235,12 @@ Sirve para cualquier materia y grado: usa el formato `rondas` (+ `segundos` 15�
   **Celular en vertical** (`matchMedia` al empezar): mundo alto 12×16 (`MUNDO_VERTICAL`, `PLANTILLAS_VERTICALES`, escenario 3:4) y fila de botones táctiles.
   `generarNivel(n, r, evitar, vertical)` devuelve `mundo`; `paso(…, mundo)` lo usa para los límites.
   Las respuestas de hasta 4 caracteres se ven en la ficha; las largas se muestran como A–D y se leen en una lista. También se juega con teclado.
+
+### Francotirador de respuestas (`francotirador`)
+Formato `rondas`. Carteles de madera con las respuestas se deslizan por rieles (uno por cartel, nunca se tocan) y, con 3 o más opciones, el del riel de abajo puede asomar detrás de una caja en el suelo
+(la caja no debe tapar otro riel). Mira con lente de aumento (`<use>` de la escena con `clipPath`) y leve vaivén; con el dedo la mira queda arriba del dedo y dispara al soltar, con el mouse apunta y clic, con teclado flechas/WASD + Espacio.
+Lógica pura en `dominio/juegos/francotiradorLogica.js` (`planDianas`, `posicionDiana`, `dianaBajo`, `vaivenMira`); en celular vertical usa `MUNDO_VERTICAL` (400×560). El disparo calcula el punto con la mira **actual**
+(no la del último cuadro: con el mouse la mira acaba de saltar).
 
 ## Cómo se implementa un juego en pareja
 

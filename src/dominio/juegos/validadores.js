@@ -41,6 +41,7 @@ import { problemasMirada } from './miradaLogica.js';
 import { problemasPalmas } from './palmasLogica.js';
 import { problemasDibujo } from './dibujoLogica.js';
 import { problemasVozLaberinto } from './vozLaberintoLogica.js';
+import { problemasFrancotirador } from './francotiradorLogica.js';
 // @nuevos-imports
 
 export const PROBLEMAS_POR_TIPO = {
@@ -83,5 +84,6 @@ export const PROBLEMAS_POR_TIPO = {
   'ritmo-palmas': problemasPalmas,
   'dibuja-figura': problemasDibujo,
   'voz-laberinto': problemasVozLaberinto,
+  francotirador: problemasFrancotirador,
   // @nuevos-validadores
 };

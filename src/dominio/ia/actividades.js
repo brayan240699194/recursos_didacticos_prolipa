@@ -179,6 +179,11 @@ export const GENERADORES = {
     ...juegoPreguntas('camara-mirada', { maxLargo: 22, campo: 'rondas', extra: 'Respuestas cortas (se leen en las esquinas de la cámara); pueden llevar un emoji.' }),
     armar: (j, ctx) => ({ ...juegoPreguntas('camara-mirada', { maxLargo: 22, campo: 'rondas' }).armar(j, ctx), instruccion: 'Mira la respuesta correcta y sostén la mirada un momento.' }),
   },
+  francotirador: {
+    grupo: 'Juegos', icono: '🏹', nombre: 'Francotirador de respuestas', sub: 'Apunta y dispara al cartel correcto', unidad: 'rondas',
+    ...juegoPreguntas('francotirador', { maxLargo: 20, campo: 'rondas', extra: 'Respuestas cortas (van en carteles que se mueven); pueden llevar un emoji.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('francotirador', { maxLargo: 20, campo: 'rondas' }).armar(j, ctx), instruccion: 'Apunta al cartel con la respuesta correcta y dispara.' }),
+  },
   kart: {
     grupo: 'Juegos', icono: '🏎️', nombre: 'Kart de respuestas', sub: 'Cambia de carril y recoge la respuesta correcta', unidad: 'rondas',
     ...juegoPreguntas('kart', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
