@@ -16,26 +16,26 @@
   --font-display: 'Montserrat', 'Nunito', ui-sans-serif, system-ui, sans-serif;
 
   /* Azul Prolipa */
-  --color-marca-50: #eaf2fd;
-  --color-marca-100: #d4e4fb;
-  --color-marca-200: #aac9f6;
-  --color-marca-300: #74a7ef;
-  --color-marca-400: #3f86e6;
-  --color-marca-500: #1a6fe0;
-  --color-marca-600: #0b5ed7;
-  --color-marca-700: #094db2;
-  --color-marca-800: #0b3f8e;
+  --color-marca-50: #e8f1fe;
+  --color-marca-100: #d0e2fc;
+  --color-marca-200: #a3c7f9;
+  --color-marca-300: #6aa5f4;
+  --color-marca-400: #3b82ee;
+  --color-marca-500: #1470ea;
+  --color-marca-600: #0a62e0;
+  --color-marca-700: #0850b8;
+  --color-marca-800: #083f91;
 
-  --color-fondo: #f3f6fd;
+  --color-fondo: #f4f6fa;
   --color-lateral: #ffffff;
   --color-superficie: #ffffff;
-  --color-borde: #e3e8f2;
-  --color-tinta: #1d2330;
-  --color-suave: #5a6170;
+  --color-borde: #e4e8f0;
+  --color-tinta: #1f2937;
+  --color-suave: #5f6775;
 
   --shadow-tarjeta: 0 1px 2px rgb(16 24 40 / 0.05), 0 2px 6px rgb(16 24 40 / 0.06);
   --shadow-elevada: 0 10px 30px -12px rgb(16 24 40 / 0.22);
-  --shadow-azul: 0 6px 16px -6px rgb(11 94 215 / 0.55);
+  --shadow-azul: 0 6px 16px -6px rgb(10 98 224 / 0.55);
 
   --animate-pop: pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   --animate-temblor: temblor 0.4s ease-in-out;
@@ -54,8 +54,8 @@
   40%, 80% { transform: translateX(6px); }
 }
 @keyframes latido {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(11 94 215 / 0.45); }
-  50% { box-shadow: 0 0 0 10px rgb(11 94 215 / 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgb(10 98 224 / 0.45); }
+  50% { box-shadow: 0 0 0 10px rgb(10 98 224 / 0); }
 }
 @keyframes entrar {
   from { transform: translateY(8px); opacity: 0; }
@@ -64,6 +64,16 @@
 @keyframes girar {
   to { transform: rotate(360deg); }
 }
+
+/* Barra superior azul Prolipa (encabezados del estudiante y del panel) */
+.barra-marca {
+  background: linear-gradient(90deg, var(--color-marca-600), var(--color-marca-500));
+  color: #fff;
+  box-shadow: var(--shadow-azul);
+}
+.barra-marca :is(.text-suave, .text-tinta, h1, p) { color: rgb(255 255 255 / 0.92); }
+.barra-marca .bg-superficie :is(.text-suave, .text-tinta, h1, p, span) { color: var(--color-tinta); }
+.barra-marca .bg-superficie .text-suave { color: var(--color-suave); }
 
 @layer base {
   html {
@@ -92,7 +102,7 @@
       radial-gradient(circle at 8% 12%, rgb(250 204 21 / 0.13) 0, transparent 22rem),
       radial-gradient(circle at 92% 8%, rgb(236 72 153 / 0.1) 0, transparent 24rem),
       radial-gradient(circle at 85% 85%, rgb(16 185 129 / 0.1) 0, transparent 26rem),
-      radial-gradient(circle at 15% 90%, rgb(11 94 215 / 0.1) 0, transparent 24rem);
+      radial-gradient(circle at 15% 90%, rgb(10 98 224 / 0.1) 0, transparent 24rem);
   }
   h1, h2, h3 {
     font-family: var(--font-display);

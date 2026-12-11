@@ -23,6 +23,7 @@ function Cifra({ Icono, tono, valor, nombre, detalle, onClick, className = '' })
 
 /** Estado de publicación en una franja: errores, cambios sin guardar o todo guardado. */
 function Estado({ errores, sucio }) {
+  if (!errores.length && !sucio) return null; // «Todo guardado» ya se ve en la barra de arriba
   const caso = errores.length
     ? {
         Icono: CircleAlert,

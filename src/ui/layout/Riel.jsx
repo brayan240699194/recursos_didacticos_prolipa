@@ -3,8 +3,9 @@
 // el contenido y cada área muestra siempre sus secciones debajo.
 import { Link } from 'react-router-dom';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Distintivo } from '../componentes/Iconos.jsx';
 
-export const ACTIVO = 'bg-[#16264f] text-white dark:bg-marca-600';
+export const ACTIVO = 'bg-linear-to-r from-marca-600 to-marca-400 text-white shadow-azul';
 
 /** Texto que solo se ve con la barra desplegada. */
 export const soloAbierta = 'opacity-0 transition-opacity duration-150 group-hover/riel:opacity-100 group-has-[:focus-visible]/riel:opacity-100';
@@ -39,8 +40,8 @@ export default function Riel({ grupos, etiqueta = 'Menú principal', arriba, pie
       className={`group/riel fixed inset-y-0 left-0 z-40 hidden ${fijo ? 'w-64' : 'w-16'} flex-col overflow-x-hidden overflow-y-auto [scrollbar-width:thin] border-r border-borde bg-superficie px-3 py-4 transition-[width,box-shadow] duration-200 hover:w-64 hover:shadow-elevada hover:delay-75 has-[:focus-visible]:w-64 has-[:focus-visible]:shadow-elevada lg:flex`}
     >
       <div className="mb-5 flex h-10 shrink-0 items-center gap-3 px-1">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#16264f] font-display text-sm font-black text-white dark:bg-marca-600">P</span>
-        <span className={`truncate text-sm leading-tight font-black whitespace-nowrap ${visible}`}>
+        <Distintivo className="size-9" />
+        <span className={`truncate text-base leading-tight font-black whitespace-nowrap text-marca-600 ${visible}`}>
           Prolipa
           <span className="block text-[11px] font-semibold text-suave">Recursos didácticos</span>
         </span>

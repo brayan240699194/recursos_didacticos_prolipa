@@ -145,10 +145,10 @@ export default function AppShell() {
   ];
 
   return (
-    <div className={`min-h-dvh bg-linear-to-br from-[#e8effa] via-fondo to-[#f8eef5] ${fijo ? 'lg:pl-64' : 'lg:pl-16'} dark:from-fondo dark:to-fondo`}>
+    <div className={`min-h-dvh bg-fondo ${fijo ? 'lg:pl-64' : 'lg:pl-16'} dark:from-fondo dark:to-fondo`}>
       <Riel grupos={grupos} fijo={fijo} alternar={alternarRiel} arriba={<BuscadorTemas enMenu />} pie={<BotonInstalar className="w-full justify-center" />} />
 
-      <header className="sticky top-0 z-30 border-b border-borde/70 bg-fondo/80 backdrop-blur">
+      <header className="barra-marca sticky top-3 z-30 mx-3 mt-3 rounded-2xl sm:mx-6 lg:mx-8">
         <div className="flex h-16 w-full items-center gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
           <Link to="/" className="mr-1 hidden shrink-0 items-center gap-2.5 sm:flex" aria-label="Inicio">
             <Logo compacto />

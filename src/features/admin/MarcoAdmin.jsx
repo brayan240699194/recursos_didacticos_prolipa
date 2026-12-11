@@ -122,7 +122,7 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
   const rol = usuario?.rolTexto || (firebaseOn ? 'Administrador' : 'Modo de prueba');
 
   return (
-    <div className={`min-h-dvh bg-linear-to-br from-[#e8effa] via-fondo to-[#f8eef5] ${fijo ? 'lg:pl-64' : 'lg:pl-16'} dark:from-fondo dark:to-fondo`}>
+    <div className={`min-h-dvh bg-fondo ${fijo ? 'lg:pl-64' : 'lg:pl-16'} dark:from-fondo dark:to-fondo`}>
       <Riel
         fijo={fijo}
         alternar={alternarRiel}
@@ -156,7 +156,7 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
         <MenuMovil grupos={grupos} secciones={secciones} tab={tab} elegir={elegir} nombre={nombre} rol={rol} onCerrar={() => setMenu(false)} />
       )}
 
-      <header className="flex items-center gap-2 px-3 sm:gap-3 pt-3 pb-2 sm:px-5 lg:px-6 lg:pt-4">
+      <header className="barra-marca mx-3 mt-3 flex items-center gap-2 rounded-2xl px-3 py-2.5 sm:mx-5 sm:gap-3 lg:mx-6 lg:mt-4">
         <button type="button" className="-ml-1 rounded-lg p-2 text-tinta hover:bg-superficie lg:hidden" aria-label="Abrir menú" onClick={() => setMenu(true)}>
           <Menu className="size-5" />
         </button>
@@ -177,7 +177,7 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
           </span>
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-          {mostrarEstado && <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap ${sucio ? 'bg-[#fbbf24] text-[#422006]' : 'hidden bg-superficie text-suave ring-1 ring-borde sm:inline'}`}>{sucio ? 'Sin guardar' : 'Guardado'}</span>}
+          {mostrarEstado && sucio && <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap bg-[#fbbf24] text-[#422006]`}>Sin guardar</span>}
           <MenuDocente nombre={nombre} rol={rol} email={usuario?.email} onSalir={onSalir} herramientas={herramientas} />
         </div>
       </header>

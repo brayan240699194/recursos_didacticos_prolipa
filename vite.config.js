@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => ({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
+      includeAssets: ['icons/favicon.png', 'icons/apple-touch-icon.png'],
       manifest: {
         name: 'Recursos Didácticos Prolipa',
         short_name: 'Prolipa',
@@ -28,12 +28,11 @@ export default defineConfig(({ mode }) => ({
         display: 'standalone',
         orientation: 'any',
         background_color: '#e9ebee',
-        theme_color: '#0b5ed7',
+        theme_color: '#0a62e0',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-          { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml' },
         ],
       },
       workbox: {

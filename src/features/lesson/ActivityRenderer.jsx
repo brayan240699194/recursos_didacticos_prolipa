@@ -1,4 +1,5 @@
 import { lazy, Suspense, useRef } from 'react';
+import { Distintivo } from '../../ui/componentes/Iconos.jsx';
 import Cargando from '../../ui/componentes/Cargando.jsx';
 import { useEscenarioLibre } from '../../ui/hooks/useEscenarioLibre.js';
 import AjusteAPantalla from '../../ui/componentes/AjusteAPantalla.jsx';
@@ -252,7 +253,8 @@ export default function ActivityRenderer({ actividad, onComplete, ajustar = fals
       </div>
     );
   return (
-    <div ref={marco} className={ajustar ? 'h-full' : esJuego(actividad.tipo) ? 'modo-juego' : undefined}>
+    <div ref={marco} className={ajustar ? 'relative h-full' : esJuego(actividad.tipo) ? 'modo-juego' : undefined}>
+      {ajustar && <Distintivo className="pointer-events-none absolute top-1.5 right-1.5 z-10 size-7 opacity-90" />}
       <Suspense fallback={<Cargando texto="Preparando actividad…" />}>
         {ajustar && esJuego(actividad.tipo) ? (
           // Vista previa del panel: el juego se reduce hasta caber en su recuadro.

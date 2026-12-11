@@ -3,8 +3,8 @@ import {
   Puzzle, ShieldCheck, SpellCheck, Mic, Headphones, ListChecks, Shapes, Blocks, Microscope, Wind,
   LayoutGrid, Layers, Coins, GraduationCap, PartyPopper, CloudRain, Grid3x3, Cable, Rocket, Hand as Mano, ListOrdered, Calculator, Sigma, Landmark,
 } from 'lucide-react';
-import logoClaro from '../../assets/prolipa-logo-claro.png';
-import logoOscuro from '../../assets/prolipa-logo-oscuro.png';
+import distintivo from '../../assets/prolipa-distintivo.png';
+import distintivoSm from '../../assets/prolipa-distintivo-sm.png';
 
 // Íconos vectoriales consistentes (Lucide). Se asignan por id de materia; si el equipo editorial
 // crea una materia nueva sin ícono aquí, se muestra su "icono" (emoji) del JSON.
@@ -68,35 +68,31 @@ export function IconoActividad({ tipo, className = 'size-4' }) {
 }
 
 /**
- * Logotipo institucional de Editorial Prolipa.
- * - por defecto: logo completo + nombre del recurso debajo.
- * - compacto: solo el logo, pequeño (encabezado en celulares/tablets).
+ * Distintivo de Prolipa (logo circular sobre negro, se ve igual en tema claro y oscuro).
+ * Va en cada vista, juego y plantilla como marca de la editorial.
  */
+export function Distintivo({ className = 'size-9', alt = 'Prolipa · Vanguardia en educación' }) {
+  return (
+    <img
+      src={className.includes('size-1') || className.includes('size-2') ? distintivo : distintivoSm}
+      alt={alt}
+      draggable="false"
+      className={`shrink-0 rounded-full bg-black shadow-tarjeta ring-2 ring-white/90 dark:ring-white/20 ${className}`}
+    />
+  );
+}
+
 /**
- * Logo de Prolipa con versión para cada tema.
- *  - Modo claro: logo original sobre tarjeta blanca.
- *  - Modo nocturno: versión con letras claras y barras azules más luminosas, sin caja.
- *  - `sobreColor`: sobre fondos de color de marca (p. ej. la bienvenida) siempre va en tarjeta blanca.
+ * Logotipo institucional de Editorial Prolipa.
+ * - por defecto: distintivo grande + nombre del recurso debajo.
+ * - compacto: solo el distintivo, pequeño (encabezados).
+ * - `sobreColor`: sobre fondos de color de marca el rótulo va en blanco.
  */
 export function Logo({ compacto = false, sobreColor = false, className = '' }) {
-  const caja = sobreColor ? 'bg-[#ffffff] shadow-tarjeta' : 'bg-[#fff] shadow-tarjeta dark:bg-transparent dark:shadow-none';
-  const Imagenes = ({ alt, clase }) => (
-    <>
-      <img src={logoClaro} alt={alt} className={`${clase} ${sobreColor ? '' : 'dark:hidden'}`} />
-      {!sobreColor && <img src={logoOscuro} alt={alt} className={`${clase} hidden dark:block`} />}
-    </>
-  );
-  if (compacto)
-    return (
-      <span className={`inline-flex items-center rounded-lg px-2 py-1 ${caja} ${className}`}>
-        <Imagenes alt="Prolipa" clase="h-7 w-auto" />
-      </span>
-    );
+  if (compacto) return <Distintivo className={`size-9 ${className}`} />;
   return (
     <span className={`flex flex-col items-center gap-2 ${className}`}>
-      <span className={`block w-full rounded-xl px-3 py-2.5 ${caja} ${sobreColor ? '' : 'dark:px-1 dark:py-1'}`}>
-        <Imagenes alt="Prolipa · Vanguardia en educación" clase="mx-auto h-auto w-full max-w-50" />
-      </span>
+      <Distintivo className="size-28" />
       <span className={`text-[11px] font-bold tracking-[0.18em] uppercase ${sobreColor ? 'text-white/85' : 'text-marca-600'}`}>Recursos didácticos</span>
     </span>
   );

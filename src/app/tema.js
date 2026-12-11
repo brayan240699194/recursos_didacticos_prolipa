@@ -19,7 +19,7 @@ const sistemaOscuro = () => window.matchMedia?.('(prefers-color-scheme: dark)').
 export function aplicarTema(tema = leerTema()) {
   const oscuro = tema === 'oscuro' || (tema === 'sistema' && sistemaOscuro());
   document.documentElement.classList.toggle('oscuro', oscuro);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#0f1013' : '#0b5ed7');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#0f1013' : '#0a62e0');
   return oscuro;
 }
 

@@ -6,7 +6,7 @@ import { useProgress } from '../../app/contexto/ProgressContext.jsx';
 import { local } from '../../aplicacion/almacenamiento.js';
 import { estrellasDesdePuntaje } from '../../dominio/progreso/gamificacion.js';
 import { BarraProgreso, Modal } from '../../ui/componentes/Comunes.jsx';
-import { IconoMateria, tinte } from '../../ui/componentes/Iconos.jsx';
+import { Distintivo, IconoMateria, tinte } from '../../ui/componentes/Iconos.jsx';
 import Boton from '../../ui/componentes/Boton.jsx';
 import ActivityRenderer, { esJuego } from './ActivityRenderer.jsx';
 import LessonComplete from './LessonComplete.jsx';
@@ -97,6 +97,7 @@ function Reproductor({ leccionId }) {
           <button type="button" onClick={salir} className="rounded-xl p-2 text-suave hover:bg-slate-100" aria-label="Salir de la lección">
             <X className="size-6" />
           </button>
+          <Distintivo className="size-8" />
           <div className="min-w-0 flex-1">
             <div className="mb-1.5 flex items-center justify-between gap-2 text-sm">
               <span className="flex min-w-0 items-center gap-2 font-extrabold">

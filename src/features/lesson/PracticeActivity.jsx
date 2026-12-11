@@ -5,7 +5,7 @@ import { useCurriculum } from '../../app/contexto/CurriculumContext.jsx';
 import { useProgress } from '../../app/contexto/ProgressContext.jsx';
 import Boton from '../../ui/componentes/Boton.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
-import { IconoMateria, tinte } from '../../ui/componentes/Iconos.jsx';
+import { Distintivo, IconoMateria, tinte } from '../../ui/componentes/Iconos.jsx';
 import ActivityRenderer, { esJuego } from './ActivityRenderer.jsx';
 
 // Práctica libre de un solo recurso (desde la pestaña "Recursos" de una asignatura). Da 5 XP.
@@ -37,6 +37,7 @@ function Practica({ leccionId, indice }) {
           <button type="button" onClick={volver} className="rounded-xl p-2 text-suave hover:bg-slate-100" aria-label="Volver a recursos">
             <ArrowLeft className="size-6" />
           </button>
+          <Distintivo className="size-8" />
           <span className="flex size-8 items-center justify-center rounded-lg" style={{ background: tinte(materia.color), color: materia.color }}>
             <IconoMateria materia={materia} className="size-4" />
           </span>
