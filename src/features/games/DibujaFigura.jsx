@@ -288,7 +288,7 @@ function Ronda({ ronda, ctx }) {
       : 'Dibuja con el lápiz y toca «Listo». Puedes usar varios trazos.';
 
   return (
-    <div className="mj-escena" style={{ '--reservado': '26rem' }}>
+    <div className="mj-escena" style={{ '--reservado': '20.5rem' }}>
       <div className="mj-lado">
         <div className="escenario" style={{ '--ratio': 1, '--max': '34rem' }}>
           <div className={`df-hoja relative aspect-square max-h-full w-full overflow-hidden rounded-3xl border-2 border-[#cbd5e1] bg-[#ffffff] ${ctx.ok ? 'mj-celebra' : ''}`}>
@@ -328,7 +328,7 @@ function Ronda({ ronda, ctx }) {
             )}
           </div>
         ) : (
-          <p role="status" aria-live="assertive" className={`mj-estado font-black ${ctx.aviso ? 'mj-rojo' : 'text-suave'}`}>
+          <p role="status" aria-live="assertive" className={`mj-estado font-black ${ctx.aviso ? 'mj-rojo' : 'text-suave max-sm:sr-only'}`}>
             {ctx.aviso || ayuda}
           </p>
         )}
@@ -351,6 +351,23 @@ function Ronda({ ronda, ctx }) {
             <Herramienta onClick={borrarTodo} etiqueta="Borrar todo" deshabilitada={!hayAlgo}>
               <Trash2 className="size-5" aria-hidden="true" />
             </Herramienta>
+            <span className="mx-0.5 w-px self-stretch bg-borde" aria-hidden="true" />
+            <div className="flex flex-[1.6] items-center gap-1" role="radiogroup" aria-label="Grosor">
+              {GROSORES.map(([px, nombre]) => (
+                <button
+                  key={px}
+                  type="button"
+                  role="radio"
+                  aria-checked={grosor === px}
+                  aria-label={`Grosor ${nombre.toLowerCase()}`}
+                  title={nombre}
+                  onClick={() => setGrosor(px)}
+                  className={`flex h-10 min-w-0 flex-1 items-center justify-center rounded-xl transition ${grosor === px ? 'bg-[#ede9fe] ring-2 ring-[#7c3aed]' : 'bg-slate-100'}`}
+                >
+                  <span className="rounded-full" style={{ width: px / 2 + 3, height: px / 2 + 3, background: herramienta === 'borrador' ? '#94a3b8' : color }} />
+                </button>
+              ))}
+            </div>
           </div>
           <div className="grid grid-cols-8 justify-items-center gap-1" role="radiogroup" aria-label="Color">
             {COLORES.map(([hex, nombre]) => (
@@ -385,22 +402,6 @@ function Ronda({ ronda, ctx }) {
                 className="absolute inset-0 size-full cursor-pointer opacity-0"
               />
             </label>
-          </div>
-          <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Grosor">
-            {GROSORES.map(([px, nombre]) => (
-              <button
-                key={px}
-                type="button"
-                role="radio"
-                aria-checked={grosor === px}
-                aria-label={`Grosor ${nombre.toLowerCase()}`}
-                title={nombre}
-                onClick={() => setGrosor(px)}
-                className={`flex h-9 flex-1 items-center justify-center rounded-xl transition ${grosor === px ? 'bg-[#ede9fe] ring-2 ring-[#7c3aed]' : 'bg-slate-100'}`}
-              >
-                <span className="rounded-full" style={{ width: px / 1.6 + 4, height: px / 1.6 + 4, background: herramienta === 'borrador' ? '#94a3b8' : color }} />
-              </button>
-            ))}
           </div>
         </div>
 

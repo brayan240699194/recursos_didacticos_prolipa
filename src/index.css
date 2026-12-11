@@ -383,6 +383,10 @@
 .modo-juego .tarjeta > .cd-numeros { flex: 1; min-height: 0; container-type: size; }
 .modo-juego .tarjeta > .esc-camara > .esc-area { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
 .modo-juego .tarjeta > .esc-camara > .esc-area > .escenario { width: min(100cqw, 133.333cqh); max-width: none; margin: 0; container-type: size; }
+/* Juegos de rostro (`esc-llena`): con la pantalla en vertical el escenario ocupa todo el espacio libre; el video se recorta (object-cover). */
+@media (orientation: portrait) {
+  .modo-juego .tarjeta > .esc-camara > .esc-area > .escenario.esc-llena { width: 100cqw; height: 100cqh; aspect-ratio: auto; }
+}
 /* Escena vertical (4:5): el ancho depende del alto libre (alto × 0,8). */
 .modo-juego .tarjeta > .esc-camara > .esc-area > .escenario.esc-vertical { width: min(100cqw, 80cqh); }
 @media (max-height: 700px) {

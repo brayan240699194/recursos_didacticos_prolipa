@@ -297,7 +297,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       {/* Misma estructura que los demás juegos con cámara: index.css le da todo el alto libre, siempre 4:3. */}
       <div className="esc-camara">
         <div className="esc-area">
-          <div className="escenario relative aspect-[4/3] overflow-hidden rounded-3xl bg-gradient-to-b from-[#155e75] to-[#083344] [container-type:size] [--ratio:1.333]">
+          <div className="escenario esc-llena relative aspect-[4/3] overflow-hidden rounded-3xl bg-gradient-to-b from-[#155e75] to-[#083344] [container-type:size] [--ratio:1.333]">
             {camara && <video ref={videoRef} playsInline muted className="absolute inset-0 size-full -scale-x-100 object-cover opacity-85" aria-hidden="true" />}
 
             {ronda.opciones.map((texto, k) => tarjeta(texto, k))}

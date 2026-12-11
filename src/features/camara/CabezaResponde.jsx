@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { puntoEnPantalla } from './coordenadas.js';
 import { Camera, Flame, Hand, RotateCcw, ScanFace } from 'lucide-react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
@@ -65,8 +66,10 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     if (puntero.current) {
       puntero.current.style.opacity = nariz ? '1' : '0';
       if (nariz) {
-        puntero.current.style.left = `${(1 - nariz.x) * 100}%`;
-        puntero.current.style.top = `${nariz.y * 100}%`;
+        // Video espejado y recortado (object-cover): se convierte a la posición real en pantalla.
+        const p = puntoEnPantalla(puntero.current.parentElement?.querySelector('video'), nariz.x, nariz.y);
+        puntero.current.style.left = `${p.x * 100}%`;
+        puntero.current.style.top = `${p.y * 100}%`;
       }
     }
     if (rayo.current) {
@@ -240,7 +243,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       {/* Misma estructura que los demás juegos con cámara: index.css le da todo el alto libre, siempre 4:3. */}
       <div className="esc-camara">
         <div className="esc-area">
-      <div className="escenario relative aspect-[4/3] overflow-hidden rounded-3xl bg-gradient-to-b from-[#4c1d95] to-[#1e1b4b] [container-type:size] [--ratio:1.333]">
+      <div className="escenario esc-llena relative aspect-[4/3] overflow-hidden rounded-3xl bg-gradient-to-b from-[#4c1d95] to-[#1e1b4b] [container-type:size] [--ratio:1.333]">
         {camara && (
           <video ref={videoRef} playsInline muted className="absolute inset-0 size-full -scale-x-100 object-cover opacity-90" aria-hidden="true" />
         )}

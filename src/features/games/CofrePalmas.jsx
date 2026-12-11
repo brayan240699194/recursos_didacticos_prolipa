@@ -49,6 +49,8 @@ function segunRitmo(tiempos) {
 
 export default function CofrePalmas({ actividad, onComplete }) {
   const [partida, setPartida] = useState(() => configPalmas(actividad));
+  // Celular en vertical: la cueva crece hacia arriba y abajo (más cielo y piso) para llenar la pantalla.
+  const [alto] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px) and (orientation: portrait)').matches ? { arriba: 110, abajo: 60 } : { arriba: 0, abajo: 0 }));
   const { rondas } = partida;
   const total = rondas.length;
   const { hablar } = useSpeechSynthesis();
@@ -530,9 +532,9 @@ export default function CofrePalmas({ actividad, onComplete }) {
         )}
       </div>
 
-      <div className="escenario relative [--ratio:1.33] [--reservado:22rem]">
+      <div className="escenario relative [--reservado:22rem]" style={{ '--ratio': (W / (H + alto.arriba + alto.abajo)).toFixed(3) }}>
         <svg
-          viewBox={`0 0 ${W} ${H}`}
+          viewBox={`0 ${-alto.arriba} ${W} ${H + alto.arriba + alto.abajo}`}
           className="block w-full touch-none rounded-3xl shadow-inner ring-4 ring-amber-900/20 select-none"
           role="img"
           aria-label={
@@ -555,9 +557,9 @@ export default function CofrePalmas({ actividad, onComplete }) {
               <stop offset="1" stopColor="#78350f" />
             </linearGradient>
           </defs>
-          <rect width={W} height={H} fill="url(#cp-fondo)" />
+          <rect y={-alto.arriba} width={W} height={H + alto.arriba + alto.abajo} fill="url(#cp-fondo)" />
           {/* Piso de piedra */}
-          <rect y="262" width={W} height="38" fill="#1e1b4b" />
+          <rect y="262" width={W} height={38 + alto.abajo} fill="#1e1b4b" />
           <path d="M0 262 H400" stroke="#4338ca" strokeWidth="3" />
           {/* Antorchas */}
           {[30, 370].map((x) => (

@@ -325,6 +325,10 @@ export default {
     `public/mediapipe/models/face_landmarker.task`). Boca: `jawOpen` con histéresis, el monstruito sigue los labios (13/14). Mirada: pose de la cabeza
     + blendshapes `eyeLook*`, calibra el centro (estrella), da `LECTURA_MS` (3 s) para leer cada pregunta y elige al sostener
     1,8 s sobre la tarjeta (solo cuenta mirar la tarjeta: entre tarjetas no se elige). Sin probar con cámara real en el navegador automatizado.
+  - **Pantalla completa en celular vertical:** los juegos de rostro (nariz, sí/no, boca, mirada) llevan `esc-llena` en su `.escenario`: en vertical
+    ocupa todo el alto libre (no 4:3) y el video se recorta con `object-cover`. Un punto dibujado sobre la cara debe pasar por
+    `camara/coordenadas.js` (`puntoEnPantalla`: espejo + recorte). «Cofre de las palmas» crece en vertical con un viewBox más alto y
+    «Dibuja y colorea» junta herramientas y grosores en una fila (en celular oculta la ayuda) para agrandar la hoja.
   - Con Tailwind 4, `-translate-x-1/2` usa la propiedad CSS `translate`: una animación propia con `translate:` lo pisa (las burbujas se salían);
     incluye el `-50% -50%` en los `@keyframes` o anima con `transform`.
   - «Apunta con la nariz» (`CabezaResponde.jsx`) no usa manos: `camara/useCara.js` corre MediaPipe `FaceDetector`
