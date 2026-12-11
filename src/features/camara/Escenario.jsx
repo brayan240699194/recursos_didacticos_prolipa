@@ -6,6 +6,7 @@ import { sonar } from '../../ui/sonido.js';
 import Encabezado from '../lesson/activities/Encabezado.jsx';
 import { estadoDedos } from '../../dominio/senas/handShape.js';
 import { acercar, crearFiltro } from '../../dominio/camara/filtro.js';
+import { gestoMano } from '../../dominio/camara/eleccionMano.js';
 import { precargarManos, useHandTracking } from '../signs/useHandTracking.js';
 
 // ============================================================================
@@ -67,11 +68,12 @@ export function BotonCambiarModo({ onConfirmar, compacto = false }) {
  *  - onEstado(estado): avisa 'inactivo' | 'cargando' | 'activo' | 'error' (para pausar relojes mientras carga).
  *  - vertical: escena 4:5 en lugar de 4:3 (celular en vertical; el juego debe dibujar su tablero en 4×5).
  *  - manos: cuántas manos buscar (1 por defecto, más rápido; CuentaDedos usa 2).
+ * El cursor también trae `puno` (true con la mano cerrada en puño).
  * El cursor es un objeto estable (se modifica en su lugar): x/y = posición filtrada de la mano y
  * sx/sy = posición que se dibuja (60 fps). Los juegos usan sx/sy.
  */
 export function Escenario({ camara, onSinCamara, children, className = '', claseEscena = 'max-w-2xl', onEstado, manos = 1, vertical = false }) {
-  const cursor = useRef({ visible: false, x: 0.5, y: 0.5, sx: 0.5, sy: 0.5, pinch: false, dedos: 0, dwell: 0 });
+  const cursor = useRef({ visible: false, x: 0.5, y: 0.5, sx: 0.5, sy: 0.5, pinch: false, dedos: 0, dwell: 0, puno: false });
   const escenaRef = useRef(null);
   const punteroRef = useRef(null);
   const filtros = useRef({ x: crearFiltro(), y: crearFiltro(), abierta: 0 });
@@ -83,6 +85,7 @@ export function Escenario({ camara, onSinCamara, children, className = '', clase
     if (!lm) {
       c.visible = false;
       c.pinch = false;
+      c.puno = false;
       c.dedos = 0;
       f.x.reiniciar();
       f.y.reiniciar();
@@ -109,6 +112,7 @@ export function Escenario({ camara, onSinCamara, children, className = '', clase
       f.abierta = 0;
     }
     c.dedos = (todas || [lm]).reduce((n, m) => n + contarDedos(m), 0);
+    c.puno = gestoMano(lm) === 'puno'; // mano cerrada (los 4 dedos doblados); la mano abierta o a medias no cuenta
     setVistaMano((v) => (v ? v : true));
   }, []);
 

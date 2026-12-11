@@ -96,6 +96,7 @@ const TIPOS = {
   'dibuja-figura': lazy(() => import('../games/DibujaFigura.jsx')),
   'voz-laberinto': lazy(() => import('../games/VozLaberinto.jsx')),
   francotirador: lazy(() => import('../games/Francotirador.jsx')),
+  'camara-portales': lazy(() => import('../camara/LaberintoPortales.jsx')),
   // @nuevos-tipos
 };
 
@@ -183,6 +184,7 @@ export const NOMBRES_TIPO = {
   'dibuja-figura': 'Dibuja y colorea',
   'voz-laberinto': 'Voz: laberinto de voz',
   francotirador: 'Francotirador de respuestas',
+  'camara-portales': 'Cámara: laberinto de portales',
   // @nuevos-nombres
 };
 
@@ -231,6 +233,7 @@ const JUEGOS = new Set([
   'dibuja-figura',
   'voz-laberinto',
   'francotirador',
+  'camara-portales',
   // @nuevos-juegos
 ]);
 export const esJuego = (tipo) => JUEGOS.has(tipo);
