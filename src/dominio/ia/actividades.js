@@ -154,6 +154,31 @@ export const GENERADORES = {
     ...juegoPreguntas('camara-cabeza', { maxLargo: 18, campo: 'rondas', extra: 'Respuestas muy cortas (se leen a los lados de la cámara); las opciones pueden llevar un emoji.' }),
     armar: (j, ctx) => ({ ...juegoPreguntas('camara-cabeza', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Gira la cabeza hacia la respuesta correcta y sostenla un momento.' }),
   },
+  'camara-sino': {
+    grupo: 'Juegos', icono: '🙂', nombre: 'Sí o no con la cabeza', sub: 'Asiente si es verdad, niega si es falso', unidad: 'afirmaciones',
+    consigna: (n) => `Genera exactamente ${n} afirmaciones para verdadero o falso (aprox. mitad verdaderas y mitad falsas). Frases MUY cortas (máximo 12 palabras), claras y sin ambigüedad: se leen sobre la cámara.`,
+    esquema: obj({ afirmaciones: arr(obj({ texto: S, verdadero: B, explicacion: d(S, 'Por qué es verdadera o falsa, 1 frase.') })) }),
+    armar: (j, { titulo, cantidad }) => ({
+      tipo: 'camara-sino',
+      titulo,
+      instruccion: 'Lee la frase: si es verdad, asiente con la cabeza; si es falsa, niega.',
+      afirmaciones: minimo(
+        (j.afirmaciones || []).filter((x) => txt(x?.texto) && typeof x.verdadero === 'boolean').slice(0, cantidad)
+          .map((x) => ({ texto: txt(x.texto), verdadero: x.verdadero, ...(txt(x.explicacion) ? { explicacion: txt(x.explicacion) } : {}) })),
+        3, 'afirmaciones',
+      ),
+    }),
+  },
+  'camara-boca': {
+    grupo: 'Juegos', icono: '😋', nombre: 'Come la respuesta', sub: 'Abre la boca sobre la respuesta correcta', unidad: 'rondas',
+    ...juegoPreguntas('camara-boca', { maxLargo: 20, campo: 'rondas', extra: 'Respuestas cortas (van dentro de burbujas sobre la cámara); pueden llevar un emoji.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('camara-boca', { maxLargo: 20, campo: 'rondas' }).armar(j, ctx), instruccion: 'Lleva tu boca hasta la respuesta correcta y ábrela para comértela.' }),
+  },
+  'camara-mirada': {
+    grupo: 'Juegos', icono: '👀', nombre: 'Elige con la mirada', sub: 'Mira la respuesta correcta y sostén la mirada', unidad: 'rondas',
+    ...juegoPreguntas('camara-mirada', { maxLargo: 22, campo: 'rondas', extra: 'Respuestas cortas (se leen en las esquinas de la cámara); pueden llevar un emoji.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('camara-mirada', { maxLargo: 22, campo: 'rondas' }).armar(j, ctx), instruccion: 'Mira la respuesta correcta y sostén la mirada un momento.' }),
+  },
   kart: {
     grupo: 'Juegos', icono: '🏎️', nombre: 'Kart de respuestas', sub: 'Cambia de carril y recoge la respuesta correcta', unidad: 'rondas',
     ...juegoPreguntas('kart', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),

@@ -1,0 +1,69 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { afirmacionesSino, cabeceoDe, crearLectorGesto, giroDe, leerGesto, pedirQuieto, problemasSino, vaivenes } from '../src/dominio/juegos/sinoLogica.js';
+
+// Cara de frente: ojos en (0.4, 0.4) y (0.6, 0.4); `dx` y `dy` mueven la nariz.
+const cara = (dx = 0, dy = 0) => [{ x: 0.4, y: 0.4 }, { x: 0.6, y: 0.4 }, { x: 0.5 + dx, y: 0.52 + dy }];
+
+/** Pasa a `lector` una lectura cada 33 ms durante `ms`, con giro y cabeceo dados por funciones del tiempo. */
+function mover(lector, ms, g, c, t0 = 0) {
+  let gesto = null;
+  let ultimo;
+  for (let t = 0; t <= ms; t += 33) {
+    ultimo = leerGesto(lector, g(t), c(t), t0 + t);
+    gesto ||= ultimo.gesto;
+  }
+  return { gesto, ultimo };
+}
+const onda = (amp, periodo) => (t) => amp * Math.sin((2 * Math.PI * t) / periodo);
+const fijo = (v) => () => v;
+const temblor = (amp) => () => (Math.random() * 2 - 1) * amp;
+
+test('sí o no: afirmaciones válidas y problemas', () => {
+  const act = { afirmaciones: [{ texto: 'El sol es una estrella', verdadero: true }, { texto: '', verdadero: false }, { texto: 'Sin dato' }, { texto: '2 + 2 = 5', verdadero: false, explicacion: 'Son 4.' }] };
+  const lista = afirmacionesSino(act, () => 0);
+  assert.equal(lista.length, 2);
+  assert.deepEqual(problemasSino(act), []);
+  assert.equal(problemasSino({ afirmaciones: [{ texto: 'Una sola', verdadero: true }] }).length, 1);
+});
+
+test('sí o no: cabeceo y giro desde la nariz', () => {
+  assert.ok(Math.abs(cabeceoDe(cara()) - 0.6) < 1e-9);
+  assert.ok(cabeceoDe(cara(0, 0.05)) > cabeceoDe(cara()));
+  assert.equal(giroDe(cara()), 0);
+  assert.equal(cabeceoDe([]), null);
+});
+
+test('sí o no: cuenta cambios de dirección con banda muerta', () => {
+  assert.equal(vaivenes([0, 0.1, 0, 0.1, 0], 0.05).cambios, 3);
+  assert.equal(vaivenes([0, 0.02, 0, 0.02, 0], 0.05).cambios, 0);
+  assert.equal(vaivenes([0, 0.1, 0.2, 0.3], 0.05).cambios, 0);
+});
+
+test('sí o no: asentir es «sí» y negar es «no»', () => {
+  const asentir = mover(crearLectorGesto(), 1200, temblor(0.01), (t) => 0.6 + onda(0.08, 500)(t));
+  assert.equal(asentir.gesto, 'si');
+  const negar = mover(crearLectorGesto(), 1200, onda(0.15, 550), (t) => 0.6 + temblor(0.01)(t));
+  assert.equal(negar.gesto, 'no');
+});
+
+test('sí o no: quieto, temblor o un solo giro largo no responden', () => {
+  assert.equal(mover(crearLectorGesto(), 2000, temblor(0.02), (t) => 0.6 + temblor(0.015)(t)).gesto, null);
+  // Mira a un lado, se queda y vuelve: un solo cambio de dirección.
+  const giroLargo = (t) => (t < 300 ? 0 : t < 1200 ? 0.4 : 0);
+  assert.equal(mover(crearLectorGesto(), 1800, giroLargo, fijo(0.6)).gesto, null);
+  // Agacharse a leer y volver tampoco es asentir.
+  assert.equal(mover(crearLectorGesto(), 1800, fijo(0), (t) => (t < 300 ? 0.6 : t < 1200 ? 0.8 : 0.6)).gesto, null);
+});
+
+test('sí o no: tras un gesto hay que quedarse quieto; sin cara se reinicia', () => {
+  const l = crearLectorGesto();
+  pedirQuieto(l);
+  assert.equal(leerGesto(l, 0, 0.6, 0).estado, 'quieto');
+  // Moviéndose sigue esperando.
+  assert.equal(mover(l, 600, onda(0.15, 500), fijo(0.6), 33).ultimo.estado, 'quieto');
+  // Quieto medio segundo: listo.
+  assert.equal(mover(l, 600, fijo(0), fijo(0.6), 700).ultimo.estado, 'listo');
+  assert.equal(leerGesto(l, null, null, 1400).estado, 'sinCara');
+  assert.equal(l.historial.length, 0);
+});

@@ -2,6 +2,7 @@
 //  1. Copia el runtime WebAssembly desde node_modules/@mediapipe/tasks-vision/wasm
 //  2. Descarga el modelo hand_landmarker.task (~7,5 MB) una sola vez
 //  3. Descarga el modelo de la cara blaze_face_short_range.tflite (~230 KB) para «Responde con la cabeza»
+//  4. Descarga la malla del rostro face_landmarker.task (~3,6 MB) para los juegos de boca y mirada
 // Se ejecuta solo antes de `npm run dev` y `npm run build`. Si falla (sin internet), la app
 // usará el CDN en tiempo de ejecución, así que NUNCA interrumpe la compilación.
 import { copyFileSync, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
@@ -47,5 +48,18 @@ if (!existsSync(DESTINO_CARA) || statSync(DESTINO_CARA).size < 100_000) {
     console.log('✔ Modelo de la cara descargado.');
   } catch (e) {
     console.warn(`⚠ No se pudo descargar el modelo de la cara (${e.message}). Se usará el CDN cuando haya internet.`);
+  }
+}
+
+const DESTINO_ROSTRO = 'public/mediapipe/models/face_landmarker.task';
+const URL_ROSTRO = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+if (!existsSync(DESTINO_ROSTRO) || statSync(DESTINO_ROSTRO).size < 1_000_000) {
+  try {
+    const r = await fetch(URL_ROSTRO, { signal: AbortSignal.timeout(120_000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    writeFileSync(DESTINO_ROSTRO, Buffer.from(await r.arrayBuffer()));
+    console.log('✔ Modelo del rostro descargado.');
+  } catch (e) {
+    console.warn(`⚠ No se pudo descargar el modelo del rostro (${e.message}). Se usará el CDN cuando haya internet.`);
   }
 }

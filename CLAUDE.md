@@ -104,7 +104,7 @@ corrige el import; no relajes la prueba.
 
 ## Cómo se implementa un juego individual (tipo de actividad)
 
-Hay 74 tipos de actividad (se retiraron «Linterna en la oscuridad» y «Central de emergencias»). Cada juego individual es una actividad dentro de una lección.
+Hay 80 tipos de actividad (se retiraron «Linterna en la oscuridad» y «Central de emergencias»). Cada juego individual es una actividad dentro de una lección.
 **Ejemplo de referencia:** «Oferta relámpago» →
 [ofertaLogica.js](src/dominio/juegos/ofertaLogica.js) + [OfertaRelampago.jsx](src/features/games/OfertaRelampago.jsx)
 + [oferta.test.mjs](tests/oferta.test.mjs).
@@ -312,7 +312,15 @@ export default {
 ## Juegos con cámara y micrófono
 
 - **Cámara (`features/camara/`):** globos, cuenta con tus dedos, clasifica con pinza, test de visión, dirige al robot
-  (`camara-robot`), ordena la secuencia con pinza (`camara-secuencia`) y responde con la cabeza (`camara-cabeza`).
+  (`camara-robot`), ordena la secuencia con pinza (`camara-secuencia`), responde con la cabeza (`camara-cabeza`), sí o no con la cabeza
+  (`camara-sino`), come la respuesta (`camara-boca`) y elige con la mirada (`camara-mirada`).
+  - «Sí o no con la cabeza» (`SiNoCabeza.jsx`, `sinoLogica.js`): usa `useCara`; asentir (oscilación vertical de la nariz respecto de los ojos) = verdadero,
+    negar (oscilación horizontal) = falso; cuenta cambios de dirección en una ventana de 1,5 s y pide quietud entre respuestas. Formato `afirmaciones`.
+  - «Come la respuesta» y «Elige con la mirada» usan `camara/useRostro.js`: MediaPipe `FaceLandmarker` (478 puntos + blendshapes, ~3,6 MB,
+    `public/mediapipe/models/face_landmarker.task`). Boca: `jawOpen` con histéresis, el monstruito sigue los labios (13/14). Mirada: pose de la cabeza
+    + blendshapes `eyeLook*`, calibra el centro (estrella) y elige al sostener 1,5 s sobre la tarjeta. Sin probar con cámara real en el navegador automatizado.
+  - Con Tailwind 4, `-translate-x-1/2` usa la propiedad CSS `translate`: una animación propia con `translate:` lo pisa (las burbujas se salían);
+    incluye el `-50% -50%` en los `@keyframes` o anima con `transform`.
   - «Responde con la cabeza» (`CabezaResponde.jsx`) no usa manos: `camara/useCara.js` corre MediaPipe `FaceDetector`
     (BlazeFace, ~230 KB, en el hilo principal) y `dominio/juegos/cabezaLogica.js` calcula el giro con la nariz respecto
     de los ojos (calibra el frente, histéresis, sostener 650 ms y volver al centro). Un puntero amarillo sigue la nariz en el video y lanza un rayo hacia el lado al que apunta. `ModoCamara` recibe `precargar`.
@@ -342,6 +350,11 @@ export default {
     cambie de tamaño al aparecer un aviso.
   - Cabecera: `Marcador` + consigna. No repitas la instrucción en una etiqueta; el «cómo se juega» va en el texto de ayuda de
     abajo. «Cambiar modo» es `BotonCambiarModo` (pide un segundo toque para no salir por accidente).
+- **Dibujo:** `games/DibujaFigura.jsx` (`dibuja-figura`, sobre `MarcoRondas`): hoja blanca con lápiz, bote de pintura (`rellenar`), borrador, deshacer,
+  8 colores y 3 grosores. `dibujoLogica.js` reconoce figuras sin IA (cierre, vértices, curvatura, lados y ángulos) usando solo los trazos del lápiz;
+  modos dibujar, completar el lado que falta, mixto y libre (consignas del docente, sin calificar, «Guardar dibujo» en PNG).
+- **Palmas:** `games/CofrePalmas.jsx` (`ritmo-palmas`): `palmasLogica.js` detecta golpes por subida brusca de energía (refractario 150 ms) e ignora el
+  micrófono mientras el juego habla o toca. Modos: una palma por sílaba (`silabasLogica.js`) o repetir un ritmo (intervalos con 35 % de tolerancia).
 - **Micrófono:** `games/SoplaAvanza.jsx` (Web Audio, `AnalyserNode` sin conectar a los altavoces); su lógica pura está en
   `dominio/juegos/soplido.js`. La voz no empuja el barco: `periodicidad` (autocorrelación, la voz tiene tono y el soplido es ruido) ≥ 0,5 anula la fuerza mientras se habla y 400 ms después. Sin micrófono ofrece un botón.
 - Las pruebas con cámara real no se pueden automatizar: en Edge solo se prueban con el mouse y el teclado.
