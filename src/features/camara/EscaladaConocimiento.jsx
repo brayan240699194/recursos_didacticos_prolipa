@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LoaderCircle, Mountain } from 'lucide-react';
+import { Heart, LoaderCircle, Mountain, Zap } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
@@ -26,6 +26,9 @@ const ROCAS = ['#92400e', '#9a3412', '#854d0e', '#7c2d12']; // marrones oscuros:
 const PAUSA_ACIERTO_MS = 1500;
 const PAUSA_FIN_MS = 1200;
 const PERDIDO_MS = 700; // sin ver la mano tanto tiempo: se avisa
+// Celular en vertical: la escena llena la pantalla (sin cabecera de texto) y las respuestas se apilan en filas.
+const MQ_VERTICAL = '(max-width: 640px) and (orientation: portrait)';
+const FILAS = { arriba: 0.31, abajo: 0.91 }; // zona de las respuestas, como fracción del alto de la escena
 
 function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }) {
   const partida = useMemo(() => armarPartida(actividad), [actividad]);
@@ -46,8 +49,10 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const [resbalon, setResbalon] = useState(0);
   const [confeti, setConfeti] = useState(0);
   const [manoVisible, setManoVisible] = useState(true);
+  // Se decide al empezar (como «Dirige al robot»): girar el teléfono a mitad de partida no cambia el diseño.
+  const [vertical] = useState(() => typeof matchMedia === 'function' && matchMedia(MQ_VERTICAL).matches);
 
-  const st = useRef({ idx: 0, descartadas: [], bloqueado: false, fin: false, vidas: VIDAS_ESCALADA, racha: 0, altura: 0, tRonda: null, puno: PUNO_INICIAL, mano: null, armada: false, gesto: null, xs: null, ys: null, visto: 0, cuerpo: true, sobre: null, camActiva: false });
+  const st = useRef({ idx: 0, descartadas: [], bloqueado: false, fin: false, vidas: VIDAS_ESCALADA, racha: 0, altura: 0, tRonda: null, vertical, puno: PUNO_INICIAL, mano: null, armada: false, gesto: null, xs: null, ys: null, visto: 0, cuerpo: true, sobre: null, camActiva: false });
   const nodos = useRef({}); // anillo de «mano abierta» de cada respuesta
   const figura = useRef(null);
   const responderRef = useRef(() => {});
@@ -164,8 +169,12 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       const actual = partida[s.idx];
       let indice = null;
       if (m && s.xs != null && actual && !s.bloqueado) {
-        const k = baldosaConHisteresis(s.xs, actual.opciones.length, s.sobre);
-        if (!s.descartadas.includes(k)) indice = k;
+        // en vertical las respuestas son filas: manda la altura de la mano (solo dentro de la zona de respuestas)
+        const eje = s.vertical ? (s.ys - FILAS.arriba) / (FILAS.abajo - FILAS.arriba) : s.xs;
+        if (eje >= -0.04 && eje <= 1.04) {
+          const k = baldosaConHisteresis(Math.min(1, Math.max(0, eje)), actual.opciones.length, s.sobre);
+          if (!s.descartadas.includes(k)) indice = k;
+        }
       }
       s.puno = avanzarPuno(s.puno, { gesto: m ? m.gesto : null, indice }, dt);
       if (figura.current) {
@@ -232,51 +241,97 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
 
   const nOp = ronda.opciones.length;
   const cargando = camara && estado === 'cargando';
+  const camaraViva = camara && estado === 'activo';
   const instruccion = actividad.instruccion || 'Sube a la cima respondiendo bien cada pregunta.';
   const ayuda = camara
     ? 'Abre la mano sobre la respuesta correcta y ciérrala para agarrarla.'
     : 'Toca la respuesta correcta para subir (o usa las teclas 1 a 4).';
+  const estadoTexto = camaraViva && !manoVisible ? 'Muestra tu mano abierta a la cámara.' : aviso?.texto || ayuda;
+  const tipoEstado = camaraViva && !manoVisible ? 'info' : aviso?.tipo;
+
+  // La mano del estudiante: abierta 🖐️ o cerrada ✊, sigue a la mano real.
+  const manoEnPantalla = camara && (
+    <span ref={figura} className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 text-[length:clamp(2.2rem,11cqw,5.5rem)] leading-none drop-shadow-lg transition-opacity duration-150" style={{ opacity: 0, left: '50%', top: '50%' }} aria-hidden="true">
+      🖐️
+    </span>
+  );
 
   return (
-    <div className="tarjeta overflow-hidden">
+    <div className={`tarjeta overflow-hidden ${vertical ? 'p-1.5!' : ''}`}>
       <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={vidas} combo={racha} progreso={`${altura}/${n}`} />
+      {vertical ? (
+        <h2 className="sr-only">{ronda.pregunta}</h2>
+      ) : (
+        <>
+          <Marcador puntos={puntos} vidas={vidas} combo={racha} progreso={`${altura}/${n}`} />
 
-      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
-        <span className="chip bg-teal-100 text-teal-800" aria-label={`Tramo ${altura} de ${n}`}>
-          <Mountain className="size-4" aria-hidden="true" /> {altura} de {n} tramos
-        </span>
-        <span className="flex-1" />
-        <BotonCambiarModo onConfirmar={volver} />
-      </div>
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
+            <span className="chip bg-teal-100 text-teal-800" aria-label={`Tramo ${altura} de ${n}`}>
+              <Mountain className="size-4" aria-hidden="true" /> {altura} de {n} tramos
+            </span>
+            <span className="flex-1" />
+            <BotonCambiarModo onConfirmar={volver} />
+          </div>
 
-      <div className="mb-3 flex items-center gap-2">
-        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
-        <h2 className="flex-1 text-lg leading-snug font-black sm:text-xl">{ronda.pregunta}</h2>
-      </div>
+          <div className="mb-3 flex items-center gap-2">
+            <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
+            <h2 className="flex-1 text-lg leading-snug font-black sm:text-xl">{ronda.pregunta}</h2>
+          </div>
+        </>
+      )}
 
       <div className="esc-camara">
         <div className="esc-area">
-          <div className="escenario [--ratio:1.333] [--max:48rem] [--reservado:21rem] relative mx-auto aspect-[4/3] w-full touch-none overflow-hidden rounded-3xl bg-slate-900 select-none">
-            {/* cielo y montaña */}
+          <div
+            className={`escenario ${vertical ? 'esc-vertical' : '[--ratio:1.333] [--max:48rem] [--reservado:21rem] aspect-[4/3]'} relative mx-auto w-full touch-none overflow-hidden rounded-3xl bg-slate-900 select-none`}
+            style={vertical ? { width: '100cqw', height: '100cqh', aspectRatio: 'auto' } : undefined}
+          >
+            {/* cielo y montaña (sin cámara); con cámara se ve la imagen nítida del estudiante */}
             <div className="absolute inset-0 bg-gradient-to-b from-sky-400 via-sky-200 to-emerald-100" />
-            <video ref={videoRef} playsInline muted className={`pointer-events-none absolute inset-0 size-full -scale-x-100 object-cover opacity-25 ${camara && estado === 'activo' ? '' : 'hidden'}`} />
-            <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] w-full" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-              <polygon points="0,40 18,14 34,40" fill="#64748b" opacity=".55" />
-              <polygon points="22,40 48,8 76,40" fill="#475569" opacity=".6" />
-              <polygon points="48,8 41,17 48,15 54,18" fill="#ffffff" opacity=".9" />
-            </svg>
+            <video ref={videoRef} playsInline muted className={`pointer-events-none absolute inset-0 size-full -scale-x-100 object-cover ${camaraViva ? '' : 'hidden'}`} />
+            {camaraViva ? (
+              <>
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-[30%] bg-gradient-to-b from-[#0f172a]/60 to-transparent" aria-hidden="true" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[16%] bg-gradient-to-t from-[#0f172a]/60 to-transparent" aria-hidden="true" />
+              </>
+            ) : (
+              <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] w-full" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+                <polygon points="0,40 18,14 34,40" fill="#64748b" opacity=".55" />
+                <polygon points="22,40 48,8 76,40" fill="#475569" opacity=".6" />
+                <polygon points="48,8 41,17 48,15 54,18" fill="#ffffff" opacity=".9" />
+              </svg>
+            )}
+
+            {/* marcador dentro de la escena (celular vertical): sin texto fuera del juego */}
+            {vertical && (
+              <div className="absolute inset-x-[3%] top-[1.5%] z-20 flex h-[7%] items-center gap-[2cqw] text-[#ffffff]">
+                <span className="flex items-center gap-[1cqw] rounded-full bg-[#0f172a]/70 px-[2.5cqw] py-[1cqw] text-[length:clamp(.75rem,3.6cqw,1.1rem)] font-extrabold tabular-nums" aria-label={`${puntos} puntos`}>
+                  <Zap className="size-[1.1em]" aria-hidden="true" /> {puntos}
+                </span>
+                <span className="flex items-center gap-[0.5cqw] rounded-full bg-[#0f172a]/70 px-[2cqw] py-[1cqw]" aria-label={`${vidas} vidas`}>
+                  {Array.from({ length: VIDAS_ESCALADA }, (_, k) => (
+                    <Heart key={k} className={`size-[clamp(.9rem,4.2cqw,1.3rem)] ${k < vidas ? 'fill-rose-500 text-rose-500' : 'fill-slate-500 text-slate-500'}`} aria-hidden="true" />
+                  ))}
+                </span>
+                {racha > 1 && <span className="rounded-full bg-[#f59e0b] px-[2cqw] py-[1cqw] text-[length:clamp(.7rem,3.2cqw,1rem)] font-extrabold text-[#1e293b]">×{racha}</span>}
+                <span className="flex-1" />
+                <span className="rounded-full bg-[#0f172a]/70 px-[2.5cqw] py-[1cqw] text-[length:clamp(.75rem,3.6cqw,1.1rem)] font-extrabold tabular-nums" aria-label={`Tramo ${altura} de ${n}`}>
+                  <Mountain className="mr-[0.8cqw] inline size-[1.1em]" aria-hidden="true" />{altura}/{n}
+                </span>
+                <BotonCambiarModo onConfirmar={volver} compacto />
+              </div>
+            )}
 
             {/* pista de ascenso: cuerda con un tramo por pregunta, a la derecha */}
-            <div className="pointer-events-none absolute top-[6%] right-[3%] bottom-[8%] w-[15%]" aria-hidden="true">
-              <div className="absolute inset-y-0 left-1/2 w-[0.5cqw] -translate-x-1/2 rounded-full bg-[#ffffff]/80" />
+            <div className={`pointer-events-none absolute ${vertical ? 'top-[10%] right-[1.5%] bottom-[9%] w-[11%]' : 'top-[6%] right-[3%] bottom-[8%] w-[15%]'}`} aria-hidden="true">
+              <div className="absolute inset-y-0 left-1/2 w-[0.7cqw] -translate-x-1/2 rounded-full bg-[#ffffff]/90 shadow" />
               {Array.from({ length: n + 1 }, (_, k) => (
-                <span key={k} className="absolute left-1/2 size-[1.4cqw] -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[#ffffff] bg-[#0f766e]" style={{ bottom: `${(k / n) * 100}%`, opacity: k <= altura ? 1 : 0.45 }} />
+                <span key={k} className="absolute left-1/2 size-[1.8cqw] -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[#ffffff] bg-[#0f766e]" style={{ bottom: `${(k / n) * 100}%`, opacity: k <= altura ? 1 : 0.55 }} />
               ))}
-              <span className="absolute -top-[1cqw] left-1/2 -translate-x-1/2 text-[length:clamp(1.4rem,5cqw,3rem)] leading-none">🚩</span>
+              <span className="absolute -top-[1cqw] left-1/2 -translate-x-1/2 text-[length:clamp(1.4rem,6cqw,3rem)] leading-none drop-shadow">🚩</span>
               <span
                 key={resbalon}
-                className={`absolute left-1/2 -translate-x-1/2 translate-y-1/2 text-[length:clamp(1.8rem,7cqw,4.2rem)] leading-none transition-[bottom] duration-700 ease-out ${resbalon ? 'esc-resbala' : ''}`}
+                className={`absolute left-1/2 -translate-x-1/2 translate-y-1/2 text-[length:clamp(1.8rem,8cqw,4.2rem)] leading-none drop-shadow transition-[bottom] duration-700 ease-out ${resbalon ? 'esc-resbala' : ''}`}
                 style={{ bottom: `${(altura / n) * 100}%` }}
               >
                 {altura >= n ? '🏆' : '🧗'}
@@ -284,17 +339,29 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             </div>
 
             {/* la pregunta, grande: se lee desde el fondo del salón */}
-            <div className="pointer-events-none absolute top-[3%] left-[3%] flex h-[18%] w-[76%] items-center justify-center rounded-[2.5cqw] bg-[#ffffff]/90 px-[2cqw] text-center font-black text-[#1e293b] shadow-lg" aria-hidden="true">
-              <span className="leading-tight" style={{ fontSize: `clamp(1rem, ${ronda.pregunta.length > 60 ? 2.6 : ronda.pregunta.length > 30 ? 3.2 : 4}cqw, 2.6rem)` }}>{ronda.pregunta}</span>
+            <div
+              className={`absolute flex items-center justify-center gap-[1.5cqw] rounded-[2.5cqw] bg-[#ffffff]/92 px-[2cqw] text-center font-black text-[#1e293b] shadow-lg ${vertical ? 'top-[10%] left-[3%] h-[19%] w-[84%]' : 'top-[3%] left-[3%] h-[18%] w-[76%]'}`}
+            >
+              {vertical && (
+                <span className="pointer-events-auto shrink-0">
+                  <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
+                </span>
+              )}
+              <span className="leading-tight" aria-hidden="true" style={{ fontSize: `clamp(1rem, ${vertical ? (ronda.pregunta.length > 60 ? 4.4 : ronda.pregunta.length > 30 ? 5.2 : 6) : ronda.pregunta.length > 60 ? 2.6 : ronda.pregunta.length > 30 ? 3.2 : 4}cqw, 2.6rem)` }}>{ronda.pregunta}</span>
             </div>
 
-            {/* respuestas: «agarres» de la pared */}
-            <div className="absolute top-[24%] bottom-[8%] left-[3%] flex w-[76%] items-stretch gap-[1.5cqw]" role="group" aria-label="Respuestas">
+            {/* respuestas: «agarres» de la pared (en vertical, filas apiladas) */}
+            <div
+              className={`absolute flex gap-[1.5cqw] ${vertical ? 'top-[31%] bottom-[9%] left-[3%] w-[84%] flex-col items-stretch' : 'top-[24%] bottom-[8%] left-[3%] w-[76%] items-stretch'}`}
+              role="group"
+              aria-label="Respuestas"
+            >
               {ronda.opciones.map((o, k) => {
                 const descartada = descartadas.includes(k);
                 const ok = acertada === k;
                 const activa = sobre === k;
                 const lista = activa && armada; // mano abierta el tiempo suficiente: ya se puede cerrar
+                const largo = o.length;
                 return (
                   <button
                     key={k}
@@ -302,14 +369,19 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                     disabled={descartada || acertada != null}
                     onClick={() => responder(k)}
                     aria-label={`Respuesta ${k + 1}: ${o}${descartada ? ' (descartada)' : ''}`}
-                    className={`relative flex min-w-0 flex-1 flex-col items-center justify-center rounded-[3cqw] border-[0.6cqw] p-[1cqw] text-center font-black text-[#ffffff] shadow-xl transition-[transform,opacity,box-shadow] duration-150 ${
-                      ok ? 'border-[#4ade80] ring-[0.8cqw] ring-[#4ade80]' : lista ? 'scale-105 border-[#fde047] ring-[1cqw] ring-[#fde047] brightness-125' : activa ? 'scale-[1.02] border-[#fde047] ring-[0.5cqw] ring-[#fde047]/70' : 'border-[#fcd34d]/60'
-                    } ${descartada ? 'scale-95 opacity-35' : ''}`}
-                    style={{ background: ok ? '#15803d' : ROCAS[k % ROCAS.length] }}
+                    className={`relative flex min-w-0 flex-1 ${vertical ? 'flex-row justify-start gap-[2.5cqw] px-[2.5cqw] text-left' : 'flex-col justify-center text-center'} items-center rounded-[3cqw] border-[0.6cqw] p-[1cqw] font-black text-[#ffffff] shadow-xl transition-[transform,opacity,box-shadow] duration-150 ${
+                      ok ? 'border-[#4ade80] ring-[0.8cqw] ring-[#4ade80]' : lista ? 'scale-[1.03] border-[#fde047] ring-[1cqw] ring-[#fde047] brightness-125' : activa ? 'scale-[1.01] border-[#fde047] ring-[0.5cqw] ring-[#fde047]/70' : 'border-[#fcd34d]/70'
+                    } ${descartada ? 'scale-95 opacity-40' : ''}`}
+                    style={{ background: `${ok ? '#15803d' : ROCAS[k % ROCAS.length]}e0` }}
                   >
-                    <span className="mb-[1cqw] flex size-[clamp(1.6rem,5cqw,3rem)] items-center justify-center rounded-full bg-[#fde047] text-[length:clamp(.9rem,3cqw,1.8rem)] text-[#1e293b]" aria-hidden="true">{k + 1}</span>
-                    <span className="max-w-full px-[1cqw] leading-tight break-words" style={{ fontSize: `clamp(1.2rem, ${nOp > 3 ? 4.4 : nOp > 2 ? 5.6 : 7}cqw, 4rem)` }}>{o}</span>
-                    {lista && <span className="absolute bottom-[5%] rounded-full bg-[#fde047] px-[2cqw] py-[0.6cqw] text-[length:clamp(.8rem,2.6cqw,1.5rem)] text-[#1e293b]">¡Cierra la mano!</span>}
+                    <span className={`flex shrink-0 items-center justify-center rounded-full bg-[#fde047] text-[#1e293b] ${vertical ? 'size-[8cqw] text-[length:4.6cqw]' : 'mb-[1cqw] size-[clamp(1.6rem,5cqw,3rem)] text-[length:clamp(.9rem,3cqw,1.8rem)]'}`} aria-hidden="true">{k + 1}</span>
+                    <span
+                      className="min-w-0 leading-tight break-words"
+                      style={{ fontSize: vertical ? `clamp(.95rem, ${largo > 40 ? 4.2 : largo > 22 ? 4.8 : largo > 10 ? 6 : 7.5}cqw, 2.4rem)` : `clamp(1.2rem, ${nOp > 3 ? 4.4 : nOp > 2 ? 5.6 : 7}cqw, 4rem)` }}
+                    >
+                      {o}
+                    </span>
+                    {lista && <span className={`absolute rounded-full bg-[#fde047] px-[2cqw] py-[0.6cqw] text-[length:clamp(.7rem,2.8cqw,1.5rem)] text-[#1e293b] ${vertical ? 'top-[-1.2cqw] right-[3cqw]' : 'bottom-[5%]'}`}>¡Cierra la mano!</span>}
                     {descartada && <span className="absolute inset-0 flex items-center justify-center text-[length:clamp(2rem,9cqw,5rem)] text-[#fecaca]" aria-hidden="true">✖</span>}
                     {/* anillo de espera: se llena mientras mantienes la mano abierta sobre la respuesta */}
                     <span
@@ -321,15 +393,24 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                   </button>
                 );
               })}
-              {/* la mano del estudiante: abierta 🖐️ o cerrada ✊, sigue a la mano real */}
-              {camara && (
-                <span ref={figura} className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 text-[length:clamp(2.2rem,9cqw,5.5rem)] leading-none drop-shadow-lg transition-opacity duration-150" style={{ opacity: 0, left: '50%', top: '50%' }} aria-hidden="true">
-                  🖐️
-                </span>
-              )}
+              {!vertical && manoEnPantalla}
             </div>
+            {vertical && manoEnPantalla}
 
-            {camara && estado === 'activo' && !manoVisible && (
+            {/* estado: una línea corta dentro de la escena (en vertical); fuera de ella en pantallas anchas */}
+            {vertical && (
+              <p
+                role="status"
+                aria-live="assertive"
+                className={`absolute inset-x-[3%] bottom-[1.2%] z-20 flex h-[6.5%] items-center justify-center rounded-full px-[3cqw] text-center text-[length:clamp(.7rem,3.3cqw,1rem)] leading-tight font-extrabold text-[#ffffff] ${
+                  tipoEstado === 'ok' ? 'bg-[#047857]/90' : tipoEstado === 'mal' ? 'bg-[#be123c]/90' : 'bg-[#0f172a]/75'
+                }`}
+              >
+                <span className="line-clamp-2">{estadoTexto}</span>
+              </p>
+            )}
+
+            {!vertical && camaraViva && !manoVisible && (
               <div className="absolute inset-x-[3%] top-[3%] z-20 rounded-2xl bg-[#0f172a]/80 p-[1.5cqw] text-center text-[length:clamp(.8rem,2.6cqw,1.4rem)] font-extrabold text-[#ffffff]" role="status">
                 Muestra tu mano abierta a la cámara.
               </div>
@@ -346,9 +427,11 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         {camara && estado === 'error' && <ErrorCamara error={error} onReintentar={() => iniciar()} onTocar={pasarATocar} />}
       </div>
 
-      <p role="status" aria-live="assertive" className={`mt-3 min-h-7 text-center text-lg font-black ${aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave'}`}>
-        {aviso?.texto || ayuda}
-      </p>
+      {!vertical && (
+        <p role="status" aria-live="assertive" className={`mt-3 min-h-7 text-center text-lg font-black ${aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave'}`}>
+          {aviso?.texto || ayuda}
+        </p>
+      )}
       <p className="sr-only">{instruccion}</p>
 
       <style>{`
