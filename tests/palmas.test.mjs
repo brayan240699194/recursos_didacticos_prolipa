@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compararPatron, configPalmas, crearDetectorGolpes, palabraPalmas, patronRitmo, problemasPalmas } from '../src/dominio/juegos/palmasLogica.js';
+import { compararPatron, configPalmas, crearDetectorGolpes, frecuenciaDe, palabraPalmas, patronRitmo, problemasPalmas } from '../src/dominio/juegos/palmasLogica.js';
 
 /** Generador repetible. */
 function semilla(s = 7) {
@@ -11,8 +11,8 @@ function semilla(s = 7) {
 function golpesDe(det, senal, desde, hasta) {
   const out = [];
   for (let t = desde; t < hasta; t += 16) {
-    const [rms, periodo] = [].concat(senal(t));
-    const r = det.leer(rms, t, periodo);
+    const [rms, periodo, frecuencia] = [].concat(senal(t));
+    const r = det.leer(rms, t, periodo, frecuencia);
     if (r.golpe) out.push(r.en);
   }
   return out;
@@ -112,9 +112,21 @@ test('detector: hablar o gritar no cuenta; golpear la mesa sí', () => {
   // Un grito o una frase larga sin tono claro (ruido sostenido 400 ms): nada.
   const grito = (t) => (t >= 2600 && t < 3000 ? 0.3 : 0.01);
   assert.deepEqual(golpesDe(det, grito, 2400, 3300), []);
-  // Golpecito en la mesa: sube y se apaga en ~60 ms.
-  const mesa = (t) => (t >= 3400 && t < 3460 ? 0.2 * Math.exp(-(t - 3400) / 30) + 0.01 : 0.01);
-  assert.equal(golpesDe(det, mesa, 3300, 3800).length, 1);
+  // Palma: sube y se apaga en ~60 ms, con timbre agudo (≈ 2,5 kHz): cuenta.
+  const palma = (t) => (t >= 3400 && t < 3460 ? [0.2 * Math.exp(-(t - 3400) / 30) + 0.01, 0, 2500] : [0.01, 0, 0]);
+  assert.equal(golpesDe(det, palma, 3300, 3800).length, 1);
+  // Golpe en la mesa o «¡pa!» dicho en voz alta: igual de corto pero grave (≈ 400 Hz): no cuenta.
+  const grave = (t) => (t >= 4000 && t < 4060 ? [0.2 * Math.exp(-(t - 4000) / 30) + 0.01, 0, 400] : [0.01, 0, 0]);
+  assert.deepEqual(golpesDe(det, grave, 3900, 4400), []);
+});
+
+test('frecuenciaDe: distingue un sonido agudo de uno grave', () => {
+  const fs = 48000;
+  const tono = (f) => Float32Array.from({ length: 1024 }, (_, i) => Math.sin((2 * Math.PI * f * i) / fs));
+  assert.ok(Math.abs(frecuenciaDe(tono(300), fs) - 300) < 20);
+  assert.ok(Math.abs(frecuenciaDe(tono(2500), fs) - 2500) < 50);
+  const ruido = Float32Array.from({ length: 1024 }, () => Math.random() * 2 - 1);
+  assert.ok(frecuenciaDe(ruido, fs) > 4000, 'un chasquido (ruido ancho) es agudo');
 });
 
 test('detector: dos golpes casi juntos (eco) cuentan como uno', () => {

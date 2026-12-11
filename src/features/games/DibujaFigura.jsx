@@ -17,7 +17,7 @@ import {
   rellenar,
 } from '../../dominio/juegos/dibujoLogica.js';
 
-// «Dibuja la figura»: una hoja en blanco para dibujar y colorear con el dedo o el mouse.
+// «Dibuja y colorea»: una hoja en blanco para dibujar y colorear con el dedo o el mouse.
 // - dibujar: «Dibuja un triángulo» → el reconocedor geométrico (dominio/juegos/dibujoLogica.js) dice qué figura es.
 // - completar: falta un lado (o un cuarto del círculo) → se dibuja de un punto naranja al otro.
 // - libre: consignas del docente («Dibuja tu familia»), sin validación; se puede guardar como PNG.
@@ -27,16 +27,25 @@ import {
 
 const TAM = 800; // resolución interna del lienzo (cuadrado); se escala con el contenedor
 const ESCALA = TAM / 100; // coordenadas del reconocedor: 0..100
+// Paleta multicolor (15 colores) + «Más colores» (selector libre del sistema).
 const COLORES = [
   ['#111827', 'Negro'],
+  ['#6b7280', 'Gris'],
+  ['#ffffff', 'Blanco'],
+  ['#92400e', 'Café'],
+  ['#fdba74', 'Durazno'],
   ['#ef4444', 'Rojo'],
+  ['#ec4899', 'Rosado'],
   ['#f97316', 'Naranja'],
   ['#facc15', 'Amarillo'],
-  ['#22c55e', 'Verde'],
-  ['#3b82f6', 'Azul'],
+  ['#84cc16', 'Verde limón'],
+  ['#16a34a', 'Verde'],
+  ['#14b8a6', 'Turquesa'],
+  ['#38bdf8', 'Celeste'],
+  ['#2563eb', 'Azul'],
   ['#a855f7', 'Morado'],
-  ['#ec4899', 'Rosado'],
 ];
+const ARCOIRIS = 'conic-gradient(#ef4444, #f97316, #facc15, #22c55e, #38bdf8, #6366f1, #a855f7, #ec4899, #ef4444)';
 const GROSORES = [
   [6, 'Fino'],
   [14, 'Medio'],
@@ -343,7 +352,7 @@ function Ronda({ ronda, ctx }) {
               <Trash2 className="size-5" aria-hidden="true" />
             </Herramienta>
           </div>
-          <div className="flex items-center justify-between gap-1" role="radiogroup" aria-label="Color">
+          <div className="grid grid-cols-8 justify-items-center gap-1" role="radiogroup" aria-label="Color">
             {COLORES.map(([hex, nombre]) => (
               <button
                 key={hex}
@@ -360,6 +369,22 @@ function Ronda({ ronda, ctx }) {
                 style={{ background: hex }}
               />
             ))}
+            <label
+              title="Más colores"
+              className={`relative size-8 shrink-0 cursor-pointer rounded-full border-2 border-[#ffffff] shadow transition active:scale-90 ${COLORES.some(([h]) => h === color) ? 'ring-1 ring-[#94a3b8]' : 'ring-4 ring-[#7c3aed]'}`}
+              style={{ background: COLORES.some(([h]) => h === color) ? ARCOIRIS : `radial-gradient(${color} 45%, transparent 47%), ${ARCOIRIS}` }}
+            >
+              <span className="sr-only">Más colores</span>
+              <input
+                type="color"
+                value={color}
+                onChange={(e) => {
+                  setColor(e.target.value);
+                  if (herramienta === 'borrador') setHerramienta('lapiz');
+                }}
+                className="absolute inset-0 size-full cursor-pointer opacity-0"
+              />
+            </label>
           </div>
           <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Grosor">
             {GROSORES.map(([px, nombre]) => (
@@ -415,7 +440,7 @@ export default function DibujaFigura({ actividad, onComplete }) {
   const juego = {
     icono: libre ? Palette : Shapes,
     color: '#7c3aed',
-    titulo: actividad.titulo || (libre ? 'Dibujo libre' : 'Dibuja la figura'),
+    titulo: actividad.titulo || (libre ? 'Dibujo libre' : 'Dibuja y colorea'),
     instruccion: actividad.instruccion || (libre ? 'Dibuja y colorea lo que te piden.' : 'Dibuja las figuras con el dedo o el mouse, y coloréalas.'),
     reglas: libre
       ? [`${cfg.consignas.length} ${cfg.consignas.length === 1 ? 'dibujo' : 'dibujos'}`, 'Colorea a tu gusto', 'Guarda tu dibujo']

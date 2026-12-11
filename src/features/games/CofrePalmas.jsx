@@ -5,7 +5,7 @@ import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import { bytesAMuestras, periodicidad, rmsDe } from '../../dominio/juegos/soplido.js';
-import { INTENTOS_PALMAS, PULSO_MS, REFRACTARIO_MS, SILENCIO_FIN_MS, compararPatron, configPalmas, crearDetectorGolpes, puntosPalmas } from '../../dominio/juegos/palmasLogica.js';
+import { frecuenciaDe, INTENTOS_PALMAS, PULSO_MS, REFRACTARIO_MS, SILENCIO_FIN_MS, compararPatron, configPalmas, crearDetectorGolpes, puntosPalmas } from '../../dominio/juegos/palmasLogica.js';
 
 // Cofre de las palmas (micrófono)
 // Cada ronda es un cofre con candado. Se abre dando palmas (o golpecitos en la mesa):
@@ -351,8 +351,10 @@ export default function CofrePalmas({ actividad, onComplete }) {
       }
       const rms = rmsDe(muestras);
       // La voz tiene tono (es periódica); una palma no: solo se mide cuando suena fuerte.
-      const periodo = rms > detector.current.umbral ? periodicidad(muestras, m.ctx.sampleRate) : 0;
-      const r = detector.current.leer(rms, t, periodo);
+      const fuerte = rms > detector.current.umbral;
+      const periodo = fuerte ? periodicidad(muestras, m.ctx.sampleRate) : 0;
+      // Una palma suena aguda (chasquido); la voz y un golpe en la mesa, graves.
+      const r = detector.current.leer(rms, t, periodo, fuerte ? frecuenciaDe(muestras, m.ctx.sampleRate) : 0);
       if (r.calibrando !== calibRef.current) {
         calibRef.current = r.calibrando;
         setCalibrando(r.calibrando);

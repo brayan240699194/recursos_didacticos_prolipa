@@ -320,11 +320,11 @@ export default {
   (`camara-robot`), ordena la secuencia con pinza (`camara-secuencia`), apunta con la nariz (`camara-cabeza`, antes «Responde con la cabeza»), sí o no con la cabeza
   (`camara-sino`), come la respuesta (`camara-boca`), elige con la mirada (`camara-mirada`) y, para el proyector, la escalada (`camara-escalada`) y las baldosas gigantes (`camara-baldosas`; ver «Para el proyector»).
   - «Sí o no con la cabeza» (`SiNoCabeza.jsx`, `sinoLogica.js`): usa `useCara`; asentir (oscilación vertical de la nariz respecto de los ojos) = verdadero,
-    negar (oscilación horizontal) = falso; cuenta cambios de dirección en una ventana de 1,5 s y pide quietud entre respuestas. Formato `afirmaciones`.
+    negar (oscilación horizontal) = falso; pide 3 cambios de dirección amplios (dos cabeceos completos) en una ventana de 2 s y quietud entre respuestas. Formato `afirmaciones`.
   - «Come la respuesta» y «Elige con la mirada» usan `camara/useRostro.js`: MediaPipe `FaceLandmarker` (478 puntos + blendshapes, ~3,6 MB,
     `public/mediapipe/models/face_landmarker.task`). Boca: `jawOpen` con histéresis, el monstruito sigue los labios (13/14). Mirada: pose de la cabeza
-    + blendshapes `eyeLook*`, calibra el centro (estrella) y elige al sostener 0,9 s; fuera de la zona del centro cuenta la tarjeta más cercana
-    (`tarjetaBajo`: basta mirar hacia su lado mientras se lee). Sin probar con cámara real en el navegador automatizado.
+    + blendshapes `eyeLook*`, calibra el centro (estrella), da `LECTURA_MS` (3 s) para leer cada pregunta y elige al sostener
+    1,8 s sobre la tarjeta (solo cuenta mirar la tarjeta: entre tarjetas no se elige). Sin probar con cámara real en el navegador automatizado.
   - Con Tailwind 4, `-translate-x-1/2` usa la propiedad CSS `translate`: una animación propia con `translate:` lo pisa (las burbujas se salían);
     incluye el `-50% -50%` en los `@keyframes` o anima con `transform`.
   - «Apunta con la nariz» (`CabezaResponde.jsx`) no usa manos: `camara/useCara.js` corre MediaPipe `FaceDetector`
@@ -363,13 +363,13 @@ export default {
   Reglas puras en `escaladaLogica.js` y `baldosasLogica.js` (partida, turnos y ganador) con `tests/eleccionMano.test.mjs`, `tests/escalada.test.mjs` y `tests/baldosas.test.mjs`.
   Sin cámara se toca la respuesta o se usan las teclas 1–4. Para probar en el navegador sin cámara real: modo táctil.
   No hay seguimiento de cuerpo entero: se probó con `PoseLandmarker` (modelo de ~6 MB, worker aparte) y se retiró porque el gesto de la mano es más claro para niños. Si se quisiera volver, hay que agregar un worker y el modelo en `scripts/setup-mediapipe.mjs`.
-- **Dibujo:** `games/DibujaFigura.jsx` (`dibuja-figura`, sobre `MarcoRondas`): hoja blanca con lápiz, bote de pintura (`rellenar`), borrador, deshacer,
-  8 colores y 3 grosores. `dibujoLogica.js` reconoce figuras sin IA (cierre, vértices, curvatura, lados y ángulos) usando solo los trazos del lápiz;
+- **Dibujo:** «Dibuja y colorea», `games/DibujaFigura.jsx` (`dibuja-figura`, sobre `MarcoRondas`): hoja blanca con lápiz, bote de pintura (`rellenar`), borrador, deshacer,
+  15 colores + «Más colores» (`input type=color`) y 3 grosores. `dibujoLogica.js` reconoce figuras sin IA (cierre, vértices, curvatura, lados y ángulos) usando solo los trazos del lápiz;
   modos dibujar, completar el lado que falta, mixto y libre (consignas del docente, sin calificar, «Guardar dibujo» en PNG). La portada siempre
   ofrece «Dibujo libre» (`InicioJuego` acepta `extra`; `MarcoRondas` acepta `juego.extraInicio`, `empezar` y `sinIntentos`).
 - **Plantillas de verdadero o falso:** `ejemploDeTipo` rellena `afirmaciones` con afirmaciones reales del contenido (para «Ver» de `camara-sino`).
-- **Palmas:** `games/CofrePalmas.jsx` (`ritmo-palmas`): `palmasLogica.js` detecta golpes por subida brusca de energía que se apaga en < 140 ms y sin tono
-  (`periodicidad` de `soplido.js`): la voz y los ruidos largos no cuentan. Refractario 150 ms; ignora el micrófono mientras el juego habla o toca. Modos: una palma por sílaba (`silabasLogica.js`) o repetir un ritmo (intervalos con 35 % de tolerancia).
+- **Palmas:** `games/CofrePalmas.jsx` (`ritmo-palmas`): `palmasLogica.js` detecta golpes por subida brusca de energía que se apaga en < 140 ms, sin tono
+  (`periodicidad` de `soplido.js`) y agudos (`frecuenciaDe` ≥ 1 kHz: un golpe en la mesa o «¡pa!» son graves): la voz y los ruidos largos no cuentan. Refractario 150 ms; ignora el micrófono mientras el juego habla o toca. Modos: una palma por sílaba (`silabasLogica.js`) o repetir un ritmo (intervalos con 35 % de tolerancia).
 - **Micrófono:** `games/SoplaAvanza.jsx` (Web Audio, `AnalyserNode` sin conectar a los altavoces); su lógica pura está en
   `dominio/juegos/soplido.js`. La voz no empuja el barco: `periodicidad` (autocorrelación, la voz tiene tono y el soplido es ruido) ≥ 0,5 anula la fuerza mientras se habla y 400 ms después. Sin micrófono ofrece un botón.
 - Las pruebas con cámara real no se pueden automatizar: en Edge solo se prueban con el mouse y el teclado.

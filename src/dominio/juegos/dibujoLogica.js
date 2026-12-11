@@ -1,4 +1,4 @@
-// «Dibuja la figura» — lógica pura (sin DOM): figuras, rondas y reconocimiento geométrico de trazos a mano alzada.
+// «Dibuja y colorea» — lógica pura (sin DOM): figuras, rondas y reconocimiento geométrico de trazos a mano alzada.
 //
 // Coordenadas del lienzo: 0..100 en x y en y (y hacia abajo). Un trazo = [{ x, y }, …]; un dibujo = [trazo, …].
 // Reconocedor (sin IA, tolerante con trazos de niños):

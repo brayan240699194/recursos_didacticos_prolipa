@@ -41,10 +41,18 @@ test('sí o no: cuenta cambios de dirección con banda muerta', () => {
 });
 
 test('sí o no: asentir es «sí» y negar es «no»', () => {
-  const asentir = mover(crearLectorGesto(), 1200, temblor(0.01), (t) => 0.6 + onda(0.08, 500)(t));
+  const asentir = mover(crearLectorGesto(), 1600, temblor(0.01), (t) => 0.6 + onda(0.14, 600)(t));
   assert.equal(asentir.gesto, 'si');
-  const negar = mover(crearLectorGesto(), 1200, onda(0.15, 550), (t) => 0.6 + temblor(0.01)(t));
+  const negar = mover(crearLectorGesto(), 1600, onda(0.22, 650), (t) => 0.6 + temblor(0.01)(t));
   assert.equal(negar.gesto, 'no');
+});
+
+test('sí o no: un movimiento pequeño o un solo cabeceo no responden', () => {
+  assert.equal(mover(crearLectorGesto(), 2000, temblor(0.01), (t) => 0.6 + onda(0.05, 500)(t)).gesto, null, 'cabeceo pequeño');
+  assert.equal(mover(crearLectorGesto(), 2000, onda(0.08, 550), (t) => 0.6 + temblor(0.01)(t)).gesto, null, 'giro pequeño');
+  // Un solo «sí» (bajar y subir una vez) no basta: hacen falta dos.
+  const uno = (t) => 0.6 + (t < 500 ? 0.14 * Math.sin((Math.PI * t) / 500) : 0);
+  assert.equal(mover(crearLectorGesto(), 1500, temblor(0.01), uno).gesto, null, 'un solo cabeceo');
 });
 
 test('sí o no: quieto, temblor o un solo giro largo no responden', () => {

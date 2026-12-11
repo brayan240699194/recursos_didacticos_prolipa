@@ -14,14 +14,14 @@ import { giroDe } from './cabezaLogica.js';
 export { giroDe };
 export const VIDAS_SINO = 3;
 export const SEGUNDOS_SINO = 12; // por afirmación
-export const VENTANA_MS = 1500; // historial que se mira para reconocer un vaivén
+export const VENTANA_MS = 2000; // historial que se mira para reconocer un vaivén
 export const QUIETO_MS = 400; // quieto tras un gesto (o al cambiar de afirmación) antes del siguiente
-export const AMPLITUD_SI = 0.1; // recorrido mínimo del cabeceo para asentir
-export const AMPLITUD_NO = 0.15; // recorrido mínimo del giro para negar
-const BANDA_SI = 0.04; // un cambio de dirección cuenta si se devuelve al menos esto (filtra el temblor)
-const BANDA_NO = 0.06;
-const DOMINIO = 1.2; // el eje del gesto debe moverse al menos 1,2 veces más (relativo) que el otro
-const CAMBIOS = 2;
+export const AMPLITUD_SI = 0.18; // recorrido mínimo del cabeceo para asentir (un «sí» claro, no un temblor)
+export const AMPLITUD_NO = 0.28; // recorrido mínimo del giro para negar
+const BANDA_SI = 0.08; // un cambio de dirección cuenta si se devuelve al menos esto (filtra el temblor)
+const BANDA_NO = 0.12;
+const DOMINIO = 1.6; // el eje del gesto debe moverse al menos 1,6 veces más (relativo) que el otro
+const CAMBIOS = 3; // ida, vuelta, ida y vuelta: dos cabeceos (o dos negaciones) completos
 
 /**
  * Afirmaciones listas para jugar (mezcladas). Descarta las que no tienen texto o no dicen si son verdaderas.

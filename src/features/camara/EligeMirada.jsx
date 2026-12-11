@@ -21,6 +21,7 @@ import {
   lugaresTarjetas,
   rondasMirada,
   soltarPermanencia,
+  LECTURA_MS,
   tarjetaBajo,
 } from '../../dominio/juegos/miradaLogica.js';
 
@@ -37,6 +38,7 @@ const MENSAJES = {
   cargando: 'Preparando la cámara…',
   sinCara: 'No veo tu cara: ponte frente a la cámara, con buena luz.',
   calibrando: 'Mira la estrella del centro…',
+  leyendo: 'Lee la pregunta y las respuestas…',
   listo: 'Mira la respuesta correcta y sostén la mirada.',
 };
 
@@ -61,7 +63,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const lugares = useMemo(() => lugaresTarjetas(ronda?.opciones.length || 2), [ronda]);
 
   // Estado del seguimiento (refs: cambia en cada cuadro sin re-render).
-  const seg = useRef({ cal: crearCalibracion(), perm: crearPermanencia(), fx: crearFiltro({ minCorte: 0.9, beta: 4 }), fy: crearFiltro({ minCorte: 0.9, beta: 4 }) });
+  const seg = useRef({ leerHasta: 0, cal: crearCalibracion(), perm: crearPermanencia(), fx: crearFiltro({ minCorte: 0.9, beta: 4 }), fy: crearFiltro({ minCorte: 0.9, beta: 4 }) });
   const lugaresRef = useRef(lugares);
   lugaresRef.current = lugares;
   const cursor = useRef(null);
@@ -92,6 +94,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       setLectura('calibrando');
       return;
     }
+    if (!s.leerHasta) s.leerHasta = t + LECTURA_MS; // primera pregunta: tiempo para leer
     const c = cursorDe(dir, cal.centro);
     const x = s.fx.filtrar(c.x, t);
     const y = s.fy.filtrar(c.y, t);
@@ -100,8 +103,10 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       cursor.current.style.left = `${x * 100}%`;
       cursor.current.style.top = `${y * 100}%`;
     }
-    setLectura('listo');
-    if (bloqueado.current) {
+    const leyendo = t < s.leerHasta;
+    setLectura(leyendo ? 'leyendo' : 'listo');
+    if (bloqueado.current || leyendo) {
+      if (leyendo) s.perm.indice = -1;
       pintarRelleno(-1, 0);
       return;
     }
@@ -123,6 +128,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     s.fx.reiniciar();
     s.fy.reiniciar();
     s.perm = crearPermanencia();
+    s.leerHasta = 0;
     pintarRelleno(-1, 0);
     setLectura('calibrando');
   };
@@ -137,6 +143,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       bloqueado.current = false;
       const s = seg.current;
       soltarPermanencia(s.perm, s.perm.indice); // la tarjeta que se mira no cuenta hasta salir de ella
+      if (s.leerHasta) s.leerHasta = performance.now() + LECTURA_MS; // nueva pregunta: tiempo para leerla
       pintarRelleno(-1, 0);
       setResultado(null);
       setAviso(null);
