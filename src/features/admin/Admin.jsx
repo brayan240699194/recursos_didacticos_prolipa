@@ -4,7 +4,7 @@
 // tiene la cuenta de servicio, el docente queda en la fase 'docente': solo «Mis cursos».
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { BookOpen, Bot, Download, Upload, CircleCheck, GraduationCap, House, LayoutDashboard, LayoutTemplate, Redo2, Save, School, Settings, Tags, TriangleAlert, Undo2, Users, X } from 'lucide-react';
+import { BookOpen, Bot, ChartColumn, Download, Upload, CircleCheck, GraduationCap, House, LayoutDashboard, LayoutTemplate, Redo2, Save, School, Settings, Tags, TriangleAlert, Undo2, Users, X } from 'lucide-react';
 import {
   CLAVE_BORRADOR, adminLocalPermitido, cargarCurriculo, esCurriculoValido, guardarCurriculo, modoFirebase, observarSesion, salir,
 } from '../../aplicacion/contenido.js';
@@ -20,6 +20,7 @@ import PanelIA from './PanelIA.jsx';
 import PanelMaterias from './PanelMaterias.jsx';
 import PanelPareja from './PanelPareja.jsx';
 import PanelPlantillas from './PanelPlantillas.jsx';
+import PanelReportes from './PanelReportes.jsx';
 import PanelResumen from './PanelResumen.jsx';
 import { Confirmar } from './ui.jsx';
 
@@ -30,6 +31,7 @@ const SECCIONES = {
   plantillas: { grupo: 'Contenido', nombre: 'Plantillas', Icono: LayoutTemplate, ayuda: '' },
   pareja: { grupo: 'Contenido', nombre: 'Juegos en pareja', Icono: Users, ayuda: 'Enciende o apaga cada juego y elige qué grados lo ven. Opcional: agrega tus propias preguntas.' },
   cursos: { grupo: 'Organización', nombre: 'Mis cursos', Icono: School, ayuda: 'Toca un curso para elegir qué asignaturas ven sus estudiantes.' },
+  reportes: { grupo: 'Organización', nombre: 'Reportes', Icono: ChartColumn, ayuda: 'Mira qué juegos terminaron tus estudiantes: quién, a qué hora, cuánto tardó y qué puntaje sacó.' },
   asignaturas: { grupo: 'Organización', nombre: 'Asignaturas', Icono: Tags, ayuda: 'Toca una asignatura para cambiar su nombre, ícono o color, u ocultarla sin borrar nada. Para ocultarla solo en un grado, hazlo desde Grados.' },
   grados: { grupo: 'Organización', nombre: 'Grados', Icono: GraduationCap, ayuda: 'Toca un grado para cambiar su nombre, color u orden, u ocultarlo sin borrar su contenido.' },
   ia: { grupo: 'Organización', nombre: 'Tutor IA', Icono: Bot, ayuda: 'Configura el asistente que da pistas y explicaciones a los estudiantes.' },
@@ -45,6 +47,7 @@ const GRUPOS = [
 /** Panel del docente con cuenta Prolipa: solo sus cursos. */
 const SECCIONES_DOCENTE = {
   cursos: { grupo: 'Cursos', nombre: 'Mis cursos', Icono: School, ayuda: 'Toca un curso para elegir qué asignaturas ven sus estudiantes. Se guarda al pulsar «Guardar asignaturas».' },
+  reportes: { grupo: 'Cursos', nombre: 'Reportes', Icono: ChartColumn, ayuda: 'Mira qué juegos terminaron tus estudiantes: quién, a qué hora, cuánto tardó y qué puntaje sacó.' },
 };
 const GRUPOS_DOCENTE = [{ id: 'Cursos', nombre: 'Mis cursos', Icono: School }];
 const ROL_TEXTO = { docente: 'Docente', admin: 'Administrador' };
@@ -63,6 +66,7 @@ export default function Admin() {
   const [data, setData] = useState(null);
   const [sucio, setSucio] = useState(false);
   const [tab, setTab] = useState('resumen');
+  const [tabDocente, setTabDocente] = useState('cursos');
   const [msg, setMsg] = useState('');
   const [conf, setConf] = useState(null);
   const [irA, setIrA] = useState(null);
@@ -402,9 +406,9 @@ export default function Admin() {
     },
     pedir: setConf,
     vista: abrirVista,
-    ir: ({ grado, materia, leccion, tab: t }) => {
+    ir: ({ grado, materia, leccion, tab: t, abrir }) => {
       if (t) return setTab(t);
-      setIrA({ grado: grado ?? '', materia: materia ?? '', leccion, k: Date.now() });
+      setIrA({ grado: grado ?? '', materia: materia ?? '', leccion, abrir: Boolean(abrir), k: Date.now() });
       setTab('contenido');
     },
   };
@@ -429,14 +433,14 @@ export default function Admin() {
       <MarcoAdmin
         secciones={SECCIONES_DOCENTE}
         grupos={GRUPOS_DOCENTE}
-        tab="cursos"
-        setTab={() => {}}
+        tab={tabDocente}
+        setTab={setTabDocente}
         usuario={usuarioPanel}
         firebaseOn
         mostrarEstado={false}
         onSalir={() => cambiarSesionPanel(null)}
       >
-        <PanelCursos data={data} sesion={sesionPanel} onSesion={cambiarSesionPanel} />
+        {tabDocente === 'reportes' ? <PanelReportes data={data} sesion={sesionPanel} onSesion={cambiarSesionPanel} /> : <PanelCursos data={data} sesion={sesionPanel} onSesion={cambiarSesionPanel} />}
       </MarcoAdmin>
     ) : (
       <p className="p-8">Cargando…</p>
@@ -546,6 +550,7 @@ export default function Admin() {
         {tab === 'contenido' && <PanelContenido key={irA?.k || 0} inicial={irA} data={data} setData={cambiar} />}
         {tab === 'grados' && <PanelGrados data={data} setData={cambiar} />}
         {tab === 'cursos' && <PanelCursos data={data} sesion={sesionPanel} onSesion={cambiarSesionPanel} />}
+        {tab === 'reportes' && <PanelReportes data={data} sesion={sesionPanel} onSesion={cambiarSesionPanel} />}
         {tab === 'ia' && <PanelIA data={data} setData={cambiar} />}
         {tab === 'asignaturas' && <PanelMaterias data={data} setData={cambiar} />}
         {tab === 'pareja' && <PanelPareja data={data} setData={cambiar} pedir={setConf} abrir={abrirRuta} />}

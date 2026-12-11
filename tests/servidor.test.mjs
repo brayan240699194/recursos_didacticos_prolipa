@@ -444,3 +444,76 @@ test('rutas: panel-firebase solo para docentes y administradores', async () => {
   assert.equal(e.estado, 503);
   assert.equal(e.datos.error, MENSAJES.configuracion);
 });
+
+test('reportes: validarIntento y leerFiltros', async () => {
+  const { validarIntento, leerFiltros } = await import('../servidor/reportes.js');
+  const ahora = Date.UTC(2026, 11, 11, 16, 0, 0);
+  const base = { idCliente: 'i123abc', leccionId: 'l1', inicio: '2026-12-11T15:00:00.000Z', fin: '2026-12-11T15:02:00.000Z', aciertos: 3, total: 4, puntajeMax: 8, puntaje: 6 };
+  const ok = validarIntento(base, ahora);
+  assert.equal(ok.fila.segundos, 120);
+  assert.equal(ok.fila.puntaje, 6);
+  // El puntaje nunca supera el máximo ni 10, aunque el cliente mienta.
+  assert.equal(validarIntento({ ...base, puntaje: 99 }, ahora).fila.puntaje, 8);
+  assert.equal(validarIntento({ ...base, puntajeMax: 50, puntaje: 50 }, ahora).fila.puntaje, 10);
+  assert.equal(validarIntento({ ...base, aciertos: 40 }, ahora).fila.aciertos, 4);
+  assert.ok(validarIntento({ ...base, idCliente: '' }, ahora).error);
+  assert.ok(validarIntento({ ...base, fin: base.inicio.replace('15:00', '14:00') }, ahora).error, 'fin antes del inicio');
+  assert.ok(validarIntento({ ...base, fin: '2027-01-01T00:00:00Z' }, ahora).error, 'del futuro');
+  assert.ok(validarIntento({ ...base, inicio: '2026-11-01T00:00:00Z', fin: '2026-11-01T00:01:00Z' }, ahora).error, 'muy antiguo');
+  assert.ok(validarIntento(null, ahora).error);
+  const vacio = { institucion: null, grado: null, estudiante: null, curso: null, materia: null, desde: null, hasta: null };
+  assert.deepEqual(leerFiltros({ curso: '10', materia: 'mat', desde: '2026-12-01', hasta: 'x' }), { ...vacio, curso: 10, materia: 'mat', desde: '2026-12-01' });
+  assert.deepEqual(leerFiltros({ institucion: '2', grado: 'g4', estudiante: '7' }), { ...vacio, institucion: 2, grado: 'g4', estudiante: 7 });
+  assert.deepEqual(leerFiltros({ curso: "1' OR 1", materia: "a' OR 1=1", grado: "g' OR 1", estudiante: 'x', institucion: '1.5' }), vacio);
+});
+
+test('rutas: reportes (el estudiante envía, el docente solo ve los de sus cursos)', async () => {
+  const guardados = [];
+  const filas = [
+    { id: 1, usuario_id: 1, usuario: 'est.g4', nombres: 'Ana', apellidos: 'Paz', curso_id: 10, paralelo: 'A', grado_nombre: '4.º de Básica', institucion: 'Los Andes', materia_id: 'mat', materia_nombre: 'Matemática', leccion_titulo: 'Sumas', actividad_tipo: 'rondas', actividad_titulo: 'Suma', inicio: '2026-12-11T15:00:00Z', fin: '2026-12-11T15:02:00Z', segundos: 120, aciertos: 3, total: 4, puntaje_max: '8.0', puntaje: '6.0', practica: 0 },
+  ];
+  let ultimoSql = '';
+  let ultimosParams = [];
+  const consultar = async (sql, p = []) => {
+    if (sql.includes('FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE u.id = ?')) {
+      const u = { 1: { rol: 'estudiante', i: 1 }, 3: { rol: 'docente', i: 1 } }[p[0]];
+      return u ? [{ activo: 1, institucion_id: u.i, rol: u.rol }] : [];
+    }
+    if (sql.includes('FROM curso_usuarios cu JOIN cursos c')) return [{ id: 10, grado_id: 'g4' }];
+    if (sql.startsWith('INSERT INTO reportes_juego')) { guardados.push(p); return { affectedRows: 1 }; }
+    if (sql.includes('FROM reportes_juego r')) { ultimoSql = sql; ultimosParams = p; return filas; }
+    if (sql.includes('FROM cursos c') && sql.includes('i.nombre AS institucion')) return [{ id: 10, institucion_id: 1, institucion: 'Los Andes', grado_id: 'g4', grado_nombre: '4.º de Básica', paralelo: 'A' }];
+    if (sql.includes('FROM curso_usuarios cu') && sql.includes("ro.codigo = 'estudiante'")) return [{ id: 1, usuario: 'est.g4', nombres: 'Ana', apellidos: 'Paz', curso_id: 10 }];
+    throw new Error(`Consulta no prevista: ${sql}`);
+  };
+  const ahora = Date.UTC(2026, 11, 11, 16, 0, 0);
+  const api = crearApi({ bd: { consultar, transaccion: (fn) => fn(consultar) }, ahora: () => ahora });
+  const cab = (uid, rol) => ({ authorization: `Bearer ${crearToken({ uid, rol }, { ahora })}` });
+  const cuerpo = { idCliente: 'i123abc', leccionId: 'l1', leccionTitulo: 'Sumas', materiaId: 'mat', materiaNombre: 'Matemática', inicio: '2026-12-11T15:00:00.000Z', fin: '2026-12-11T15:02:00.000Z', aciertos: 3, total: 4, puntajeMax: 8, puntaje: 6 };
+
+  assert.equal((await api({ metodo: 'POST', ruta: '/reportes', cuerpo })).estado, 401);
+  assert.equal((await api({ metodo: 'DELETE', ruta: '/reportes', cabeceras: cab(1, 'estudiante') })).estado, 405);
+  assert.equal((await api({ metodo: 'POST', ruta: '/reportes', cuerpo: { ...cuerpo, idCliente: '' }, cabeceras: cab(1, 'estudiante') })).estado, 400);
+  const env = await api({ metodo: 'POST', ruta: '/reportes', cuerpo, cabeceras: cab(1, 'estudiante') });
+  assert.equal(env.estado, 200);
+  assert.equal(guardados.length, 1);
+  assert.equal(guardados[0][0], 1, 'usuario de la sesión, no del cuerpo');
+  assert.equal(guardados[0][1], 10, 'curso del estudiante');
+
+  assert.equal((await api({ metodo: 'GET', ruta: '/reportes', cabeceras: cab(1, 'docente') })).estado, 403, 'un estudiante no ve reportes');
+  const lista = await api({ metodo: 'GET', ruta: '/reportes', consulta: { materia: 'mat', desde: '2026-12-01', curso: "10' OR 1=1" }, cabeceras: cab(3, 'docente') });
+  assert.equal(lista.estado, 200);
+  assert.equal(lista.datos.filas[0].estudiante, 'Ana Paz');
+  assert.equal(lista.datos.filas[0].puntajeMax, 8);
+  assert.equal(lista.datos.filas[0].grado, '4.º de Básica');
+  assert.ok(ultimoSql.includes('usuario_id = ?') && ultimoSql.includes('r.materia_id = ?') && ultimoSql.includes('r.fin >= ?'));
+  assert.ok(!ultimoSql.includes('OR 1=1'), 'los filtros van como parámetros');
+  assert.deepEqual(ultimosParams, [3, 'mat', '2026-12-01 00:00:00']);
+  assert.equal(lista.datos.rol, 'docente');
+  assert.deepEqual(lista.datos.catalogo.estudiantes, [{ id: 1, usuario: 'est.g4', nombre: 'Ana Paz', cursoId: 10 }]);
+  assert.equal(lista.datos.catalogo.cursos[0].institucion, 'Los Andes');
+  // Filtros nuevos: institución, grado y estudiante van como parámetros.
+  await api({ metodo: 'GET', ruta: '/reportes', consulta: { institucion: '1', grado: 'g4', estudiante: '1' }, cabeceras: cab(3, 'docente') });
+  assert.ok(ultimoSql.includes('c.institucion_id = ?') && ultimoSql.includes('c.grado_id = ?') && ultimoSql.includes('r.usuario_id = ?'));
+  assert.deepEqual(ultimosParams, [3, 1, 'g4', 1]);
+});

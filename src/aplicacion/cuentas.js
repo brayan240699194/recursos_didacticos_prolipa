@@ -73,4 +73,6 @@ export async function abrirPanelCompleto(sesion) {
 }
 
 export const cursosDocente = (token) => api.cursosDocente(token);
+/** Resultados de los juegos de los cursos del docente: { filas, limite }. Filtros: curso, materia, desde, hasta. */
+export const reporteDocente = (token, filtros) => api.reporteDocente(token, filtros);
 export const guardarMateriasCurso = (token, curso, materias) => api.guardarMateriasCurso(token, curso, materias);

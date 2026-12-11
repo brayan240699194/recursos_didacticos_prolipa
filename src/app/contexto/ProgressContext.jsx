@@ -3,6 +3,7 @@ import { local, historial } from '../../aplicacion/almacenamiento.js';
 import {
   borrarToken, entrar, esCuentaDePanel, esSesionVencida, esSinConexion, guardarToken, leerToken, subirProgreso, traerMiCurso, traerProgreso,
 } from '../../aplicacion/cuentas.js';
+import { enviarResultado, vaciarCola } from '../../aplicacion/reportes.js';
 import {
   conMateriasCurso, datosCuenta, elegirProgreso, gradoAlEntrar, marcarActualizado, perfilDeCuenta, perfilDesdeCuenta, progresoDesdeRemoto,
 } from '../../dominio/cuentas/cuentas.js';
@@ -166,10 +167,14 @@ export function ProgressProvider({ children }) {
     return () => clearTimeout(t);
   }, [actualizado, cuentaId, perfilId, sincronizar]);
 
-  // Al volver la conexión, reintentar.
+  // Al volver la conexión, reintentar (también los resultados de juegos que quedaron sin enviar al docente).
   useEffect(() => {
     if (cuentaId == null) return;
-    const alVolver = () => sincronizar(true);
+    const alVolver = () => {
+      sincronizar(true);
+      vaciarCola();
+    };
+    vaciarCola();
     window.addEventListener('online', alVolver);
     return () => window.removeEventListener('online', alVolver);
   }, [cuentaId, sincronizar]);
@@ -254,6 +259,12 @@ export function ProgressProvider({ children }) {
     [perfilId],
   );
 
+  /** Envía al servidor el resultado de un juego para el reporte del docente (solo cuentas Prolipa; sin conexión queda en cola). */
+  const reportarIntento = useCallback(
+    (intento) => (cuentaId != null && perfilId ? enviarResultado(perfilId, intento) : undefined),
+    [perfilId, cuentaId],
+  );
+
   /**
    * Completa una lección: calcula recompensas, actualiza racha, evalúa insignias.
    * Devuelve { xp, monedas, nuevasInsignias, racha } para la pantalla de celebración.
@@ -327,11 +338,11 @@ export function ProgressProvider({ children }) {
       perfiles, perfil, progreso, sync,
       seleccionarPerfil, crearPerfil, actualizarPerfil, eliminarPerfil,
       entrarConCuenta, cerrarSesionCuenta, sincronizar,
-      registrarIntento, completarLeccion, ganarXp, actualizarAjustes, exportar, importar,
+      registrarIntento, reportarIntento, completarLeccion, ganarXp, actualizarAjustes, exportar, importar,
     }),
     [perfiles, perfil, progreso, sync, seleccionarPerfil, crearPerfil, actualizarPerfil, eliminarPerfil,
       entrarConCuenta, cerrarSesionCuenta, sincronizar,
-      registrarIntento, completarLeccion, ganarXp, actualizarAjustes, exportar, importar],
+      registrarIntento, reportarIntento, completarLeccion, ganarXp, actualizarAjustes, exportar, importar],
   );
 
   return <ProgressContext.Provider value={valor}>{children}</ProgressContext.Provider>;

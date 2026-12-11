@@ -7,6 +7,7 @@ import { Modal } from '../../ui/componentes/Comunes.jsx';
 import { IconoActividad } from '../../ui/componentes/Iconos.jsx';
 import { Distintivo } from '../../ui/componentes/Iconos.jsx';
 import AjusteAPantalla from '../../ui/componentes/AjusteAPantalla.jsx';
+import { PUNTAJE_MAXIMO } from '../../dominio/progreso/puntaje.js';
 import { agregarActividad, crearLeccionCon, ejemploDeTipo, leccionesDe, usosPorTipo } from '../../dominio/contenido/plantillas.js';
 import { esVisible } from '../../dominio/contenido/visibilidad.js';
 import { paginar } from '../../dominio/comun/utilidades.js';
@@ -108,123 +109,34 @@ export function VistaPlantilla({ tipo, data, onCerrar, onUsar }) {
   );
 }
 
-/** Elegir dónde agregar la plantilla: grado → asignatura → lección (o una nueva). */
-function UsarPlantilla({ tipo, data, onCerrar, onListo }) {
-  const def = TIPOS[tipo];
-  const recordado = useMemo(() => {
-    try {
-      return JSON.parse(localStorage.getItem(CLAVE_FILTRO) || '{}');
-    } catch {
-      return {};
-    }
-  }, []);
-  const [gradoId, setGradoId] = useState(data.grados.some((g) => g.id === recordado.grado) ? recordado.grado : data.grados[0]?.id);
-  const [materiaId, setMateriaId] = useState(data.materias.some((m) => m.id === recordado.materia) ? recordado.materia : data.materias[0]?.id);
-  const lecciones = leccionesDe(data, gradoId, materiaId);
-  const [leccionId, setLeccionId] = useState('');
-  const [titulo, setTitulo] = useState('');
-  const [conEjemplo, setConEjemplo] = useState(true);
-  // Si la plantilla tiene dificultad («nivel»), se elige aquí mismo: no hace falta abrir el editor para cambiarla.
-  const campoNivel = def.campos?.find((c) => c.k === 'sel' && c.n === 'nivel');
-  const [nivel, setNivel] = useState(def.nuevo?.nivel ?? campoNivel?.o?.[0]?.[0] ?? '');
-  const destino = leccionId && lecciones.some((l) => l.id === leccionId) ? leccionId : '';
-
-  const aplicar = (guardar = false) => {
-    const ejemplo = ejemploDeTipo(data, tipo, def.nuevo);
-    const act = conEjemplo && ejemplo ? ejemplo.actividad : clon(def.nuevo);
-    if (campoNivel && def.nuevo && 'nivel' in def.nuevo && nivel) act.nivel = nivel;
-    const materia = data.materias.find((m) => m.id === materiaId);
-    if (destino) return onListo(agregarActividad(data, destino, act), { grado: gradoId, materia: materiaId, leccion: destino }, guardar);
-    const r = crearLeccionCon(data, gradoId, materia, act, { titulo: titulo.trim() || def.nombre, nuevoId });
-    onListo(r.data, { grado: gradoId, materia: materiaId, leccion: r.leccionId }, guardar);
-  };
-
-  return (
-    <Modal abierto onCerrar={onCerrar} titulo={`Usar «${def.nombre}»`} ancho="max-w-lg">
-      <div className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Campo label="Grado">
-            <select className={inp} value={gradoId} onChange={(e) => (setGradoId(e.target.value), setLeccionId(''))}>
-              {data.grados.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.nombre}
-                  {esVisible(g) ? '' : ' (oculto)'}
-                </option>
-              ))}
-            </select>
-          </Campo>
-          <Campo label="Asignatura">
-            <select className={inp} value={materiaId} onChange={(e) => (setMateriaId(e.target.value), setLeccionId(''))}>
-              {data.materias.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.nombre}
-                </option>
-              ))}
-            </select>
-          </Campo>
-        </div>
-        <Campo label="Lección">
-          <select className={inp} value={destino} onChange={(e) => setLeccionId(e.target.value)}>
-            <option value="">Crear una lección nueva</option>
-            {lecciones.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.titulo} · {l.unidad}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        {!destino && (
-          <Campo label="Nombre de la lección nueva">
-            <input className={inp} placeholder={def.nombre} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
-          </Campo>
-        )}
-        {campoNivel && def.nuevo && 'nivel' in def.nuevo && (
-          <Campo label="Dificultad">
-            <select className={inp} value={nivel} onChange={(e) => setNivel(e.target.value)}>
-              {campoNivel.o.map(([valor, nombre]) => (
-                <option key={valor} value={valor}>
-                  {nombre}
-                </option>
-              ))}
-            </select>
-          </Campo>
-        )}
-        <fieldset className="space-y-1.5 text-sm">
-          <legend className="mb-1 text-xs font-bold text-suave">Contenido</legend>
-          <label className="flex items-center gap-2">
-            <input type="radio" checked={conEjemplo} onChange={() => setConEjemplo(true)} /> Con el contenido del ejemplo, para cambiarlo después
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="radio" checked={!conEjemplo} onChange={() => setConEjemplo(false)} /> Vacía, para llenarla desde cero
-          </label>
-        </fieldset>
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" className={`${btn} bg-slate-200`} onClick={onCerrar}>
-            Cancelar
-          </button>
-          <button type="button" className={`${btn} border border-borde hover:bg-marca-50`} onClick={() => aplicar(false)} disabled={!gradoId || !materiaId}>
-            Agregar y abrir
-          </button>
-          <button type="button" className={`${btn} bg-marca-600 text-white shadow-azul hover:bg-marca-700`} onClick={() => aplicar(true)} disabled={!gradoId || !materiaId}>
-            Agregar y guardar
-          </button>
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
-
 const POR_PAGINA = 12;
 
 export default function PanelPlantillas({ data, setData }) {
-  const { ir, guardar } = useAcciones();
+  const { ir } = useAcciones();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('todas');
   const [materia, setMateria] = useState('');
   const [pagina, setPagina] = useState(1);
   const [ver, setVer] = useState(null);
-  const [usar, setUsar] = useState(null);
+  /** «Usar»: crea el tema con el juego (con ejemplo, 10 puntos) y abre «Crear juegos» para configurarlo todo allí. */
+  const usarDirecto = (id) => {
+    const def = TIPOS[id];
+    let recordado = {};
+    try {
+      recordado = JSON.parse(localStorage.getItem(CLAVE_FILTRO) || '{}');
+    } catch {
+      /* sin filtro recordado */
+    }
+    const m = data.materias.find((x) => x.id === (materia || recordado.materia)) || data.materias[0];
+    const g = data.grados.find((x) => x.id === recordado.grado) || data.grados[0];
+    if (!m || !g) return;
+    const ejemplo = ejemploDeTipo(data, id, def.nuevo);
+    const act = ejemplo ? ejemplo.actividad : clon(def.nuevo);
+    act.puntajeMax = PUNTAJE_MAXIMO;
+    const r = crearLeccionCon(data, g.id, m, act, { titulo: def.nombre, nuevoId });
+    setData(r.data);
+    ir({ grado: g.id, materia: m.id, leccion: r.leccionId, abrir: true });
+  };
   const usos = useMemo(() => usosPorTipo(data), [data]);
   // En el orden de las categorías, para que «Todas» no salga mezclado.
   const orden = (id) => CATEGORIAS.findIndex((c) => c.id === categoriaDe(id).id);
@@ -297,7 +209,7 @@ export default function PanelPlantillas({ data, setData }) {
               <button type="button" className={`${btn} border border-borde hover:bg-marca-50`} onClick={() => setVer(id)}>
                 Ver
               </button>
-              <button type="button" className={`${btn} bg-marca-600 text-white hover:bg-marca-700`} onClick={() => setUsar(id)}>
+              <button type="button" className={`${btn} bg-marca-600 text-white hover:bg-marca-700`} onClick={() => usarDirecto(id)}>
                 Usar
               </button>
             </div>
@@ -331,20 +243,7 @@ export default function PanelPlantillas({ data, setData }) {
       )}
       {!lista.length && <p className="rounded-2xl border border-dashed border-borde p-8 text-center text-sm text-suave">{materia ? `Aún no hay juegos en ${nombreMateria} con esos filtros.` : 'No hay plantillas con ese nombre.'}</p>}
 
-      {ver && <VistaPlantilla tipo={ver} data={data} onCerrar={() => setVer(null)} onUsar={() => (setUsar(ver), setVer(null))} />}
-      {usar && (
-        <UsarPlantilla
-          tipo={usar}
-          data={data}
-          onCerrar={() => setUsar(null)}
-          onListo={(d, destino, guardarYa) => {
-            setUsar(null);
-            if (guardarYa) return guardar(d); // se queda en Plantillas: el aviso confirma que quedó guardado
-            setData(d);
-            ir(destino);
-          }}
-        />
-      )}
+      {ver && <VistaPlantilla tipo={ver} data={data} onCerrar={() => setVer(null)} onUsar={() => (usarDirecto(ver), setVer(null))} />}
     </div>
   );
 }

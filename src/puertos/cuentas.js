@@ -49,9 +49,11 @@
  *  cursosDocente(token)                              → { rol, cursos: CursoDocente[] } (403 si no es docente)
  *  guardarMateriasCurso(token, curso, materias)      → { curso, materias } ([] = el curso ve todas)
  *  tokenPanelFirebase(token)                         → token personalizado de Firebase (panel completo; 403 si no es docente, 503 sin configurar)
+ *  enviarResultado(token, intento)                   → { guardado: true } (resultado de un juego terminado; repetir el mismo idCliente no duplica)
+ *  reporteDocente(token, filtros)                    → { rol, filas, limite, catalogo: { cursos, estudiantes } } (403 si no es docente; filtros: institucion, grado, curso, estudiante, materia, desde, hasta)
  *  preguntasBanco({ grado, materia, cantidad })      → { preguntas: PreguntaBanco[], total }
  *  materiasBanco(grado)                              → { materias: [{ id, nombre, preguntas }] }
  */
 
 /** Funciones que todo adaptador de cuentas debe exportar (lo comprueba tests/arquitectura.test.mjs). */
-export const FUNCIONES_CUENTAS = ['salud', 'iniciarSesion', 'leerProgreso', 'guardarProgreso', 'miCurso', 'cursosDocente', 'guardarMateriasCurso', 'tokenPanelFirebase', 'preguntasBanco', 'materiasBanco'];
+export const FUNCIONES_CUENTAS = ['salud', 'iniciarSesion', 'leerProgreso', 'guardarProgreso', 'miCurso', 'cursosDocente', 'guardarMateriasCurso', 'tokenPanelFirebase', 'enviarResultado', 'reporteDocente', 'preguntasBanco', 'materiasBanco'];

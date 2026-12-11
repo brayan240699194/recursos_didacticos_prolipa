@@ -7,6 +7,7 @@ import { bdPorDefecto } from './bd.js';
 import { crearToken, verificarToken, tokenDeCabecera } from './token.js';
 import { crearTokenFirebase } from './firebase.js';
 import { REGLAS, bloqueoRestante, clavesDeIntento, ipDe, mensajeBloqueo, trasFallo } from './limite.js';
+import { LIMITE_FILAS, filaDeReporte, leerFiltros, validarIntento } from './reportes.js';
 import {
   agruparOpciones, gradoValido, leerCantidad, materiaConFormato, mezclar, preguntaDeFilas,
 } from './banco.js';
@@ -323,6 +324,96 @@ export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatori
     });
   }
 
+  /**
+   * POST (estudiante): guarda el resultado de un juego terminado; repetir el mismo `idCliente` no duplica.
+   * GET (docente o admin): resultados de los cursos que administra, con filtros curso, materia, desde y hasta.
+   */
+  async function reportes(metodo, cuerpo, cabeceras, consulta) {
+    if (metodo !== 'GET' && metodo !== 'POST') return metodoNoPermitido(['GET', 'POST']);
+    const yo = await usuarioDeSesion(cabeceras);
+    if (yo.respuesta) return yo.respuesta;
+
+    if (metodo === 'POST') {
+      const valido = validarIntento(cuerpo, ahora());
+      if (valido.error) return error(400, valido.error, SIN_CACHE);
+      const f = valido.fila;
+      const [curso] = await consultar(
+        `SELECT c.id, c.grado_id FROM curso_usuarios cu JOIN cursos c ON c.id = cu.curso_id
+          WHERE cu.usuario_id = ? ORDER BY c.periodo DESC, c.id DESC LIMIT 1`,
+        [yo.uid],
+      );
+      await consultar(
+        `INSERT INTO reportes_juego
+           (usuario_id, curso_id, id_cliente, leccion_id, leccion_titulo, actividad_indice, actividad_tipo, actividad_titulo,
+            materia_id, materia_nombre, grado_id, inicio, fin, segundos, aciertos, total, puntaje_max, puntaje, practica)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE id = id`,
+        [yo.uid, curso?.id ?? null, f.idCliente, f.leccionId, f.leccionTitulo, f.actividadIndice, f.actividadTipo, f.actividadTitulo,
+          f.materiaId, f.materiaNombre, f.gradoId || curso?.grado_id || '', f.inicio, f.fin, f.segundos, f.aciertos, f.total,
+          f.puntajeMax, f.puntaje, f.practica],
+      );
+      return respuesta(200, { guardado: true }, SIN_CACHE);
+    }
+
+    if (!ROLES_DOCENTES.has(yo.rol)) return error(403, MENSAJES.soloDocentes, SIN_CACHE);
+    const alcance = cursosQueAdministra(yo);
+    const filtros = leerFiltros(consulta);
+    const condiciones = [alcance.sql];
+    const params = [...alcance.p];
+    if (filtros.institucion) { condiciones.push('c.institucion_id = ?'); params.push(filtros.institucion); }
+    if (filtros.grado) { condiciones.push('c.grado_id = ?'); params.push(filtros.grado); }
+    if (filtros.estudiante) { condiciones.push('r.usuario_id = ?'); params.push(filtros.estudiante); }
+    if (filtros.curso) { condiciones.push('c.id = ?'); params.push(filtros.curso); }
+    if (filtros.materia) { condiciones.push('r.materia_id = ?'); params.push(filtros.materia); }
+    if (filtros.desde) { condiciones.push('r.fin >= ?'); params.push(`${filtros.desde} 00:00:00`); }
+    if (filtros.hasta) { condiciones.push('r.fin < DATE_ADD(?, INTERVAL 1 DAY)'); params.push(`${filtros.hasta} 00:00:00`); }
+    const filas = await consultar(
+      `SELECT r.id, r.usuario_id, u.usuario, u.nombres, u.apellidos, c.id AS curso_id, c.paralelo, g.nombre AS grado_nombre,
+              i.nombre AS institucion, r.materia_id, r.materia_nombre, r.leccion_titulo, r.actividad_tipo, r.actividad_titulo,
+              r.inicio, r.fin, r.segundos, r.aciertos, r.total, r.puntaje_max, r.puntaje, r.practica
+         FROM reportes_juego r
+         JOIN usuarios u ON u.id = r.usuario_id
+         JOIN cursos c ON c.id = r.curso_id
+         JOIN grados g ON g.id = c.grado_id
+         JOIN instituciones i ON i.id = c.institucion_id
+        WHERE ${condiciones.join(' AND ')}
+        ORDER BY r.fin DESC
+        LIMIT ${LIMITE_FILAS}`,
+      params,
+    );
+    // Opciones de los filtros: los cursos y estudiantes que esta persona puede ver (el administrador ve todos los de su institución).
+    const cursosVisibles = await consultar(
+      `SELECT c.id, c.institucion_id, i.nombre AS institucion, c.grado_id, g.nombre AS grado_nombre, c.paralelo
+         FROM cursos c
+         JOIN grados g ON g.id = c.grado_id
+         JOIN instituciones i ON i.id = c.institucion_id
+        WHERE ${alcance.sql}
+        ORDER BY i.nombre, g.numero, c.paralelo
+        LIMIT 500`,
+      alcance.p,
+    );
+    const estudiantes = await consultar(
+      `SELECT u.id, u.usuario, u.nombres, u.apellidos, cu.curso_id
+         FROM curso_usuarios cu
+         JOIN cursos c ON c.id = cu.curso_id
+         JOIN usuarios u ON u.id = cu.usuario_id AND u.activo = 1
+         JOIN roles ro ON ro.id = u.rol_id AND ro.codigo = 'estudiante'
+        WHERE ${alcance.sql}
+        ORDER BY u.apellidos, u.nombres
+        LIMIT 3000`,
+      alcance.p,
+    );
+    return respuesta(200, {
+      rol: yo.rol,
+      filas: filas.map(filaDeReporte),
+      limite: LIMITE_FILAS,
+      catalogo: {
+        cursos: cursosVisibles.map((c) => ({ id: c.id, institucionId: c.institucion_id, institucion: c.institucion, gradoId: c.grado_id, grado: c.grado_nombre, paralelo: c.paralelo })),
+        estudiantes: estudiantes.map((e) => ({ id: e.id, usuario: e.usuario, nombre: [e.nombres, e.apellidos].filter(Boolean).join(' ') || e.usuario, cursoId: e.curso_id })),
+      },
+    }, SIN_CACHE);
+  }
+
   async function materiaExiste(id) {
     const [fila] = await consultar('SELECT 1 AS ok FROM materias WHERE id = ? LIMIT 1', [id]);
     return Boolean(fila);
@@ -397,6 +488,7 @@ export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatori
     '/mi-curso': ({ metodo, cabeceras }) => miCurso(metodo, cabeceras),
     '/cursos': ({ metodo, cuerpo, cabeceras }) => cursos(metodo, cuerpo, cabeceras),
     '/panel-firebase': ({ metodo, cabeceras }) => panelFirebase(metodo, cabeceras),
+    '/reportes': ({ metodo, cuerpo, cabeceras, consulta }) => reportes(metodo, cuerpo, cabeceras, consulta),
     '/banco': ({ metodo, consulta }) => banco(metodo, consulta),
     '/banco-materias': ({ metodo, consulta }) => bancoMaterias(metodo, consulta),
   };

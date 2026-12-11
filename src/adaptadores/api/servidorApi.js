@@ -91,6 +91,23 @@ export async function guardarMateriasCurso(token, curso, materias) {
   return { curso: cuerpo.curso ?? curso, materias: Array.isArray(cuerpo.materias) ? cuerpo.materias : materias };
 }
 
+export async function enviarResultado(token, intento) {
+  const { cuerpo } = await pedir('reportes', { metodo: 'POST', token, cuerpo: intento });
+  return { guardado: cuerpo.guardado === true };
+}
+
+export async function reporteDocente(token, filtros = {}) {
+  const q = new URLSearchParams(Object.entries(filtros).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+  const { cuerpo } = await pedir(`reportes${q.size ? `?${q}` : ''}`, { token });
+  const cat = cuerpo.catalogo || {};
+  return {
+    rol: cuerpo.rol || 'docente',
+    filas: Array.isArray(cuerpo.filas) ? cuerpo.filas : [],
+    limite: cuerpo.limite ?? 0,
+    catalogo: { cursos: Array.isArray(cat.cursos) ? cat.cursos : [], estudiantes: Array.isArray(cat.estudiantes) ? cat.estudiantes : [] },
+  };
+}
+
 export async function preguntasBanco({ grado, materia, cantidad = 10 }) {
   const q = new URLSearchParams({ grado, materia, cantidad: String(cantidad) });
   const { cuerpo } = await pedir(`banco?${q}`);

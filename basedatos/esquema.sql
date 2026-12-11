@@ -9,7 +9,7 @@
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS importaciones, intentos_acceso, progresos, curso_materias, curso_usuarios, cursos, usuarios, instituciones, roles,
+DROP TABLE IF EXISTS reportes_juego, importaciones, intentos_acceso, progresos, curso_materias, curso_usuarios, cursos, usuarios, instituciones, roles,
   juego_opciones, juego_elementos, juego_temas, juegos, tipos_juego,
   opciones, preguntas, tipos_pregunta, temas, libros, series, materias, grados;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -226,6 +226,36 @@ CREATE TABLE progresos (
   datos        LONGTEXT     NOT NULL CHECK (JSON_VALID(datos)),
   actualizado  DATETIME(3)  NOT NULL,                          -- marca del cliente: gana la más reciente
   CONSTRAINT fk_progresos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Reporte de juegos para el docente (un registro por juego terminado; ver migración 002).
+-- id_cliente evita duplicados cuando la app reintenta el envío tras perder la conexión.
+CREATE TABLE IF NOT EXISTS reportes_juego (
+  id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  usuario_id      INT UNSIGNED  NOT NULL,
+  curso_id        INT UNSIGNED  NULL,
+  id_cliente      VARCHAR(40)   NOT NULL,
+  leccion_id      VARCHAR(64)   NOT NULL,
+  leccion_titulo  VARCHAR(160)  NOT NULL DEFAULT '',
+  actividad_indice SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  actividad_tipo  VARCHAR(40)   NOT NULL DEFAULT '',
+  actividad_titulo VARCHAR(160) NOT NULL DEFAULT '',
+  materia_id      VARCHAR(32)   NOT NULL DEFAULT '',
+  materia_nombre  VARCHAR(100)  NOT NULL DEFAULT '',
+  grado_id        VARCHAR(8)    NOT NULL DEFAULT '',
+  inicio          DATETIME(3)   NOT NULL,
+  fin             DATETIME(3)   NOT NULL,
+  segundos        INT UNSIGNED  NOT NULL DEFAULT 0,
+  aciertos        SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  total           SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  puntaje_max     DECIMAL(3,1)  NOT NULL DEFAULT 10.0,
+  puntaje         DECIMAL(3,1)  NOT NULL DEFAULT 0.0,
+  practica        TINYINT(1)    NOT NULL DEFAULT 0,
+  creado          TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_rj_cliente (usuario_id, id_cliente),
+  KEY ix_rj_curso_fin (curso_id, fin),
+  CONSTRAINT fk_rj_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+  CONSTRAINT fk_rj_curso   FOREIGN KEY (curso_id)   REFERENCES cursos(id)   ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Límite de intentos de inicio de sesión (servidor/limite.js). clave = 'u:<usuario>' o 'ip:<ip>'.

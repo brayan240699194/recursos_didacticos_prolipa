@@ -10,6 +10,7 @@ import { Distintivo, IconoMateria, tinte } from '../../ui/componentes/Iconos.jsx
 import Boton from '../../ui/componentes/Boton.jsx';
 import ActivityRenderer, { esJuego } from './ActivityRenderer.jsx';
 import LessonComplete from './LessonComplete.jsx';
+import { useReporteIntento } from './useReporteIntento.js';
 
 // La clave por lección obliga a React a reiniciar todo el estado al cambiar de lección.
 export default function LessonPlayer() {
@@ -32,6 +33,8 @@ function Reproductor({ leccionId }) {
   const [retomado, setRetomado] = useState(Boolean(guardado));
   const [final, setFinal] = useState(null);
   const [confirmarSalida, setConfirmarSalida] = useState(false);
+  // Reloj de la actividad (hora de inicio y fin para el reporte del docente): arranca al cambiar de actividad o al repetir.
+  const reportar = useReporteIntento(`${indice}-${final ? 'fin' : 'juego'}`);
 
   // El aviso de «retomar» flota sobre el juego y se oculta solo (así no cambia el alto de la pantalla).
   useEffect(() => {
@@ -57,7 +60,8 @@ function Reproductor({ leccionId }) {
 
   const alCompletar = (res) => {
     const actividad = actividades[indice];
-    registrarIntento({ leccionId, actividadIndice: indice, actividadTipo: actividad.tipo, ...res });
+    const intento = reportar({ leccion, actividad, indice, materia, resultado: res });
+    registrarIntento({ leccionId, actividadIndice: indice, actividadTipo: actividad.tipo, ...res, ...(intento ? { puntaje: intento.puntaje, puntajeMax: intento.puntajeMax } : {}) });
     const nuevos = [...resultados, res];
     setResultados(nuevos);
     if (indice + 1 < actividades.length) {

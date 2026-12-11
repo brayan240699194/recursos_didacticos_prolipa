@@ -5,6 +5,7 @@ import { problemasLetras } from '../juegos/trazoLogica.js';
 import { problemasPareja } from '../pareja/configPareja.js';
 import { esVisible } from './visibilidad.js';
 import { problemasHorario } from './horario.js';
+import { problemasPuntaje } from '../progreso/puntaje.js';
 
 /**
  * Validación de integridad antes de publicar. Devuelve una lista de problemas (vacía = OK).
@@ -46,6 +47,7 @@ export function validarCurriculo(data) {
           // Detective de ortografía: cada oración debe contener la palabra y tener un error distinto.
           // Trazar letras: cada letra debe poder trazarse (y haber al menos una).
           problemasHorario(a).forEach((p) => add(`${l.titulo} › act. ${i + 1}: ${p}`, donde));
+          problemasPuntaje(a).forEach((p) => add(`${l.titulo} › act. ${i + 1}: ${p}`, donde));
           PROBLEMAS_POR_TIPO[a.tipo]?.(a).forEach((p) => add(`${l.titulo} › act. ${i + 1}: ${p}`, donde));
           if (a.tipo === 'trazar-letras') problemasLetras(a).forEach((p) => add(`${l.titulo} › act. ${i + 1}: ${p}`, donde));
           if (a.tipo === 'detective-ortografia') {

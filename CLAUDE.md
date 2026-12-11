@@ -529,6 +529,13 @@ export default {
 - **Datos de prueba:** `node scripts/bd-datos-prueba.mjs` (idempotente). Usuarios `est.g4`, `est.g8`,
   `docente.prueba`, `admin.prueba`… con clave `Prueba2026`. No copiar la tabla `usuario` de `local_prolipa`.
 
+## Puntaje y reportes del docente
+
+- **Diseño de «Crear juegos»:** a la izquierda, cada unidad es una tarjeta con sus temas (ícono, nombre y cantidad de juegos); a la derecha, el encabezado del tema (camino asignatura · unidad, «Probar como estudiante» como único botón azul), el recuadro de datos del tema y la lista de juegos. Cada juego abierto tiene tres pestañas: **Contenido**, **Nota** (puntaje máximo) y **Horario**. Vocabulario para no confundir: el tema da «experiencia» y monedas (, premio de juego); el juego tiene «nota máxima» (). No los llames los dos «puntos».
+- **Puntaje máximo por juego:** cada actividad lleva `puntajeMax` (1–10, sin dato = 10; lo pone el docente en «Crear juegos» y en «Usar plantilla»: `PuntajeActividad.jsx`). El estudiante gana `aciertos/total × puntajeMax`. Reglas puras en `dominio/progreso/puntaje.js` (`puntajeMaxDe`, `puntajeObtenido`, `armarIntento`, `reporteACsv`) con `tests/puntaje.test.mjs`; `validacion.js` rechaza valores fuera de 1–10.
+- **Reporte:** al terminar una actividad, `features/lesson/useReporteIntento.js` (usado por `LessonPlayer` y `PracticeActivity`) arma el intento con hora de inicio/fin y lo manda con `aplicacion/reportes.js` a `POST /api/reportes`. Solo cuentas Prolipa; sin conexión queda en la cola `aa:cola-reportes` y se reintenta (el servidor ignora repeticiones por `id_cliente`). Tabla `reportes_juego` (migración `002`). El servidor recorta el puntaje al máximo (`servidor/reportes.js`).
+- **Panel:** sección «Reportes» (`PanelReportes.jsx`, `GET /api/reportes` con filtros curso, materia, desde y hasta; el alcance es el de «Mis cursos»). Descarga CSV con `;` para Excel. Solo aparecen estudiantes que están en un curso (`curso_usuarios`).
+
 ## IA (Gemini)
 
 - La clave la configura el docente en «Tutor IA». Se guarda en localStorage y, si el docente lo
