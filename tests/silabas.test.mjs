@@ -81,3 +81,13 @@ test('contar y partida', () => {
   assert.equal(explicacionRonda({ palabra: 'casa', silabas: ['ca', 'sa'] }), 'casa → ca - sa: 2 sílabas.');
   assert.equal(explicacionRonda({ palabra: 'sol', silabas: ['sol'] }), 'sol → sol: 1 sílaba.');
 });
+
+test('ayudaCortar: con guía dice cuántos cortes lleva la palabra', async () => {
+  const { ayudaCortar } = await import('../src/dominio/juegos/silabasLogica.js');
+  assert.match(ayudaCortar({ guia: true, cortes: [2] }), /2 sílabas: pon 1 corte\./);
+  assert.match(ayudaCortar({ guia: true, cortes: [2, 4] }), /3 sílabas: pon 2 cortes/);
+  assert.match(ayudaCortar({ guia: true, cortes: [] }), /1 sílaba: no lleva cortes/);
+  assert.equal(ayudaCortar({ guia: false, cortes: [2] }), 'Toca entre las letras para poner un corte.');
+  assert.equal(generarRonda('cortar', configDe({ nivel: 'dificil' }), () => 0).guia, false);
+  assert.equal(generarRonda('cortar', configDe({}), () => 0).guia, true);
+});
