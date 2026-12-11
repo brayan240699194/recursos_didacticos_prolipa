@@ -5,13 +5,16 @@ import { useSpeechRecognition } from '../../ui/hooks/useSpeechRecognition.js';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import {
-  NOMBRE_ORDEN, ORDENES_MAX, PERSONAJES, VIDAS_VOZ, aplicarOrden, armarPartida, configVoz, ordenesDe, puntosLaberinto, siguienteOrden,
+  NOMBRE_ORDEN, ORDENES_MAX, PERSONAJES, PUNTOS_LLAVE, VIDAS_VOZ, aplicarOrden, armarPartida, configVoz, destinoDePista, ordenesDe, puntosLaberinto, siguienteOrden,
 } from '../../dominio/juegos/vozLaberintoLogica.js';
 
 // Laberinto de voz: el estudiante guía a un personaje DICIÉNDOLE «izquierda», «derecha», «arriba» o «abajo» (las palabras
 // que ve en los botones; no se entiende nada más). Son desde la vista del jugador: «izquierda» mueve al personaje a la
 // izquierda de la pantalla, sin importar hacia dónde mire.
-// { tipo: "voz-laberinto", titulo, instruccion?, nivel?: "facil" | "medio" | "dificil", laberintos?: 1 a 3, personaje?: "raton" | "gato" | "perro" | "conejo" }
+// La meta es una puerta que solo abre con todas las llaves 🔑 del laberinto; al pisar una llave sale una pregunta del docente
+// (o una operación) y la llave se recoge al responder bien. Cada error de pregunta o choque contra la pared quita una vida.
+// { tipo: "voz-laberinto", titulo, instruccion?, nivel?: "facil" | "medio" | "dificil" | "experto", laberintos?: 1 a 3, llaves?: 0 a 5,
+//   operaciones?: "ninguna" | "suma" | …, preguntas?: [{ pregunta, opciones, correcta }], personaje?: "raton" | "gato" | "perro" | "conejo" }
 // Sin micrófono (o si el navegador no entiende voz) se juega con los botones o las flechas del teclado.
 // Pantalla completa como «Dispara la respuesta»: en celular vertical todo va dentro de la escena; en pantallas anchas
 // el marcador y los controles van en la columna de la izquierda.
@@ -21,6 +24,7 @@ const U = 10; // lado de una casilla en el dibujo
 const PASO_MS = 340; // pausa entre órdenes encadenadas («arriba izquierda abajo»)
 const PAUSA_META_MS = 1800;
 const PAUSA_FALLO_MS = 1900;
+const PAUSA_LLAVE_MS = 1100; // se ve la respuesta correcta antes de cerrar la pregunta
 const MQ_VERTICAL = '(max-width: 640px) and (orientation: portrait)';
 
 const BOTONES = [
@@ -80,8 +84,15 @@ function Juego({ actividad, onComplete, onRepetir }) {
   const [pista, setPista] = useState(null);
   const [accion, setAccion] = useState({ tipo: 'quieto', n: 0 }); // animación del personaje: camina | golpe | baila
   const [confeti, setConfeti] = useState(0);
+  const [tomadas, setTomadas] = useState(() => new Set()); // casillas de las llaves ya recogidas
+  const [pregunta, setPreguntaEstado] = useState(null); // { k, malas: [índices ya probados], ok }
+  const preguntaRef = useRef(null); // el mismo valor, para leerlo sin esperar a que React dibuje
+  const setPregunta = (q) => {
+    preguntaRef.current = q;
+    setPreguntaEstado(q);
+  };
 
-  const st = useRef({ idx: 0, estado: { i: partida[0].lab.inicio, dir: partida[0].dir }, choques: 0, ordenes: 0, cola: [], procesando: false, cerrado: false, fin: false, puntos: 0, logrados: 0, totalChoques: 0, totalOrdenes: 0, usoVoz: false });
+  const st = useRef({ idx: 0, estado: { i: partida[0].lab.inicio, dir: partida[0].dir }, choques: 0, ordenes: 0, cola: [], procesando: false, cerrado: false, fin: false, pausa: false, tomadas: new Set(), puntos: 0, logrados: 0, totalChoques: 0, totalOrdenes: 0, llaves: 0, fallosPregunta: 0, usoVoz: false });
   const temporizadores = useRef([]);
   const agendar = (fn, ms) => temporizadores.current.push(setTimeout(fn, ms));
   useEffect(() => () => temporizadores.current.forEach(clearTimeout), []);
@@ -110,6 +121,10 @@ function Juego({ actividad, onComplete, onRepetir }) {
     s.ordenes = 0;
     s.cola = [];
     s.cerrado = false;
+    s.pausa = false;
+    s.tomadas = new Set();
+    setTomadas(new Set());
+    setPregunta(null);
     setIdx(s.idx);
     setEstado(s.estado);
     setVisitadas(new Set([p.lab.inicio]));
@@ -130,8 +145,8 @@ function Juego({ actividad, onComplete, onRepetir }) {
         return;
       }
       s.procesando = true;
-      const { lab: laberinto, optimo } = partida[s.idx];
-      const r = aplicarOrden(laberinto, s.estado, orden);
+      const { lab: laberinto, optimo, llaves: casillasLlaves } = partida[s.idx];
+      const r = aplicarOrden(laberinto, s.estado, orden, s.tomadas.size >= casillasLlaves.length);
       s.estado = r.estado;
       s.ordenes += 1;
       s.totalOrdenes += 1;
@@ -153,9 +168,30 @@ function Juego({ actividad, onComplete, onRepetir }) {
           return;
         }
         setAviso({ tipo: 'mal', texto: `¡Auch, una pared! Te ${VIDAS_VOZ - s.choques === 1 ? 'queda 1 vida' : `quedan ${VIDAS_VOZ - s.choques} vidas`}.` });
+      } else if (r.resultado === 'cerrada') {
+        // La puerta sigue cerrada: no cuesta vida, solo se avisa cuántas llaves faltan.
+        const faltan = casillasLlaves.length - s.tomadas.size;
+        s.cola = [];
+        s.procesando = false;
+        setAccion((a) => ({ tipo: 'golpe', n: a.n + 1 }));
+        sonar('incorrecto');
+        vibrar(60);
+        setAviso({ tipo: 'info', texto: `🔒 La puerta está cerrada: ${faltan === 1 ? 'falta 1 llave' : `faltan ${faltan} llaves`}.` });
+        return;
       } else {
         setVisitadas((v) => new Set(v).add(r.estado.i));
         setAviso(null);
+        const k = casillasLlaves.indexOf(r.estado.i);
+        if (k >= 0 && !s.tomadas.has(r.estado.i)) {
+          // Pisó una llave: el juego se detiene y sale la pregunta.
+          s.pausa = true;
+          s.cola = [];
+          s.procesando = false;
+          setAccion((a) => ({ tipo: 'camina', n: a.n + 1 }));
+          sonar('click');
+          setPregunta({ k, malas: [], ok: false });
+          return;
+        }
         if (r.resultado === 'meta') {
           const ganados = puntosLaberinto({ ordenes: s.ordenes, optimo, choques: s.choques });
           s.cerrado = true;
@@ -183,7 +219,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
 
   const encolar = (ordenes) => {
     const s = st.current;
-    if (!ordenes.length || s.cerrado || s.fin) return;
+    if (!ordenes.length || s.cerrado || s.fin || s.pausa) return;
     s.cola.push(...ordenes);
     if (s.cola.length > ORDENES_MAX) s.cola.length = ORDENES_MAX;
     procesar();
@@ -253,6 +289,10 @@ function Juego({ actividad, onComplete, onRepetir }) {
     if (fase !== 'juego') return undefined;
     const alTeclar = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (st.current.pausa) {
+        if (/^[1-4]$/.test(e.key)) responderRef.current(Number(e.key) - 1);
+        return;
+      }
       const b = BOTONES.find((x) => x.tecla === e.key);
       if (!b) return;
       e.preventDefault();
@@ -263,8 +303,57 @@ function Juego({ actividad, onComplete, onRepetir }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fase]);
 
+  // Responde la pregunta de la llave: bien = la recoge; mal = quita una vida y se puede probar otra respuesta.
+  const responder = (opcion) => {
+    const s = st.current;
+    if (!s.pausa || s.fin) return;
+    const q = preguntaRef.current;
+    if (!q || q.ok || q.malas.includes(opcion)) return;
+    const { llaves: casillas, preguntas: lista } = partida[s.idx];
+    const pr = lista[q.k];
+    if (!pr || opcion >= pr.opciones.length) return;
+    if (opcion === pr.correcta) {
+      const ganados = q.malas.length ? Math.round(PUNTOS_LLAVE / 2) : PUNTOS_LLAVE;
+      s.tomadas = new Set(s.tomadas).add(casillas[q.k]);
+      s.puntos += ganados;
+      s.llaves += 1;
+      setTomadas(s.tomadas);
+      setPuntos(s.puntos);
+      sonar('correcto');
+      vibrar(40);
+      const faltan = casillas.length - s.tomadas.size;
+      setAviso({ tipo: 'ok', texto: faltan === 0 ? `🔑 ¡Última llave! +${ganados}. ¡La puerta se abrió!` : `🔑 ¡Llave conseguida! +${ganados}. ${faltan === 1 ? 'Falta 1' : `Faltan ${faltan}`}.` });
+      setPregunta({ ...q, ok: true });
+      agendar(() => {
+        s.pausa = false;
+        setPregunta(null);
+      }, PAUSA_LLAVE_MS);
+      return;
+    }
+    s.choques += 1;
+    s.totalChoques += 1;
+    s.fallosPregunta += 1;
+    setChoques(s.choques);
+    sonar('incorrecto');
+    vibrar([80, 40, 80]);
+    setPregunta({ ...q, malas: [...q.malas, opcion] });
+    if (s.choques >= VIDAS_VOZ) {
+      s.cerrado = true;
+      s.cola = [];
+      setAviso({ tipo: 'mal', texto: '¡Sin vidas! Probemos otro laberinto.' });
+      agendar(() => {
+        s.pausa = false;
+        setPregunta(null);
+        siguiente();
+      }, PAUSA_FALLO_MS);
+    }
+  };
+  const responderRef = useRef(responder);
+  responderRef.current = responder;
+
   const pedirPista = () => {
-    const o = siguienteOrden(lab, st.current.estado);
+    if (st.current.pausa) return;
+    const o = siguienteOrden(lab, st.current.estado, destinoDePista(lab, st.current.estado, partida[st.current.idx].llaves.filter((c) => !st.current.tomadas.has(c))));
     if (!o) return;
     setPista(o);
     setAviso({ tipo: 'info', texto: `Pista: di «${NOMBRE_ORDEN[o].toLowerCase()}».` });
@@ -277,9 +366,9 @@ function Juego({ actividad, onComplete, onRepetir }) {
         aciertos={logrados}
         total={n}
         puntos={puntos}
-        mensaje={logrados === n ? (s.totalChoques === 0 ? '¡Sin un solo choque!' : `¡${personaje.nombre} encontró ${personaje.busca} siempre!`) : logrados > 0 ? '¡Muy bien!' : '¡Buen intento!'}
+        mensaje={logrados === n ? (s.totalChoques === 0 ? '¡Sin un solo choque!' : `¡${personaje.nombre} salió por la puerta siempre!`) : logrados > 0 ? '¡Muy bien!' : '¡Buen intento!'}
         onRepetir={onRepetir}
-        onContinuar={() => onComplete({ aciertos: logrados, total: n, detalle: { puntos, choques: s.totalChoques, ordenes: s.totalOrdenes, modo: s.usoVoz ? 'voz' : 'botones' } })}
+        onContinuar={() => onComplete({ aciertos: logrados, total: n, detalle: { puntos, choques: s.totalChoques, llaves: s.llaves, fallosPregunta: s.fallosPregunta, ordenes: s.totalOrdenes, modo: s.usoVoz ? 'voz' : 'botones' } })}
       />
     );
   }
@@ -288,6 +377,14 @@ function Juego({ actividad, onComplete, onRepetir }) {
   const y = Math.floor(estado.i / lab.cols);
   const metaX = lab.meta % lab.cols;
   const metaY = Math.floor(lab.meta / lab.cols);
+  const { llaves: casillasLlaves, preguntas } = partida[idx];
+  const puertaAbierta = tomadas.size >= casillasLlaves.length;
+  const preguntaActual = pregunta ? preguntas[pregunta.k] : null;
+  const chipLlaves = casillasLlaves.length > 0 && (
+    <span className="flex items-center gap-1 rounded-full bg-[#0f172a]/70 px-3 py-1 text-sm font-extrabold tabular-nums text-[#ffffff]" aria-label={`${tomadas.size} de ${casillasLlaves.length} llaves`}>
+      🔑 {tomadas.size}/{casillasLlaves.length}
+    </span>
+  );
   const ayuda = voz.soportado
     ? voz.escuchando ? 'Di una de las palabras de abajo.' : 'Toca el micrófono para hablar, o toca una palabra.'
     : 'Tu navegador no entiende la voz: toca las palabras (o usa las flechas).';
@@ -367,6 +464,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
                     <Heart key={k} className={`size-4 ${k < vidas ? 'fill-rose-500 text-rose-500' : 'fill-slate-500 text-slate-500'}`} aria-hidden="true" />
                   ))}
                 </span>
+                {chipLlaves}
                 <span className="flex-1" />
                 <span className="rounded-full bg-[#0f172a]/70 px-3 py-1 text-sm font-extrabold tabular-nums" aria-label={`Laberinto ${idx + 1} de ${n}`}>
                   {idx + 1}/{n}
@@ -374,21 +472,31 @@ function Juego({ actividad, onComplete, onRepetir }) {
               </div>
             )}
 
+            {!vertical && chipLlaves && <div className="absolute top-2 right-2 z-10">{chipLlaves}</div>}
+
             {/* el laberinto: llena todo el espacio que sobra */}
             <div className="relative min-h-0 flex-1 p-1.5">
               <svg
                 viewBox={`-1 -1 ${lab.cols * U + 2} ${lab.filas * U + 2}`}
                 className="block size-full"
                 role="img"
-                aria-label={`Laberinto de ${lab.cols} por ${lab.filas} casillas. ${personaje.nombre} está en la columna ${x + 1}, fila ${y + 1}; ${personaje.busca} está en la columna ${metaX + 1}, fila ${metaY + 1}.`}
+                aria-label={`Laberinto de ${lab.cols} por ${lab.filas} casillas. ${personaje.nombre} está en la columna ${x + 1}, fila ${y + 1}; la puerta está en la columna ${metaX + 1}, fila ${metaY + 1} y está ${puertaAbierta ? 'abierta' : 'cerrada'}.${casillasLlaves.length ? ` Llaves: ${tomadas.size} de ${casillasLlaves.length}.` : ''}`}
               >
                 <rect x="-0.6" y="-0.6" width={lab.cols * U + 1.2} height={lab.filas * U + 1.2} rx="1.6" fill="#fefce8" stroke="#166534" strokeWidth=".5" />
                 {[...visitadas].map((i) => (
                   <rect key={i} x={(i % lab.cols) * U} y={Math.floor(i / lab.cols) * U} width={U} height={U} fill="#bbf7d0" opacity=".85" />
                 ))}
-                <g className="vl-meta">
-                  <text x={metaX * U + U / 2} y={metaY * U + U / 2} fontSize="6.8" textAnchor="middle" dominantBaseline="central">{personaje.meta}</text>
+                {/* la puerta de salida: cerrada (con candado) hasta tener todas las llaves */}
+                <g className={puertaAbierta ? 'vl-meta' : ''}>
+                  {puertaAbierta && <rect x={metaX * U + 0.6} y={metaY * U + 0.6} width={U - 1.2} height={U - 1.2} rx="1.6" fill="#fde047" opacity=".55" />}
+                  <text x={metaX * U + U / 2} y={metaY * U + U / 2} fontSize="6.8" textAnchor="middle" dominantBaseline="central" opacity={puertaAbierta ? 1 : 0.85}>🚪</text>
+                  {!puertaAbierta && <text x={metaX * U + U * 0.74} y={metaY * U + U * 0.78} fontSize="3.6" textAnchor="middle" dominantBaseline="central">🔒</text>}
                 </g>
+                {casillasLlaves.map((c) => !tomadas.has(c) && (
+                  <g key={c} className="vl-meta">
+                    <text x={(c % lab.cols) * U + U / 2} y={Math.floor(c / lab.cols) * U + U / 2} fontSize="5.6" textAnchor="middle" dominantBaseline="central">🔑</text>
+                  </g>
+                ))}
                 <path d={paredes} fill="none" stroke="#166534" strokeWidth="1.15" strokeLinecap="round" />
 
                 {/* el personaje: camina, se golpea y baila; mira hacia el lado al que se movió */}
@@ -405,6 +513,37 @@ function Juego({ actividad, onComplete, onRepetir }) {
             </div>
 
             {vertical && controles}
+
+            {/* la pregunta de la llave, dentro de la escena para que ocupe la pantalla del juego */}
+            {pregunta && preguntaActual && (
+              <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0f172a]/70 p-2.5" role="dialog" aria-modal="true" aria-label="Pregunta para conseguir la llave">
+                <div className="flex max-h-full w-full max-w-md flex-col gap-2 overflow-y-auto rounded-3xl bg-[#ffffff] p-3 shadow-2xl">
+                  <p className="text-center text-sm font-extrabold text-[#b45309]">🔑 Responde para conseguir la llave</p>
+                  <p className="text-center text-lg leading-snug font-black text-[#0f172a]">{preguntaActual.pregunta}</p>
+                  <div className="flex flex-col gap-2">
+                    {preguntaActual.opciones.map((op, k) => {
+                      const mala = pregunta.malas.includes(k);
+                      const buena = pregunta.ok && k === preguntaActual.correcta;
+                      return (
+                        <button
+                          key={k}
+                          type="button"
+                          disabled={mala || pregunta.ok}
+                          onClick={() => responder(k)}
+                          className={`flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left text-base font-extrabold shadow-sm transition-transform active:scale-[.98] ${buena ? 'border-[#047857] bg-[#d1fae5] text-[#064e3b]' : mala ? 'border-[#be123c] bg-[#ffe4e6] text-[#9f1239] line-through opacity-80' : 'border-[#0f766e] bg-[#f0fdfa] text-[#0f172a]'}`}
+                        >
+                          <span className="flex size-7 shrink-0 items-center justify-center rounded-full text-sm text-[#ffffff]" style={{ background: mala ? '#be123c' : buena ? '#047857' : COLOR }} aria-hidden="true">{k + 1}</span>
+                          <span className="min-w-0 flex-1 break-words">{op}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p role="status" aria-live="polite" className="min-h-5 text-center text-sm font-bold text-[#475569]">
+                    {pregunta.ok ? (preguntaActual.explicacion || '¡Correcto!') : pregunta.malas.length ? `Casi… prueba otra. Te ${VIDAS_VOZ - choques === 1 ? 'queda 1 vida' : `quedan ${Math.max(0, VIDAS_VOZ - choques)} vidas`}.` : ''}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -416,15 +555,16 @@ function Juego({ actividad, onComplete, onRepetir }) {
 export default function VozLaberinto({ actividad, onComplete }) {
   const [jugando, setJugando] = useState(false);
   const [partida, setPartida] = useState(0);
-  const personaje = PERSONAJES[configVoz(actividad).personaje];
+  const { personaje: clavePersonaje, llaves } = configVoz(actividad);
+  const personaje = PERSONAJES[clavePersonaje];
   if (!jugando) {
     return (
       <InicioJuego
         icono={Mic}
         titulo="Laberinto de voz"
-        instruccion={actividad.instruccion || `Guía a ${personaje.nombre.toLowerCase()} ${personaje.emoji} hasta ${personaje.busca} ${personaje.meta} diciéndole hacia dónde ir en la pantalla.`}
+        instruccion={actividad.instruccion || (llaves > 0 ? `Guía a ${personaje.nombre.toLowerCase()} ${personaje.emoji} para recoger las llaves 🔑 respondiendo y salir por la puerta 🚪.` : `Guía a ${personaje.nombre.toLowerCase()} ${personaje.emoji} hasta la puerta 🚪 diciéndole hacia dónde ir en la pantalla.`)}
         color={COLOR}
-        reglas={['Di: «izquierda», «derecha», «arriba» o «abajo»', 'Puedes decir varias seguidas', `${VIDAS_VOZ} choques por laberinto`]}
+        reglas={['Di: «izquierda», «derecha», «arriba» o «abajo»', ...(llaves > 0 ? [`Recoge ${llaves === 1 ? 'la llave' : `las ${llaves} llaves`} 🔑 respondiendo: sin todas, la puerta no abre`] : ['Puedes decir varias seguidas']), `${VIDAS_VOZ} fallos por laberinto (choques o respuestas mal)`]}
         onJugar={() => setJugando(true)}
         extra={<p className="mx-auto mt-4 max-w-sm text-sm font-bold text-suave">Necesita permiso para usar el micrófono. Si no funciona, toca las palabras.</p>}
       />

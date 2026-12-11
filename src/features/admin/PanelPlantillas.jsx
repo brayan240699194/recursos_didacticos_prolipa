@@ -110,11 +110,15 @@ function UsarPlantilla({ tipo, data, onCerrar, onListo }) {
   const [leccionId, setLeccionId] = useState('');
   const [titulo, setTitulo] = useState('');
   const [conEjemplo, setConEjemplo] = useState(true);
+  // Si la plantilla tiene dificultad («nivel»), se elige aquí mismo: no hace falta abrir el editor para cambiarla.
+  const campoNivel = def.campos?.find((c) => c.k === 'sel' && c.n === 'nivel');
+  const [nivel, setNivel] = useState(def.nuevo?.nivel ?? campoNivel?.o?.[0]?.[0] ?? '');
   const destino = leccionId && lecciones.some((l) => l.id === leccionId) ? leccionId : '';
 
   const aplicar = () => {
     const ejemplo = ejemploDeTipo(data, tipo, def.nuevo);
     const act = conEjemplo && ejemplo ? ejemplo.actividad : clon(def.nuevo);
+    if (campoNivel && def.nuevo && 'nivel' in def.nuevo && nivel) act.nivel = nivel;
     const materia = data.materias.find((m) => m.id === materiaId);
     if (destino) return onListo(agregarActividad(data, destino, act), { grado: gradoId, materia: materiaId, leccion: destino });
     const r = crearLeccionCon(data, gradoId, materia, act, { titulo: titulo.trim() || def.nombre, nuevoId });
@@ -158,6 +162,17 @@ function UsarPlantilla({ tipo, data, onCerrar, onListo }) {
         {!destino && (
           <Campo label="Nombre de la lección nueva">
             <input className={inp} placeholder={def.nombre} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+          </Campo>
+        )}
+        {campoNivel && def.nuevo && 'nivel' in def.nuevo && (
+          <Campo label="Dificultad">
+            <select className={inp} value={nivel} onChange={(e) => setNivel(e.target.value)}>
+              {campoNivel.o.map(([valor, nombre]) => (
+                <option key={valor} value={valor}>
+                  {nombre}
+                </option>
+              ))}
+            </select>
           </Campo>
         )}
         <fieldset className="space-y-1.5 text-sm">
