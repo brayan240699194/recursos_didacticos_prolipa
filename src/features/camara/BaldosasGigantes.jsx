@@ -1,0 +1,398 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Grid2x2, LoaderCircle, Users } from 'lucide-react';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import Confetti from '../../ui/componentes/Confetti.jsx';
+import { sonar, vibrar } from '../../ui/sonido.js';
+import { FinJuego, Marcador } from '../games/comun.jsx';
+import ErrorCamara from './ErrorCamara.jsx';
+import ModoCamara, { BotonCambiarModo } from './Escenario.jsx';
+import { useHandTracking } from '../signs/useHandTracking.js';
+import { aciertosNetos, puntosAcierto, rapidezDe } from '../../dominio/camara/puntuacion.js';
+import { resbalar } from '../../dominio/juegos/escaladaLogica.js';
+import { ABIERTA_MIN_MS, PUNO_INICIAL, avanzarPuno, baldosaConHisteresis, gestoMano, posicionMano, suavizar } from '../../dominio/camara/eleccionMano.js';
+import {
+  EQUIPOS, SEG_REFERENCIA, VIDAS_BALDOSAS, armarPartida, equipoDeTurno, equiposDe, ganadorEquipos, rondasDe,
+} from '../../dominio/juegos/baldosasLogica.js';
+
+// Baldosas gigantes (con la mano)
+// Las respuestas son baldosas grandes en la pantalla. Con cámara: pasa la MANO ABIERTA sobre la baldosa que crees
+// correcta y CIERRA LA MANO (puño) para elegirla. Sin cámara: toca la baldosa (o teclas 1 a 4). Para el proyector.
+//
+// { tipo: "camara-baldosas", titulo, instruccion?, equipos?: 1 | 2, rondas: [{ pregunta, opciones: [2-4], correcta, explicacion? }] }
+//
+// equipos 1 (por defecto): un jugador con 3 vidas; una baldosa equivocada quita una vida y se descarta (la pregunta sigue).
+// equipos 2: dos equipos por turnos (sin vidas): cada pregunta se juega una sola vez; si falla, se muestra la correcta.
+// aciertos = (1 jugador) baldosas correctas − errores, nunca negativo; (2 equipos) respuestas correctas; total = preguntas de la partida.
+
+const COLOR = '#7c3aed';
+const COLORES_EQUIPO = ['#2563eb', '#ea580c'];
+const BALDOSAS = ['#7c3aed', '#0e7490', '#be185d', '#b45309']; // oscuras: el texto blanco pasa el contraste
+const PAUSA_MS = 1600;
+const PAUSA_FIN_MS = 1200;
+const PERDIDO_MS = 700;
+
+function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }) {
+  const partida = useMemo(() => armarPartida(actividad), [actividad]);
+  const equipos = equiposDe(actividad);
+  const n = partida.length;
+  const [fase, setFase] = useState('juego'); // juego | fin
+  const [idx, setIdx] = useState(0);
+  const [vidas, setVidas] = useState(VIDAS_BALDOSAS);
+  const [puntos, setPuntos] = useState([0, 0]); // por equipo (con 1 jugador solo cuenta el 0)
+  const [racha, setRacha] = useState(0);
+  const [mejorRacha, setMejorRacha] = useState(0);
+  const [correctas, setCorrectas] = useState(0);
+  const [errores, setErrores] = useState(0);
+  const [descartadas, setDescartadas] = useState([]);
+  const [acertada, setAcertada] = useState(null); // baldosa correcta ya confirmada (o revelada)
+  const [fallada, setFallada] = useState(null); // baldosa equivocada de un equipo
+  const [sobre, setSobre] = useState(null); // baldosa bajo la mano abierta
+  const [armada, setArmada] = useState(false); // ya se puede cerrar la mano para elegir
+  const [aviso, setAviso] = useState(null);
+  const [confeti, setConfeti] = useState(0);
+  const [manoVisible, setManoVisible] = useState(true);
+
+  const st = useRef({ idx: 0, descartadas: [], bloqueado: false, fin: false, vidas: VIDAS_BALDOSAS, rachas: [0, 0], puntos: [0, 0], correctas: 0, tRonda: null, puno: PUNO_INICIAL, mano: null, visto: 0, visible: true, sobre: null, armada: false, gesto: null, xs: null, ys: null, camActiva: false });
+  const nodos = useRef({}); // anillo de «mano abierta» de cada baldosa
+  const figura = useRef(null);
+  const responderRef = useRef(() => {});
+  const temporizadores = useRef([]);
+  const agendar = (fn, ms) => temporizadores.current.push(setTimeout(fn, ms));
+  useEffect(() => () => temporizadores.current.forEach(clearTimeout), []);
+
+  const alMano = useCallback((lm) => {
+    const s = st.current;
+    const pos = lm ? posicionMano(lm) : null;
+    s.mano = pos ? { ...pos, gesto: gestoMano(lm) } : null;
+    if (s.mano) s.visto = performance.now();
+  }, []);
+  const { videoRef, estado, error, iniciar, detener } = useHandTracking(alMano, { manos: 1 });
+
+  useEffect(() => {
+    st.current.camActiva = camara && estado === 'activo';
+  }, [camara, estado]);
+  useEffect(() => {
+    if (camara) iniciar();
+    return () => detener();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [camara]);
+
+  const ronda = partida[idx];
+  const equipo = equipoDeTurno(idx, equipos);
+
+  const pasarDePregunta = () => {
+    const s = st.current;
+    if (s.idx + 1 >= n) {
+      s.fin = true;
+      agendar(() => setFase('fin'), PAUSA_MS);
+      return;
+    }
+    agendar(() => {
+      s.idx += 1;
+      s.descartadas = [];
+      s.bloqueado = false;
+      s.puno = PUNO_INICIAL;
+      s.sobre = null;
+      s.armada = false;
+      s.tRonda = performance.now();
+      setIdx(s.idx);
+      setDescartadas([]);
+      setAcertada(null);
+      setFallada(null);
+      setSobre(null);
+      setArmada(false);
+      setAviso(null);
+    }, PAUSA_MS);
+  };
+
+  const responder = (k) => {
+    const s = st.current;
+    if (s.bloqueado || s.fin || !ronda || s.descartadas.includes(k)) return;
+    const eq = equipoDeTurno(s.idx, equipos);
+    if (k === ronda.correcta) {
+      s.bloqueado = true;
+      const r = s.rachas[eq] + 1;
+      s.rachas[eq] = r;
+      const ganados = puntosAcierto({ base: 100, rapidez: rapidezDe((performance.now() - (s.tRonda ?? performance.now())) / 1000, SEG_REFERENCIA), racha: r });
+      s.puntos[eq] += ganados;
+      s.correctas += 1;
+      sonar(r >= 3 ? 'racha' : 'correcto');
+      vibrar([90, 60, 160]);
+      setAcertada(k);
+      setPuntos([...s.puntos]);
+      setCorrectas(s.correctas);
+      setRacha(r);
+      setMejorRacha((m) => Math.max(m, r));
+      setAviso({ tipo: 'ok', texto: `¡Correcto! +${ganados}${r > 1 ? ` · racha ×${r}` : ''}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
+      if (r % 3 === 0 || s.idx + 1 >= n) setConfeti((x) => x + 1);
+      pasarDePregunta();
+      return;
+    }
+    sonar('incorrecto');
+    vibrar([100, 50, 100]);
+    setErrores((e) => e + 1);
+    s.rachas[eq] = 0;
+    setRacha(0);
+    if (equipos > 1) {
+      // por turnos: se juega una sola vez; se muestra cuál era la correcta y pasa el turno
+      s.bloqueado = true;
+      setFallada(k);
+      setAcertada(ronda.correcta);
+      setAviso({ tipo: 'mal', texto: `¡Esa no era! La correcta es «${ronda.opciones[ronda.correcta]}».${ronda.explicacion ? ` ${ronda.explicacion}` : ''}` });
+      pasarDePregunta();
+      return;
+    }
+    const r = resbalar({ vidas: s.vidas });
+    s.vidas = r.vidas;
+    s.descartadas = [...s.descartadas, k];
+    s.puno = PUNO_INICIAL;
+    setVidas(r.vidas);
+    setDescartadas(s.descartadas);
+    setAviso({ tipo: 'mal', texto: r.termina ? '¡Esa no era y se acabaron las vidas!' : `¡Esa no era! Te ${r.vidas === 1 ? 'queda 1 vida' : `quedan ${r.vidas} vidas`}. Busca otra baldosa.` });
+    if (r.termina) {
+      s.fin = true;
+      s.bloqueado = true;
+      agendar(() => setFase('fin'), PAUSA_FIN_MS);
+    }
+  };
+  responderRef.current = responder;
+
+  useEffect(() => {
+    st.current.tRonda = performance.now();
+  }, [idx, camara && estado === 'activo']);
+
+  // Bucle a 60 fps: mueve la mano en pantalla, detecta la baldosa bajo ella y el gesto abrir → cerrar sin re-render por cuadro.
+  useEffect(() => {
+    if (fase !== 'juego') return undefined;
+    let id;
+    let previo = performance.now();
+    const bucle = (t) => {
+      id = requestAnimationFrame(bucle);
+      const dt = t - previo;
+      previo = t;
+      const s = st.current;
+      if (!s.camActiva || s.fin) return;
+      const visible = performance.now() - s.visto < PERDIDO_MS;
+      if (visible !== s.visible) {
+        s.visible = visible;
+        setManoVisible(visible);
+      }
+      const m = visible ? s.mano : null;
+      if (m) {
+        s.xs = suavizar(s.xs, m.x, 0.35);
+        s.ys = suavizar(s.ys, m.y, 0.35);
+      }
+      const actual = partida[s.idx];
+      let indice = null;
+      if (m && s.xs != null && actual && !s.bloqueado) {
+        const k = baldosaConHisteresis(s.xs, actual.opciones.length, s.sobre);
+        if (!s.descartadas.includes(k)) indice = k;
+      }
+      s.puno = avanzarPuno(s.puno, { gesto: m ? m.gesto : null, indice }, dt);
+      if (figura.current) {
+        figura.current.style.opacity = m ? '1' : '0';
+        if (s.xs != null) {
+          figura.current.style.left = `${s.xs * 100}%`;
+          figura.current.style.top = `${(s.ys ?? 0.5) * 100}%`;
+        }
+        const g = m?.gesto === 'puno' ? '✊' : '🖐️';
+        if (g !== s.gesto) {
+          s.gesto = g;
+          figura.current.textContent = g;
+        }
+      }
+      if (indice !== s.sobre) {
+        s.sobre = indice;
+        setSobre(indice);
+      }
+      if (s.puno.armado !== s.armada) {
+        s.armada = s.puno.armado;
+        setArmada(s.puno.armado);
+      }
+      Object.entries(nodos.current).forEach(([k, el]) => {
+        if (el) el.style.setProperty('--prog', `${Math.round((Number(k) === indice ? Math.min(1, s.puno.abiertaMs / ABIERTA_MIN_MS) : 0) * 360)}deg`);
+      });
+      if (s.puno.listo && s.puno.elegida != null) {
+        const k = s.puno.elegida;
+        s.puno = PUNO_INICIAL;
+        responderRef.current(k);
+      }
+    };
+    id = requestAnimationFrame(bucle);
+    return () => cancelAnimationFrame(id);
+  }, [fase, partida]);
+
+  useEffect(() => {
+    if (fase !== 'juego') return undefined;
+    const alTeclar = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = Number(e.key) - 1;
+      if (Number.isInteger(k) && k >= 0 && k < (partida[st.current.idx]?.opciones.length ?? 0)) responderRef.current(k);
+    };
+    window.addEventListener('keydown', alTeclar);
+    return () => window.removeEventListener('keydown', alTeclar);
+  }, [fase, partida]);
+
+  if (!n) return <p className="tarjeta text-center font-bold">Esta actividad no tiene preguntas completas configuradas.</p>;
+
+  if (fase === 'fin') {
+    const total = puntos[0] + puntos[1];
+    const g = equipos > 1 ? ganadorEquipos(puntos) : -2;
+    const aciertos = equipos > 1 ? correctas : aciertosNetos(correctas, errores);
+    const mensaje = equipos > 1
+      ? g === -1 ? '¡Empate!' : `¡Ganó el ${EQUIPOS[g].toLowerCase()}!`
+      : vidas <= 0 ? '¡Se acabaron las vidas!' : errores === 0 ? '¡Todas las baldosas correctas!' : '¡Terminaste!';
+    return (
+      <FinJuego
+        aciertos={aciertos}
+        total={n}
+        puntos={total}
+        mensaje={mensaje}
+        onRepetir={onRepetir}
+        onContinuar={() => onComplete({ aciertos, total: n, detalle: { puntos: total, puntosEquipos: equipos > 1 ? puntos : undefined, mejorRacha, errores, correctas, vidas: equipos > 1 ? undefined : vidas, equipos, modo: camara ? 'camara' : 'toque' } })}
+      />
+    );
+  }
+
+  const nOp = ronda.opciones.length;
+  const cargando = camara && estado === 'cargando';
+  const colorEquipo = COLORES_EQUIPO[equipo];
+  const ayuda = camara
+    ? 'Abre la mano sobre la baldosa que creas correcta y ciérrala para elegirla.'
+    : 'Toca la baldosa correcta (o usa las teclas 1 a 4).';
+
+  return (
+    <div className="tarjeta overflow-hidden">
+      <Confetti key={confeti} activo={confeti > 0} />
+      {equipos > 1 ? (
+        <div className="mb-4 flex items-center gap-2">
+          {EQUIPOS.map((nombre, e) => (
+            <span key={nombre} className={`chip tabular-nums ${e === equipo ? 'ring-2 ring-offset-1' : 'opacity-70'}`} style={{ background: `${COLORES_EQUIPO[e]}22`, color: '#1e293b', '--tw-ring-color': COLORES_EQUIPO[e] }} aria-label={`${nombre}: ${puntos[e]} puntos`}>
+              <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: COLORES_EQUIPO[e] }} /> {nombre.replace('Equipo ', '')} {puntos[e]}
+            </span>
+          ))}
+          <span className="flex-1" />
+          <span className="text-sm font-extrabold text-suave tabular-nums">{Math.min(idx + 1, n)}/{n}</span>
+        </div>
+      ) : (
+        <Marcador puntos={puntos[0]} vidas={vidas} combo={racha} progreso={`${Math.min(idx + 1, n)}/${n}`} />
+      )}
+
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
+        {equipos > 1 && (
+          <span className="chip text-[#ffffff]" style={{ background: colorEquipo }} aria-live="polite">
+            <Users className="size-4" aria-hidden="true" /> Turno: {EQUIPOS[equipo].toLowerCase()}
+          </span>
+        )}
+        <span className="flex-1" />
+        <BotonCambiarModo onConfirmar={volver} />
+      </div>
+
+      <div className="mb-3 flex items-center gap-2">
+        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
+        <h2 className="flex-1 text-lg leading-snug font-black sm:text-xl">{ronda.pregunta}</h2>
+      </div>
+
+      <div className="esc-camara">
+        <div className="esc-area">
+          <div className="escenario [--ratio:1.333] [--max:48rem] [--reservado:21rem] relative mx-auto aspect-[4/3] w-full touch-none overflow-hidden rounded-3xl bg-slate-900 select-none">
+            <div className="absolute inset-0 bg-gradient-to-b from-indigo-300 via-sky-200 to-slate-200" />
+            <video ref={videoRef} playsInline muted className={`pointer-events-none absolute inset-0 size-full -scale-x-100 object-cover opacity-25 ${camara && estado === 'activo' ? '' : 'hidden'}`} />
+
+            {/* la pregunta, grande: se lee desde el fondo del salón */}
+            <div
+              className="pointer-events-none absolute top-[3%] left-[3%] flex h-[19%] w-[94%] items-center justify-center rounded-[2.5cqw] border-[0.7cqw] bg-[#ffffff]/90 px-[2cqw] text-center font-black text-[#1e293b] shadow-lg"
+              style={{ borderColor: equipos > 1 ? colorEquipo : 'transparent' }}
+              aria-hidden="true"
+            >
+              <span className="leading-tight" style={{ fontSize: `clamp(1rem, ${ronda.pregunta.length > 60 ? 2.8 : ronda.pregunta.length > 30 ? 3.6 : 4.6}cqw, 2.8rem)` }}>{ronda.pregunta}</span>
+            </div>
+
+            {/* el piso: una baldosa por respuesta */}
+            <div className="absolute top-[26%] right-[3%] bottom-[4%] left-[3%] flex items-stretch gap-[1.2cqw]" role="group" aria-label="Respuestas">
+              {ronda.opciones.map((o, k) => {
+                const descartada = descartadas.includes(k);
+                const ok = acertada === k;
+                const mal = fallada === k;
+                const activa = sobre === k;
+                const lista = activa && armada; // mano abierta el tiempo suficiente: ya se puede cerrar
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    disabled={descartada || acertada != null}
+                    onClick={() => responder(k)}
+                    aria-label={`Baldosa ${k + 1}: ${o}${descartada ? ' (descartada)' : ''}`}
+                    className={`relative flex min-w-0 flex-1 flex-col items-center justify-center overflow-hidden rounded-[2.5cqw] border-b-[1.6cqw] p-[1cqw] text-center font-black text-[#ffffff] shadow-xl transition-[transform,opacity,filter] duration-150 ${lista ? 'scale-[1.05] brightness-125' : activa ? 'scale-[1.02]' : ''} ${descartada ? 'opacity-35 grayscale' : ''}`}
+                    style={{
+                      background: ok ? '#15803d' : mal ? '#b91c1c' : BALDOSAS[k % BALDOSAS.length],
+                      borderBottomColor: ok ? '#14532d' : mal ? '#7f1d1d' : '#00000055',
+                      outline: lista ? '1cqw solid #fde047' : activa ? '0.6cqw dashed #fde047' : ok ? '0.8cqw solid #4ade80' : 'none',
+                      outlineOffset: '-0.8cqw',
+                    }}
+                  >
+                    <span className="mb-[1cqw] flex size-[clamp(1.6rem,5cqw,3rem)] items-center justify-center rounded-full bg-[#fde047] text-[length:clamp(.9rem,3cqw,1.8rem)] text-[#1e293b]" aria-hidden="true">{k + 1}</span>
+                    <span className="max-w-full px-[1cqw] leading-tight break-words" style={{ fontSize: `clamp(1.2rem, ${nOp > 3 ? 4.2 : nOp > 2 ? 5.4 : 6.6}cqw, 3.6rem)` }}>{o}</span>
+                    {lista && <span className="absolute bottom-[4%] rounded-full bg-[#fde047] px-[2cqw] py-[0.6cqw] text-[length:clamp(.8rem,2.6cqw,1.5rem)] text-[#1e293b]">¡Cierra la mano!</span>}
+                    {(descartada || mal) && <span className="absolute inset-0 flex items-center justify-center text-[length:clamp(2rem,9cqw,5rem)] text-[#fecaca]" aria-hidden="true">✖</span>}
+                    <span
+                      ref={(el) => { if (el) nodos.current[k] = el; else delete nodos.current[k]; }}
+                      className="pointer-events-none absolute inset-0"
+                      style={{ '--prog': '0deg', background: 'conic-gradient(rgba(253,224,71,.5) var(--prog), transparent 0)', opacity: activa ? 1 : 0 }}
+                      aria-hidden="true"
+                    />
+                  </button>
+                );
+              })}
+              {/* la mano del estudiante: abierta ✋ o cerrada ✊, sigue a la mano real */}
+              {camara && (
+                <span ref={figura} className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 text-[length:clamp(2.5rem,11cqw,6.5rem)] leading-none drop-shadow-lg transition-opacity duration-150" style={{ opacity: 0, left: '50%', top: '50%' }} aria-hidden="true">
+                  🖐️
+                </span>
+              )}
+            </div>
+
+            {camara && estado === 'activo' && !manoVisible && (
+              <div className="absolute inset-x-[3%] top-[24%] z-20 rounded-2xl bg-[#0f172a]/80 p-[1.5cqw] text-center text-[length:clamp(.8rem,2.6cqw,1.4rem)] font-extrabold text-[#ffffff]" role="status">
+                Muestra tu mano abierta a la cámara.
+              </div>
+            )}
+            {cargando && (
+              <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-[#0f172a]/80 text-center text-lg font-extrabold text-[#ffffff]" role="status">
+                <LoaderCircle className="size-10 animate-girar" aria-hidden="true" />
+                Preparando la cámara…
+                <span className="text-sm font-bold text-[#cbd5e1]">Si el navegador pregunta, elige «Permitir».</span>
+              </div>
+            )}
+          </div>
+        </div>
+        {camara && estado === 'error' && <ErrorCamara error={error} onReintentar={() => iniciar()} onTocar={pasarATocar} />}
+      </div>
+
+      <p role="status" aria-live="assertive" className={`mt-3 min-h-7 text-center text-lg font-black ${aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave'}`}>
+        {aviso?.texto || ayuda}
+      </p>
+    </div>
+  );
+}
+
+export default function BaldosasGigantes({ actividad, onComplete }) {
+  const [partida, setPartida] = useState(0);
+  if (!rondasDe(actividad).length) {
+    return <p className="tarjeta text-center font-bold">Esta actividad no tiene preguntas completas configuradas.</p>;
+  }
+  const dos = equiposDe(actividad) > 1;
+  return (
+    <ModoCamara
+      actividad={actividad}
+      etiqueta="Baldosas gigantes"
+      instruccion={actividad.instruccion || 'Abre la mano sobre la baldosa correcta y ciérrala para elegirla.'}
+      icono={Grid2x2}
+      color={COLOR}
+      reglas={dos ? ['2 equipos por turnos', 'Mano abierta + puño = elegir', 'Gana quien sume más'] : ['3 vidas', 'Mano abierta + puño = elegir', 'Racha = combo']}
+      sinTarjeta
+    >
+      {(p) => <Juego key={partida} actividad={actividad} onComplete={onComplete} onRepetir={() => setPartida((x) => x + 1)} {...p} />}
+    </ModoCamara>
+  );
+}

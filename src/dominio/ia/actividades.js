@@ -309,6 +309,16 @@ export const GENERADORES = {
   },
 
   // ---------- Cámara ----------
+  'camara-baldosas': {
+    grupo: 'Cámara', icono: '🟪', nombre: 'Baldosas gigantes', sub: 'Mano abierta sobre la respuesta y puño para elegirla', unidad: 'preguntas',
+    ...juegoPreguntas('camara-baldosas', { maxLargo: 24, campo: 'rondas', extra: 'Respuestas cortas: se leen desde lejos en un proyector.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('camara-baldosas', { maxLargo: 24, campo: 'rondas' }).armar(j, ctx), equipos: 1, instruccion: 'Abre la mano sobre la baldosa correcta y ciérrala para elegirla.' }),
+  },
+  'camara-escalada': {
+    grupo: 'Cámara', icono: '🧗', nombre: 'Escalada del conocimiento', sub: 'Mano abierta sobre la respuesta y puño para subir', unidad: 'preguntas',
+    ...juegoPreguntas('camara-escalada', { maxLargo: 24, campo: 'rondas', extra: 'Respuestas cortas: se leen desde lejos en un proyector.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('camara-escalada', { maxLargo: 24, campo: 'rondas' }).armar(j, ctx), instruccion: 'Sube a la cima: abre la mano sobre la respuesta correcta y ciérrala para agarrarla.' }),
+  },
   'camara-globos': {
     grupo: 'Cámara', icono: '🎈', nombre: 'Revienta los globos', sub: 'Apunta con el dedo a los correctos', unidad: 'rondas', maxCantidad: 6,
     consigna: (n) => `Genera exactamente ${Math.min(n, 6)} rondas. Cada una tiene una consigna corta (ej. "Revienta los números pares"), 2 a 4 globos correctos y 2 a 4 incorrectos (máximo 8 en total). Cada globo tiene 1 a 2 palabras, un número o un emoji.`,
