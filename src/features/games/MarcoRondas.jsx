@@ -32,7 +32,7 @@ const INICIAL = { intento: 1, probadas: [], revelada: false, aviso: null, result
 
 export default function MarcoRondas({ juego, onComplete }) {
   const tactil = useMemo(esTactil, []);
-  const [fase, setFase] = useState('inicio');
+  const [fase, setFase] = useState(juego.empezar ? 'juego' : 'inicio');
   const [partida, setPartida] = useState(0);
   const rondas = useMemo(() => juego.generar(), [partida]); // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0);
@@ -136,6 +136,7 @@ export default function MarcoRondas({ juego, onComplete }) {
         instruccion={juego.instruccion}
         color={juego.color}
         reglas={juego.reglas || [`${juego.cantidad ?? rondas.length} rondas`, `${INTENTOS_RONDA} intentos por ronda`]}
+        extra={juego.extraInicio}
         onJugar={() => setFase('juego')}
       />
     );
@@ -182,9 +183,11 @@ export default function MarcoRondas({ juego, onComplete }) {
       <div className="mj-pregunta flex items-center gap-2 rounded-2xl px-2.5 py-1.5">
         <BotonEscuchar texto={juego.voz ? juego.voz(ronda) : juego.pregunta(ronda)} lang={juego.lang || 'es-EC'} etiqueta="Escuchar la pregunta" />
         <p className="flex-1 text-lg font-black sm:text-xl">{juego.pregunta(ronda)}</p>
-        <span className="text-sm font-extrabold text-suave tabular-nums" aria-label={`Intento ${s.intento} de ${INTENTOS_RONDA}`}>
-          Intento {Math.min(s.intento, INTENTOS_RONDA)}/{INTENTOS_RONDA}
-        </span>
+        {!juego.sinIntentos && (
+          <span className="text-sm font-extrabold text-suave tabular-nums" aria-label={`Intento ${s.intento} de ${INTENTOS_RONDA}`}>
+            Intento {Math.min(s.intento, INTENTOS_RONDA)}/{INTENTOS_RONDA}
+          </span>
+        )}
       </div>
 
       <Ronda key={`${partida}-${i}`} ronda={ronda} ctx={ctx} />

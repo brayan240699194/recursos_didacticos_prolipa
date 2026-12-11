@@ -6,6 +6,7 @@ import {
   FIGURAS,
   INTENTOS_RONDA,
   MODOS,
+  CONSIGNA_LIBRE,
   configDibujo,
   evaluarDibujo,
   explicacionDibujo,
@@ -406,7 +407,10 @@ const ESTILOS = `
 `;
 
 export default function DibujaFigura({ actividad, onComplete }) {
-  const cfg = configDibujo(actividad);
+  // «Dibujo libre» siempre está a mano: desde la portada se abre una hoja para dibujar y colorear lo que quiera.
+  const [soloLibre, setSoloLibre] = useState(false);
+  const base = configDibujo(actividad);
+  const cfg = soloLibre ? { ...base, modo: 'libre', consignas: [CONSIGNA_LIBRE] } : base;
   const libre = cfg.modo === 'libre';
   const juego = {
     icono: libre ? Palette : Shapes,
@@ -423,6 +427,18 @@ export default function DibujaFigura({ actividad, onComplete }) {
     explicacion: explicacionDibujo,
     pregunta: (r) => r.pregunta,
     detalle: { modo: cfg.modo },
+    empezar: soloLibre,
+    sinIntentos: libre,
+    extraInicio:
+      base.modo !== 'libre' ? (
+        <Boton variante="secundario" tamano="lg" className="mt-3 w-full max-w-xs" onClick={() => setSoloLibre(true)}>
+          <Palette className="size-5" aria-hidden="true" /> Dibujo libre
+        </Boton>
+      ) : null,
   };
-  return <MarcoRondas juego={juego} onComplete={onComplete} />;
+  if (soloLibre) {
+    juego.titulo = 'Dibujo libre';
+    juego.reglas = ['Colorea a tu gusto', 'Guarda tu dibujo'];
+  }
+  return <MarcoRondas key={soloLibre ? 'libre' : 'figuras'} juego={juego} onComplete={onComplete} />;
 }

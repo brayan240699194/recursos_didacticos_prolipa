@@ -4,7 +4,7 @@ import Confetti from '../../ui/componentes/Confetti.jsx';
 import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { bytesAMuestras, rmsDe } from '../../dominio/juegos/soplido.js';
+import { bytesAMuestras, periodicidad, rmsDe } from '../../dominio/juegos/soplido.js';
 import { INTENTOS_PALMAS, PULSO_MS, REFRACTARIO_MS, SILENCIO_FIN_MS, compararPatron, configPalmas, crearDetectorGolpes, puntosPalmas } from '../../dominio/juegos/palmasLogica.js';
 
 // Cofre de las palmas (micrófono)
@@ -349,13 +349,16 @@ export default function CofrePalmas({ actividad, onComplete }) {
         m.analyser.getByteTimeDomainData(m.bytes);
         muestras = bytesAMuestras(m.bytes, m.buf);
       }
-      const r = detector.current.leer(rmsDe(muestras), t);
+      const rms = rmsDe(muestras);
+      // La voz tiene tono (es periódica); una palma no: solo se mide cuando suena fuerte.
+      const periodo = rms > detector.current.umbral ? periodicidad(muestras, m.ctx.sampleRate) : 0;
+      const r = detector.current.leer(rms, t, periodo);
       if (r.calibrando !== calibRef.current) {
         calibRef.current = r.calibrando;
         setCalibrando(r.calibrando);
       }
       if (medidor.current) medidor.current.style.width = `${Math.round(r.nivel * 100)}%`;
-      if (r.golpe) registrarRef.current(t);
+      if (r.golpe) registrarRef.current(r.en ?? t);
     };
     raf = requestAnimationFrame(cuadro);
     return () => cancelAnimationFrame(raf);

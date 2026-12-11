@@ -1,4 +1,4 @@
-// «Responde con la cabeza» — lógica pura (sin DOM): rondas de dos respuestas y lectura del giro de
+// «Apunta con la nariz» — lógica pura (sin DOM): rondas de dos respuestas y lectura del giro de
 // la cabeza a partir de la nariz y los ojos que da el detector de rostro (MediaPipe FaceDetector).
 //
 // Puntos del detector (coordenadas 0..1 de la imagen SIN espejar):

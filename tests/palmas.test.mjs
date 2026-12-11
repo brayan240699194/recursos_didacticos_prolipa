@@ -10,7 +10,11 @@ function semilla(s = 7) {
 /** Pasa al detector una señal (función del tiempo en ms) cada 16 ms y devuelve los instantes con golpe. */
 function golpesDe(det, senal, desde, hasta) {
   const out = [];
-  for (let t = desde; t < hasta; t += 16) if (det.leer(senal(t), t).golpe) out.push(t);
+  for (let t = desde; t < hasta; t += 16) {
+    const [rms, periodo] = [].concat(senal(t));
+    const r = det.leer(rms, t, periodo);
+    if (r.golpe) out.push(r.en);
+  }
   return out;
 }
 
@@ -97,6 +101,20 @@ test('detector: la voz o un ruido largo no suman muchos golpes', () => {
   const det2 = calibrado();
   const ruido = golpesDe(det2, (t) => 0.01 + Math.min(0.15, (t - 600) / 20000), 600, 4000);
   assert.equal(ruido.length, 0);
+});
+
+test('detector: hablar o gritar no cuenta; golpear la mesa sí', () => {
+  const det = calibrado();
+  // Sílabas habladas cortas («ta-ta-ta», 120 ms cada una) con tono de voz: nada.
+  const silabas = [1000, 1400, 1800];
+  const voz = (t) => (silabas.some((p) => t >= p && t < p + 120) ? [0.25, 0.85] : [0.01, 0]);
+  assert.deepEqual(golpesDe(det, voz, 600, 2400), []);
+  // Un grito o una frase larga sin tono claro (ruido sostenido 400 ms): nada.
+  const grito = (t) => (t >= 2600 && t < 3000 ? 0.3 : 0.01);
+  assert.deepEqual(golpesDe(det, grito, 2400, 3300), []);
+  // Golpecito en la mesa: sube y se apaga en ~60 ms.
+  const mesa = (t) => (t >= 3400 && t < 3460 ? 0.2 * Math.exp(-(t - 3400) / 30) + 0.01 : 0.01);
+  assert.equal(golpesDe(det, mesa, 3300, 3800).length, 1);
 });
 
 test('detector: dos golpes casi juntos (eco) cuentan como uno', () => {

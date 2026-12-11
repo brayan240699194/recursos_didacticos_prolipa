@@ -174,7 +174,7 @@ export const NOMBRES_TIPO = {
   'sistema-solar': 'Sistema solar',
   'esqueleto-huesos': 'El esqueleto',
   'celula-partes': 'La célula',
-  'camara-cabeza': 'Cámara: responde con la cabeza',
+  'camara-cabeza': 'Cámara: apunta con la nariz',
   'salta-responde': 'Salta y responde',
   'camara-sino': 'Cámara: sí o no con la cabeza',
   'camara-boca': 'Cámara: come la respuesta',
