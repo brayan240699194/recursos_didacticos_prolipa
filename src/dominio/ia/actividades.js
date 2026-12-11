@@ -340,9 +340,9 @@ export const GENERADORES = {
 
   // ---------- Cámara ----------
   'camara-baldosas': {
-    grupo: 'Cámara', icono: '🟪', nombre: 'Baldosas gigantes', sub: 'Mano abierta sobre la respuesta y puño para elegirla', unidad: 'preguntas',
+    grupo: 'Cámara', icono: '🎯', nombre: 'Dispara la respuesta', sub: 'Apunta con la mano abierta y dispara con el puño', unidad: 'preguntas',
     ...juegoPreguntas('camara-baldosas', { maxLargo: 24, campo: 'rondas', extra: 'Respuestas cortas: se leen desde lejos en un proyector.' }),
-    armar: (j, ctx) => ({ ...juegoPreguntas('camara-baldosas', { maxLargo: 24, campo: 'rondas' }).armar(j, ctx), equipos: 1, instruccion: 'Abre la mano sobre la baldosa correcta y ciérrala para elegirla.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('camara-baldosas', { maxLargo: 24, campo: 'rondas' }).armar(j, ctx), equipos: 1, instruccion: 'Apunta a la respuesta correcta con la mano abierta y cierra el puño para disparar.' }),
   },
   'camara-escalada': {
     grupo: 'Cámara', icono: '🧗', nombre: 'Escalada del conocimiento', sub: 'Mano abierta sobre la respuesta y puño para subir', unidad: 'preguntas',

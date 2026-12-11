@@ -140,7 +140,7 @@ Hay 82 tipos de actividad (se retiraron «Linterna en la oscuridad» y «Central
 - **Estado `fase`:** `'inicio' | 'juego' | 'fin'`.
   - `inicio` → `<InicioJuego icono titulo instruccion color reglas onJugar />` (de `./comun.jsx`).
   - `juego` → la pantalla del juego. Reutiliza `Marcador`, `Chispas` y `useCuentaRegresiva` de
-    `./comun.jsx`, y `sonar('correcto' | 'incorrecto' | 'click' | 'victoria'…)` y `vibrar()` de `ui/sonido.js`.
+    `./comun.jsx`, y `sonar('correcto' | 'incorrecto' | 'click' | 'victoria'…)` (también `agarre`, `escalada`, `resbalon`, `cima`, `disparo`, `impacto`, `rebote`) y `vibrar()` de `ui/sonido.js`.
   - `fin` → `<FinJuego aciertos total puntos mensaje onRepetir onContinuar />`. `onContinuar`
     llama a **`onComplete({ aciertos, total, detalle })`**. El reproductor calcula con eso las
     estrellas y el XP, y guarda el intento; `detalle` es libre (puntos, racha, tiempos).
@@ -318,7 +318,7 @@ export default {
 
 - **Cámara (`features/camara/`):** globos, cuenta con tus dedos, clasifica con pinza, test de visión, dirige al robot
   (`camara-robot`), ordena la secuencia con pinza (`camara-secuencia`), apunta con la nariz (`camara-cabeza`, antes «Responde con la cabeza»), sí o no con la cabeza
-  (`camara-sino`), come la respuesta (`camara-boca`), elige con la mirada (`camara-mirada`) y, para el proyector, la escalada (`camara-escalada`) y las baldosas gigantes (`camara-baldosas`; ver «Para el proyector»).
+  (`camara-sino`), come la respuesta (`camara-boca`), elige con la mirada (`camara-mirada`) y, para el proyector, la escalada (`camara-escalada`) y «Dispara la respuesta» (`camara-baldosas`; ver «Para el proyector»).
   - «Sí o no con la cabeza» (`SiNoCabeza.jsx`, `sinoLogica.js`): usa `useCara`; asentir (oscilación vertical de la nariz respecto de los ojos) = verdadero,
     negar (oscilación horizontal) = falso; cuenta cambios de dirección en una ventana de 1,5 s y pide quietud entre respuestas. Formato `afirmaciones`.
   - «Come la respuesta» y «Elige con la mirada» usan `camara/useRostro.js`: MediaPipe `FaceLandmarker` (478 puntos + blendshapes, ~3,6 MB,
@@ -356,11 +356,13 @@ export default {
     cambie de tamaño al aparecer un aviso.
   - Cabecera: `Marcador` + consigna. No repitas la instrucción en una etiqueta; el «cómo se juega» va en el texto de ayuda de
     abajo. «Cambiar modo» es `BotonCambiarModo` (pide un segundo toque para no salir por accidente).
-- **Para el proyector, con la mano abierta y el puño:** `camara-escalada` («Escalada del conocimiento», `EscaladaConocimiento.jsx`) y `camara-baldosas` («Baldosas gigantes», `BaldosasGigantes.jsx`;
-  `equipos: 1 | 2` = un jugador con vidas o dos equipos por turnos) comparten el gesto de elegir de `dominio/camara/eleccionMano.js`: se pasa la mano abierta sobre una respuesta (≥ 250 ms sobre la misma, `ABIERTA_MIN_MS`; se resalta con «¡Cierra la mano!»)
-  y se cierra el puño. `avanzarPuno` no elige con un puño sin haber abierto antes, ni con un puño de un solo cuadro; cerrar la mano pasa por gestos intermedios, por eso hay `GRACIA_MS`. La posición es el centro de la palma (`posicionMano`), no la punta del índice, que se mueve al cerrar.
+- **Para el proyector, con la mano abierta y el puño:** `camara-escalada` («Escalada del conocimiento», `EscaladaConocimiento.jsx`) y `camara-baldosas` («Dispara la respuesta», `BaldosasGigantes.jsx`: el id y los archivos conservan el nombre antiguo «baldosas»;
+  `equipos: 1 | 2` = un jugador con vidas o dos equipos por turnos) comparten el gesto de elegir de `dominio/camara/eleccionMano.js`: se pasa la mano abierta sobre una respuesta (≥ 250 ms sobre la misma, `ABIERTA_MIN_MS`; se resalta con «¡Dispara!»)
+  y se cierra el puño. En «Dispara la respuesta» la mano abierta es la mira (🎯) y el puño dispara: sale un proyectil hasta la diana (`DISPARO_MS`) y la respuesta se aplica al impactar; abajo hay un lanzador (flecha) que gira hacia la mira (`ORIGEN_Y`, `ANGULO_MAX`) y de él sale la flecha disparada (`disparar` → `responder`).
+  `avanzarPuno` no elige con un puño sin haber abierto antes, ni con un puño de un solo cuadro; cerrar la mano pasa por gestos intermedios, por eso hay `GRACIA_MS`. La posición es el centro de la palma (`posicionMano`), no la punta del índice, que se mueve al cerrar.
   Usan `useHandTracking` con 1 mano pero NO `Escenario` (dibujan su propia escena dentro de `.esc-camara > .esc-area`; la tarjeta debe ser hija directa de `.modo-juego`). El aviso de error de cámara compartido es `camara/ErrorCamara.jsx`.
   Reglas puras en `escaladaLogica.js` y `baldosasLogica.js` (partida, turnos y ganador) con `tests/eleccionMano.test.mjs`, `tests/escalada.test.mjs` y `tests/baldosas.test.mjs`.
+  **Celular en vertical** (ambos juegos, `matchMedia` al empezar): la escena llena la pantalla y no hay cabecera de texto (marcador, pregunta y aviso van dentro); las respuestas se apilan en filas y la mano elige por su altura (`FILAS`). El video de la cámara se ve nítido, con degradados para leer los textos.
   Sin cámara se toca la respuesta o se usan las teclas 1–4. Para probar en el navegador sin cámara real: modo táctil.
   No hay seguimiento de cuerpo entero: se probó con `PoseLandmarker` (modelo de ~6 MB, worker aparte) y se retiró porque el gesto de la mano es más claro para niños. Si se quisiera volver, hay que agregar un worker y el modelo en `scripts/setup-mediapipe.mjs`.
 - **Dibujo:** `games/DibujaFigura.jsx` (`dibuja-figura`, sobre `MarcoRondas`): hoja blanca con lápiz, bote de pintura (`rellenar`), borrador, deshacer,
