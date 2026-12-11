@@ -180,7 +180,7 @@ export const NOMBRES_TIPO = {
   'camara-boca': 'Cámara: come la respuesta',
   'camara-mirada': 'Cámara: elige con la mirada',
   'ritmo-palmas': 'Cofre de las palmas',
-  'dibuja-figura': 'Dibuja la figura',
+  'dibuja-figura': 'Dibuja y colorea',
   // @nuevos-nombres
 };
 

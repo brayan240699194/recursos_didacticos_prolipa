@@ -145,18 +145,39 @@ export function compararPatron(objetivo, golpes, { ritmo = false, tolerancia = T
  * - Tras un golpe, `refractario` ms sin contar otro (eco de la palma, palma + voz a la vez).
  * leer(rms, ms) → { calibrando, golpe, nivel: 0..1 }
  */
+/**
+ * Frecuencia típica (Hz) de un bloque de audio: la de un tono puro con la misma relación entre la energía de la
+ * diferencia de muestras y la de la señal. Una palma es un chasquido agudo (≈ 1,5–4 kHz); la voz y un golpe en la
+ * mesa concentran su energía en los graves (< 1 kHz).
+ */
+export function frecuenciaDe(muestras, frecuencia = 48000) {
+  if (!muestras || muestras.length < 8) return 0;
+  let e = 0;
+  let d = 0;
+  let previo = muestras[0];
+  for (let i = 1; i < muestras.length; i++) {
+    const x = muestras[i];
+    e += x * x;
+    d += (x - previo) * (x - previo);
+    previo = x;
+  }
+  if (e <= 0) return 0;
+  return (frecuencia / Math.PI) * Math.asin(Math.min(1, Math.sqrt(d / e) / 2));
+}
+
 export function crearDetectorGolpes({
   calibracion = 500,
   factor = 3,
   margen = 0.015,
   piso = 0.02,
-  subida = 2.2,
+  subida = 3,
   refractario = REFRACTARIO_MS,
   tau = 120,
   techoAmbiente = 0.08,
   caida = 0.4,
   ventana = 140,
   umbralVoz = 0.5,
+  agudoMin = 1000, // Hz: por debajo no es una palma
 } = {}) {
   let inicio = null;
   let muestras = [];
@@ -164,14 +185,15 @@ export function crearDetectorGolpes({
   let promedio = 0;
   let anterior = null;
   let ultimo = -Infinity;
-  let pendiente = null; // { t0, pico, voz }: un arranque que aún no se sabe si es palma
+  let pendiente = null; // { t0, pico, voz, agudo }: un arranque que aún no se sabe si es palma
   let sostenido = false; // sonido largo (voz, ruido): no hay arranques nuevos hasta que baje
 
   const umbral = () => Math.max((ambiente ?? 0) * factor, (ambiente ?? 0) + margen, piso);
 
-  function leer(rms, ahora, periodo = 0) {
+  function leer(rms, ahora, periodo = 0, frecuencia = null) {
     const x = Number.isFinite(rms) ? Math.max(0, rms) : 0;
     const esVoz = Number.isFinite(periodo) && periodo >= umbralVoz;
+    const agudo = frecuencia == null ? Infinity : frecuencia; // sin dato (pruebas antiguas): no se filtra
     if (ambiente == null) {
       if (inicio == null) inicio = ahora;
       muestras.push(x);
@@ -190,10 +212,13 @@ export function crearDetectorGolpes({
     let golpe = false;
     let en = null;
     if (pendiente) {
-      pendiente.pico = Math.max(pendiente.pico, x);
+      if (x > pendiente.pico) {
+        pendiente.pico = x;
+        pendiente.agudo = agudo; // el timbre del momento más fuerte
+      }
       if (esVoz) pendiente.voz = true;
       if (x < pendiente.pico * caida) {
-        if (!pendiente.voz) {
+        if (!pendiente.voz && pendiente.agudo >= agudoMin) {
           golpe = true;
           en = pendiente.t0;
           ultimo = pendiente.t0;
@@ -206,7 +231,7 @@ export function crearDetectorGolpes({
     } else if (sostenido) {
       if (x < u) sostenido = false;
     } else if (x > u && x > promedio * subida && ahora - ultimo >= refractario) {
-      pendiente = { t0: ahora, pico: x, voz: esVoz };
+      pendiente = { t0: ahora, pico: x, voz: esVoz, agudo };
       ultimo = ahora; // un eco justo después no abre otro arranque
     }
     promedio += (x - promedio) * Math.min(1, dt / tau);
