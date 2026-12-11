@@ -8,7 +8,7 @@ import { estrellasDesdePuntaje } from '../../dominio/progreso/gamificacion.js';
 import { BarraProgreso, Modal } from '../../ui/componentes/Comunes.jsx';
 import { Distintivo, IconoMateria, tinte } from '../../ui/componentes/Iconos.jsx';
 import Boton from '../../ui/componentes/Boton.jsx';
-import ActivityRenderer, { esJuego } from './ActivityRenderer.jsx';
+import ActivityRenderer, { esJuegoDe } from './ActivityRenderer.jsx';
 import LessonComplete from './LessonComplete.jsx';
 import { useReporteIntento } from './useReporteIntento.js';
 
@@ -119,7 +119,7 @@ function Reproductor({ leccionId }) {
         </div>
       </header>
 
-      <main className={`w-full ${esJuego(actividades[indice]?.tipo) ? 'main-juego h-[calc(100dvh-4rem-1px)] px-2 py-2 sm:px-4 sm:py-3' : 'px-4 py-6 sm:px-6 lg:px-8'}`}>
+      <main className={`w-full ${esJuegoDe(actividades[indice]) ? 'main-juego h-[calc(100dvh-4rem-1px)] px-2 py-2 sm:px-4 sm:py-3' : 'px-4 py-6 sm:px-6 lg:px-8'}`}>
         {retomado && (
           <p role="status" className="fixed inset-x-3 top-[4.5rem] z-30 mx-auto flex max-w-md flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-xl border border-marca-300 bg-marca-50 px-3 py-2 text-center text-sm font-bold text-tinta shadow-elevada">
             Seguimos donde te quedaste (actividad {indice + 1} de {actividades.length}).
@@ -128,7 +128,7 @@ function Reproductor({ leccionId }) {
             </button>
           </p>
         )}
-        <div key={indice} className={`animate-entrar ${esJuego(actividades[indice]?.tipo) ? 'h-full' : ''}`}>
+        <div key={indice} className={`animate-entrar ${esJuegoDe(actividades[indice]) ? 'h-full' : ''}`}>
           <ActivityRenderer actividad={actividades[indice]} onComplete={alCompletar} ajustar />
         </div>
       </main>

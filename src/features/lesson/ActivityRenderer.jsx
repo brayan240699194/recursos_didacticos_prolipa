@@ -237,6 +237,8 @@ const JUEGOS = new Set([
   // @nuevos-juegos
 ]);
 export const esJuego = (tipo) => JUEGOS.has(tipo);
+/** Como `esJuego`, pero con la actividad entera: los simuladores (tiendita, circuito, ciclo del agua, fracciones) también es un juego a pantalla completa. */
+export const esJuegoDe = (act) => JUEGOS.has(act?.tipo) || act?.tipo === 'simulador';
 
 export default function ActivityRenderer({ actividad, onComplete, ajustar = false }) {
   const marco = useRef(null);
@@ -252,9 +254,9 @@ export default function ActivityRenderer({ actividad, onComplete, ajustar = fals
       </div>
     );
   return (
-    <div ref={marco} data-ajustar={ajustar ? '' : undefined} className={ajustar ? 'relative h-full' : esJuego(actividad.tipo) ? 'modo-juego' : 'marco-texto'}>
+    <div ref={marco} data-ajustar={ajustar ? '' : undefined} className={ajustar ? 'relative h-full' : esJuegoDe(actividad) ? 'modo-juego' : 'marco-texto'}>
       <Suspense fallback={<Cargando texto="Preparando actividad…" />}>
-        {ajustar && esJuego(actividad.tipo) ? (
+        {ajustar && esJuegoDe(actividad) ? (
           // Vista previa del panel: el juego se reduce hasta caber en su recuadro.
           <AjusteAPantalla>
             <div className="modo-juego">

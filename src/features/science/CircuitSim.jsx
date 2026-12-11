@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { sonar } from '../../ui/sonido.js';
+import MarcoSim from './MarcoSim.jsx';
 
 // Circuito simple: pila + interruptor + foco + un HUECO donde el niño coloca un material.
 // La corriente fluye solo si el interruptor está cerrado Y el material es conductor.
-export default function CircuitSim({ config, onLogro }) {
+export default function CircuitSim({ config, onLogro, titulo }) {
   const materiales = config.materiales || [];
   const [material, setMaterial] = useState(null);
   const [cerrado, setCerrado] = useState(false);
@@ -30,8 +31,9 @@ export default function CircuitSim({ config, onLogro }) {
   const cable = encendido ? '#f59e0b' : '#475569';
 
   return (
-    <div>
-      <svg viewBox="0 0 400 260" className="mx-auto h-auto w-full max-w-lg" role="img" aria-label={`Circuito. Interruptor ${cerrado ? 'cerrado' : 'abierto'}. ${material ? `En el hueco: ${material.nombre}.` : 'Hueco vacío.'} Foco ${encendido ? 'encendido' : 'apagado'}.`}>
+    <MarcoSim titulo={titulo}>
+      <div className="sim-escena">
+      <svg viewBox="0 0 400 260" role="img" aria-label={`Circuito. Interruptor ${cerrado ? 'cerrado' : 'abierto'}. ${material ? `En el hueco: ${material.nombre}.` : 'Hueco vacío.'} Foco ${encendido ? 'encendido' : 'apagado'}.`}>
         {/* cables */}
         <path d="M 60 200 L 60 60 L 150 60" stroke={cable} strokeWidth="6" fill="none" strokeLinecap="round" />
         <path d="M 250 60 L 340 60 L 340 200 L 260 200" stroke={cable} strokeWidth="6" fill="none" strokeLinecap="round" />
@@ -71,38 +73,40 @@ export default function CircuitSim({ config, onLogro }) {
           <text y="12" textAnchor="middle" fontSize="32">{material ? material.icono : '?'}</text>
         </g>
       </svg>
+      </div>
 
-      <div className="mt-2 flex justify-center">
-        <Boton variante={cerrado ? 'peligro' : 'exito'} onClick={alternar}>
+      <div className="sim-panel">
+      <div className="flex justify-center">
+        <Boton variante={cerrado ? 'peligro' : 'exito'} onClick={alternar} className="w-full">
           {cerrado ? '🔓 Abrir interruptor' : '🔒 Cerrar interruptor'}
         </Boton>
       </div>
 
-      <p className="mt-4 text-sm font-bold text-slate-500">Elige qué poner en el hueco:</p>
-      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <p className="text-xs font-bold text-suave">Elige qué poner en el hueco:</p>
+      <div className="grid grid-cols-2 gap-1.5">
         {materiales.map((m) => (
           <button
             key={m.id}
             type="button"
             onClick={() => colocar(m)}
             aria-pressed={material?.id === m.id}
-            className={`flex items-center gap-2 rounded-2xl border-2 border-b-4 bg-white p-2 text-left text-sm font-semibold ${material?.id === m.id ? 'border-marca-500 ring-2 ring-marca-300' : 'border-slate-200'}`}
+            className={`flex items-center gap-2 rounded-xl border-2 border-b-4 bg-white p-1.5 text-left text-xs font-semibold ${material?.id === m.id ? 'border-marca-500 ring-2 ring-marca-300' : 'border-slate-200'}`}
           >
-            <span className="text-2xl" aria-hidden="true">{m.icono}</span>
+            <span className="text-xl" aria-hidden="true">{m.icono}</span>
             <span className="flex-1">{m.nombre}</span>
             {m.id in probados && <span title={probados[m.id] ? 'Conduce' : 'No conduce'}>{probados[m.id] ? '⚡' : '🚫'}</span>}
           </button>
         ))}
       </div>
 
-      <div className="mt-4 rounded-2xl bg-slate-50 p-3 text-sm" aria-live="polite">
+      <div className="rounded-xl bg-slate-50 p-2 text-xs" aria-live="polite">
         <p className="font-bold">Mi tabla de descubrimientos</p>
         <p>⚡ Conductores: {materiales.filter((m) => probados[m.id] === true).map((m) => m.nombre).join(', ') || '—'}</p>
         <p>🚫 Aislantes: {materiales.filter((m) => probados[m.id] === false).map((m) => m.nombre).join(', ') || '—'}</p>
       </div>
 
       <Boton
-        className="mt-5 w-full"
+        className="w-full"
         variante="exito"
         tamano="lg"
         disabled={!objetivoCompleto}
@@ -110,6 +114,7 @@ export default function CircuitSim({ config, onLogro }) {
       >
         {objetivoCompleto ? '¡Descubrimiento listo! Continuar' : config.probarTodos ? `Prueba todos los objetos (${Object.keys(probados).length}/${materiales.length})` : 'Enciende el foco para continuar'}
       </Boton>
-    </div>
+      </div>
+    </MarcoSim>
   );
 }

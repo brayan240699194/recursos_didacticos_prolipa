@@ -60,7 +60,7 @@ export function AyudasJuego({ racha = 0, teclas, tactil }) {
         </span>
       )}
       {!tactil && teclas && (
-        <span className="chip bg-sky-100 text-sky-800">
+        <span className="pista-teclas chip bg-sky-100 text-sky-800">
           <Keyboard className="size-4" aria-hidden="true" /> {teclas}
         </span>
       )}

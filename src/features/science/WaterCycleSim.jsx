@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import { sonar } from '../../ui/sonido.js';
+import MarcoSim from './MarcoSim.jsx';
 
 // Ciclo del agua interactivo: el niño provoca cada etapa EN ORDEN tocando el elemento correcto.
 const ETAPAS = [
@@ -12,7 +13,7 @@ const ETAPAS = [
 ];
 const PISTAS = { sol: '☀️ el sol', cielo: '🌫️ el cielo', nube: '☁️ la nube', montana: '⛰️ la montaña' };
 
-export default function WaterCycleSim({ onLogro }) {
+export default function WaterCycleSim({ onLogro, titulo }) {
   const [etapa, setEtapa] = useState(0); // etapas completadas
   const [errores, setErrores] = useState(0);
   const [aviso, setAviso] = useState(null);
@@ -39,8 +40,9 @@ export default function WaterCycleSim({ onLogro }) {
   );
 
   return (
-    <div>
-      <svg viewBox="0 0 400 260" className="mx-auto h-auto w-full max-w-xl rounded-3xl" role="img" aria-label="Paisaje con sol, mar, montaña y cielo">
+    <MarcoSim titulo={titulo}>
+      <div className="sim-escena">
+      <svg viewBox="0 0 400 260" className="rounded-3xl" role="img" aria-label="Paisaje con sol, mar, montaña y cielo">
         <rect width="400" height="260" fill="#e0f2fe" />
         {zona('cielo', <rect x="120" y="0" width="280" height="90" fill="transparent" />)}
         {/* sol */}
@@ -91,30 +93,33 @@ export default function WaterCycleSim({ onLogro }) {
             </line>
           ))}
       </svg>
+      </div>
 
-      <ol className="mt-4 grid gap-2 sm:grid-cols-4">
-        {ETAPAS.map((e, i) => (
-          <li key={e.id} className={`rounded-2xl p-3 text-sm ${i < etapa ? 'bg-sky-100 text-sky-900' : i === etapa ? 'bg-white ring-2 ring-sky-300' : 'bg-slate-100 text-slate-400'}`}>
-            <p className="font-bold">
+      <div className="sim-panel">
+        <ol className="flex justify-center gap-1.5" aria-label="Etapas del ciclo">
+          {ETAPAS.map((e, i) => (
+            <li key={e.id} className={`rounded-full px-2.5 py-1 text-xs font-bold ${i < etapa ? 'bg-sky-100 text-sky-900' : i === etapa ? 'bg-white text-suave ring-2 ring-sky-300' : 'bg-slate-100 text-slate-400'}`}>
               {i + 1}. {i < etapa ? e.nombre : '¿…?'}
+            </li>
+          ))}
+        </ol>
+        {etapa > 0 && (
+          <div className="flex items-start gap-1 rounded-xl bg-sky-50 p-2 text-sm text-sky-900">
+            <p className="flex-1">
+              <strong>{ETAPAS[etapa - 1].nombre}.</strong> {ETAPAS[etapa - 1].texto}
             </p>
-            {i < etapa && (
-              <div className="mt-1 flex items-start gap-1">
-                <p className="flex-1">{e.texto}</p>
-                <BotonEscuchar texto={`${e.nombre}. ${e.texto}`} className="size-8 text-base" />
-              </div>
-            )}
-          </li>
-        ))}
-      </ol>
-      <p className="mt-3 min-h-6 text-center font-semibold text-amber-700" aria-live="polite">
-        {aviso || (!hecho && etapa === 0 ? 'Pista: ¿quién calienta el agua del mar?' : '')}
-      </p>
-      {hecho && (
-        <Boton className="mt-3 w-full" variante="exito" tamano="lg" onClick={() => onLogro({ aciertos: errores <= 1 ? 1 : 0.5, total: 1, detalle: { errores } })}>
-          ¡Completé el ciclo! Continuar
-        </Boton>
-      )}
-    </div>
+            <BotonEscuchar texto={`${ETAPAS[etapa - 1].nombre}. ${ETAPAS[etapa - 1].texto}`} className="size-8 text-base" />
+          </div>
+        )}
+        <p className="sim-aviso min-h-5 text-amber-700" aria-live="polite">
+          {aviso || (!hecho && etapa === 0 ? 'Pista: ¿quién calienta el agua del mar?' : '')}
+        </p>
+        {hecho && (
+          <Boton className="w-full" variante="exito" tamano="lg" onClick={() => onLogro({ aciertos: errores <= 1 ? 1 : 0.5, total: 1, detalle: { errores } })}>
+            ¡Completé el ciclo! Continuar
+          </Boton>
+        )}
+      </div>
+    </MarcoSim>
   );
 }

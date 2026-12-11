@@ -176,6 +176,11 @@
       display: none;
     }
   }
+  /* Juego a pantalla completa: las pistas de teclado (y la fila que solo las contiene) no ocupan alto. */
+  .main-juego .pista-teclas,
+  .main-juego .enfoque-oculto:not(:has(> :not(.pista-teclas))) {
+    display: none;
+  }
   /* Pantallas horizontales (laptops, tabletas giradas): el escenario va a la izquierda con todo el
      alto y la pregunta, opciones, marcadores y botones del juego pasan a una columna a la derecha.
      Si el juego ya acomoda su escenario en una rejilla propia (.grid, p. ej. la sopa de letras) o el escenario

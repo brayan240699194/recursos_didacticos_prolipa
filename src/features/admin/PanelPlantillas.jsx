@@ -2,7 +2,7 @@
 // ejemplo real y, si le gusta, la agrega a una lección (existente o nueva).
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Info, RotateCcw, Search, X } from 'lucide-react';
-import ActivityRenderer, { esJuego } from '../lesson/ActivityRenderer.jsx';
+import ActivityRenderer, { esJuegoDe } from '../lesson/ActivityRenderer.jsx';
 import { Modal } from '../../ui/componentes/Comunes.jsx';
 import { IconoActividad } from '../../ui/componentes/Iconos.jsx';
 import { Distintivo } from '../../ui/componentes/Iconos.jsx';
@@ -92,7 +92,7 @@ export function VistaPlantilla({ tipo, data, onCerrar, onUsar }) {
           </div>
         ) : (
           <div className="absolute inset-0">
-            {esJuego(ejemplo.actividad.tipo) ? (
+            {esJuegoDe(ejemplo.actividad) ? (
               <ActivityRenderer key={intento} actividad={ejemplo.actividad} onComplete={setRes} ajustar />
             ) : (
               <AjusteAPantalla key={intento}>

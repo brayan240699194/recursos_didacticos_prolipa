@@ -23,6 +23,15 @@ export default function Simulator({ actividad, onComplete }) {
     else onComplete(r);
   };
 
+  // Los simuladores son juegos a pantalla completa: sin cabecera ni consigna sobre el juego.
+  if (fase === 'sim' && Sim) {
+    return (
+      <Suspense fallback={<Cargando texto="Preparando simulador…" />}>
+        <Sim config={actividad.config || {}} onLogro={alLograr} titulo={actividad.titulo} />
+      </Suspense>
+    );
+  }
+
   return (
     <div className="tarjeta">
       <Encabezado

@@ -181,9 +181,23 @@ Leyenda: ⬜ sin revisar · 🟨 en curso · ✅ listo. «Pantalla completa» = 
 - Cámara y rostro: no se pueden medir sin cámara real (usar modo táctil).
 - Falta auditar en horizontal (740×360, 844×390) y en PC.
 
+## Auditoría automática (2026-12-11, arnés con iframes: PC 1280×650 y celular 390×780)
+
+Se midió cada tipo (86 con las 4 variantes de simulador) en portada y en juego: scroll de la página, «Siguiente» y escenario.
+- **Corregido:** los 4 simuladores (tiendita, fracciones, circuito, ciclo del agua) tenían cabecera, tarjeta de página y scroll de 109–270 px en PC. Ahora usan `esJuegoDe` y `MarcoSim` (`science/MarcoSim.jsx`) y no hacen scroll.
+- **Sin scroll en PC ni celular vertical:** el resto de las plantillas de juego, salvo las de abajo.
+- **Corregido después:** `dictado` (PC) y `opcion-multiple` (cel.) hacían scroll por la fila de pistas de teclado; ahora `.main-juego` oculta `.pista-teclas` y la fila que solo las contiene (`index.css`, clase puesta en `arcade.jsx`). Medido: 0 px.
+- **Dentro de lo previsto (no se tocan):** `kart` (cel., 66 px), `sopla` (23), `calculo-rapido` (8) y `camara-portales` (PC, 8): `useEscenarioLibre` deja a propósito hasta 56 px de controles/estado inferiores fuera de pantalla en celular vertical, y el arnés no es táctil (en celular real se ocultan más pistas).
+- **No son pantalla completa (por diseño, siguen con scroll):** `lectura-karaoke` (PC 95, cel. 259), `pronunciacion` (PC 80), `senas` (cel. 131, conserva «Siguiente») y `respiracion`.
+- **Con «Siguiente» visible:** solo `senas` (acordado).
+- **Celular horizontal 740×360:** la medición del arnés no es fiable (todas dan +19 px por la barra); revisar a mano.
+
 ## Registro de cambios
 
 | Fecha | Plantilla | Qué se cambió | Resultado |
 |---|---|---|---|
 | 2026-12-11 | Marco común (rondas) | Auto-avance con barra de progreso en lugar de «Siguiente»; celular vertical a pantalla completa | Verificado en iframe de 390 px: globos y sílabas llenan la pantalla; auto-avance sin probar a mano |
 | 2026-12-11 | Marco común | Cabecera delgada, portada a pantalla completa | Por verificar en navegador |
+| 2026-12-11 | `simulador` · La tiendita (`monedas`, `CoinsSim`) | Pasó a pantalla completa (`esJuegoDe` en `ActivityRenderer`): sin cabecera ni consigna, monedas escaladas con `cqmin`, dos columnas en pantallas anchas, barra de avance en lugar del cuadro de retroalimentación | Compila; por verificar en navegador (1280×650, 390×780, 740×360) |
+| 2026-12-11 | Simuladores: fracciones, circuito, ciclo del agua | Pantalla completa con `MarcoSim` (sin cabecera ni consigna; dibujo a la izquierda y panel a la derecha, o apilados en celular); auto-avance en fracciones | Medido sin scroll en 1280×650 y 390×700 |
+| 2026-12-11 | `dictado`, `opcion-multiple` | Las pistas de teclado no se muestran en juegos a pantalla completa (`.pista-teclas`) | Medido 0 px de scroll en 1280×650 y 390×780 |

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { AvanceAuto } from '../games/comun.jsx';
-import { Retroalimentacion } from '../../ui/componentes/Comunes.jsx';
+import MarcoSim from './MarcoSim.jsx';
 import { sonar } from '../../ui/sonido.js';
 
 // Fracciones: tocar partes de una pizza (círculo) o una barra para representar n/d.
@@ -15,7 +15,7 @@ function sector(cx, cy, r, a0, a1) {
 function Figura({ forma, partes, pintadas, alternar }) {
   if (forma === 'barra')
     return (
-      <svg viewBox={`0 0 ${partes * 60 + 8} 88`} className="mx-auto h-auto w-full max-w-md" role="group" aria-label={`Barra dividida en ${partes} partes`}>
+      <svg viewBox={`0 0 ${partes * 60 + 8} 88`} className="mx-auto" role="group" aria-label={`Barra dividida en ${partes} partes`}>
         {Array.from({ length: partes }, (_, i) => (
           <rect
             key={i}
@@ -39,7 +39,7 @@ function Figura({ forma, partes, pintadas, alternar }) {
       </svg>
     );
   return (
-    <svg viewBox="0 0 220 220" className="mx-auto h-auto w-full max-w-[260px]" role="group" aria-label={`Pizza dividida en ${partes} partes`}>
+    <svg viewBox="0 0 220 220" className="mx-auto" role="group" aria-label={`Pizza dividida en ${partes} partes`}>
       <circle cx="110" cy="110" r="104" fill="#d97706" />
       {Array.from({ length: partes }, (_, i) => {
         const a0 = -Math.PI / 2 + (i * 2 * Math.PI) / partes;
@@ -65,7 +65,7 @@ function Figura({ forma, partes, pintadas, alternar }) {
   );
 }
 
-export default function FractionsSim({ config, onLogro }) {
+export default function FractionsSim({ config, onLogro, titulo }) {
   const retos = config.retos || [{ numerador: 1, denominador: 2, forma: 'pizza' }];
   const [i, setI] = useState(0);
   const [pintadas, setPintadas] = useState([]);
@@ -96,39 +96,40 @@ export default function FractionsSim({ config, onLogro }) {
   };
 
   return (
-    <div>
-      <p className="mb-3 text-center text-sm font-bold text-slate-500">
-        Reto {i + 1} de {retos.length}
-      </p>
-      <div className="mb-4 flex items-center justify-center gap-4">
-        <span className="text-lg font-semibold">Pinta</span>
-        <span className="flex flex-col items-center text-4xl font-extrabold leading-none text-marca-700" aria-label={`${reto.numerador} de ${reto.denominador}`}>
-          <span>{reto.numerador}</span>
-          <span className="my-1 h-1 w-10 rounded bg-marca-700" />
-          <span>{reto.denominador}</span>
-        </span>
+    <MarcoSim
+      titulo={titulo}
+      cabecera={
+        <>
+          <span className="text-sm text-suave">Reto {i + 1} de {retos.length}</span>
+          <span className="text-lg font-semibold">Pinta</span>
+          <span className="flex flex-col items-center text-3xl leading-none font-extrabold text-marca-700" aria-label={`${reto.numerador} de ${reto.denominador}`}>
+            <span>{reto.numerador}</span>
+            <span className="my-0.5 h-1 w-8 rounded bg-marca-700" />
+            <span>{reto.denominador}</span>
+          </span>
+        </>
+      }
+    >
+      <div className="sim-escena">
+        <Figura forma={reto.forma} partes={reto.denominador} pintadas={pintadas} alternar={alternar} />
       </div>
-      <Figura forma={reto.forma} partes={reto.denominador} pintadas={pintadas} alternar={alternar} />
-      <p className="mt-3 text-center text-lg" aria-live="polite">
-        Pintaste <strong>{pintadas.length}</strong> de <strong>{reto.denominador}</strong> partes
-      </p>
-      {verificado ? (
-        <Retroalimentacion
-          tipo={verificado}
-          titulo={verificado === 'ok' ? `¡Exacto! ${reto.numerador}/${reto.denominador}` : 'Revisa cuántas partes pintaste'}
-          accion={
-            verificado === 'ok' ? (
-              <AvanceAuto ms={2600} onAvanzar={siguiente} />
-            ) : null
-          }
-        >
-          {verificado === 'error' && `El número de arriba (${reto.numerador}) dice cuántas partes debes pintar.`}
-        </Retroalimentacion>
-      ) : (
-        <Boton className="mt-4 w-full" tamano="lg" onClick={comprobar} disabled={!pintadas.length}>
-          Comprobar
-        </Boton>
-      )}
-    </div>
+      <div className="sim-panel">
+        <p className="text-center text-lg" aria-live="polite">
+          Pintaste <strong>{pintadas.length}</strong> de <strong>{reto.denominador}</strong> partes
+        </p>
+        {verificado && (
+          <p role="status" className={`sim-aviso ${verificado === 'ok' ? 'text-emerald-700' : 'text-rose-600'}`}>
+            {verificado === 'ok' ? `¡Exacto! ${reto.numerador}/${reto.denominador}` : `Revisa cuántas partes pintaste: el número de arriba (${reto.numerador}) dice cuántas.`}
+          </p>
+        )}
+        {verificado === 'ok' ? (
+          <AvanceAuto ms={2200} onAvanzar={siguiente} ultima={i + 1 >= retos.length} />
+        ) : (
+          <Boton className="w-full" tamano="lg" onClick={comprobar} disabled={!pintadas.length}>
+            Comprobar
+          </Boton>
+        )}
+      </div>
+    </MarcoSim>
   );
 }
