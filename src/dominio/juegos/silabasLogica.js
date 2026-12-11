@@ -103,7 +103,8 @@ function elegirPalabra(cfg, r) {
 
 export function generarRonda(modo, cfg, r = Math.random) {
   const { palabra, silabas } = elegirPalabra(cfg, r);
-  const base = { id: `${modo}${palabra}`, palabra, silabas, cortes: cortesDe(silabas) };
+  // `guia`: en niveles fácil y medio se le dice al niño cuántas sílabas (y cortes) tiene la palabra
+  const base = { id: `${modo}${palabra}`, palabra, silabas, cortes: cortesDe(silabas), guia: cfg.nivel !== 'dificil' };
   if (modo === 'cortar') return { ...base, tipo: 'cortar', pregunta: `Corta «${palabra}» en sílabas` };
   const n = silabas.length;
   return { ...base, tipo: 'contar', pregunta: `¿Cuántas sílabas tiene «${palabra}»?`, ...conDistractores(n, [1, 2, 3, 4, 5, n + 1, n - 1].filter((x) => x >= 1), 3, String, r) };
@@ -112,6 +113,14 @@ export function generarRonda(modo, cfg, r = Math.random) {
 export function generarPartida(cfg, r = Math.random) {
   const modos = cfg.modo === 'mixto' ? ['cortar', 'contar'] : [cfg.modo];
   return partidaAlternada(modos, cfg.rondas, (m, rr) => generarRonda(m, cfg, rr), r);
+}
+
+/** Texto de ayuda al cortar: con `guia` dice cuántos cortes lleva la palabra. */
+export function ayudaCortar(ronda) {
+  if (!ronda.guia) return 'Toca entre las letras para poner un corte.';
+  const c = ronda.cortes.length;
+  if (c === 0) return 'Esta palabra tiene 1 sílaba: no lleva cortes. ¡Toca «Comprobar»!';
+  return `Tiene ${c + 1} sílabas: pon ${c} corte${c > 1 ? 's' : ''}. Toca entre las letras.`;
 }
 
 /** Respuesta: índice (contar) o lista de cortes marcados (cortar). */

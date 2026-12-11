@@ -34,6 +34,8 @@ import { problemasEsqueleto } from './laminas/esqueleto.js';
 import { problemasCelula } from './laminas/celula.js';
 import { problemasCabeza } from './cabezaLogica.js';
 import { problemasPlataformas } from './plataformasLogica.js';
+import { problemasEscalada } from './escaladaLogica.js';
+import { problemasBaldosas } from './baldosasLogica.js';
 import { problemasSino } from './sinoLogica.js';
 import { problemasBoca } from './bocaLogica.js';
 import { problemasMirada } from './miradaLogica.js';
@@ -74,6 +76,8 @@ export const PROBLEMAS_POR_TIPO = {
   'celula-partes': problemasCelula,
   'camara-cabeza': problemasCabeza,
   'salta-responde': problemasPlataformas,
+  'camara-escalada': problemasEscalada,
+  'camara-baldosas': problemasBaldosas,
   'camara-sino': problemasSino,
   'camara-boca': problemasBoca,
   'camara-mirada': problemasMirada,

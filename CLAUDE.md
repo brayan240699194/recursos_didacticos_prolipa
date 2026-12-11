@@ -24,12 +24,14 @@ tiempo real y un panel para docentes sin conocimientos técnicos.
 | `npm run dev` | Desarrollo (prepara MediaPipe antes) |
 | `npm run dev:movil` | HTTPS en la red local (sensores y cámara en celulares) |
 | `npm run dev:lan` / `npm run serve:lan` / `npm run serve:movil` | Desarrollo o `dist/` en la red local (HTTP / HTTP / HTTPS), puerto 4173 en `serve:*` |
-| `npm test` | `node --test tests/*.test.mjs` (≈540 pruebas, sin dependencias extra) |
+| `npm test` | `node --test tests/*.test.mjs` (≈631 pruebas, sin dependencias extra; requiere Node 20+) |
 | `node --test tests/oferta.test.mjs` | Una sola prueba (archivo). Por nombre: `node --test --test-name-pattern="texto" tests/*.test.mjs` |
 | `npm run validate:data` | Valida `public/curriculo-data.json` (campos, robots con solución) |
 | `npm run build` / `npm run preview` | Compilar y servir `dist/` (puerto 4173) |
 | `npm run package` | `validate:data` + `build` + `scripts/package-dist.mjs` (empaqueta `dist/`) |
 | `npm run icons` | Regenera los iconos de la PWA (`scripts/generate-icons.mjs`) |
+| `npm run setup:senas` | Prepara MediaPipe a mano (es lo que corren solos `predev`/`prebuild`) |
+| `node scripts/bd-migrar.mjs` / `node scripts/bd-datos-prueba.mjs` | Aplica las migraciones de `basedatos/migraciones/` / carga usuarios de prueba (ver *Base MariaDB*) |
 | `node scripts/generar-tema-oscuro.mjs` | Regenera `src/tema-oscuro.css` (no lo edites a mano) |
 | `node scripts/generar-geometria-mapas.mjs <geojson> [europa\|africa\|asia]` | Genera `dominio/juegos/mapas/<continente>Geometria.js` desde Natural Earth (`ne_10m_admin_0_countries.geojson`) |
 | `node scripts/validar-bancos.mjs` | Valida los bancos `contenido/bancos/*.json` |
@@ -104,7 +106,7 @@ corrige el import; no relajes la prueba.
 
 ## Cómo se implementa un juego individual (tipo de actividad)
 
-Hay 80 tipos de actividad (se retiraron «Linterna en la oscuridad» y «Central de emergencias»). Cada juego individual es una actividad dentro de una lección.
+Hay 82 tipos de actividad (se retiraron «Linterna en la oscuridad» y «Central de emergencias»). Cada juego individual es una actividad dentro de una lección.
 **Ejemplo de referencia:** «Oferta relámpago» →
 [ofertaLogica.js](src/dominio/juegos/ofertaLogica.js) + [OfertaRelampago.jsx](src/features/games/OfertaRelampago.jsx)
 + [oferta.test.mjs](tests/oferta.test.mjs).
@@ -153,13 +155,12 @@ Hay 80 tipos de actividad (se retiraron «Linterna en la oscuridad» y «Central
     se suaviza con `dominio/camara/filtro.js` (One Euro). En el bucle del juego mueve los nodos directo
     (refs + `style`), sin `setState` por cuadro: React solo dibuja cuando algo cambia (acierto, ronda).
   - Las animaciones propias van en una constante `ESTILOS` con sus `@keyframes`, dentro del mismo archivo.
-  - **Ritmo de «Dirige al robot» con cámara:** la mano siempre está presente y se mueve sin querer, así que el robot solo avanza si el dedo se queda `ESPERA_DESTINO_MS` (450 ms) sobre la casilla destino
-    (se dibuja la casilla y el anillo de espera) y da un paso cada `PASO_CAMARA_MS` (600 ms); al tacto sigue al dedo cada `PASO_TOQUE_MS` (220 ms). Reglas puras: `debeAvanzar`, `progresoEspera`. Al abrir o responder una puerta se
-    reinicia la espera (el robot no sale corriendo solo). No se puede probar con cámara real en el navegador automatizado: se prueba la regla con `tests/robotLaberinto.test.mjs`.
-  - **Pantalla horizontal:** el diseño de dos columnas (cabecera a la izquierda, escenario a la derecha con todo el alto) empieza desde 640 px de ancho en horizontal (antes 900 px), para que un celular girado no deje el escenario diminuto.
-  - **Celular en vertical (`Escenario vertical`):** la escena pasa a 4:5 (`.esc-vertical`, ancho = alto libre × 0,8) para no dejar la mitad de la pantalla vacía. Hoy solo lo usa `camara-robot`
-    (`RobotLaberinto.jsx`): decide al empezar con `matchMedia('(max-width: 640px) and (orientation: portrait)')`, gira el laberinto (`generarPartida(cfg, r, true)`: más filas que columnas),
-    `casillaEn(lab, x, y, ESCENA.vertical)` y dibuja dentro del tablero la pregunta arriba y las respuestas en una columna grande (`PREGUNTA_VERTICAL`, `zonaOpcion`; letra con `cqw`). El título de arriba no se repite (queda el botón de escuchar). Si otro juego de cámara lo adopta, dibuja su tablero en 4×5 y pasa `vertical` a `Escenario`.
+  - **«Dirige al robot» con cámara (`RobotLaberinto.jsx`):** la mano siempre está presente, así que el robot solo avanza si el dedo se queda `ESPERA_DESTINO_MS` (450 ms) sobre la casilla destino y da un paso cada `PASO_CAMARA_MS` (600 ms)
+    (al tacto, `PASO_TOQUE_MS` = 220 ms); al abrir o responder una puerta se reinicia la espera. Reglas puras (`debeAvanzar`, `progresoEspera`) probadas en `tests/robotLaberinto.test.mjs`.
+  - **Pantalla horizontal:** el diseño de dos columnas (cabecera a la izquierda, escenario a la derecha con todo el alto) empieza desde 640 px de ancho en horizontal.
+  - **Celular en vertical (`Escenario vertical`):** la escena pasa a 4:5 (`.esc-vertical`). Hoy solo lo usa `camara-robot`, que decide al empezar con
+    `matchMedia('(max-width: 640px) and (orientation: portrait)')`, gira el laberinto (`generarPartida(cfg, r, true)`), usa `casillaEn(lab, x, y, ESCENA.vertical)` y dibuja pregunta y respuestas dentro del tablero (`PREGUNTA_VERTICAL`, `zonaOpcion`).
+    Si otro juego de cámara lo adopta, dibuja su tablero en 4×5 y pasa `vertical` a `Escenario`.
     Al probar en el iframe de 390 px, una recarga en caliente (HMR) a mitad de partida deja el estado inconsistente: recarga el iframe antes de dar por malo un comportamiento.
   - **Pantalla completa:** el área de juego va en `<div className="escenario … [--ratio:ancho/alto]">`.
     `useEscenarioLibre` (`ui/hooks/`, desde `ActivityRenderer`) mide el alto libre real (`--alto-libre`) y
@@ -205,6 +206,10 @@ sinónimos, emociones, inglés, sudoku…) no repiten el ciclo inicio → juego 
   En las `@media` escribe `and (` con espacio (sin él, la regla es inválida).
 - Las escenas de solo texto usan la tarjeta `.mj-card` (llena el recuadro). Dentro de `.modo-juego` el marco `.mj-figura`
   es un contenedor de tamaño: dimensiona letras y emojis con `clamp(mín, N cqmin, máx)`, no con `rem` fijos ni `@media` de alto.
+- **Pensado para niños pequeños:** lo que se toca debe verse y poder tocarse con facilidad (fichas grandes, con borde de color y sombra; no las encojas de más en pantallas bajas: `ArmarOraciones` mantiene ≥ 1,15 rem).
+  Los juegos de nivel fácil/medio dan una guía (p. ej. `ronda.guia` + `ayudaCortar` en `silabasLogica.js`: «Tiene 2 sílabas: pon 1 corte»); el nivel difícil no.
+  Una zona tocable dentro de un SVG (`role="button" tabIndex={0}`) debe quitar el marco de enfoque del navegador (`outline: none`) y marcar el enfoque de teclado solo con `:focus-visible` y un resaltado suave
+  (ver `.sil-zona` en `SilabasPalmas.jsx`): tras un clic aparecía un borde blanco grueso.
 - **Pantalla completa (todos los juegos):** `ActivityRenderer` envuelve cada juego en `.modo-juego`; con `ajustar` (vista del
   estudiante, práctica y vista previa de plantillas) lo mete además en `ui/componentes/AjusteAPantalla.jsx`, que lo reduce
   (hasta 0,7) para que quepa sin scroll. Las reglas de alto y columnas viven en `src/index.css` (`.modo-juego …`).
@@ -220,9 +225,9 @@ Sirve para cualquier materia y grado: usa el formato `rondas` (+ `segundos` 15�
 - Lógica pura en [plataformasLogica.js](src/dominio/juegos/plataformasLogica.js): física (`paso`: plataformas de un solo sentido, «coyote» y «buffer» de salto, sin salto variable para que el alcance sea fijo),
   `PLANTILLAS` de nivel (3, a veces espejadas) y `generarNivel`. `tests/plataformas.test.mjs` comprueba que cada plantilla se pueda recorrer saltando (`plataformasAlcanzables`): si agregas una, respeta `SUBIDA_MAX`.
 - Componente [SaltaResponde.jsx](src/features/games/SaltaResponde.jsx): SVG de 16×12 unidades; el bucle mueve el niño directo en el DOM y lee **siempre `refs.current.nivel`** (no el nivel del cierre: al reiniciar, un cuadro con el nivel viejo quitaba vidas).
-  **Celular en vertical** (`matchMedia` al empezar, como «Dirige al robot»): mundo alto 12×16 (`MUNDO_VERTICAL`, `PLANTILLAS_VERTICALES`, escenario 3:4), pregunta compacta, lista de respuestas solo si alguna es larga y una fila de botones que llena el ancho (◀ a la izquierda, «Saltar» al centro, ▶ a la derecha).
+  **Celular en vertical** (`matchMedia` al empezar, como «Dirige al robot»): mundo alto 12×16 (`MUNDO_VERTICAL`, `PLANTILLAS_VERTICALES`, escenario 3:4) y fila de botones táctiles.
   `generarNivel(n, r, evitar, vertical)` devuelve `mundo`; `paso(…, mundo)` lo usa para los límites.
-  Las respuestas de hasta 4 caracteres se ven en la ficha; las largas se muestran como A–D y se leen en la lista de abajo. Teclado (A/D, flechas, W/espacio) y botones táctiles.
+  Las respuestas de hasta 4 caracteres se ven en la ficha; las largas se muestran como A–D y se leen en una lista. También se juega con teclado.
 
 ## Cómo se implementa un juego en pareja
 
@@ -313,7 +318,7 @@ export default {
 
 - **Cámara (`features/camara/`):** globos, cuenta con tus dedos, clasifica con pinza, test de visión, dirige al robot
   (`camara-robot`), ordena la secuencia con pinza (`camara-secuencia`), apunta con la nariz (`camara-cabeza`, antes «Responde con la cabeza»), sí o no con la cabeza
-  (`camara-sino`), come la respuesta (`camara-boca`) y elige con la mirada (`camara-mirada`).
+  (`camara-sino`), come la respuesta (`camara-boca`), elige con la mirada (`camara-mirada`) y, para el proyector, la escalada (`camara-escalada`) y las baldosas gigantes (`camara-baldosas`; ver «Para el proyector»).
   - «Sí o no con la cabeza» (`SiNoCabeza.jsx`, `sinoLogica.js`): usa `useCara`; asentir (oscilación vertical de la nariz respecto de los ojos) = verdadero,
     negar (oscilación horizontal) = falso; cuenta cambios de dirección en una ventana de 1,5 s y pide quietud entre respuestas. Formato `afirmaciones`.
   - «Come la respuesta» y «Elige con la mirada» usan `camara/useRostro.js`: MediaPipe `FaceLandmarker` (478 puntos + blendshapes, ~3,6 MB,
@@ -351,6 +356,13 @@ export default {
     cambie de tamaño al aparecer un aviso.
   - Cabecera: `Marcador` + consigna. No repitas la instrucción en una etiqueta; el «cómo se juega» va en el texto de ayuda de
     abajo. «Cambiar modo» es `BotonCambiarModo` (pide un segundo toque para no salir por accidente).
+- **Para el proyector, con la mano abierta y el puño:** `camara-escalada` («Escalada del conocimiento», `EscaladaConocimiento.jsx`) y `camara-baldosas` («Baldosas gigantes», `BaldosasGigantes.jsx`;
+  `equipos: 1 | 2` = un jugador con vidas o dos equipos por turnos) comparten el gesto de elegir de `dominio/camara/eleccionMano.js`: se pasa la mano abierta sobre una respuesta (≥ 250 ms sobre la misma, `ABIERTA_MIN_MS`; se resalta con «¡Cierra la mano!»)
+  y se cierra el puño. `avanzarPuno` no elige con un puño sin haber abierto antes, ni con un puño de un solo cuadro; cerrar la mano pasa por gestos intermedios, por eso hay `GRACIA_MS`. La posición es el centro de la palma (`posicionMano`), no la punta del índice, que se mueve al cerrar.
+  Usan `useHandTracking` con 1 mano pero NO `Escenario` (dibujan su propia escena dentro de `.esc-camara > .esc-area`; la tarjeta debe ser hija directa de `.modo-juego`). El aviso de error de cámara compartido es `camara/ErrorCamara.jsx`.
+  Reglas puras en `escaladaLogica.js` y `baldosasLogica.js` (partida, turnos y ganador) con `tests/eleccionMano.test.mjs`, `tests/escalada.test.mjs` y `tests/baldosas.test.mjs`.
+  Sin cámara se toca la respuesta o se usan las teclas 1–4. Para probar en el navegador sin cámara real: modo táctil.
+  No hay seguimiento de cuerpo entero: se probó con `PoseLandmarker` (modelo de ~6 MB, worker aparte) y se retiró porque el gesto de la mano es más claro para niños. Si se quisiera volver, hay que agregar un worker y el modelo en `scripts/setup-mediapipe.mjs`.
 - **Dibujo:** `games/DibujaFigura.jsx` (`dibuja-figura`, sobre `MarcoRondas`): hoja blanca con lápiz, bote de pintura (`rellenar`), borrador, deshacer,
   8 colores y 3 grosores. `dibujoLogica.js` reconoce figuras sin IA (cierre, vértices, curvatura, lados y ángulos) usando solo los trazos del lápiz;
   modos dibujar, completar el lado que falta, mixto y libre (consignas del docente, sin calificar, «Guardar dibujo» en PNG). La portada siempre
@@ -460,6 +472,7 @@ export default {
   de Vite en `npm run dev`/`preview` (`servidor/vite.js`). Rutas: `salud`, `sesion`, `progreso`
   (GET/PUT, 409 si el servidor tiene uno más reciente), `mi-curso`, `cursos` (GET/PUT), `panel-firebase` (POST),
   `banco`, `banco-materias`.
+  Mapa de `servidor/`: `rutas.js` (enrutador común), `bd.js` (MariaDB), `token.js` (sesión), `limite.js`, `firebase.js` (token personalizado), `nodo.js` (adaptador de Vercel) y `vite.js` (middleware de desarrollo).
   Límite de intentos (`servidor/limite.js`, tabla `intentos_acceso`): 5 fallos por usuario o 20 por IP
   en 15 min → 429 durante 15 min.
 - **App:** puerto `puertos/cuentas.js` → `adaptadores/api/servidorApi.js` → `aplicacion/cuentas.js`.
@@ -537,4 +550,5 @@ temporales que manejan dos navegadores.
   y `Tutor`. Son intencionales en bucles de juego; revísalos uno por uno y pruébalos en navegador antes de cambiarlos.
 - `README-ADMIN.md` está desactualizado (habla de «Publicar», de la pantalla «Respaldos» y de editar JSON con plantillas).
 - La lista de tipos de actividad del `README.md` está desactualizada: incluye tipos retirados y le faltan los nuevos.
+  Además dice «sin backend / 100 % cliente», lo que ya no es cierto (`servidor/`, `api/` y MariaDB).
 - Publicar en Firestore real requiere una sesión de administrador; no hay prueba automática de esa ruta.
