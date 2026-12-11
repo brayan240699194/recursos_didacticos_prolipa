@@ -80,7 +80,6 @@ const TIPOS = {
   'emociones': lazy(() => import('../games/Emociones.jsx')),
   'ingles': lazy(() => import('../games/InglesImagenes.jsx')),
   'sudoku': lazy(() => import('../games/SudokuMini.jsx')),
-  'camara-robot': lazy(() => import('../games/../camara/RobotLaberinto.jsx')),
   'camara-secuencia': lazy(() => import('../games/../camara/OrdenarSecuenciaPinza.jsx')),
   'camara-escalada': lazy(() => import('../camara/EscaladaConocimiento.jsx')),
   'camara-baldosas': lazy(() => import('../camara/BaldosasGigantes.jsx')),
@@ -95,6 +94,7 @@ const TIPOS = {
   'camara-mirada': lazy(() => import('../camara/EligeMirada.jsx')),
   'ritmo-palmas': lazy(() => import('../games/CofrePalmas.jsx')),
   'dibuja-figura': lazy(() => import('../games/DibujaFigura.jsx')),
+  'voz-laberinto': lazy(() => import('../games/VozLaberinto.jsx')),
   // @nuevos-tipos
 };
 
@@ -166,7 +166,6 @@ export const NOMBRES_TIPO = {
   'emociones': 'Emociones',
   'ingles': 'Inglés con imágenes',
   'sudoku': 'Sudoku mini',
-  'camara-robot': 'Cámara: dirige al robot',
   'camara-secuencia': 'Cámara: ordena la secuencia con la pinza',
   'camara-escalada': 'Cámara: escalada del conocimiento',
   'camara-baldosas': 'Cámara: dispara la respuesta',
@@ -181,6 +180,7 @@ export const NOMBRES_TIPO = {
   'camara-mirada': 'Cámara: elige con la mirada',
   'ritmo-palmas': 'Cofre de las palmas',
   'dibuja-figura': 'Dibuja y colorea',
+  'voz-laberinto': 'Voz: laberinto de voz',
   // @nuevos-nombres
 };
 
@@ -213,7 +213,6 @@ const JUEGOS = new Set([
   'emociones',
   'ingles',
   'sudoku',
-  'camara-robot',
   'camara-secuencia',
   'camara-escalada',
   'camara-baldosas',
@@ -228,6 +227,7 @@ const JUEGOS = new Set([
   'camara-mirada',
   'ritmo-palmas',
   'dibuja-figura',
+  'voz-laberinto',
   // @nuevos-juegos
 ]);
 export const esJuego = (tipo) => JUEGOS.has(tipo);

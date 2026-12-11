@@ -24,7 +24,7 @@ tiempo real y un panel para docentes sin conocimientos técnicos.
 | `npm run dev` | Desarrollo (prepara MediaPipe antes) |
 | `npm run dev:movil` | HTTPS en la red local (sensores y cámara en celulares) |
 | `npm run dev:lan` / `npm run serve:lan` / `npm run serve:movil` | Desarrollo o `dist/` en la red local (HTTP / HTTP / HTTPS), puerto 4173 en `serve:*` |
-| `npm test` | `node --test tests/*.test.mjs` (≈631 pruebas, sin dependencias extra; requiere Node 20+) |
+| `npm test` | `node --test tests/*.test.mjs` (≈647 pruebas, sin dependencias extra; requiere Node 20+) |
 | `node --test tests/oferta.test.mjs` | Una sola prueba (archivo). Por nombre: `node --test --test-name-pattern="texto" tests/*.test.mjs` |
 | `npm run validate:data` | Valida `public/curriculo-data.json` (campos, robots con solución) |
 | `npm run build` / `npm run preview` | Compilar y servir `dist/` (puerto 4173) |
@@ -87,7 +87,7 @@ corrige el import; no relajes la prueba.
      En modo local se usa en su lugar lo guardado en este navegador.
   3. Base `public/curriculo-data.json`.
   - Siempre pasa por `conDemos` (`dominio/contenido/curriculo.js`): migra el catálogo, oculta tipos
-    retirados (`tildes`, `construir-palabra`, `entrenar-ia`) y agrega demos y materias que falten.
+    retirados (`tildes`, `construir-palabra`, `entrenar-ia`, `camara-robot`) y agrega demos y materias que falten.
   - Lo publicado tiene prioridad sobre el JSON base: si alguien edita el JSON, no se verá mientras
     haya contenido publicado.
 - **Visibilidad:** `visible: false` oculta sin borrar, en cascada (grado → unidades → lecciones;
@@ -106,7 +106,7 @@ corrige el import; no relajes la prueba.
 
 ## Cómo se implementa un juego individual (tipo de actividad)
 
-Hay 82 tipos de actividad (se retiraron «Linterna en la oscuridad» y «Central de emergencias»). Cada juego individual es una actividad dentro de una lección.
+Hay 82 tipos de actividad (se retiraron «Linterna en la oscuridad», «Central de emergencias» y «Dirige al robot con cámara»). Cada juego individual es una actividad dentro de una lección.
 **Ejemplo de referencia:** «Oferta relámpago» →
 [ofertaLogica.js](src/dominio/juegos/ofertaLogica.js) + [OfertaRelampago.jsx](src/features/games/OfertaRelampago.jsx)
 + [oferta.test.mjs](tests/oferta.test.mjs).
@@ -148,6 +148,16 @@ Hay 82 tipos de actividad (se retiraron «Linterna en la oscuridad» y «Central
   `if (!rondas.length) return <p className="tarjeta …">…</p>`.
 - **Diseño:**
   - Funciona en celulares de 360 px, con tacto y con teclado, y en tema claro y oscuro.
+  - **Regla para toda actividad nueva: pantalla completa en el celular (pedido del equipo).** El juego es lo único que se ve: nada de cabeceras ni párrafos de texto sobre él.
+    Modelo a copiar: `features/camara/BaldosasGigantes.jsx` (con cámara) y `features/games/VozLaberinto.jsx` (sin cámara).
+    - La tarjeta es hija directa de `.modo-juego` y contiene `.esc-camara > .esc-area > .escenario`; así `index.css` le da todo el alto de la pantalla.
+    - Se decide al empezar con `matchMedia('(max-width: 640px) and (orientation: portrait)')` (`vertical`; girar el teléfono a mitad de partida no cambia el diseño).
+      En vertical la escena ocupa todo (`style={{ width: '100cqw', height: '100cqh', aspectRatio: 'auto' }}`, tarjeta con `p-1.5!`), el título del juego va solo en un `sr-only`
+      y **dentro de la escena**: marcador (puntos, vidas, avance), mensaje de estado en una línea y controles. La escena es una columna flex: lo que sobra se lo lleva el tablero (`flex-1 min-h-0`).
+      El tablero se adapta a lo alto (p. ej. laberintos más altos que anchos, respuestas en filas).
+    - En pantallas anchas el marcador y los controles van fuera de la escena (columna izquierda, hasta 5 hijos) y la escena es 4:3 (`[--ratio:1.333] aspect-[4/3]`).
+    - Con cámara el video se ve nítido (sin opacidad) con degradados oscuros arriba y abajo para leer los textos.
+    - Se prueba en un `iframe` de 390 px de alto ≈ 780 y en uno ancho; la página no debe hacer scroll.
   - Si usa sensores, cámara o micrófono, ofrece una alternativa táctil o de teclado.
   - **Cámara (manos):** usa `Escenario` de `features/camara/Escenario.jsx` (`manos={2}` solo si cuenta dos manos).
     MediaPipe corre en un Web Worker (`features/signs/manosWorker.js`, elige GPU o CPU según el equipo) y
@@ -155,11 +165,8 @@ Hay 82 tipos de actividad (se retiraron «Linterna en la oscuridad» y «Central
     se suaviza con `dominio/camara/filtro.js` (One Euro). En el bucle del juego mueve los nodos directo
     (refs + `style`), sin `setState` por cuadro: React solo dibuja cuando algo cambia (acierto, ronda).
   - Las animaciones propias van en una constante `ESTILOS` con sus `@keyframes`, dentro del mismo archivo.
-  - **«Dirige al robot» con cámara (`RobotLaberinto.jsx`):** la mano siempre está presente, así que el robot solo avanza si el dedo se queda `ESPERA_DESTINO_MS` (450 ms) sobre la casilla destino y da un paso cada `PASO_CAMARA_MS` (600 ms)
-    (al tacto, `PASO_TOQUE_MS` = 220 ms); al abrir o responder una puerta se reinicia la espera. Reglas puras (`debeAvanzar`, `progresoEspera`) probadas en `tests/robotLaberinto.test.mjs`.
   - **Pantalla horizontal:** el diseño de dos columnas (cabecera a la izquierda, escenario a la derecha con todo el alto) empieza desde 640 px de ancho en horizontal.
-  - **Celular en vertical (`Escenario vertical`):** la escena pasa a 4:5 (`.esc-vertical`). Hoy solo lo usa `camara-robot`, que decide al empezar con
-    `matchMedia('(max-width: 640px) and (orientation: portrait)')`, gira el laberinto (`generarPartida(cfg, r, true)`), usa `casillaEn(lab, x, y, ESCENA.vertical)` y dibuja pregunta y respuestas dentro del tablero (`PREGUNTA_VERTICAL`, `zonaOpcion`).
+  - **Celular en vertical (`Escenario vertical`):** la escena pasa a 4:5 (`.esc-vertical`). Hoy ningún juego lo usa (lo usaba «Dirige al robot», retirado).
     Si otro juego de cámara lo adopta, dibuja su tablero en 4×5 y pasa `vertical` a `Escenario`.
     Al probar en el iframe de 390 px, una recarga en caliente (HMR) a mitad de partida deja el estado inconsistente: recarga el iframe antes de dar por malo un comportamiento.
   - **Pantalla completa:** el área de juego va en `<div className="escenario … [--ratio:ancho/alto]">`.
@@ -225,7 +232,7 @@ Sirve para cualquier materia y grado: usa el formato `rondas` (+ `segundos` 15�
 - Lógica pura en [plataformasLogica.js](src/dominio/juegos/plataformasLogica.js): física (`paso`: plataformas de un solo sentido, «coyote» y «buffer» de salto, sin salto variable para que el alcance sea fijo),
   `PLANTILLAS` de nivel (3, a veces espejadas) y `generarNivel`. `tests/plataformas.test.mjs` comprueba que cada plantilla se pueda recorrer saltando (`plataformasAlcanzables`): si agregas una, respeta `SUBIDA_MAX`.
 - Componente [SaltaResponde.jsx](src/features/games/SaltaResponde.jsx): SVG de 16×12 unidades; el bucle mueve el niño directo en el DOM y lee **siempre `refs.current.nivel`** (no el nivel del cierre: al reiniciar, un cuadro con el nivel viejo quitaba vidas).
-  **Celular en vertical** (`matchMedia` al empezar, como «Dirige al robot»): mundo alto 12×16 (`MUNDO_VERTICAL`, `PLANTILLAS_VERTICALES`, escenario 3:4) y fila de botones táctiles.
+  **Celular en vertical** (`matchMedia` al empezar): mundo alto 12×16 (`MUNDO_VERTICAL`, `PLANTILLAS_VERTICALES`, escenario 3:4) y fila de botones táctiles.
   `generarNivel(n, r, evitar, vertical)` devuelve `mundo`; `paso(…, mundo)` lo usa para los límites.
   Las respuestas de hasta 4 caracteres se ven en la ficha; las largas se muestran como A–D y se leen en una lista. También se juega con teclado.
 
@@ -316,8 +323,7 @@ export default {
 
 ## Juegos con cámara y micrófono
 
-- **Cámara (`features/camara/`):** globos, cuenta con tus dedos, clasifica con pinza, test de visión, dirige al robot
-  (`camara-robot`), ordena la secuencia con pinza (`camara-secuencia`), apunta con la nariz (`camara-cabeza`, antes «Responde con la cabeza»), sí o no con la cabeza
+- **Cámara (`features/camara/`):** globos, cuenta con tus dedos, clasifica con pinza, test de visión, ordena la secuencia con pinza (`camara-secuencia`), apunta con la nariz (`camara-cabeza`, antes «Responde con la cabeza»), sí o no con la cabeza
   (`camara-sino`), come la respuesta (`camara-boca`), elige con la mirada (`camara-mirada`) y, para el proyector, la escalada (`camara-escalada`) y «Dispara la respuesta» (`camara-baldosas`; ver «Para el proyector»).
   - «Sí o no con la cabeza» (`SiNoCabeza.jsx`, `sinoLogica.js`): usa `useCara`; asentir (oscilación vertical de la nariz respecto de los ojos) = verdadero,
     negar (oscilación horizontal) = falso; pide 3 cambios de dirección amplios (dos cabeceos completos) en una ventana de 2 s y quietud entre respuestas. Formato `afirmaciones`.
@@ -376,6 +382,12 @@ export default {
 - **Plantillas de verdadero o falso:** `ejemploDeTipo` rellena `afirmaciones` con afirmaciones reales del contenido (para «Ver» de `camara-sino`).
 - **Palmas:** `games/CofrePalmas.jsx` (`ritmo-palmas`): `palmasLogica.js` detecta golpes por subida brusca de energía que se apaga en < 140 ms, sin tono
   (`periodicidad` de `soplido.js`) y agudos (`frecuenciaDe` ≥ 1 kHz: un golpe en la mesa o «¡pa!» son graves): la voz y los ruidos largos no cuentan. Refractario 150 ms; ignora el micrófono mientras el juego habla o toca. Modos: una palma por sílaba (`silabasLogica.js`) o repetir un ritmo (intervalos con 35 % de tolerancia).
+- **Voz (órdenes habladas):** `games/VozLaberinto.jsx` (`voz-laberinto`, «Laberinto de voz»): el estudiante guía a un personaje animado (ratón, gatito, perrito o conejito; `personaje`) por un laberinto diciendo **solo** las palabras de los botones:
+  «izquierda», «derecha», «arriba» y «abajo» (sin sinónimos: `ordenesDe` ignora todo lo demás). Son **desde la vista del jugador** (como se ve la pantalla), no desde la del personaje —para niños es menos confuso—: avanza una casilla hacia ese lado si no hay pared (si hay, es un choque; 5 por laberinto).
+  Usa `ui/hooks/useSpeechRecognition.js` (continuo, `es-EC`) y no usa la cámara. **Para que fluya, reacciona al texto provisional** (`textoParcial`) sin esperar a que termine la frase: `adelantadas` cuenta las órdenes ya ejecutadas y al llegar el texto final solo se agregan las que faltan.
+  Pantalla completa como «Dispara la respuesta» (`.esc-camara > .esc-area > .escenario`, `matchMedia` al empezar): en celular vertical los laberintos son más altos que anchos (`armarPartida(…, vertical)`) y marcador, mensajes, micrófono y palabras van dentro de la escena (columna flex: el laberinto toma lo que sobra); en pantallas anchas van en la columna izquierda.
+  Reglas puras en `dominio/juegos/vozLaberintoLogica.js` (`ordenesDe`, `aplicarOrden`, `siguienteOrden` = la pista, `PERSONAJES`) con `tests/vozLaberinto.test.mjs`; reutiliza `generarLaberinto` y `camino` de `robotLaberintoLogica.js` (del juego retirado «Dirige al robot»; el resto de ese archivo y su prueba quedaron sin uso en el juego). Sin micrófono o sin soporte (Firefox) se juega tocando las palabras o con flechas.
+  Para probarlo sin voz real: sustituye `window.SpeechRecognition` **y** `webkitSpeechRecognition` antes de cargar el módulo (Chrome usa la primera) y llama a su `onresult` (con `isFinal` falso para el texto provisional).
 - **Micrófono:** `games/SoplaAvanza.jsx` (Web Audio, `AnalyserNode` sin conectar a los altavoces); su lógica pura está en
   `dominio/juegos/soplido.js`. La voz no empuja el barco: `periodicidad` (autocorrelación, la voz tiene tono y el soplido es ruido) ≥ 0,5 anula la fuerza mientras se habla y 400 ms después. Sin micrófono ofrece un botón.
 - Las pruebas con cámara real no se pueden automatizar: en Edge solo se prueban con el mouse y el teclado.
