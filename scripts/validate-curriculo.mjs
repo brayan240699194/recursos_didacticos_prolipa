@@ -132,8 +132,7 @@ function validarActividad(a, donde) {
         if ((r.correctos?.length || 0) + (r.incorrectos?.length || 0) > 8) aviso(`${donde} › ronda ${i + 1}`, 'más de 8 globos no caben bien');
       });
       break;
-    case 'camara-clasificar':
-    case 'clasificar': {
+    case 'camara-clasificar': {
       const cats = new Set((a.categorias || []).map((c) => c.id));
       if (cats.size < 2) err(donde, 'necesita al menos 2 categorías');
       (a.elementos || []).forEach((e, i) => {

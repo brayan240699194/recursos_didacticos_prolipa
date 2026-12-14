@@ -221,12 +221,6 @@ export const GENERADORES = {
     esquema: obj({ pares: arr(obj({ a: S, b: S })) }),
     armar: (j, { titulo }) => ({ tipo: 'memoria', titulo, instruccion: 'Encuentra las parejas.', pares: minimo(limpiarPares(j.pares, 8), 2, 'parejas') }),
   },
-  clasificar: {
-    grupo: 'Juegos', icono: '🗂️', nombre: 'Clasificar tarjetas', sub: 'Arrastra cada tarjeta a su caja', unidad: 'tarjetas',
-    consigna: (n) => `Genera 2 o 3 categorías claras del tema y exactamente ${n} tarjetas, cada una pertenece a UNA sola categoría (usa el nombre exacto de la categoría). Textos cortos y un emoji por tarjeta.`,
-    esquema: ESQ_CLASIFICAR(),
-    armar: (j, ctx) => armarClasificar('clasificar', j, ctx, 'Arrastra cada tarjeta a la caja correcta.'),
-  },
   ordenar: {
     grupo: 'Juegos', icono: '↕️', nombre: 'Ordenar elementos', sub: 'Poner en orden (tamaño, tiempo, pasos…)', unidad: 'elementos', maxCantidad: 8,
     consigna: (n) => `Genera una secuencia de exactamente ${Math.min(Math.max(n, 3), 8)} elementos del tema en su ORDEN CORRECTO (pasos de un proceso, línea de tiempo, de menor a mayor…). "inicio" y "fin" son etiquetas de los extremos (ej. "Primero"/"Último", "Menor"/"Mayor"). "dato" es un dato breve que se muestra al final.`,

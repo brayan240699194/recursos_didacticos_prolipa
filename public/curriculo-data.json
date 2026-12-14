@@ -12,7 +12,6 @@
       "pronunciacion": "{ idioma, instruccion, umbral (0-1), frases: [{ texto, traduccion?, pista? }] }",
       "escucha": "{ idioma, titulo, audio? (ruta en /media), dialogo: [{ personaje, avatar, voz: aguda|grave|normal, texto }], preguntas }",
       "opcion-multiple": "{ titulo, preguntas: [{ pregunta, opciones: [...], correcta (índice desde 0), explicacion? }] }",
-      "clasificar": "{ titulo, instruccion, categorias: [{ id, nombre, icono }], elementos: [{ texto, icono, categoria }] }",
       "ordenar-palabras": "{ idioma, instruccion, frase, traduccion? }",
       "entrenar-ia": "{ titulo, instruccion, categorias: [{ id, nombre, icono }], ejemplos: [{ nombre, icono, rasgos: [números], categoria }], pruebas: [...], explicacion }",
       "robot": "{ titulo, instruccion, pista, mapa: ['.' piso, '*' luz, '#' vacío], inicio: { x, y, dir: N|E|S|O }, bloques, maxBloques, optimo, solucionEjemplo }",
@@ -460,28 +459,6 @@
                   "maxBloques": 6,
                   "optimo": 4,
                   "solucionEjemplo": ["avanzar", "avanzar", "avanzar", "luz"]
-                }
-              ]
-            },
-            {
-              "id": "g1-u1-l4",
-              "titulo": "¿Seguro o no seguro?",
-              "icono": "🛡️",
-              "modulo": "ciudadania",
-              "xp": 20,
-              "monedas": 5,
-              "actividades": [
-                {
-                  "tipo": "clasificar",
-                  "titulo": "Ciudadanía digital",
-                  "instruccion": "Arrastra cada tarjeta a la caja correcta.",
-                  "categorias": [{ "id": "seguro", "nombre": "Seguro", "icono": "✅" }, { "id": "peligro", "nombre": "Pido ayuda a un adulto", "icono": "🙋" }],
-                  "elementos": [
-                    { "texto": "Ver dibujos con mi familia", "icono": "📺", "categoria": "seguro" },
-                    { "texto": "Un desconocido me pide mi dirección", "icono": "🏠", "categoria": "peligro" },
-                    { "texto": "Jugar un juego educativo", "icono": "🎮", "categoria": "seguro" },
-                    { "texto": "Me piden una foto mía en internet", "icono": "⭐", "categoria": "peligro" }
-                  ]
                 }
               ]
             }
@@ -2148,29 +2125,6 @@
                   }
                 }
               ]
-            },
-            {
-              "id": "g2-u1-l5",
-              "titulo": "Cuido mi planeta",
-              "icono": "♻️",
-              "modulo": "ecologia",
-              "xp": 20,
-              "monedas": 5,
-              "actividades": [
-                {
-                  "tipo": "clasificar",
-                  "titulo": "Ecología: ¿dónde va?",
-                  "instruccion": "Arrastra cada residuo al tacho correcto.",
-                  "categorias": [{ "id": "organico", "nombre": "Orgánico", "icono": "🟢" }, { "id": "reciclable", "nombre": "Reciclable", "icono": "🔵" }],
-                  "elementos": [
-                    { "texto": "Cáscara de banano", "icono": "🍌", "categoria": "organico" },
-                    { "texto": "Botella plástica", "icono": "🧴", "categoria": "reciclable" },
-                    { "texto": "Hojas secas", "icono": "🍂", "categoria": "organico" },
-                    { "texto": "Periódico", "icono": "📰", "categoria": "reciclable" },
-                    { "texto": "Lata", "icono": "🥫", "categoria": "reciclable" }
-                  ]
-                }
-              ]
             }
           ]
         },
@@ -2188,20 +2142,6 @@
               "xp": 20,
               "monedas": 6,
               "actividades": [
-                {
-                  "tipo": "clasificar",
-                  "titulo": "Necesidades y deseos",
-                  "instruccion": "Arrastra cada cosa: ¿la necesitas para vivir bien o solo la quieres?",
-                  "categorias": [{ "id": "necesidad", "nombre": "Necesito", "icono": "🏠" }, { "id": "deseo", "nombre": "Quiero", "icono": "✨" }],
-                  "elementos": [
-                    { "texto": "Agua", "icono": "💧", "categoria": "necesidad" },
-                    { "texto": "Comida", "icono": "🍎", "categoria": "necesidad" },
-                    { "texto": "Videojuego", "icono": "🎮", "categoria": "deseo" },
-                    { "texto": "Zapatos para la escuela", "icono": "👟", "categoria": "necesidad" },
-                    { "texto": "Juguete nuevo", "icono": "🧸", "categoria": "deseo" },
-                    { "texto": "Dulces", "icono": "🍭", "categoria": "deseo" }
-                  ]
-                },
                 {
                   "tipo": "globos",
                   "titulo": "El ahorro",
@@ -2815,30 +2755,6 @@
                       "correcta": 2,
                       "explicacion": "Cada número es el doble del anterior."
                     }
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "g3-u2-l4",
-              "titulo": "¿Qué me ayuda a calmarme?",
-              "icono": "🌈",
-              "modulo": "emocional",
-              "xp": 25,
-              "monedas": 6,
-              "actividades": [
-                {
-                  "tipo": "clasificar",
-                  "titulo": "Mi caja de calma",
-                  "instruccion": "Arrastra cada acción a la caja correcta.",
-                  "categorias": [{ "id": "ayuda", "nombre": "Me ayuda a calmarme", "icono": "🌈" }, { "id": "noayuda", "nombre": "No me ayuda", "icono": "🌩️" }],
-                  "elementos": [
-                    { "texto": "Respirar profundo", "icono": "🌬️", "categoria": "ayuda" },
-                    { "texto": "Hablar con alguien de confianza", "icono": "🗣️", "categoria": "ayuda" },
-                    { "texto": "Gritarle a otros", "icono": "😡", "categoria": "noayuda" },
-                    { "texto": "Dibujar o escribir lo que siento", "icono": "🎨", "categoria": "ayuda" },
-                    { "texto": "Guardarme todo y no contarlo", "icono": "🤐", "categoria": "noayuda" },
-                    { "texto": "Lanzar cosas", "icono": "💥", "categoria": "noayuda" }
                   ]
                 }
               ]
@@ -3925,19 +3841,6 @@
               "monedas": 8,
               "actividades": [
                 {
-                  "tipo": "clasificar",
-                  "titulo": "¿Contraseña fuerte o débil?",
-                  "instruccion": "Clasifica cada contraseña.",
-                  "categorias": [{ "id": "fuerte", "nombre": "Fuerte", "icono": "💪" }, { "id": "debil", "nombre": "Débil", "icono": "⚠️" }],
-                  "elementos": [
-                    { "texto": "123456", "icono": "🔢", "categoria": "debil" },
-                    { "texto": "Tortuga!Azul-27", "icono": "🐢", "categoria": "fuerte" },
-                    { "texto": "mi nombre", "icono": "📛", "categoria": "debil" },
-                    { "texto": "Volcan*Cotopaxi58", "icono": "🌋", "categoria": "fuerte" },
-                    { "texto": "password", "icono": "🔑", "categoria": "debil" }
-                  ]
-                },
-                {
                   "tipo": "opcion-multiple",
                   "titulo": "Ciudadanía digital",
                   "preguntas": [
@@ -4148,24 +4051,6 @@
               "xp": 25,
               "monedas": 6,
               "actividades": [
-                {
-                  "tipo": "clasificar",
-                  "titulo": "¿Dónde está la sílaba fuerte?",
-                  "instruccion": "Clasifica cada palabra según su sílaba tónica.",
-                  "categorias": [
-                    { "id": "aguda", "nombre": "Aguda (última)", "icono": "1️⃣" },
-                    { "id": "llana", "nombre": "Llana (penúltima)", "icono": "2️⃣" },
-                    { "id": "esdrujula", "nombre": "Esdrújula (antepenúltima)", "icono": "3️⃣" }
-                  ],
-                  "elementos": [
-                    { "texto": "canción", "icono": "🎵", "categoria": "aguda" },
-                    { "texto": "árbol", "icono": "🌳", "categoria": "llana" },
-                    { "texto": "música", "icono": "🎼", "categoria": "esdrujula" },
-                    { "texto": "reloj", "icono": "⏰", "categoria": "aguda" },
-                    { "texto": "mesa", "icono": "🪑", "categoria": "llana" },
-                    { "texto": "pájaro", "icono": "🐦", "categoria": "esdrujula" }
-                  ]
-                },
                 {
                   "tipo": "atrapar",
                   "titulo": "Cazador de esdrújulas",
@@ -4816,24 +4701,6 @@
               "monedas": 8,
               "actividades": [
                 {
-                  "tipo": "clasificar",
-                  "titulo": "Separación de residuos",
-                  "instruccion": "Arrastra cada residuo al contenedor correcto.",
-                  "categorias": [
-                    { "id": "organico", "nombre": "Orgánico", "icono": "🟢" },
-                    { "id": "reciclable", "nombre": "Reciclable", "icono": "🔵" },
-                    { "id": "noreciclable", "nombre": "No reciclable", "icono": "⚫" }
-                  ],
-                  "elementos": [
-                    { "texto": "Restos de comida", "icono": "🍲", "categoria": "organico" },
-                    { "texto": "Botella de vidrio", "icono": "🍾", "categoria": "reciclable" },
-                    { "texto": "Pañal usado", "icono": "🧷", "categoria": "noreciclable" },
-                    { "texto": "Caja de cartón", "icono": "📦", "categoria": "reciclable" },
-                    { "texto": "Cáscara de huevo", "icono": "🥚", "categoria": "organico" },
-                    { "texto": "Envoltura de snack", "icono": "🍬", "categoria": "noreciclable" }
-                  ]
-                },
-                {
                   "tipo": "opcion-multiple",
                   "titulo": "Ecología",
                   "preguntas": [
@@ -4921,29 +4788,6 @@
                       "opciones": ["Averiguas qué necesitan tus clientes", "Copias a otro negocio", "Subes los precios"],
                       "correcta": 0
                     }
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "g6-u2-l2",
-              "titulo": "Metas y perseverancia",
-              "icono": "🏔️",
-              "modulo": "emocional",
-              "xp": 25,
-              "monedas": 6,
-              "actividades": [
-                {
-                  "tipo": "clasificar",
-                  "titulo": "Mentalidad de crecimiento",
-                  "instruccion": "¿Qué frases te ayudan a crecer?",
-                  "categorias": [{ "id": "crece", "nombre": "Me hace crecer", "icono": "🌱" }, { "id": "fija", "nombre": "Me frena", "icono": "🧱" }],
-                  "elementos": [
-                    { "texto": "Todavía no lo sé, pero puedo aprender", "icono": "💪", "categoria": "crece" },
-                    { "texto": "Soy malo en matemáticas y siempre lo seré", "icono": "😞", "categoria": "fija" },
-                    { "texto": "Los errores me ayudan a aprender", "icono": "🔁", "categoria": "crece" },
-                    { "texto": "Si es difícil, mejor me rindo", "icono": "🏳️", "categoria": "fija" },
-                    { "texto": "Pediré ayuda y probaré otra estrategia", "icono": "🤝", "categoria": "crece" }
                   ]
                 }
               ]
@@ -5686,29 +5530,6 @@
                       "opciones": ["Es dinero prestado que debes devolver", "Es dinero gratis", "Nunca cobra intereses"],
                       "correcta": 0
                     }
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "g7-u2-l2",
-              "titulo": "Bienestar digital",
-              "icono": "📱",
-              "modulo": "emocional",
-              "xp": 25,
-              "monedas": 6,
-              "actividades": [
-                {
-                  "tipo": "clasificar",
-                  "titulo": "Hábitos digitales",
-                  "instruccion": "Clasifica cada hábito.",
-                  "categorias": [{ "id": "sano", "nombre": "Saludable", "icono": "💚" }, { "id": "nosano", "nombre": "Poco saludable", "icono": "⚠️" }],
-                  "elementos": [
-                    { "texto": "Usar el celular hasta la madrugada", "icono": "🌙", "categoria": "nosano" },
-                    { "texto": "Hacer pausas activas", "icono": "🤸", "categoria": "sano" },
-                    { "texto": "Compararme con fotos editadas", "icono": "🤳", "categoria": "nosano" },
-                    { "texto": "Hablar con alguien cuando me siento mal", "icono": "🫂", "categoria": "sano" },
-                    { "texto": "Silenciar notificaciones al estudiar", "icono": "🔕", "categoria": "sano" }
                   ]
                 }
               ]

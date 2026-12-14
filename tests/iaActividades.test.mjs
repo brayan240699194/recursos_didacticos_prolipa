@@ -25,8 +25,8 @@ test('limpiarPreguntas descarta inválidas, quita repetidas y respeta el largo',
   assert.equal(ps[0].opciones[ps[0].correcta], '4');
 });
 
-test('clasificar asocia tarjetas por nombre de categoría', () => {
-  const a = GENERADORES.clasificar.armar({
+test('camara-clasificar asocia tarjetas por nombre de categoría', () => {
+  const a = GENERADORES['camara-clasificar'].armar({
     categorias: [{ nombre: 'Vertebrados', icono: '🦴' }, { nombre: 'Invertebrados', icono: '🐛' }],
     elementos: [{ texto: 'Perro', icono: '🐶', categoria: 'vertebrados' }, { texto: 'Araña', icono: '🕷️', categoria: 'Invertebrados' }, { texto: 'X', icono: '?', categoria: 'Otra' }],
   }, ctx);

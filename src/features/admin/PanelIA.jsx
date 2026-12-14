@@ -11,7 +11,7 @@ const MAX_ARCHIVO = 15 * 1024 * 1024;
 // el resto se generan como actividad completa y se revisan con el editor de formularios.
 const PROPIOS = { 'opcion-multiple': 'opcion', desliza: 'vf', unir: 'unir' };
 const TIPOS_GEN = Object.entries(GENERADORES).map(([id, g]) => ({ ...g, id: PROPIOS[id] || id, tipoActividad: id }));
-const camposDe = (tipo) => TIPOS[tipo]?.campos || (tipo === 'camara-clasificar' ? TIPOS.clasificar.campos : null);
+const camposDe = (tipo) => TIPOS[tipo]?.campos || null;
 
 const Paso = ({ n, titulo, sub, children, estado }) => (
   <section className="rounded-3xl bg-white p-5 shadow-tarjeta">

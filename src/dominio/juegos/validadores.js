@@ -16,7 +16,6 @@ import { problemasOraciones } from './oracionesLogica.js';
 import { problemasMapa } from './mapaLogica.js';
 import { problemasTiempo } from './tiempoLogica.js';
 import { problemasPartes } from './partesLogica.js';
-import { problemasClasificar } from './clasificarLogica.js';
 import { problemasCalendario } from './calendarioLogica.js';
 import { problemasEmociones } from './emocionesLogica.js';
 import { problemasIngles } from './inglesLogica.js';
@@ -54,7 +53,6 @@ export const PROBLEMAS_POR_TIPO = {
   'mapa-america': problemasMapaAmerica,
   tiempo: problemasTiempo,
   partes: problemasPartes,
-  clasificar: problemasClasificar,
   calendario: problemasCalendario,
   emociones: problemasEmociones,
   ingles: problemasIngles,

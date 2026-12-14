@@ -424,7 +424,24 @@ const ESTILOS = `
   .tarjeta.fr { padding: .5rem; border-width: 2px; }
   .vista-completa .ajuste-caja > .modo-juego > .tarjeta.fr { border-radius: 0; border-width: 0 !important; }
   .fr .fr-figura { padding: 0; border-width: 3px; }
-  .fr .fr-panel { padding: .5rem; }
+  .fr .fr-panel { padding: .4rem; gap: .35rem; }
+  /* Celular: todo más compacto para que la figura tenga lugar y no se amontone con la consigna. */
+  .fr .fr-pregunta { padding-block: .3rem; }
+  .fr .fr-pregunta p { font-size: 1rem; line-height: 1.15; }
+  .fr-marcador { margin-bottom: -.25rem; }
+  .fr .fr-estado { min-height: 0; font-size: .9rem; }
+  .fr .fr-ayuda > span:first-child { display: none; }
+  .fr .fr-opcion { min-height: 3.4rem; }
+  .fr .fr-opciones { gap: .4rem; }
+  .fr .fr-opciones .fr-frac { font-size: 1.5rem; }
+  .fr .fr-objetivo { padding: .25rem; gap: .6rem; }
+  .fr .fr-objetivo .fr-frac { font-size: 1.5rem; }
+  .fr .fr-iguales { min-height: 2.6rem; }
+  .fr .fr-carta { padding: .3rem; gap: .2rem; }
+  .fr .fr-frac-m { font-size: 1.3rem; }
+  .fr .fr-botones { grid-template-columns: 1.4fr 1fr; }
+  .fr .fr-botones button { min-height: 2.8rem !important; }
+  .modo-juego .fr > .fr-escena > .fr-lado { min-height: 7rem; }
 }
 .fr { --fr-lienzo: #fff7ed; --fr-borde: #fdba74; --fr-pregunta: #fff7ed; --fr-off: #fff1dc; --fr-linea: #c2410c; --fr-verde: #047857; --fr-rojo: #b91c1c; --fr-tarjeta: #ffffff; --fr-explica: #fef3c7; }
 :root.oscuro .fr { --fr-lienzo: #231a14; --fr-borde: #7c4a25; --fr-pregunta: #2d2016; --fr-off: #3a2a1c; --fr-linea: #fb923c; --fr-verde: #6ee7b7; --fr-rojo: #fca5a5; --fr-tarjeta: #2a2018; --fr-explica: #3a2f12; }

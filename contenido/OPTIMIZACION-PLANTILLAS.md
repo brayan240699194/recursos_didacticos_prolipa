@@ -53,7 +53,6 @@ Leyenda: ⬜ sin revisar · 🟨 en curso · ✅ listo. «Pantalla completa» = 
 | `desliza` | ¿Verdadero o falso? | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `unir` | Conecta parejas | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `memoria` | Memoria | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
-| `clasificar` | Clasificación | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `ordenar` | Ordena la secuencia | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `ordenar-palabras` | Ordenar palabras | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `oraciones` | Armar oraciones | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
@@ -104,7 +103,7 @@ Leyenda: ⬜ sin revisar · 🟨 en curso · ✅ listo. «Pantalla completa» = 
 | `pronunciacion` | Práctica oral | no | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `escucha` | Comprensión auditiva | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `dictado` | Dictado | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
-| `trazar-letras` | Trazar letras | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `trazar-letras` | Trazar letras | sí | ⬜ | ✅ | ✅ | ✅ | Estilo infantil (azul + amarillo) y pantalla completa sin scroll |
 
 ### Juegos de acción (12)
 
@@ -223,5 +222,7 @@ Se midió cada tipo (86 con las 4 variantes de simulador) en portada y en juego:
 | 2026-12-14 | Estilo infantil | Siete plantillas rediseñadas (ver sección «Estilo infantil») y logo más grande en la vista previa | Por revisar a ojo en celular y PC |
 | 2026-12-14 | `MarcoRondas` (todas las de rondas) | En pantallas anchas el panel va a la izquierda con el mismo alto que el dibujo y el dibujo ocupa todo el ancho y alto libres; `mj-llena` marca escenas HTML que se adaptan solas | Por revisar a ojo en PC y celular |
 | 2026-12-14 | Plantilla retirada | Se quitó `ciclos` («Ciclos y procesos»): componente, registros y validador; su lógica se conserva para `camara-secuencia` y `tiempo` | 662 pruebas y compilación correctas |
+| 2026-12-14 | `fracciones` en celular | Cinta, ayuda, opciones y botones más compactos (≤ 640 px) y alto mínimo de la figura, porque la figura se montaba sobre la consigna | Por revisar a ojo en celular |
 | 2026-12-14 | Recta, arreglos, gráficos, calendario, fracciones | Estilo infantil y enunciados más claros | 662 pruebas y compilación correctas |
 | 2026-12-14 | `AvanceAuto` (todos los juegos) | La barra dura el 60 % del tiempo que pedía cada juego (mínimo 1,2 s) | Por medir en pantalla |
+| 2026-12-14 | `trazar-letras` | Estilo infantil (cuaderno: azul rey + amarillo), papel a todo el alto libre, panel con marcador/consigna/botones (a la derecha o debajo); `.tz` se suma a las reglas compartidas de `mj/rl/fr` en `index.css` | Medido en 1600×737, 390×700 y 844×390 sin scroll |

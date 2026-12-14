@@ -38,8 +38,8 @@ import {
 //   (cada una de 1 a 3 caracteres: a-z, A-Z, ñ, vocales con tilde y 0-9)
 
 const PX = 640; // píxeles internos del lienzo de tinta por lado ancho (se ve más chico o más grande por CSS)
-const COLOR_TINTA = '#db2777';
-const COLOR_GUIA = '#7c3aed';
+const COLOR_TINTA = '#e11d48';
+const COLOR_GUIA = '#2563eb';
 const COLOR_DEMO = '#059669';
 
 const PISTAS = {
@@ -362,25 +362,11 @@ export default function TrazarLetras({ actividad, onComplete }) {
   return (
     <div className="tarjeta tz" key={partida}>
       <Confetti key={confeti} activo={confeti > 0} />
-      <div className="tz-marcador [&>div]:mb-2!">
-        <Marcador puntos={puntos} combo={racha} progreso={`${i + 1}/${letras.length}`} />
-      </div>
-
-      <div className="tz-pregunta flex items-center gap-2 rounded-2xl px-2.5 py-1.5">
-        <BotonEscuchar texto={letra} etiqueta="Escuchar la letra" />
-        <p className="flex-1 text-lg font-black sm:text-xl">
-          Traza «<span className="text-2xl">{letra}</span>»
-        </p>
-        <span className="text-sm font-extrabold text-suave tabular-nums" aria-label={`Intento ${intento} de ${INTENTOS_LETRA}`}>
-          Intento {Math.min(intento, INTENTOS_LETRA)}/{INTENTOS_LETRA}
-        </span>
-      </div>
-
       <div className="tz-escena">
-        {/* Área de trazo: toma la proporción de lo que se escribe y llena el espacio sin pasar del alto de la pantalla */}
         <div className="tz-lado">
-          <div className="escenario" style={{ '--ratio': (LADO / forma.alto).toFixed(3), '--max': '64rem' }}>
-            <div className="tz-lienzo relative w-full overflow-hidden rounded-3xl border-2" style={{ aspectRatio: `${LADO} / ${forma.alto}` }}>
+          {/* Área de trazo: toma la proporción de lo que se escribe y llena todo el espacio libre */}
+          <div className="escenario" style={{ '--ratio': (LADO / forma.alto).toFixed(3) }}>
+            <div className="tz-lienzo relative overflow-hidden">
               <Guia forma={forma} />
               {mirando && <Demostracion key={demo} forma={forma} reducido={reducido} onFin={() => setDemo(0)} />}
               <canvas
@@ -399,24 +385,38 @@ export default function TrazarLetras({ actividad, onComplete }) {
           </div>
         </div>
 
-        {/* Mensaje y botones: debajo en celulares, en una columna a la derecha en pantallas anchas */}
+        {/* Marcador, consigna, mensaje y botones: debajo del dibujo en celular (vertical), a la derecha en pantallas anchas */}
         <div className="tz-panel">
+          <div className="tz-marcador">
+            <Marcador puntos={puntos} combo={racha} progreso={`${i + 1}/${letras.length}`} />
+          </div>
+
+          <div className="tz-pregunta flex items-center gap-2 px-2.5 py-1.5">
+            <BotonEscuchar texto={letra} etiqueta="Escuchar la letra" />
+            <p className="flex-1 text-lg font-black sm:text-xl">
+              Traza «<span className="text-2xl">{letra}</span>»
+            </p>
+            <span className="tz-intento text-sm font-extrabold tabular-nums" aria-label={`Intento ${intento} de ${INTENTOS_LETRA}`}>
+              {Math.min(intento, INTENTOS_LETRA)}/{INTENTOS_LETRA}
+            </span>
+          </div>
+
           <p role="status" aria-live="assertive" className={`tz-estado font-black ${colorMensaje}`}>
             {mensaje}
           </p>
 
           {enResultado ? (
-            <div className="tz-entra flex flex-col items-center gap-2">
+            <div className="tz-entra flex flex-col items-center gap-1">
               <div className="flex gap-1" aria-label={`${resultado.estrellas} de 3 estrellas`}>
                 {[1, 2, 3].map((n) => (
-                  <Star key={n} className={`size-10 ${n <= resultado.estrellas ? 'tz-estrella fill-amber-400 text-amber-500' : 'fill-slate-200 text-slate-300'}`} style={{ animationDelay: `${n * 120}ms` }} aria-hidden="true" />
+                  <Star key={n} className={`tz-star size-10 ${n <= resultado.estrellas ? 'tz-estrella fill-amber-400 text-amber-500' : 'fill-slate-200 text-slate-300'}`} style={{ animationDelay: `${n * 120}ms` }} aria-hidden="true" />
                 ))}
               </div>
               <AvanceAuto ref={botonSeguir} ultima={ultima} ms={2800} onAvanzar={siguiente} />
             </div>
           ) : (
             <div className="tz-botones">
-              <Boton tamano="lg" variante="exito" onClick={comprobar} disabled={!hayTinta} className="w-full">
+              <Boton tamano="lg" variante="exito" onClick={comprobar} disabled={!hayTinta} className="tz-comprobar w-full">
                 ✓ Comprobar
               </Boton>
               <Boton tamano="sm" variante="secundario" onClick={verDemo} className="min-h-12! px-2!">
@@ -447,52 +447,76 @@ export default function TrazarLetras({ actividad, onComplete }) {
 }
 
 const ESTILOS = `
-.tz { --tz-lienzo: #ffffff; --tz-borde: #c4b5fd; --tz-pregunta: #f5f3ff; --tz-verde: #047857; --tz-rojo: #b91c1c; }
-:root.oscuro .tz { --tz-lienzo: #16233d; --tz-borde: #4c3f8f; --tz-pregunta: #1f2547; --tz-verde: #6ee7b7; --tz-rojo: #fca5a5; }
-/* Disposición. Por defecto (celular en vertical): el área de trazo arriba y los botones debajo.
-   «Ancho» (pantalla de 768 px o más, o celular en horizontal): área a la izquierda y columna de botones a la derecha.
-   «Bajo» (poco alto): botones compactos, de a tres. --reservado = alto que ocupa el resto de la pantalla. */
-.tz-escena { --reservado: 24.5rem; display: flex; flex-direction: column; gap: .5rem; margin-top: .5rem; }
-.tz-lado { min-width: 0; flex: 1; }
-.tz-escena .escenario { max-width: max(9rem, min(var(--max, 36rem), calc((100dvh - var(--reservado)) * var(--ratio, 1)))); }
-.tz-panel { display: flex; flex-direction: column; gap: .5rem; }
-.tz-estado { display: flex; align-items: center; justify-content: center; min-height: 3rem; text-align: center; font-size: 1rem; line-height: 1.2; }
+/* Tema infantil: cuaderno de caligrafía. Azul rey (cinta y guía) + amarillo lápiz (marco del papel) + tinta roja. */
+.tz { --tz-borde: #facc15; --tz-verde: #047857; --tz-rojo: #b91c1c; }
+:root.oscuro .tz { --tz-verde: #6ee7b7; --tz-rojo: #fca5a5; }
+.tarjeta.tz { background: linear-gradient(160deg, #eff6ff 0%, #f0f9ff 50%, #fefce8 100%); border: 3px solid #bfdbfe; }
+:root.oscuro .tarjeta.tz { background: linear-gradient(160deg, #14213d 0%, #172036 55%, #2a2610 100%); border-color: #1d4ed8; }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta.tz { background: linear-gradient(160deg, #eff6ff 0%, #f0f9ff 50%, #fefce8 100%) !important; border: 3px solid #bfdbfe !important; border-radius: 1.5rem; }
+:root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.tz { background: linear-gradient(160deg, #14213d 0%, #172036 55%, #2a2610 100%) !important; border-color: #1d4ed8 !important; }
+/* El papel siempre es claro (también en tema oscuro) para que la guía y la tinta se vean bien. */
+.tz-lienzo { background: #ffffff; border: 4px solid var(--tz-borde); border-radius: 1.5rem; box-shadow: 0 7px 0 #eab308; width: min(100cqw, calc(100cqh * var(--ratio, 1))); aspect-ratio: var(--ratio, 1); max-height: 100%; }
+.tz .escenario { container-type: size; display: flex; align-items: center; justify-content: center; }
+.tz-marcador { margin-bottom: -.25rem; } .tz-marcador > div { margin-bottom: 0 !important; }
+.tz-marcador .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
+.tz-pregunta { background: #2563eb; color: #fff; border-radius: 1.25rem; box-shadow: 0 4px 0 #1d4ed8; }
+.tz-pregunta button { background: #fff; color: #2563eb; }
+.tz-intento { background: #fde047; color: #713f12; border-radius: 9999px; padding: .1rem .6rem; }
+.tz-panel { display: flex; flex-direction: column; gap: .5rem; background: #fff; border: 3px solid #93c5fd; border-radius: 1.5rem; box-shadow: 0 5px 0 #3b82f6; padding: .75rem; }
+:root.oscuro .tz-panel { background: #202329; border-color: #1d4ed8; box-shadow: 0 5px 0 #1e3a8a; }
+.vista-completa .ajuste-caja > .modo-juego .tz-panel { background: #fff; border: 3px solid #93c5fd; border-radius: 1.5rem; box-shadow: 0 5px 0 #3b82f6; padding: .75rem; }
+:root.oscuro .vista-completa .ajuste-caja > .modo-juego .tz-panel { background: #202329; border-color: #1d4ed8; box-shadow: 0 5px 0 #1e3a8a; }
+.tz-estado { display: flex; align-items: center; justify-content: center; min-height: 2.5rem; text-align: center; font-size: 1rem; line-height: 1.2; }
+.tz-estado:not(.tz-verde):not(.tz-rojo) { color: #1d4ed8; } :root.oscuro .tz-estado:not(.tz-verde):not(.tz-rojo) { color: #93c5fd; }
 .tz-botones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .tz-botones > :first-child { grid-column: 1 / -1; }
+.tz-botones button { border-radius: 1.1rem; }
+.tz-botones button:not(.tz-comprobar) { --k: #2563eb; border: 3px solid var(--k); background: color-mix(in srgb, var(--k) 10%, #fff); color: #1e3a8a; box-shadow: 0 3px 0 color-mix(in srgb, var(--k) 70%, transparent); }
+:root.oscuro .tz-botones button:not(.tz-comprobar) { background: color-mix(in srgb, var(--k) 22%, #1c1f26); color: #dbeafe; }
+.tz-botones button:not(.tz-comprobar):nth-child(3) { --k: #f59e0b; } .tz-botones button:not(.tz-comprobar):nth-child(4) { --k: #8b5cf6; }
+.tz-botones button:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+.tz-botones button:disabled { opacity: .5; }
 .tz-pista { display: none; }
-.tz-puntos-bajo { display: none; }
 .tz-largo { display: none; }
-@media (min-width: 768px), (orientation: landscape) and (max-height: 520px) {
-  .tz-escena { --reservado: 17.5rem; flex-direction: row; align-items: center; gap: 1rem; }
-  .tz-panel { width: 15rem; flex-shrink: 0; }
-}
-@media (min-width: 768px) and (min-height: 521px) {
-  /* Pantallas anchas: dos columnas en toda la tarjeta. El dibujo a la izquierda con todo el alto libre
-     (--alto-libre, de useEscenarioLibre) y a la derecha el marcador, la pregunta y las respuestas. */
-  .tz:has(> .tz-escena) { display: grid; grid-template-columns: auto minmax(17rem, 24rem); grid-template-rows: repeat(7, auto) 1fr; justify-content: center; column-gap: 2rem; }
-  .tz:has(> .tz-escena) > * { grid-column: 2; min-width: 0; }
-  .tz > .tz-escena { display: contents; }
-  .tz > .tz-escena > .tz-lado { grid-column: 1; grid-row: 1 / span 8; align-self: center; }
-  .tz > .tz-escena > .tz-panel { width: auto; align-self: start; margin-top: .5rem; }
-  .tz > .tz-escena .escenario { width: min(calc((var(--alto-libre, calc(100dvh - 12rem)) - 1rem) * var(--ratio, 1)), calc(100vw - 34rem)); max-width: none; margin: 0; }
-  .tz-estado { min-height: 5rem; font-size: 1.125rem; }
-  .tz-botones { grid-template-columns: 1fr; }
-  .tz-pista { display: flex; }
-  .tz-corto { display: none; }
-  .tz-largo { display: inline; }
-}
-@media ((min-width: 768px) or (orientation: landscape)) and (max-height: 520px) {
-  .tz-escena { --reservado: 10.5rem; }
-  .tz-estado { min-height: 2.25rem; font-size: .9rem; }
-  .tz-botones button { min-height: 2.5rem !important; }
-  .tz-marcador { display: none; }
-  .tz-puntos-bajo { display: inline-flex; }
-}
-.tz-lienzo { background: var(--tz-lienzo); border-color: var(--tz-borde); }
-.tz-pregunta { background: var(--tz-pregunta); }
 .tz-verde { color: var(--tz-verde); }
 .tz-rojo { color: var(--tz-rojo); }
-.tz button:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
+.tz button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+/* Celular en vertical: primero marcador y consigna, luego el papel (todo el alto libre) y abajo el mensaje y los botones. */
+.tz-escena { display: flex; flex-direction: column; gap: .4rem; }
+.tz-panel { display: contents; }
+.tz-panel > * { order: 1; }
+.tz-lado { order: 0; flex: 1; min-width: 0; min-height: 7rem; }
+.tz-panel > .tz-marcador { order: -3; } .tz-panel > .tz-pregunta { order: -2; }
+.tz-panel > .tz-estado, .tz-panel > .tz-botones, .tz-panel > .tz-entra { background: #fff; border-inline: 3px solid #93c5fd; }
+@media (max-width: 640px) {
+  .tarjeta.tz { padding: .5rem; border-width: 2px; }
+  .vista-completa .ajuste-caja > .modo-juego > .tarjeta.tz { border-radius: 0; border-width: 0 !important; }
+  .tz-lienzo { border-width: 3px; box-shadow: 0 5px 0 #eab308; border-radius: 1.1rem; }
+  .tz-pregunta { padding-block: .25rem; } .tz-pregunta p { font-size: 1.05rem; line-height: 1.15; }
+  .tz-estado { min-height: 0; font-size: .9rem; }
+  .tz-botones button { min-height: 2.9rem !important; }
+}
+/* Pantallas anchas o celular en horizontal: papel a la izquierda y panel a la derecha (marcador, consigna, mensaje y botones). */
+@media (min-width: 768px) and (min-height: 521px), (min-width: 640px) and (orientation: landscape) {
+  .tz-escena { flex-direction: row; align-items: stretch; justify-content: center; gap: clamp(1rem, 3vw, 3rem); }
+  .tz-lado { flex: 0 1 auto; order: 0; }
+  .tz-panel { display: flex; width: clamp(15rem, 34vw, 26rem); flex-shrink: 0; justify-content: center; align-self: center; max-height: 100%; }
+  .tz-panel > * { order: 0; }
+  .tz-panel > .tz-estado, .tz-panel > .tz-botones, .tz-panel > .tz-entra { background: transparent; border-inline: 0; }
+  .tz-botones { grid-template-columns: 1fr; }
+  .tz-pista { display: flex; }
+  .tz-corto { display: none; } .tz-largo { display: inline; }
+}
+@media (min-width: 768px) and (min-height: 521px) { .tz-estado { min-height: 4rem; font-size: 1.125rem; } }
+/* Celular en horizontal (poco alto): todo compacto. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .tz-panel { padding: .4rem; gap: .3rem; width: clamp(13rem, 36vw, 20rem); }
+  .tz-estado { min-height: 0; font-size: .85rem; }
+  .tz-botones { grid-template-columns: 1fr 1fr 1fr; } .tz-botones button { min-height: 2.4rem !important; font-size: .8rem; }
+  .tz-corto { display: inline; } .tz-largo { display: none; }
+  .tz-pregunta p { font-size: 1rem; } .tz-star { width: 2rem; height: 2rem; }
+  .tz-pista { display: none; }
+}
 .tz-mano { font-size: clamp(2rem, 7%, 3.4rem); transform: translate(-32%, -6%); filter: drop-shadow(0 3px 4px rgb(0 0 0 / .3)); animation: tz-mano .5s ease-in-out infinite alternate }
 @keyframes tz-mano { from { translate: 0 0 } to { translate: 2px 3px } }
 @keyframes tz-estrella { 0% { transform: scale(0) rotate(-40deg); opacity: 0 } 70% { transform: scale(1.25) rotate(8deg); opacity: 1 } 100% { transform: scale(1) rotate(0) } }
