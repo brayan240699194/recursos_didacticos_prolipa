@@ -9,7 +9,7 @@ import { INTENTOS_RONDA, MODOS, ayudaCortar, configDe, evaluarRespuesta, explica
 // { tipo: "silabas", titulo?, instruccion?, modo?: "mixto"|"cortar"|"contar", nivel?: "facil"|"medio"|"dificil", rondas?: 3..15, palabras?: ["mariposa", "ca-sa"] }
 
 const COLORES = ['#f97316', '#3b82f6', '#22c55e', '#a855f7', '#ec4899', '#eab308'];
-const W = 13; // ancho de cada letra en el dibujo
+const W = 12; // ancho de cada letra en el dibujo (más justo = letras más grandes en el celular)
 
 function Palabra({ ronda, cortes, onToggle, mostrarSilabas }) {
   const letras = [...ronda.palabra];
@@ -23,20 +23,20 @@ function Palabra({ ronda, cortes, onToggle, mostrarSilabas }) {
   const colorear = mostrarSilabas || (onToggle && cortes.length > 0);
   const total = n * W;
   return (
-    <svg viewBox={`0 0 ${total + 8} 44`} className="mj-svg" role={onToggle ? 'group' : 'img'} aria-label={onToggle ? `La palabra ${ronda.palabra}: toca entre las letras para cortarla` : `La palabra ${ronda.palabra}`}>
-      <style>{'.sil-zona{outline:none}.sil-zona:focus-visible{fill:rgba(148,163,184,.22)}'}</style>
+    <svg viewBox={`0 0 ${total + 4} 44`} className="mj-svg" role={onToggle ? 'group' : 'img'} aria-label={onToggle ? `La palabra ${ronda.palabra}: toca entre las letras para cortarla` : `La palabra ${ronda.palabra}`}>
+      <style>{'.sil-zona{outline:none}.sil-zona:hover{fill:rgba(251,191,36,.28)}.sil-zona:focus-visible{fill:rgba(251,191,36,.4)}'}</style>
       {letras.map((l, i) => (
-        <text key={i} x={4 + i * W + W / 2} y="26" textAnchor="middle" fontSize="19" className="mj-txt" fill={colorear ? colorDe(i) : undefined} style={colorear ? { fill: colorDe(i) } : undefined}>{l}</text>
+        <text key={i} x={2 + i * W + W / 2} y="26" textAnchor="middle" fontSize="20" className="mj-txt" fill={colorear ? colorDe(i) : undefined} style={colorear ? { fill: colorDe(i) } : undefined}>{l}</text>
       ))}
       {Array.from({ length: n - 1 }, (_, g) => {
         const pos = g + 1;
         const on = cortes.includes(pos);
-        const x = 4 + pos * W;
+        const x = 2 + pos * W;
         return (
           <g key={pos}>
-            {on && <line x1={x} y1="6" x2={x} y2="36" stroke={mostrarSilabas ? '#10b981' : '#ef4444'} strokeWidth="1.8" strokeLinecap="round" />}
-            {!on && onToggle && <circle cx={x} cy="39" r="2.6" fill="var(--mj-suave)" opacity="0.85" />}
-            {on && onToggle && <circle cx={x} cy="39" r="2.6" fill="#ef4444" />}
+            {on && <line x1={x} y1="5" x2={x} y2="35" stroke={mostrarSilabas ? '#16a34a' : '#ef4444'} strokeWidth="2" strokeLinecap="round" strokeDasharray={mostrarSilabas ? undefined : '3.2 2.6'} />}
+            {!on && onToggle && <circle cx={x} cy="39" r="3" fill="#fbbf24" stroke="#f97316" strokeWidth="1" />}
+            {on && onToggle && <circle cx={x} cy="39" r="3" fill="#ef4444" stroke="#fff" strokeWidth="1" />}
             {onToggle && <rect x={x - W / 2} y="0" width={W} height="44" fill="transparent" role="button" tabIndex={0} className="sil-zona" style={{ cursor: 'pointer' }}
               aria-label={`${on ? 'Quitar' : 'Poner'} un corte después de la letra ${pos}`}
               onClick={() => onToggle(pos)}
@@ -54,8 +54,10 @@ function Ronda({ ronda, ctx }) {
   const alternar = (pos) => setMios((m) => (m.includes(pos) ? m.filter((x) => x !== pos) : [...m, pos]));
   const cortes = cortar ? (ctx.revelada || ctx.ok ? ronda.cortes : mios) : ctx.resuelta ? ronda.cortes : [];
   return (
+    <>
+    <style>{ESTILOS}</style>
     <EscenaJuego ctx={ctx} escena={<Palabra ronda={ronda} cortes={cortes} onToggle={cortar && !ctx.resuelta ? alternar : undefined} mostrarSilabas={ctx.resuelta} />}
-      ratio={(ronda.palabra.length * W + 8) / 44} max="36rem" ayuda={cortar ? ayudaCortar(ronda) : 'Di la palabra despacio, con palmadas.'}>
+      ratio={(ronda.palabra.length * W + 4) / 44} max="36rem" ayuda={cortar ? ayudaCortar(ronda) : 'Di la palabra despacio, con palmadas.'}>
       {cortar ? (
         <>
           <Comprobar onClick={() => ctx.responder(mios)} />
@@ -69,14 +71,43 @@ function Ronda({ ronda, ctx }) {
         </>
       )}
     </EscenaJuego>
+    </>
   );
 }
+
+// Tema infantil del juego: rosa «tijera» + amarillo sol + celeste, con bordes gruesos y sombras tipo botón.
+const ESTILOS = `
+.mj.mj-silabas { background: linear-gradient(160deg, #fff7ed 0%, #fdf2f8 55%, #eff6ff 100%); border: 3px solid #fbcfe8; }
+:root.oscuro .mj.mj-silabas { background: linear-gradient(160deg, #2b1f24 0%, #271d2e 55%, #1b2331 100%); border-color: #6b2c4d; }
+.mj-silabas .mj-marcador .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
+.mj.mj-silabas .mj-pregunta { background: #db2777; color: #fff; border-radius: 1.25rem; box-shadow: 0 4px 0 #9d174d; }
+.mj-silabas .mj-pregunta span { color: #fce7f3; }
+.mj-silabas .mj-pregunta button { background: #fff; color: #db2777; }
+.mj.mj-silabas .mj-figura { background-color: #fff; background-image: radial-gradient(#fbcfe8 1.6px, transparent 1.6px); background-size: 20px 20px; border: 4px solid #f9a8d4; box-shadow: 0 7px 0 #f472b6; }
+:root.oscuro .mj.mj-silabas .mj-figura { background-color: #23262b; background-image: radial-gradient(#4a2a3c 1.6px, transparent 1.6px); border-color: #be185d; box-shadow: 0 7px 0 #831843; }
+.mj-silabas .mj-txt { fill: #1d4ed8; paint-order: stroke; stroke: #dbeafe; stroke-width: .6px; }
+:root.oscuro .mj-silabas .mj-txt { fill: #93c5fd; stroke: none; }
+.vista-completa .ajuste-caja > .modo-juego .mj-silabas .mj-panel, .mj.mj-silabas .mj-panel { background: #fff; border: 3px solid #7dd3fc; border-radius: 1.5rem; box-shadow: 0 5px 0 #38bdf8; padding: .75rem; }
+:root.oscuro .mj.mj-silabas .mj-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego .mj-silabas .mj-panel { background: #23262b; border-color: #0e7490; box-shadow: 0 5px 0 #155e75; }
+.mj-silabas .mj-estado:not(.mj-rojo) { color: #be185d; }
+:root.oscuro .mj-silabas .mj-estado:not(.mj-rojo) { color: #f9a8d4; }
+.mj-silabas .mj-panel > button:first-of-type { font-size: 1.3rem; }
+@media (max-width: 640px) {
+  /* Celular: menos marcos para que la palabra use casi todo el ancho */
+  .mj.mj-silabas { padding: .5rem; border-width: 2px; }
+  .mj.mj-silabas .mj-figura { padding: 0; border-width: 3px; border-radius: 1.25rem; }
+  .mj.mj-silabas .mj-panel { padding: .5rem; }
+}
+.mj-silabas .mj-opcion { border-width: 3px; border-radius: 1.25rem; box-shadow: 0 4px 0 #f9a8d4; }
+.mj-silabas .mj-opcion:not(:disabled):hover { border-color: #db2777; background: #fdf2f8; }
+`;
 
 export default function SilabasPalmas({ actividad, onComplete }) {
   const cfg = configDe(actividad);
   const juego = {
     icono: Scissors,
     color: '#db2777',
+    clase: 'mj-silabas',
     titulo: actividad.titulo || 'Separar en sílabas',
     instruccion: actividad.instruccion || 'Corta las palabras en sílabas y cuenta cuántas tienen.',
     reglas: [`${cfg.rondas} rondas`, `${INTENTOS_RONDA} intentos por ronda`, MODOS[cfg.modo]],

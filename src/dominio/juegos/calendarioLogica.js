@@ -48,18 +48,18 @@ function secuencia(r) {
   const i = Math.floor(r() * lista.length);
   const j = (i + (antes ? lista.length - 1 : 1)) % lista.length;
   const unidad = meses ? 'mes' : 'día';
-  return { id: `s${unidad}${i}${antes}`, tipo: 'secuencia', pregunta: antes ? `¿Qué ${unidad} viene antes de ${lista[i]}?` : `¿Qué ${unidad} viene después de ${lista[i]}?`, texto: lista[j], explicacion: antes ? `Antes de ${lista[i]} está ${lista[j]}.` : `Después de ${lista[i]} sigue ${lista[j]}.`, ...conDistractores(cap(lista[j]), lista.map(cap), 3, String, r) };
+  return { id: `s${unidad}${i}${antes}`, tipo: 'secuencia', sujeto: cap(lista[i]), unidad, antes, pregunta: antes ? `¿Qué ${unidad} viene antes de ${lista[i]}?` : `¿Qué ${unidad} viene después de ${lista[i]}?`, texto: lista[j], explicacion: antes ? `Antes de ${lista[i]} está ${lista[j]}.` : `Después de ${lista[i]} sigue ${lista[j]}.`, ...conDistractores(cap(lista[j]), lista.map(cap), 3, String, r) };
 }
 
 function diasMes(r) {
   const i = Math.floor(r() * 12);
-  return { id: `d${i}`, tipo: 'dias', pregunta: `¿Cuántos días tiene ${MESES[i]}?`, explicacion: `${cap(MESES[i])} tiene ${DIAS_MES[i]} días${i === 1 ? ' (29 en año bisiesto)' : ''}.`, ...conDistractores(String(DIAS_MES[i]), ['28', '29', '30', '31'], 3, String, r) };
+  return { id: `d${i}`, tipo: 'dias', sujeto: cap(MESES[i]), pregunta: `¿Cuántos días tiene ${MESES[i]}?`, explicacion: `${cap(MESES[i])} tiene ${DIAS_MES[i]} días${i === 1 ? ' (29 en año bisiesto)' : ''}.`, ...conDistractores(String(DIAS_MES[i]), ['28', '29', '30', '31'], 3, String, r) };
 }
 
 function fecha(cfg, r) {
   const lista = cfg.propias.length >= MIN_FECHAS ? cfg.propias : FECHAS;
   const [celebracion, cuando] = elegir(lista, r);
-  return { id: `f${celebracion}`, tipo: 'fechas', pregunta: `¿Cuándo es: ${celebracion}?`, explicacion: `${celebracion}: ${cuando}.`, ...conDistractores(cuando, lista.map((x) => x[1]), 3, String, r) };
+  return { id: `f${celebracion}`, tipo: 'fechas', sujeto: celebracion, pregunta: `¿Cuándo es: ${celebracion}?`, explicacion: `${celebracion}: ${cuando}.`, ...conDistractores(cuando, lista.map((x) => x[1]), 3, String, r) };
 }
 
 export function generarRonda(modo, cfg, r = Math.random) {

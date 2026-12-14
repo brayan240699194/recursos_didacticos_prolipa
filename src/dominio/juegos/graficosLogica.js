@@ -43,7 +43,7 @@ export function generarRonda(modo, cfg, r = Math.random) {
   const datos = generarDatos(cfg.nivel, r);
   const { barras } = datos;
   const base = { id: `${modo}${barras.map((b) => b.nombre + b.valor).join('')}`, datos, max, numeros };
-  if (modo === 'armar') return { ...base, tipo: 'armar', pregunta: 'Arma el gráfico con los datos de la tabla' };
+  if (modo === 'armar') return { ...base, tipo: 'armar', pregunta: 'Sube cada barra hasta su número de la tabla' };
   const kind = elegir(preguntas, r);
   const ordenadas = [...barras].sort((a, b) => b.valor - a.valor);
   if (kind === 'valor') {

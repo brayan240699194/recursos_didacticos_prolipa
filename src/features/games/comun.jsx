@@ -142,13 +142,18 @@ export function InicioJuego({ icono: Icono, titulo, instruccion, color = 'var(--
 }
 
 /** Milisegundos que se muestra el resultado de una ronda antes de pasar sola a la siguiente (más si hay explicación que leer). */
-export const msAvance = (explicacion = '', base = 2600) => Math.min(7500, base + String(explicacion || '').length * 40);
+export const msAvance = (explicacion = '', base = 2600, porLetra = 40) => Math.min(7500, base + String(explicacion || '').length * porLetra);
+
+/** Ritmo general de la barra de avance de TODOS los juegos: 0,6 = dura el 60 % de lo que pide cada juego (más baja = más rápida). */
+const RITMO_AVANCE = 0.6;
+const MIN_AVANCE_MS = 1200;
 
 /**
  * Reemplaza al botón «Siguiente»: una barra que se llena y pasa sola a la siguiente ronda (o a los resultados si es la última).
  * Un toque sobre la barra, o Enter, adelanta. `ref` permite darle el foco para que Enter funcione sin buscar nada.
  */
-export function AvanceAuto({ onAvanzar, ms = 2600, ultima = false, ref, className = '' }) {
+export function AvanceAuto({ onAvanzar, ms: msBase = 2600, ultima = false, ref, className = '' }) {
+  const ms = Math.max(MIN_AVANCE_MS, Math.round(msBase * RITMO_AVANCE));
   const ultimo = useRef(onAvanzar);
   ultimo.current = onAvanzar;
   useEffect(() => {

@@ -24,9 +24,9 @@ function Tablero({ ronda, usadas, perdio }) {
         const vivo = i >= errores;
         return (
           <g key={i} opacity={vivo ? 1 : 0.2} style={{ transition: 'opacity .3s' }}>
-            <ellipse cx={x} cy="17" rx="8" ry="10.5" fill={vivo ? c : 'none'} stroke={vivo ? '#0f172a66' : c} strokeWidth="1" strokeDasharray={vivo ? undefined : '2 1.5'} />
-            {vivo && <ellipse cx={x - 2.6} cy="12.5" rx="1.6" ry="2.6" fill="#ffffff66" />}
-            {vivo && <path d={`M${x} 27.5 q-2.4 5 0 10`} stroke="#64748b" strokeWidth=".9" fill="none" />}
+            <ellipse cx={x} cy="17" rx="8" ry="10.5" fill={vivo ? c : 'none'} stroke={vivo ? '#ffffffcc' : c} strokeWidth={vivo ? 1.3 : 1} strokeDasharray={vivo ? undefined : '2 1.5'} />
+            {vivo && <ellipse cx={x - 2.6} cy="12.5" rx="1.6" ry="2.6" fill="#ffffffaa" />}
+            {vivo && <path d={`M${x} 27.5 q-2.4 5 0 10`} stroke="#475569" strokeWidth="1" fill="none" />}
           </g>
         );
       })}
@@ -35,8 +35,8 @@ function Tablero({ ronda, usadas, perdio }) {
         const x = x0 + i * w;
         return (
           <g key={i}>
-            <rect x={x + 0.8} y={58 - h / 2 + 4} width={w - 1.6} height={h} rx="2.2" fill="var(--mj-tarjeta)" stroke={c.visible ? 'var(--mj-acento)' : 'var(--mj-borde)'} strokeWidth="1" />
-            {c.visible && <text x={x + w / 2} y={58 + 4.4} textAnchor="middle" dominantBaseline="central" fontSize={Math.min(w * 0.85, 13)} className="mj-txt" style={{ fill: usadas.includes(normalizar(c.letra)) ? 'var(--mj-tinta)' : '#ef4444' }}>{c.letra}</text>}
+            <rect x={x + 0.8} y={58 - h / 2 + 4} width={w - 1.6} height={h} rx="2.2" fill="var(--mj-tarjeta)" stroke={c.visible ? '#2563eb' : '#60a5fa'} strokeWidth="1.5" />
+            {c.visible && <text x={x + w / 2} y={58 + 4.4} textAnchor="middle" dominantBaseline="central" fontSize={Math.min(w * 0.85, 13)} className="mj-txt" style={{ fill: usadas.includes(normalizar(c.letra)) ? '#1d4ed8' : '#ef4444' }}>{c.letra}</text>}
           </g>
         );
       })}
@@ -80,17 +80,51 @@ function Ronda({ ronda, ctx }) {
           );
         })}
       </div>
+      <style>{ESTILOS}</style>
       <style>{'.ad-teclas{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:.3rem}.ad-tecla{height:clamp(2.3rem,6.2dvh,3.6rem);border:2px solid var(--mj-borde);border-radius:.8rem;background:var(--mj-tarjeta);color:inherit;font-weight:900;font-size:clamp(1rem,2.6dvh,1.4rem);transition:transform .1s,border-color .1s}.ad-tecla:not(:disabled):hover{border-color:var(--mj-acento)}.ad-tecla:active{transform:scale(.94)}.ad-bien{background:#10b98133;border-color:#10b981;color:var(--mj-verde)}.ad-mal{opacity:.3;text-decoration:line-through}@media (min-width:768px) and (min-height:521px){.ad-teclas{gap:.4rem}}@media ((min-width:768px) or (orientation:landscape)) and (max-height:520px){.ad-teclas{grid-template-columns:repeat(14,minmax(0,1fr));gap:.15rem}.ad-tecla{height:1.9rem;font-size:.7rem;border-radius:.4rem;border-width:1px}}'}</style>
     </EscenaJuego>
   );
 }
 
+// Tema infantil: cielo celeste con globos de colores; las teclas repiten los colores de los globos.
+const ESTILOS = `
+.mj.mj-ahorcado { background: linear-gradient(160deg, #e0f2fe 0%, #fef9c3 60%, #fff7ed 100%); border: 3px solid #bae6fd; }
+:root.oscuro .mj.mj-ahorcado { background: linear-gradient(160deg, #172033 0%, #1e1b3a 60%, #2a2118 100%); border-color: #1e4f7a; }
+.mj-ahorcado .mj-marcador .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
+.mj.mj-ahorcado .mj-pregunta { background: #2563eb; color: #fff; border-radius: 1.25rem; box-shadow: 0 4px 0 #1e40af; }
+.mj-ahorcado .mj-pregunta span { color: #dbeafe; }
+.mj-ahorcado .mj-pregunta button { background: #fff; color: #2563eb; }
+.mj.mj-ahorcado .mj-figura { background: radial-gradient(ellipse 22% 14% at 18% 82%, #fff 60%, transparent 62%), radial-gradient(ellipse 26% 16% at 84% 70%, #fff 60%, transparent 62%), linear-gradient(#7dd3fc, #e0f2fe 70%, #fef9c3); border: 4px solid #38bdf8; box-shadow: 0 7px 0 #0ea5e9; }
+:root.oscuro .mj.mj-ahorcado .mj-figura { background: linear-gradient(#1e3a5f, #172554 75%, #1e1b3a); border-color: #0369a1; box-shadow: 0 7px 0 #075985; }
+.mj-ahorcado .mj-txt { fill: #1e3a8a; }
+:root.oscuro .mj-ahorcado .mj-txt { fill: #bfdbfe; }
+.vista-completa .ajuste-caja > .modo-juego .mj-ahorcado .mj-panel, .mj.mj-ahorcado .mj-panel { background: #fff; border: 3px solid #fde047; border-radius: 1.5rem; box-shadow: 0 5px 0 #facc15; padding: .75rem; }
+:root.oscuro .mj.mj-ahorcado .mj-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego .mj-ahorcado .mj-panel { background: #23262b; border-color: #a16207; box-shadow: 0 5px 0 #713f12; }
+.mj-ahorcado .mj-estado:not(.mj-rojo) { color: #1d4ed8; }
+:root.oscuro .mj-ahorcado .mj-estado:not(.mj-rojo) { color: #93c5fd; }
+.mj-ahorcado .ad-tecla { --k: #ef4444; border-color: var(--k); background: color-mix(in srgb, var(--k) 15%, var(--mj-tarjeta)); box-shadow: 0 3px 0 color-mix(in srgb, var(--k) 70%, transparent); }
+.mj-ahorcado .ad-tecla:nth-child(6n+2) { --k: #f97316; } .mj-ahorcado .ad-tecla:nth-child(6n+3) { --k: #eab308; }
+.mj-ahorcado .ad-tecla:nth-child(6n+4) { --k: #22c55e; } .mj-ahorcado .ad-tecla:nth-child(6n+5) { --k: #3b82f6; }
+.mj-ahorcado .ad-tecla:nth-child(6n+6) { --k: #a855f7; }
+.mj-ahorcado .ad-tecla:not(:disabled):hover { transform: translateY(-2px); }
+.mj-ahorcado .ad-tecla:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+.mj-ahorcado .ad-bien { background: #22c55e; border-color: #15803d; color: #fff; box-shadow: 0 3px 0 #15803d; }
+.mj-ahorcado .ad-mal { opacity: .35; box-shadow: none; }
+@media (max-width: 640px) {
+  .mj.mj-ahorcado { padding: .5rem; border-width: 2px; }
+  .mj.mj-ahorcado .mj-figura { padding: 0; border-width: 3px; border-radius: 1.25rem; }
+  .mj.mj-ahorcado .mj-panel { padding: .5rem; }
+}
+@media ((min-width: 768px) or (orientation: landscape)) and (max-height: 520px) { .mj-ahorcado .ad-tecla { box-shadow: none; } }
+`;
+
 export default function AdivinaPalabra({ actividad, onComplete }) {
   const cfg = configDe(actividad);
   const juego = {
     icono: Type,
-    color: '#e11d48',
-    titulo: actividad.titulo || 'Adivina la palabra',
+    color: '#2563eb',
+    clase: 'mj-ahorcado',
+    titulo: actividad.titulo || 'El ahorcado',
     instruccion: actividad.instruccion || 'Adivina la palabra letra por letra. ¡Cuidado con los globos!',
     reglas: [`${cfg.rondas} palabras`, `${MAX_ERRORES} globos por palabra`],
     generar: () => generarPartida(cfg),

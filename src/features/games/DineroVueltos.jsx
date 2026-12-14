@@ -23,17 +23,20 @@ function Pieza({ valor, cx, cy, escala = 1 }) {
   const p = PIEZAS[valor];
   const billete = p.tipo === 'billete';
   return (
-    <g transform={`translate(${cx} ${cy}) scale(${escala})`}>
+    <g transform={`translate(${cx} ${cy}) scale(${escala})`} style={{ filter: 'drop-shadow(0 .6px .8px rgba(15,23,42,.5))' }}>
       {billete ? (
         <>
+          <rect x={-BILLETE.ancho / 2 - 1} y={-BILLETE.alto / 2 - 1} width={BILLETE.ancho + 2} height={BILLETE.alto + 2} rx="2.4" fill="#fff" />
           <rect x={-BILLETE.ancho / 2} y={-BILLETE.alto / 2} width={BILLETE.ancho} height={BILLETE.alto} rx="1.6" fill={p.color} />
           <image href={`${IMG}${p.imagen}`} x={-BILLETE.ancho / 2} y={-BILLETE.alto / 2} width={BILLETE.ancho} height={BILLETE.alto} preserveAspectRatio="xMidYMid slice" />
           <rect x={-BILLETE.ancho / 2} y={-BILLETE.alto / 2} width={BILLETE.ancho} height={BILLETE.alto} rx="1.6" fill="none" stroke="#052e16" strokeOpacity=".55" strokeWidth=".8" />
         </>
       ) : (
         <>
+          <circle r={p.radio + 0.9} fill="#fff" />
           <circle r={p.radio - 0.8} fill={p.color} />
-          <image href={`${IMG}${p.imagen}`} x={-LADO_MONEDA / 2} y={-LADO_MONEDA / 2} width={LADO_MONEDA} height={LADO_MONEDA} />
+          <clipPath id={`moneda-${valor}`}><circle r={p.radio + 0.5} /></clipPath>
+          <image clipPath={`url(#moneda-${valor})`} href={`${IMG}${p.imagen}`} x={-LADO_MONEDA / 2} y={-LADO_MONEDA / 2} width={LADO_MONEDA} height={LADO_MONEDA} style={{ filter: 'contrast(1.18) brightness(1.15)' }} />
         </>
       )}
     </g>
@@ -107,7 +110,7 @@ function Ronda({ ronda, ctx }) {
       {pagar && (
         <>
           <text x="60" y="42" textAnchor="middle" fontSize="8" className="mj-txt">Tu pago: {formato(total)}</text>
-          {pila.length === 0 ? <text x="60" y="72" textAnchor="middle" fontSize="7" fill="#94a3b8" fontWeight="700">Toca las piezas para pagar</text> : <Montón piezas={pila} x0={4} y0={50} ancho={112} alto={54} escalaMax={1.2} />}
+          {pila.length === 0 ? <text x="60" y="72" textAnchor="middle" fontSize="7" fill="#94a3b8" fontWeight="700">Toca las piezas para pagar</text> : <Montón piezas={pila} x0={4} y0={50} ancho={112} alto={54} escalaMax={1.5} />}
         </>
       )}
     </svg>
@@ -124,7 +127,8 @@ function Ronda({ ronda, ctx }) {
           <div className="mj-opciones mj-piezas" style={{ '--mj-cols': PIEZAS_NIVEL[ronda.nivel].length > 5 ? 4 : 3 }}>
             {PIEZAS_NIVEL[ronda.nivel].map((v) => (
               <button key={v} type="button" onClick={() => setPila((p) => [...p, v].slice(-12))} aria-label={`Agregar ${formato(v)}`} className="mj-opcion mj-pieza">
-                <svg viewBox="-22 -13 44 26" width="52" height="32" aria-hidden="true"><Pieza valor={v} cx={0} cy={0} escala={1.1} /></svg>
+                <svg viewBox={PIEZAS[v].tipo === 'billete' ? '-24 -12.5 48 25' : '-15 -15 30 30'} aria-hidden="true"><Pieza valor={v} cx={0} cy={0} escala={PIEZAS[v].tipo === 'billete' ? 1.03 : 13 / PIEZAS[v].radio} /></svg>
+                <span className="mj-pieza-v">{formato(v)}</span>
               </button>
             ))}
           </div>
@@ -134,17 +138,53 @@ function Ronda({ ronda, ctx }) {
           </div>
         </>
       )}
-      <style>{'.mj-pieza{min-height:3.2rem;padding:.2rem}.mj-pieza svg{width:100%;height:100%;max-height:3.6rem}.mj-fila-botones{display:grid;grid-template-columns:1.5fr 1fr;gap:.5rem}@media ((min-width:768px) or (orientation:landscape)) and (max-height:520px){.mj-fila-botones{grid-template-columns:1.3fr 1fr}.mj-fila-botones button{white-space:nowrap;padding-inline:.4rem!important;font-size:.9rem!important}.mj-opciones.mj-piezas{grid-template-columns:repeat(auto-fit,minmax(2.2rem,1fr))}.mj-pieza{min-height:1.9rem}.mj-pieza svg{height:20px;width:34px}.mj-fila-botones{gap:.3rem}.mj-fila-botones button{min-height:2.3rem!important}}'}</style>
+      <style>{ESTILOS}</style>
+      <style>{'.mj-pieza{min-height:6rem;padding:.25rem;flex-direction:column;gap:.1rem}.mj-pieza svg{width:100%;height:3.9rem}.mj-pieza-v{font-size:1rem;font-weight:900;line-height:1}.mj-fila-botones{display:grid;grid-template-columns:1.5fr 1fr;gap:.5rem}@media ((min-width:768px) or (orientation:landscape)) and (max-height:520px){.mj-fila-botones{grid-template-columns:1.3fr 1fr}.mj-fila-botones button{white-space:nowrap;padding-inline:.4rem!important;font-size:.9rem!important}.mj-opciones.mj-piezas{grid-template-columns:repeat(auto-fit,minmax(2.2rem,1fr))}.mj-pieza{min-height:1.9rem;flex-direction:row}.mj-pieza svg{height:20px;width:34px}.mj-pieza-v{display:none}.mj-fila-botones{gap:.3rem}.mj-fila-botones button{min-height:2.3rem!important}}'}</style>
     </EscenaJuego>
   );
 }
+
+// Tema infantil: verde «dólar» + dorado. Las piezas van siempre sobre fondo claro con borde blanco para verlas bien.
+const ESTILOS = `
+.mj.mj-dinero { background: linear-gradient(160deg, #f0fdf4 0%, #fefce8 60%, #fff7ed 100%); border: 3px solid #bbf7d0; }
+:root.oscuro .mj.mj-dinero { background: linear-gradient(160deg, #11261a 0%, #262515 70%, #2a2118 100%); border-color: #166534; }
+.vista-completa .ajuste-caja > .modo-juego > .mj.mj-dinero { background: linear-gradient(160deg, #f0fdf4 0%, #fefce8 60%, #fff7ed 100%) !important; border: 3px solid #bbf7d0 !important; border-radius: 1.5rem; }
+:root.oscuro .vista-completa .ajuste-caja > .modo-juego > .mj.mj-dinero { background: linear-gradient(160deg, #11261a 0%, #262515 70%, #2a2118 100%) !important; border-color: #166534 !important; }
+.mj-dinero .mj-marcador .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
+.mj.mj-dinero .mj-pregunta { background: #15803d; color: #fff; border-radius: 1.25rem; box-shadow: 0 4px 0 #166534; }
+.mj-dinero .mj-pregunta span { color: #dcfce7; }
+.mj-dinero .mj-pregunta button { background: #fff; color: #15803d; }
+.mj.mj-dinero .mj-figura { background-color: #f7fee7; background-image: radial-gradient(#d9f99d 1.6px, transparent 1.6px); background-size: 20px 20px; border: 4px solid #4ade80; box-shadow: 0 7px 0 #22c55e; }
+:root.oscuro .mj.mj-dinero .mj-figura { background-color: #d9e6dc; background-image: radial-gradient(#b7ccbb 1.6px, transparent 1.6px); border-color: #16a34a; box-shadow: 0 7px 0 #166534; }
+.mj-dinero .mj-txt { fill: #14532d; } :root.oscuro .mj-dinero .mj-txt { fill: #14532d; }
+.vista-completa .ajuste-caja > .modo-juego .mj-dinero .mj-panel, .mj.mj-dinero .mj-panel { background: #fff; border: 3px solid #fcd34d; border-radius: 1.5rem; box-shadow: 0 5px 0 #fbbf24; padding: .75rem; }
+:root.oscuro .mj.mj-dinero .mj-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego .mj-dinero .mj-panel { background: #23262b; border-color: #a16207; box-shadow: 0 5px 0 #713f12; }
+.mj-dinero .mj-estado:not(.mj-rojo) { color: #15803d; } :root.oscuro .mj-dinero .mj-estado:not(.mj-rojo) { color: #86efac; }
+.mj-dinero .mj-opcion { --k: #16a34a; border-color: var(--k); border-width: 3px; border-radius: 1.25rem; background: color-mix(in srgb, var(--k) 13%, var(--mj-tarjeta)); box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 70%, transparent); }
+.mj-dinero .mj-opcion:nth-child(4n+2) { --k: #f59e0b; } .mj-dinero .mj-opcion:nth-child(4n+3) { --k: #0ea5e9; } .mj-dinero .mj-opcion:nth-child(4n+4) { --k: #a855f7; }
+.mj-dinero .mj-opcion:not(:disabled):hover { background: color-mix(in srgb, var(--k) 24%, var(--mj-tarjeta)); border-color: var(--k); }
+.mj-dinero .mj-opcion:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+.mj-dinero .mj-pieza { background: #fff; --k: #f59e0b; } :root.oscuro .mj-dinero .mj-pieza { background: #f1f5f9; color: #14532d; }
+.mj-dinero .mj-opcion.mj-bien { background: #22c55e; border-color: #15803d !important; box-shadow: 0 4px 0 #15803d; color: #fff; }
+.mj-dinero .mj-opcion.mj-mal { opacity: .45; box-shadow: none; }
+.mj-dinero .mj-objetivo { border: 3px solid #fcd34d; background: #fffbeb; border-radius: 1.25rem; } :root.oscuro .mj-dinero .mj-objetivo { background: #2a2418; border-color: #a16207; }
+.mj-dinero .mj-grande { color: #15803d; font-size: 2.4rem; } :root.oscuro .mj-dinero .mj-grande { color: #86efac; }
+@media (max-width: 640px) {
+  .mj.mj-dinero { padding: .5rem; border-width: 2px; }
+  .vista-completa .ajuste-caja > .modo-juego > .mj.mj-dinero { border-radius: 0; border-width: 0 !important; }
+  .mj.mj-dinero .mj-figura { padding: 0; border-width: 3px; }
+  .mj.mj-dinero .mj-panel { padding: .5rem; }
+}
+@media ((min-width: 768px) or (orientation: landscape)) and (max-height: 520px) { .mj-dinero .mj-opcion { box-shadow: none; } .mj-dinero .mj-grande { font-size: 1.4rem; } }
+`;
 
 export default function DineroVueltos({ actividad, onComplete }) {
   const cfg = configDe(actividad);
   const juego = {
     icono: Coins,
-    color: '#ca8a04',
-    titulo: actividad.titulo || 'Dinero y vueltos',
+    color: '#15803d',
+    clase: 'mj-dinero',
+    titulo: actividad.titulo || 'Simular tienda',
     instruccion: actividad.instruccion || 'Cuenta el dinero, paga justo y calcula el vuelto.',
     reglas: [`${cfg.rondas} rondas`, `${INTENTOS_RONDA} intentos por ronda`, MODOS[cfg.modo]],
     generar: () => generarPartida(cfg).map((r) => ({ ...r, nivel: cfg.nivel })),

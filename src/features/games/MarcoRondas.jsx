@@ -19,6 +19,8 @@ import { INTENTOS_RONDA, puntosRonda } from '../../dominio/juegos/rondasComun.js
 //   evaluar(ronda, respuesta) → bool · pista?(ronda, respuesta) → texto · explicacion(ronda) → texto
 //   pregunta(ronda) → texto · voz?(ronda) → texto leído en voz alta · lang? ('es-EC')
 //   correcta?(ronda) → valor de la respuesta buena (para marcarla al terminar) · detalle?: datos extra del intento
+//   clase?: clase CSS extra para la tarjeta (un juego puede ponerse su propio tema de colores)
+//   avance?: [base, porLetra] en ms: cuánto tarda en pasar sola a la siguiente ronda (por defecto 2600 y 40 por letra de la explicación)
 //
 // ctx (lo recibe `Ronda`): resuelta, ok, revelada, intento, aviso, probadas, correcta, tactil,
 //   responder(valor)  → evalúa; si falla da pista o, al 2.º error, muestra la respuesta
@@ -171,10 +173,11 @@ export default function MarcoRondas({ juego, onComplete }) {
     siguiente,
     ultima,
     botonSeguir,
+    avance: juego.avance,
   };
 
   return (
-    <div className="tarjeta mj" style={{ '--mj-acento': juego.color }} key={partida}>
+    <div className={`tarjeta mj ${juego.clase || ''}`} style={{ '--mj-acento': juego.color }} key={partida}>
       <Confetti key={confeti} activo={confeti > 0} />
       <div className="mj-marcador [&>div]:mb-2!">
         <Marcador puntos={puntos} combo={racha} progreso={`${i + 1}/${rondas.length}`} />
@@ -220,7 +223,7 @@ export function EscenaJuego({ ctx, escena, ratio = 1, max = '30rem', ayuda, marc
               {r.ok ? <Check className="size-6 shrink-0" aria-hidden="true" /> : <X className="size-6 shrink-0" aria-hidden="true" />} {r.texto}
             </p>
             <p className="mj-explica rounded-xl p-2 text-center text-sm font-bold">💡 {r.explicacion}</p>
-            <AvanceAuto ref={ctx.botonSeguir} ultima={ctx.ultima} ms={msAvance(r.explicacion)} onAvanzar={ctx.siguiente} />
+            <AvanceAuto ref={ctx.botonSeguir} ultima={ctx.ultima} ms={msAvance(r.explicacion, ctx.avance?.[0], ctx.avance?.[1])} onAvanzar={ctx.siguiente} />
           </div>
         ) : (
           <>
@@ -252,7 +255,7 @@ function useEscalaHtml(ref) {
     const ajustar = () => {
       cuadro = 0;
       const tarjeta = lado.closest('.mj');
-      const html = !lado.querySelector('.mj-svg');
+      const html = !lado.querySelector('.mj-svg, .mj-llena'); // .mj-llena = escena HTML que ya se adapta sola (unidades cq)
       lado.classList.toggle('mj-html', html);
       if (!ancha.matches || !html || !tarjeta) {
         if (lado.style.zoom) lado.style.zoom = '';
@@ -396,18 +399,21 @@ const ESTILOS = `
 .mj-lado { min-width: 0; flex: 1; }
 .mj-escena .escenario { max-width: max(9rem, min(var(--max, 30rem), calc((100dvh - var(--reservado)) * var(--ratio, 1)))); }
 @media (min-width: 768px), (orientation: landscape) and (max-height: 520px) {
-  .mj-escena { --reservado: 17.5rem; flex-direction: row; align-items: center; gap: 1rem; }
+  .mj-escena { --reservado: 17.5rem; flex-direction: row-reverse; align-items: center; gap: 1rem; }
   .mj-panel { width: 17rem; flex-shrink: 0; }
 }
 @media (min-width: 768px) and (min-height: 521px) {
-  /* Pantallas anchas: dos columnas en toda la tarjeta. El dibujo a la izquierda con todo el alto libre
-     (--alto-libre, de useEscenarioLibre) y a la derecha el marcador, la pregunta y las respuestas. */
-  .mj:has(> .mj-escena) { display: grid; grid-template-columns: auto minmax(17rem, 24rem); grid-template-rows: repeat(7, auto) 1fr; justify-content: center; column-gap: 2rem; }
-  .mj:has(> .mj-escena) > * { grid-column: 2; min-width: 0; }
+  /* Pantallas anchas: dos columnas en toda la tarjeta. El dibujo a la derecha con todo el alto libre
+     (--alto-libre, de useEscenarioLibre) y a la izquierda el marcador, la pregunta y las respuestas. */
+  .mj:has(> .mj-escena) { display: grid; grid-template-columns: minmax(17rem, 26rem) minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 1.5rem; }
+  .mj:has(> .mj-escena) > * { grid-column: 1; min-width: 0; }
   .mj > .mj-escena { display: contents; }
-  .mj > .mj-escena > .mj-lado { grid-column: 1; grid-row: 1 / span 8; align-self: center; }
-  .mj > .mj-escena > .mj-panel { width: auto; align-self: start; margin-top: .5rem; }
+  .mj > .mj-escena > .mj-lado { grid-column: 2; grid-row: 1 / span 8; align-self: start; }
+  .mj > .mj-escena > .mj-panel { width: auto; grid-row: 3 / span 6; align-self: stretch; justify-content: center; margin-top: .5rem; }
   .mj > .mj-escena .escenario { width: min(calc((var(--alto-libre, calc(100dvh - 12rem)) - 1rem) * var(--ratio, 1)), calc(100vw - 34rem)); max-width: none; margin: 0; }
+  /* El dibujo ocupa todo el ancho y el alto libre; el contenido se centra y se escala dentro (excepto las escenas HTML). */
+  .modo-juego .mj > .mj-escena > .mj-lado:not(.mj-html) { height: calc(var(--alto-libre, calc(100dvh - 12rem)) - 1rem); }
+  .modo-juego .mj > .mj-escena > .mj-lado:not(.mj-html) .escenario { width: 100%; height: 100%; max-width: none; aspect-ratio: auto; }
   /* Escenas HTML: ancho de diseño (--max); useEscalaHtml las agranda con zoom. */
   .mj > .mj-escena > .mj-html .escenario { width: var(--max, 30rem); }
   .mj-estado { min-height: 4rem; font-size: 1.1rem; }

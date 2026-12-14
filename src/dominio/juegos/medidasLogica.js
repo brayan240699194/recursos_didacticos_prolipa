@@ -1,4 +1,4 @@
-// Lógica pura de «Balanza y medidas».
+// Lógica pura de «Medir con regla y balanza».
 //   - regla:   un objeto junto a una regla → ¿cuánto mide? (en cm)
 //   - balanza: una balanza equilibrada con una pesa escondida → ¿cuántos kg faltan?
 

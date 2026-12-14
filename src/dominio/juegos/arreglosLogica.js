@@ -17,10 +17,10 @@ export const problemasArreglos = (actividad = {}) => problemasRondas(actividad);
 export function generarRonda(modo, cfg, r = Math.random) {
   const f = entre(2, cfg.maxFactor, r);
   const c = entre(2, cfg.maxFactor, r);
-  if (modo === 'armar') return { id: `a${f}x${c}`, tipo: 'armar', f, c, max: cfg.maxFactor, pregunta: `Arma ${f} filas de ${c} (${f} × ${c})` };
+  if (modo === 'armar') return { id: `a${f}x${c}`, tipo: 'armar', f, c, max: cfg.maxFactor, pregunta: `Arma ${f} filas de ${c} puntos` };
   const total = f * c;
   const cand = [f + c, (f + 1) * c, (f - 1) * c, f * (c + 1), f * (c - 1), total + 1, total - 1, total + 2].filter((x) => x > 0);
-  return { id: `c${f}x${c}`, tipo: 'contar', f, c, total, pregunta: '¿Cuántos puntos hay en total?', ...conDistractores(total, cand, 3, String, r) };
+  return { id: `c${f}x${c}`, tipo: 'contar', f, c, total, pregunta: '¿Cuántos puntos hay en total?', ayudaTexto: `Son ${f} filas con ${c} puntos en cada fila: ${f} × ${c}.`, ...conDistractores(total, cand, 3, String, r) };
 }
 
 export function generarPartida(cfg, r = Math.random) {
@@ -33,10 +33,10 @@ export const evaluarRespuesta = (ronda, respuesta) => (ronda.tipo === 'armar' ? 
 
 export function pistaRonda(ronda, respuesta) {
   if (ronda.tipo === 'armar') {
-    if (respuesta.f !== ronda.f && respuesta.c !== ronda.c) return 'Ni las filas ni las columnas coinciden. Las filas van hacia abajo y las columnas hacia el lado.';
+    if (respuesta.f !== ronda.f && respuesta.c !== ronda.c) return 'Ni las filas ni las columnas coinciden. Las filas ↓ van hacia abajo y las columnas → hacia el lado.';
     return respuesta.f !== ronda.f ? 'Las columnas están bien; revisa las filas (hacia abajo).' : 'Las filas están bien; revisa las columnas (hacia el lado).';
   }
-  return 'Cuenta cuántos puntos hay en cada fila y cuántas filas hay: es una multiplicación.';
+  return 'Cuenta cuántas filas hay y cuántos puntos hay en cada una. Multiplicar es sumar el mismo número varias veces.';
 }
 
 export const explicacionRonda = (ronda) => (ronda.tipo === 'armar'

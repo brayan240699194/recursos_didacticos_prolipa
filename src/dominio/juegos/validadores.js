@@ -13,9 +13,6 @@ import { problemasGraficos } from './graficosLogica.js';
 import { problemasSilabas } from './silabasLogica.js';
 import { problemasAhorcado } from './ahorcadoLogica.js';
 import { problemasOraciones } from './oracionesLogica.js';
-import { problemasSinonimos } from './sinonimosLogica.js';
-import { problemasAlfabeto } from './alfabetoLogica.js';
-import { problemasCiclos } from './ciclosLogica.js';
 import { problemasMapa } from './mapaLogica.js';
 import { problemasTiempo } from './tiempoLogica.js';
 import { problemasPartes } from './partesLogica.js';
@@ -26,10 +23,8 @@ import { problemasIngles } from './inglesLogica.js';
 import { problemasSudoku } from './sudokuLogica.js';
 import { problemasSecuenciaPinza } from './secuenciaPinzaLogica.js';
 import { problemasMapaAmerica } from './mapaAmericaLogica.js';
-import { problemasOrganos } from './organosLogica.js';
 import { problemasPlanta } from './laminas/planta.js';
 import { problemasSolar } from './laminas/solar.js';
-import { problemasEsqueleto } from './laminas/esqueleto.js';
 import { problemasCelula } from './laminas/celula.js';
 import { problemasCabeza } from './cabezaLogica.js';
 import { problemasPlataformas } from './plataformasLogica.js';
@@ -57,12 +52,8 @@ export const PROBLEMAS_POR_TIPO = {
   silabas: problemasSilabas,
   ahorcado: problemasAhorcado,
   oraciones: problemasOraciones,
-  sinonimos: problemasSinonimos,
-  alfabeto: problemasAlfabeto,
-  ciclos: problemasCiclos,
   mapa: problemasMapa,
   'mapa-america': problemasMapaAmerica,
-  'cuerpo-organos': problemasOrganos,
   tiempo: problemasTiempo,
   partes: problemasPartes,
   clasificar: problemasClasificar,
@@ -73,7 +64,6 @@ export const PROBLEMAS_POR_TIPO = {
   "camara-secuencia": problemasSecuenciaPinza,
   'planta-partes': problemasPlanta,
   'sistema-solar': problemasSolar,
-  'esqueleto-huesos': problemasEsqueleto,
   'celula-partes': problemasCelula,
   'camara-cabeza': problemasCabeza,
   'salta-responde': problemasPlataformas,

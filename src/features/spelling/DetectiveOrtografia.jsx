@@ -6,14 +6,56 @@ import Confetti from '../../ui/componentes/Confetti.jsx';
 import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
 import { sonar } from '../../ui/sonido.js';
 import { AvanceAuto, FinJuego, InicioJuego, Marcador } from '../games/comun.jsx';
-import { AvisoJuego, AyudasJuego, BarraBonus, EstilosArcade, PuntosFlotantes, enBoton, esTactil, prefiereReducido, useTeclado, vibrar } from '../lesson/activities/arcade.jsx';
-import { OBJETIVO_RAPIDEZ, mediaSegundos, puntosAcierto, teclaAOpcion, vidasDe } from '../../dominio/lecciones/arcadeLogica.js';
+import { AvisoJuego, AyudasJuego, EstilosArcade, PuntosFlotantes, enBoton, esTactil, prefiereReducido, useTeclado, vibrar } from '../lesson/activities/arcade.jsx';
+import { mediaSegundos, puntosAcierto, teclaAOpcion, vidasDe } from '../../dominio/lecciones/arcadeLogica.js';
 import { rondasDetective } from '../../dominio/juegos/detectiveLogica.js';
 
 // Detective de ortografía: cada oración trae una palabra mal escrita.
 // Rondas que se alternan: «toca la palabra mal escrita» y «¿cómo se escribe bien?».
 // { tipo: "detective-ortografia", titulo, instruccion, vidas?, oraciones: [{ frase, bien, mal, otras?, regla? }] }
 // (la lógica y el formato están en dominio/juegos/detectiveLogica.js). Teclado: 1-9.
+
+// Tema infantil: violeta «detective» + amarillo lupa. Las palabras y opciones van en colores para tocarlas con gusto.
+const ESTILOS_DET = `
+.tarjeta.det { background: linear-gradient(160deg, #f5f3ff 0%, #fefce8 60%, #fff7ed 100%); border: 3px solid #ddd6fe; }
+:root.oscuro .tarjeta.det { background: linear-gradient(160deg, #211b36 0%, #2a2618 70%, #2a2118 100%); border-color: #4c3a8a; }
+.det .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
+.det .det-titulo { background: #7c3aed; color: #fff; border-radius: 1.25rem; padding: .55rem 1rem; box-shadow: 0 4px 0 #5b21b6; font-size: clamp(1.1rem, 2.4vmin + .4rem, 1.7rem); }
+.det .det-marco[data-estado=espera] { background-color: #fff; background-image: radial-gradient(#ddd6fe 1.6px, transparent 1.6px); background-size: 20px 20px; border: 4px solid #a78bfa; box-shadow: 0 7px 0 #8b5cf6; }
+:root.oscuro .det .det-marco[data-estado=espera] { background-color: #23262b; background-image: radial-gradient(#3b2f66 1.6px, transparent 1.6px); border-color: #6d4fd1; box-shadow: 0 7px 0 #4c2fa6; }
+.det .det-marco[data-estado=ok] { background: #dcfce7; border: 4px solid #22c55e; box-shadow: 0 7px 0 #16a34a; }
+.det .det-marco[data-estado=mal] { background: #ffe4e6; border: 4px solid #f43f5e; box-shadow: 0 7px 0 #e11d48; }
+:root.oscuro .det .det-marco[data-estado=ok] { background: #12301f; } :root.oscuro .det .det-marco[data-estado=mal] { background: #3a1620; }
+.det .det-marco p { font-size: clamp(1.6rem, 3.6vmin + .5rem, 2.8rem); }
+.det .det-pal, .det .det-op:not(:disabled) { --k: #7c3aed; border-color: var(--k); background: color-mix(in srgb, var(--k) 14%, var(--color-superficie)); box-shadow: 0 3px 0 color-mix(in srgb, var(--k) 70%, transparent); }
+.det .det-pal { font-size: clamp(1.5rem, 3.4vmin + .4rem, 2.6rem); }
+/* Las palabras de la oración van todas del mismo color para que se lea como una frase; los colores son solo para las opciones. */
+.det .det-op:nth-child(5n+2) { --k: #f97316; } .det .det-op:nth-child(5n+3) { --k: #0ea5e9; }
+.det .det-op:nth-child(5n+4) { --k: #22c55e; } .det .det-op:nth-child(5n+5) { --k: #ec4899; }
+.det .det-pal { --k: #7c3aed; background: var(--color-superficie); }
+.det .det-marco > div:first-child { column-gap: .45rem; row-gap: 1rem; }
+.det .det-pal:hover, .det .det-op:not(:disabled):hover { transform: translateY(-3px); background: color-mix(in srgb, var(--k) 26%, var(--color-superficie)); }
+.det .det-pal:active, .det .det-op:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+.det .det-op { font-size: clamp(1.8rem, 3.4vmin + .6rem, 2.8rem); border-bottom-width: 5px; }
+/* Pantalla completa: la tarjeta toma todo el alto libre y el recuadro de la oración se estira */
+.modo-juego > .tarjeta.det { --alto-juego: calc(100dvh - 7.5rem); height: var(--alto-juego); min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.ajuste-caja > .modo-juego > .tarjeta.det { height: 100% !important; min-height: 0 !important; justify-content: flex-start !important; }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta.det { background: linear-gradient(160deg, #f5f3ff 0%, #fefce8 60%, #fff7ed 100%) !important; border: 3px solid #ddd6fe !important; border-radius: 1.5rem; }
+:root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.det { background: linear-gradient(160deg, #211b36 0%, #2a2618 70%, #2a2118 100%) !important; border-color: #4c3a8a !important; }
+.det .det-marco { flex: 1 1 auto; min-height: 0; justify-content: center; align-content: center; overflow: auto; }
+.det .det-titulo { flex-shrink: 0; }
+@media (max-width: 640px) {
+  .tarjeta.det { padding: .5rem; border-width: 2px; }
+  .vista-completa .ajuste-caja > .modo-juego > .tarjeta.det { border-radius: 0; border-width: 0 !important; }
+  .det .det-marco { padding: 1rem .5rem; border-width: 3px; gap: 1rem; }
+  .det .det-marco > div:first-child { column-gap: .4rem; row-gap: 1rem; }
+  .det .det-marco > p { gap: .5rem .5rem; }
+  .det .det-pal { font-size: clamp(1.4rem, 6.8vw, 2.2rem); padding: .45rem .65rem; border-radius: .9rem; }
+  .det .det-marco p { font-size: clamp(1.7rem, 8.5vw, 2.6rem); }
+  .det .det-op { flex: 1 1 40%; min-height: 4.5rem; font-size: clamp(1.8rem, 9vw, 2.8rem); }
+  .det .det-titulo { font-size: clamp(1.15rem, 5.5vw, 1.6rem); padding: .7rem 1rem; }
+}
+`;
 
 export default function DetectiveOrtografia({ actividad, onComplete }) {
   const tactil = useMemo(esTactil, []);
@@ -52,7 +94,7 @@ export default function DetectiveOrtografia({ actividad, onComplete }) {
     if (bien) {
       const ms = performance.now() - inicio.current;
       const nueva = racha + 1;
-      const pts = puntosAcierto({ ms, racha: nueva });
+      const pts = puntosAcierto({ racha: nueva });
       tiempos.current.push(ms);
       setAciertos((a) => a + 1);
       setRacha(nueva);
@@ -140,7 +182,7 @@ export default function DetectiveOrtografia({ actividad, onComplete }) {
         titulo={actividad.titulo || 'Detective de ortografía'}
         instruccion={actividad.instruccion || 'Encuentra la palabra mal escrita y descubre cómo se escribe bien.'}
         color="#be123c"
-        reglas={[conVidas ? `${maxVidas} vidas` : 'Sin vidas', `${total} oraciones`, 'Rápido y en racha = más puntos', ...(tactil ? [] : ['Usa las teclas 1-9'])]}
+        reglas={[conVidas ? `${maxVidas} vidas` : 'Sin vidas', `${total} oraciones`, 'Varias seguidas = más puntos', ...(tactil ? [] : ['Usa las teclas 1-9'])]}
         onJugar={() => {
           inicio.current = performance.now();
           setFase('juego');
@@ -164,15 +206,15 @@ export default function DetectiveOrtografia({ actividad, onComplete }) {
   const fraseBien = r.frase;
 
   return (
-    <div className="tarjeta">
+    <div className="tarjeta det">
       <EstilosArcade />
+      <style>{ESTILOS_DET}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={conVidas ? vidas : null} maxVidas={maxVidas || 3} combo={racha} progreso={`${i + 1}/${total}`} />
-      <BarraBonus duracion={OBJETIVO_RAPIDEZ} reinicio={i} activo={!respondida} reducido={reducido} />
 
-      <p className="mb-2 text-center text-lg font-black text-marca-700">{r.modo === 'tocar' ? 'Toca la palabra mal escrita' : '¿Cómo se escribe bien?'}</p>
+      <p className="det-titulo mb-2 text-center text-lg font-black text-marca-700">{r.modo === 'tocar' ? 'Toca la palabra mal escrita' : '¿Cómo se escribe bien?'}</p>
 
-      <div key={`i-${i}`} className={`arc-entra relative flex flex-col items-center gap-3 rounded-3xl border-2 px-4 py-8 transition-colors ${colorMarco}`}>
+      <div key={`i-${i}`} data-estado={!respondida ? 'espera' : ok ? 'ok' : 'mal'} className={`det-marco arc-entra relative flex flex-col items-center gap-3 rounded-3xl border-2 px-4 py-8 transition-colors ${colorMarco}`}>
         {respondida ? (
           <p className="text-center text-2xl font-black sm:text-3xl" aria-label={fraseBien}>
             {fraseBien}
@@ -185,7 +227,7 @@ export default function DetectiveOrtografia({ actividad, onComplete }) {
                 type="button"
                 onClick={() => elegir(k)}
                 aria-keyshortcuts={k < 9 ? String(k + 1) : undefined}
-                className="arc-boton relative rounded-xl border-2 border-b-4 border-borde bg-superficie px-3 py-2 text-2xl font-black transition hover:-translate-y-0.5 hover:border-marca-400 hover:bg-marca-50 active:translate-y-0.5 sm:text-3xl"
+                className="arc-boton det-pal relative rounded-xl border-2 border-b-4 border-borde bg-superficie px-3 py-2 text-2xl font-black transition hover:-translate-y-0.5 hover:border-marca-400 hover:bg-marca-50 active:translate-y-0.5 sm:text-3xl"
               >
                 {p.t}
                 {!tactil && k < 9 && (
@@ -221,7 +263,7 @@ export default function DetectiveOrtografia({ actividad, onComplete }) {
                 onClick={() => elegir(k)}
                 disabled={respondida}
                 aria-keyshortcuts={String(k + 1)}
-                className={`arc-boton arc-entra relative min-h-16 min-w-28 rounded-2xl border-2 border-b-4 px-6 py-3 text-3xl font-black transition ${
+                className={`arc-boton det-op arc-entra relative min-h-16 min-w-28 rounded-2xl border-2 border-b-4 px-6 py-3 text-3xl font-black transition ${
                   esCorrecta
                     ? 'arc-acierto border-emerald-500 bg-emerald-50 text-emerald-800'
                     : esMala

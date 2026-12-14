@@ -331,7 +331,12 @@ export default function Fracciones({ actividad, onComplete }) {
           ) : (
             <>
               <p role="status" aria-live="assertive" className={`fr-estado font-black ${aviso ? 'fr-rojo' : 'text-suave'}`}>
-                {aviso || (ronda.tipo === 'pintar' ? 'Toca las partes para pintarlas.' : comparando ? 'Toca la figura más grande.' : 'Cuenta las partes y elige la fracción.')}
+                {aviso || (
+                  <span className="fr-ayuda">
+                    <span>{ronda.tipo === 'pintar' ? 'Toca las partes para pintarlas' : comparando ? 'Mira cuánto está pintado' : 'Cuenta las partes de la figura'}</span>
+                    <span className="fr-ayuda-op">{ronda.tipo === 'pintar' ? `${ronda.num} de ${ronda.den} partes` : comparando ? 'Toca la figura más grande' : 'pintadas ÷ total'}</span>
+                  </span>
+                )}
               </p>
 
               {ronda.tipo === 'leer' && (
@@ -388,6 +393,39 @@ export default function Fracciones({ actividad, onComplete }) {
 }
 
 const ESTILOS = `
+/* Tema infantil: ámbar «pizza» + celeste/violeta. */
+.tarjeta.fr { background: linear-gradient(160deg, #fffbeb 0%, #fff7ed 55%, #f5f3ff 100%); border: 3px solid #fde68a; }
+:root.oscuro .tarjeta.fr { background: linear-gradient(160deg, #35290f 0%, #2d2016 60%, #241d3a 100%); border-color: #b45309; }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta.fr { background: linear-gradient(160deg, #fffbeb 0%, #fff7ed 55%, #f5f3ff 100%) !important; border: 3px solid #fde68a !important; border-radius: 1.5rem; }
+:root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.fr { background: linear-gradient(160deg, #35290f 0%, #2d2016 60%, #241d3a 100%) !important; border-color: #b45309 !important; }
+.fr-marcador .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
+.fr .fr-pregunta { background: #d97706; color: #fff; border-radius: 1.25rem; box-shadow: 0 4px 0 #b45309; }
+.fr .fr-pregunta span { color: #fef3c7; } .fr .fr-pregunta button { background: #fff; color: #d97706; }
+.fr .fr-figura { background-color: #fffdf0; background-image: radial-gradient(#fde68a 1.6px, transparent 1.6px); background-size: 20px 20px; border: 4px solid #fbbf24; box-shadow: 0 7px 0 #f59e0b; }
+:root.oscuro .fr .fr-figura { background-color: #e8e6d6; background-image: radial-gradient(#d6d0a8 1.6px, transparent 1.6px); border-color: #d97706; box-shadow: 0 7px 0 #92400e; }
+.fr .fr-panel { background: #fff; border: 3px solid #c4b5fd; border-radius: 1.5rem; box-shadow: 0 5px 0 #8b5cf6; padding: .75rem; }
+:root.oscuro .fr .fr-panel { background: #23262b; border-color: #6d28d9; box-shadow: 0 5px 0 #4c1d95; }
+.fr .fr-estado:not(.fr-rojo) { color: #b45309; } :root.oscuro .fr .fr-estado:not(.fr-rojo) { color: #fcd34d; }
+.fr-ayuda { display: flex; flex-direction: column; align-items: center; gap: .15rem; line-height: 1.15; font-weight: 900; }
+.fr-ayuda-op { font-size: 1.15em; padding: 0 .75rem; border-radius: .75rem; background: #fef3c7; color: #92400e; }
+:root.oscuro .fr-ayuda-op { background: #4a3512; color: #fcd34d; }
+.fr .fr-opcion, .fr .fr-carta { --k: #d97706; border-color: var(--k); border-width: 3px; border-radius: 1.25rem; background: color-mix(in srgb, var(--k) 12%, var(--fr-tarjeta)); box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 70%, transparent); }
+.fr .fr-opcion:nth-child(4n+2), .fr .fr-carta:nth-child(4n+2) { --k: #8b5cf6; } .fr .fr-opcion:nth-child(4n+3) { --k: #0ea5e9; } .fr .fr-opcion:nth-child(4n+4) { --k: #ec4899; }
+.fr .fr-opcion:not(:disabled):hover, .fr .fr-carta:not(:disabled):hover { background: color-mix(in srgb, var(--k) 24%, var(--fr-tarjeta)); border-color: var(--k); }
+.fr .fr-opcion:not(:disabled):active, .fr .fr-carta:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+.fr .fr-opcion.fr-bien, .fr .fr-carta.fr-bien { background: #22c55e; border-color: #15803d !important; box-shadow: 0 4px 0 #15803d; color: #fff; }
+.fr .fr-opcion.fr-mal, .fr .fr-carta.fr-mal { opacity: .45; box-shadow: none; }
+.fr .fr-objetivo { border: 3px solid #fcd34d; background: #fffbeb; border-radius: 1.25rem; }
+:root.oscuro .fr .fr-objetivo { background: #3a2f12; border-color: #b45309; }
+.fr-pizza .fr-on { fill: #f97316; } .fr-barra .fr-on { fill: #14b8a6; }
+.fr-pizza .fr-off, .fr-barra .fr-off { fill: #fef3c7; }
+.fr .fr-fig { --fr-linea: #92400e; }
+@media (max-width: 640px) {
+  .tarjeta.fr { padding: .5rem; border-width: 2px; }
+  .vista-completa .ajuste-caja > .modo-juego > .tarjeta.fr { border-radius: 0; border-width: 0 !important; }
+  .fr .fr-figura { padding: 0; border-width: 3px; }
+  .fr .fr-panel { padding: .5rem; }
+}
 .fr { --fr-lienzo: #fff7ed; --fr-borde: #fdba74; --fr-pregunta: #fff7ed; --fr-off: #fff1dc; --fr-linea: #c2410c; --fr-verde: #047857; --fr-rojo: #b91c1c; --fr-tarjeta: #ffffff; --fr-explica: #fef3c7; }
 :root.oscuro .fr { --fr-lienzo: #231a14; --fr-borde: #7c4a25; --fr-pregunta: #2d2016; --fr-off: #3a2a1c; --fr-linea: #fb923c; --fr-verde: #6ee7b7; --fr-rojo: #fca5a5; --fr-tarjeta: #2a2018; --fr-explica: #3a2f12; }
 .fr-pregunta { background: var(--fr-pregunta); }
@@ -450,12 +488,18 @@ const ESTILOS = `
 @media (min-width: 768px) and (min-height: 521px) {
   /* Pantallas anchas: dos columnas en toda la tarjeta. El dibujo a la izquierda con todo el alto libre
      (--alto-libre, de useEscenarioLibre) y a la derecha el marcador, la pregunta y las respuestas. */
-  .fr:has(> .fr-escena) { display: grid; grid-template-columns: auto minmax(17rem, 24rem); grid-template-rows: repeat(7, auto) 1fr; justify-content: center; column-gap: 2rem; }
-  .fr:has(> .fr-escena) > * { grid-column: 2; min-width: 0; }
+  .fr:has(> .fr-escena) { display: grid; grid-template-columns: minmax(17rem, 26rem) minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 1.5rem; }
+  .fr:has(> .fr-escena) > * { grid-column: 1; min-width: 0; }
   .fr > .fr-escena { display: contents; }
-  .fr > .fr-escena > .fr-lado { grid-column: 1; grid-row: 1 / span 8; align-self: center; }
-  .fr > .fr-escena > .fr-panel { width: auto; align-self: start; margin-top: .5rem; }
-  .fr > .fr-escena .escenario { width: min(calc((var(--alto-libre, calc(100dvh - 12rem)) - 1rem) * var(--ratio, 1)), calc(100vw - 34rem)); max-width: none; margin: 0; }
+  .fr > .fr-escena > .fr-lado { grid-column: 2; grid-row: 1 / span 8; align-self: start; }
+  .fr > .fr-escena > .fr-panel { width: auto; grid-row: 3 / span 6; align-self: stretch; justify-content: center; margin-top: .5rem; }
+  /* El dibujo (o las dos figuras) ocupa todo el ancho y el alto libre; la figura se centra y escala dentro. */
+  .modo-juego .fr > .fr-escena > .fr-lado { height: calc(var(--alto-libre, calc(100dvh - 12rem)) - 1rem); }
+  .modo-juego .fr > .fr-escena > .fr-lado .escenario { width: 100%; height: 100%; max-width: none; aspect-ratio: auto; margin: 0; }
+  .fr .escenario > .fr-figura, .fr .escenario > .fr-comparar { height: 100%; }
+  .fr .fr-figura { display: flex; align-items: center; justify-content: center; }
+  .fr .fr-figura > .fr-fig { height: 100%; width: 100%; }
+  .fr .fr-comparar { align-content: center; }
   .fr-estado { min-height: 4rem; font-size: 1.1rem; }
   .fr-pista { display: flex; }
 }

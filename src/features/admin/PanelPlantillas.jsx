@@ -42,9 +42,9 @@ export function VistaPlantilla({ tipo, data, onCerrar, onUsar }) {
   const nota = ejemplo?.origen ? `Ejemplo tomado de «${ejemplo.origen.leccion}» (${ejemplo.origen.grado}).` : ejemplo ? 'Ejemplo con preguntas de otras lecciones.' : '';
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-fondo" role="dialog" aria-modal="true" aria-label={`Vista previa: ${def?.nombre}`}>
-      <header className="relative flex h-11 shrink-0 items-center [@media(max-height:520px)]:h-9 gap-1.5 border-b border-borde bg-superficie px-2 sm:px-3">
+      <header className="relative flex h-14 shrink-0 sm:h-16 items-center [@media(max-height:520px)]:h-12 gap-1.5 border-b-4 border-marca-600 bg-superficie px-2 sm:px-3">
         <div className="mr-auto flex min-w-0 items-center gap-2.5">
-          <Distintivo className="size-8 shrink-0" />
+          <Distintivo className="size-10 shrink-0 shadow-md sm:size-12 ring-2 ring-marca-500 [@media(max-height:520px)]:size-9" />
           <span className="hidden h-5 w-px shrink-0 bg-borde sm:block" aria-hidden="true" />
           <h2 className="truncate font-display text-sm font-black sm:text-base">{def?.nombre}</h2>
           <span className="hidden shrink-0 rounded-full bg-marca-50 px-2 py-0.5 text-xs font-bold text-marca-700 lg:inline">{categoriaDe(tipo).nombre}</span>

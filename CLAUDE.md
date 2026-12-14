@@ -24,7 +24,7 @@ tiempo real y un panel para docentes sin conocimientos técnicos.
 | `npm run dev` | Desarrollo (prepara MediaPipe antes) |
 | `npm run dev:movil` | HTTPS en la red local (sensores y cámara en celulares) |
 | `npm run dev:lan` / `npm run serve:lan` / `npm run serve:movil` | Desarrollo o `dist/` en la red local (HTTP / HTTP / HTTPS), puerto 4173 en `serve:*` |
-| `npm test` | `node --test tests/*.test.mjs` (≈655 pruebas, sin dependencias extra; requiere Node 20+) |
+| `npm test` | `node --test tests/*.test.mjs` (≈660 pruebas, sin dependencias extra; requiere Node 20+) |
 | `node --test tests/oferta.test.mjs` | Una sola prueba (archivo). Por nombre: `node --test --test-name-pattern="texto" tests/*.test.mjs` |
 | `npm run validate:data` | Valida `public/curriculo-data.json` (campos, robots con solución) |
 | `npm run build` / `npm run preview` | Compilar y servir `dist/` (puerto 4173) |
@@ -87,7 +87,7 @@ corrige el import; no relajes la prueba.
      En modo local se usa en su lugar lo guardado en este navegador.
   3. Base `public/curriculo-data.json`.
   - Siempre pasa por `conDemos` (`dominio/contenido/curriculo.js`): migra el catálogo, oculta tipos
-    retirados (`tildes`, `construir-palabra`, `entrenar-ia`, `camara-robot`) y agrega demos y materias que falten.
+    retirados (`TIPOS_RETIRADOS`: `tildes`, `construir-palabra`, `entrenar-ia`, `linterna`, `emergencias`, `camara-robot`, `sinonimos`, `alfabeto`, `cuerpo-organos`, `esqueleto-huesos`, `ciclos`) y agrega demos y materias que falten.
   - Lo publicado tiene prioridad sobre el JSON base: si alguien edita el JSON, no se verá mientras
     haya contenido publicado.
 - **Visibilidad:** `visible: false` oculta sin borrar, en cascada (grado → unidades → lecciones;
@@ -106,7 +106,7 @@ corrige el import; no relajes la prueba.
 
 ## Cómo se implementa un juego individual (tipo de actividad)
 
-Hay 84 tipos de actividad (se retiraron «Linterna en la oscuridad», «Central de emergencias» y «Dirige al robot con cámara»). Cada juego individual es una actividad dentro de una lección.
+Hay 79 tipos de actividad (se retiraron «Linterna en la oscuridad», «Central de emergencias», «Dirige al robot con cámara», «Sinónimos y antónimos», «Letra y dibujo», «Cuerpo humano», «El esqueleto» y «Ciclos y procesos» (su lógica `ciclosLogica.js` se conserva: la usan `camara-secuencia` y `tiempo`); sus ids están en `TIPOS_RETIRADOS` de `dominio/contenido/curriculo.js`). Cada juego individual es una actividad dentro de una lección.
 **Ejemplo de referencia:** «Oferta relámpago» →
 [ofertaLogica.js](src/dominio/juegos/ofertaLogica.js) + [OfertaRelampago.jsx](src/features/games/OfertaRelampago.jsx)
 + [oferta.test.mjs](tests/oferta.test.mjs).
@@ -201,13 +201,14 @@ Hay 84 tipos de actividad (se retiraron «Linterna en la oscuridad», «Central 
 Si los datos usan `rondas` o `preguntas`, los juegos en pareja ya los aprovechan solos (`recolectarPreguntas`).
 
 ### Atajo: juegos «de rondas» (`MarcoRondas`)
-Los juegos de ejercicios generados (dinero, medidas, reloj de rondas, calendario, ciclos, mapa, línea de tiempo,
+Los juegos de ejercicios generados (dinero, medidas, reloj de rondas, calendario, mapa, línea de tiempo,
 sinónimos, emociones, inglés, sudoku…) no repiten el ciclo inicio → juego → fin: usan
 [MarcoRondas.jsx](src/features/games/MarcoRondas.jsx) con `<MarcoRondas juego={{ icono, titulo, reglas, generar, Ronda, evaluar, pista, explicacion, pregunta, correcta, voz?, lang? }} />`.
 - Da 2 intentos por ronda, pista, explicación, puntos y racha, `FinJuego` y un diseño sin scroll
   (escenario a la izquierda y controles a la derecha; en celular vertical, uno debajo del otro).
-  En pantallas anchas la tarjeta es una rejilla: el dibujo ocupa todo el alto libre y el marcador, la pregunta y
-  las respuestas van a la derecha. Las escenas HTML (sin `.mj-svg`) se agrandan con `zoom` (`useEscalaHtml`).
+  En pantallas anchas la tarjeta es una rejilla: el panel (marcador, pregunta y respuestas) va a la izquierda y el dibujo a la derecha; los dos miden lo mismo de alto y el dibujo ocupa todo el ancho y el alto libre.
+  Las escenas HTML (sin `.mj-svg`) se agrandan con `zoom` (`useEscalaHtml`), salvo las que llevan la clase `mj-llena`: se adaptan solas con unidades `cqmin` (p. ej. la hoja de `Calendario`).
+  Para una ayuda en varias líneas pasa un nodo a `ayuda` (columna: idea, lectura y operación en pastilla), no un texto largo.
   `ElReloj`, `Fracciones` y `TrazarLetras` repiten ese diseño con sus prefijos (`rl-`, `fr-`, `tz-`).
 - `Ronda({ ronda, ctx })` dibuja con `EscenaJuego`, `Opciones`, `Paso`, `Comprobar`, `Marcado` y `PistaTeclado`;
   `ctx.responder(valor)` evalúa. Los estilos propios usan el prefijo `mj-`.
@@ -227,6 +228,15 @@ sinónimos, emociones, inglés, sudoku…) no repiten el ciclo inicio → juego 
   y `strs`. Si el docente escribe sus propios datos, valida mínimos en `problemasX` (p. ej. «al menos 4 parejas»).
 - Para registrar un tipo nuevo en todos los puntos del paso 4 de una vez, escribe un script temporal que edite
   los archivos respetando CRLF (hay centinelas `// @nuevos-tipos|nombres|juegos` en `ActivityRenderer.jsx`).
+
+### Estilo infantil (colores para primaria)
+Las plantillas se rediseñan **una por una** (a pedido del equipo) con colores llamativos para niños. Ya tienen el tema: «Separar en sílabas», «El ahorcado», «Detective de ortografía», «El reloj», «Simular tienda» (`dinero`), «Medir con regla y balanza» (`medidas`), «Figuras y simetría», «Recta numérica», «Multiplicación con arreglos», «Gráficos de barras», «Calendario» y «Fracciones»; el estado de todas está en `contenido/OPTIMIZACION-PLANTILLAS.md`. No cambies colores de piezas compartidas (`MarcoRondas`, `comun.jsx`) para un solo juego.
+- **Dónde va:** un bloque `ESTILOS` dentro del archivo del juego, con una clase propia. En los de `MarcoRondas` se pasa `juego.clase` (se agrega a la tarjeta `.mj`) y, si hace falta, `juego.avance = [base, porLetra]`. Cada juego usa su paleta (rosa, celeste, violeta, turquesa, verde, índigo, naranja) con el mismo lenguaje: degradado suave de fondo; cinta de la consigna de color fuerte con letra blanca y `box-shadow: 0 4px 0`; chips del marcador amarillos; escena con borde de 4 px y sombra `0 7px 0`; panel blanco con borde de 3 px de otro color; botones con borde de color, fondo teñido (`color-mix`), sombra de 3–4 px y `:active` que los hunde.
+- **Colores:** las respuestas alternativas pueden ir cada una de un color (`nth-child`), pero las palabras de una misma oración van iguales para que se lea como frase. Correcta = verde sólido, fallada = apagada. En tema oscuro la escena/hoja se queda clara cuando lleva dibujos o fotos (monedas, billetes, figuras) para que se vean bien.
+- **Trampas:** estas reglas no van en capa y ganan a Tailwind. En la vista previa (`.vista-completa .ajuste-caja > .modo-juego > .tarjeta`) otra regla deja la tarjeta transparente: sobrescribe con ese mismo selector y `!important`. Los juegos con tarjeta propia (Detective, El reloj) también necesitan `.modo-juego > .tarjeta.<clase> { height: var(--alto-juego) }` para llenar la pantalla.
+- **Celular (≤ 640 px):** quita marcos (tarjeta con `padding: .5rem`, figura sin padding) para que el contenido use casi todo el ancho.
+- **Sin barras de tiempo** en estos juegos (se quitó la barra «BONUS» y el bono de rapidez del Detective).
+- **Barra de avance:** `AvanceAuto` (`games/comun.jsx`) dura `RITMO_AVANCE` (0,6) del tiempo que pide cada juego, con mínimo de 1,2 s; afecta a todos.
 
 ### Plantilla de plataformas («Salta y responde», `salta-responde`)
 Sirve para cualquier materia y grado: usa el formato `rondas` (+ `segundos` 15–90). El niño salta, toma la ficha con la respuesta correcta (las malas quitan una vida) y llega a la puerta.
@@ -433,7 +443,7 @@ export default {
   - `Admin.jsx`: sesión, borrador con deshacer y rehacer, publicar y secciones (`SECCIONES`, con `grupo` para el menú).
   - `MarcoAdmin.jsx` (estilo «suite», el mismo de la app del estudiante): menú lateral (`ui/layout/Riel.jsx`): abierto por defecto con ≥ 1280 px (botón «Plegar menú», preferencia compartida `aa:riel-fijo`); plegado mide 64 px y se despliega sobre el contenido al pasar el mouse (o con Tab). Un área de `GRUPOS` con varias secciones (Contenido, Organización) es solo una etiqueta (`seccion: true`) y cada sección es una fila con el `Icono` de `SECCIONES`; las áreas con una sola sección (Inicio) son una fila. El pie trae «Ver como estudiante» y el nombre y rol. Al agregar una sección, dale `Icono`. No hay columna secundaria: el contenido va en una tarjeta a todo el ancho, con título fijo. En celulares: ☰ con todo el menú y pestañas de las secciones del área.
   - `PanelResumen.jsx`: pantalla inicial: franja de estado (errores / sin guardar / guardado), cifras con ícono (`dominio/contenido/resumen.js`), contenido por grado agrupado por etapa (`etapaDe`) con barras, y «¿Qué quieres hacer?» con accesos rápidos.
-  - `PanelPlantillas.jsx`: catálogo de los tipos de `TIPOS`. Cada tarjeta lleva el emoji de `ICONO_TIPO` (`ui.jsx`) y el color de su categoría (`tono`); un tipo nuevo necesita su emoji ahí. «Ver» (`VistaPlantilla`) juega un ejemplo real
+  - `PanelPlantillas.jsx`: catálogo de los tipos de `TIPOS` (la barra de «Ver», `VistaPlantilla`, lleva el logo de Prolipa grande: 48 px en pantallas anchas y 40 px en celular). Cada tarjeta lleva el emoji de `ICONO_TIPO` (`ui.jsx`) y el color de su categoría (`tono`); un tipo nuevo necesita su emoji ahí. «Ver» (`VistaPlantilla`) juega un ejemplo real
     (`ejemploDeTipo`) y «Usar» lo agrega a una lección existente o nueva (`agregarActividad`, `crearLeccionCon`).
     `VistaPlantilla` también se abre desde «+ Agregar actividad».
     **Categorías:** `CATEGORIAS` en `ui.jsx` (9, **por forma de jugar**, no por materia: preguntas y tarjetas, ejercicios con rondas, explorar y ubicar,

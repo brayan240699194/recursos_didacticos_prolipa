@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLANTA } from '../src/dominio/juegos/laminas/planta.js';
 import { SOLAR } from '../src/dominio/juegos/laminas/solar.js';
-import { ESQUELETO } from '../src/dominio/juegos/laminas/esqueleto.js';
 import { CELULA } from '../src/dominio/juegos/laminas/celula.js';
 
 function semilla(s) {
@@ -14,8 +13,8 @@ function semilla(s) {
   };
 }
 
-const LAMINAS = { PLANTA, SOLAR, ESQUELETO, CELULA };
-const CANTIDADES = { PLANTA: [3, 4, 5], SOLAR: [5, 7, 9], ESQUELETO: [5, 7, 10], CELULA: [3, 5, 7] };
+const LAMINAS = { PLANTA, SOLAR, CELULA };
+const CANTIDADES = { PLANTA: [3, 4, 5], SOLAR: [5, 7, 9], CELULA: [3, 5, 7] };
 
 for (const [nombre, L] of Object.entries(LAMINAS)) {
   test(`${nombre}: datos completos, dibujo de cada parte y niveles`, () => {
