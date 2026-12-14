@@ -27,7 +27,7 @@ import { Confirmar } from './ui.jsx';
 /** Secciones del menú lateral, agrupadas, con una ayuda corta para el docente. */
 const SECCIONES = {
   resumen: { grupo: 'General', nombre: 'Resumen', Icono: LayoutDashboard, ayuda: 'Así está tu contenido hoy. Toca una cifra o un grado para ir a editarlo.' },
-  contenido: { grupo: 'Contenido', nombre: 'Crear juegos', Icono: BookOpen, ayuda: 'Elige el grado y la asignatura, crea un tema con su primer juego y personalízalo: tus preguntas, el nivel y cómo se ve.' },
+  contenido: { grupo: 'Contenido', nombre: 'Crear juegos', Icono: BookOpen, ayuda: 'Elige el grado y la asignatura. Crea unidades; dentro de cada unidad, sus temas, y dentro de cada tema, sus juegos.' },
   plantillas: { grupo: 'Contenido', nombre: 'Plantillas', Icono: LayoutTemplate, ayuda: '' },
   pareja: { grupo: 'Contenido', nombre: 'Juegos en pareja', Icono: Users, ayuda: 'Enciende o apaga cada juego y elige qué grados lo ven. Opcional: agrega tus propias preguntas.' },
   cursos: { grupo: 'Organización', nombre: 'Mis cursos', Icono: School, ayuda: 'Toca un curso para elegir qué asignaturas ven sus estudiantes.' },

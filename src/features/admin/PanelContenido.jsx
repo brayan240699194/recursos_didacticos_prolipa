@@ -1,7 +1,7 @@
 // Pestaña «Crear juegos»: filtro Grado → Asignatura, árbol de unidades y lecciones,
 // y el editor de cada lección con sus actividades.
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, CalendarClock, Copy, EyeOff, MousePointerClick, Pencil, Play, Plus, Search, Star, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarClock, ChevronDown, ChevronRight, Copy, EyeOff, Pencil, Play, Plus, Search, Star, Trash2 } from 'lucide-react';
 import { esVisible } from '../../dominio/contenido/visibilidad.js';
 import { estadoHorario, problemasHorario, tieneHorario } from '../../dominio/contenido/horario.js';
 import { Campos, TIPOS } from './formularios.jsx';
@@ -412,7 +412,6 @@ export default function PanelContenido({ data, setData, inicial }) {
     }
     setNuevaEn(undefined);
   };
-  const unidadDestino = sel?.u != null && ordenFiltrado.includes(sel.u) ? sel.u : ordenFiltrado.at(-1);
 
   return (
     <div className="space-y-4">
@@ -439,20 +438,9 @@ export default function PanelContenido({ data, setData, inicial }) {
             ))}
           </select>
         </Campo>
-        <div className="flex gap-2">
-          <button type="button" className={`${btn} bg-slate-200`} disabled={!listo} onClick={addUnidad} title={listo ? 'Agrupa varios temas bajo un título (opcional)' : 'Elige grado y asignatura primero'}>
-            + Unidad (opcional)
-          </button>
-          <button
-            type="button"
-            className={`${btn} bg-marca-600 text-white`}
-            disabled={!listo}
-            onClick={() => addLeccion(unidadDestino)}
-            title={listo ? 'Crear un tema nuevo con su primer juego' : 'Elige grado y asignatura primero'}
-          >
-            <Plus className="mr-1 inline size-4" aria-hidden="true" />Nuevo tema
-          </button>
-        </div>
+        <button type="button" className={`${btn} bg-marca-600 text-white hover:bg-marca-700`} disabled={!listo} onClick={addUnidad} title={listo ? 'Crea una unidad (un capítulo) para esta asignatura' : 'Elige grado y asignatura primero'}>
+          <Plus className="size-4" aria-hidden="true" />Agregar unidad
+        </button>
       </div>
 
       {!listo ? (
@@ -471,171 +459,145 @@ export default function PanelContenido({ data, setData, inicial }) {
           <p className="mt-3 max-w-md text-xs text-suave">Así solo ves las unidades y lecciones de esa combinación y evitas editar por error otro grado.</p>
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[340px_1fr] lg:items-start">
-          <aside className="space-y-3 lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:pr-1">
-            {(!esVisible(grado) || !esVisible(materia)) && (
-              <p className="flex gap-2 rounded-xl bg-slate-100 p-3 text-xs font-bold text-suave">
-                <EyeOff className="size-4 shrink-0" aria-hidden="true" />
-                {!esVisible(grado) ? `El grado «${grado.nombre}» está oculto` : `La asignatura «${materia.nombre}» está oculta`}: los estudiantes no ven este contenido.
-              </p>
-            )}
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" />
-              <input className={`${inp} pl-9`} type="search" placeholder="Buscar tema…" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar temas" />
+        <div className="space-y-4">
+          {(!esVisible(grado) || !esVisible(materia)) && (
+            <p className="flex gap-2 rounded-xl bg-slate-100 p-3 text-xs font-bold text-suave">
+              <EyeOff className="size-4 shrink-0" aria-hidden="true" />
+              {!esVisible(grado) ? `El grado «${grado.nombre}» está oculto` : `La asignatura «${materia.nombre}» está oculta`}: los estudiantes no ven este contenido.
+            </p>
+          )}
+          <div className="relative max-w-md">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" />
+            <input className={`${inp} pl-9`} type="search" placeholder="Buscar tema…" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar temas" />
+          </div>
+          {!arbol.length && (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-borde bg-white px-6 py-12 text-center">
+              <h2 className="font-display text-lg font-black">Todavía no hay unidades de {materia.nombre} en {grado.nombre}</h2>
+              <p className="max-w-md text-sm text-suave">Una unidad agrupa temas, y cada tema reúne juegos. Empieza creando la primera unidad.</p>
+              <button type="button" className={`${btn} bg-marca-600 text-white hover:bg-marca-700`} onClick={addUnidad}>
+                <Plus className="size-4" aria-hidden="true" />Agregar unidad
+              </button>
             </div>
-            {!arbol.length && (
-              <p className="rounded-xl bg-white p-4 text-sm text-suave shadow-tarjeta">
-                Todavía no hay temas de <strong>{materia.nombre}</strong> en <strong>{grado.nombre}</strong>. Pulsa <strong>Nuevo tema</strong> para crear el primero.
-              </p>
-            )}
-            {arbol.map(({ u, ui, lecs }) => {
-              const visibles = lecs.filter(({ l }) => !q || norm(`${l.titulo} ${l.id}`).includes(q));
-              if (q && !visibles.length && !norm(u.titulo).includes(q)) return null;
-              const oculta = !esVisible(u);
-              return (
-                <div key={u.id} className={`overflow-hidden rounded-xl bg-white shadow-tarjeta ${sel?.u === ui && sel.l == null ? 'ring-2 ring-marca-400' : ''}`}>
-                  <div className="flex items-center gap-1 border-b border-borde bg-slate-50 px-3 py-2">
-                    <button type="button" title="Editar la unidad" className={`min-w-0 flex-1 truncate text-left text-xs font-black tracking-wide uppercase ${oculta ? 'text-suave line-through decoration-2' : 'text-suave hover:text-marca-700'}`} onClick={() => setSel({ u: ui, l: null })}>
-                      {u.icono} {u.titulo}
-                    </button>
-                    {oculta && <EtiquetaOculto />}
-                    <BotonVisible visible={!oculta} nombre={`la unidad ${u.titulo}`} onClick={() => alternarVisible(data, 'unidad', u, (v) => setUnidad(ui, (x) => conVisible(x, v)))} />
-                    <button type="button" aria-label="Subir unidad" className="rounded-lg p-1 hover:bg-slate-200" onClick={() => moverUnidad(ui, -1)}>
-                      <ArrowUp className="size-3.5" />
-                    </button>
-                    <button type="button" aria-label="Bajar unidad" className="rounded-lg p-1 hover:bg-slate-200" onClick={() => moverUnidad(ui, 1)}>
-                      <ArrowDown className="size-3.5" />
-                    </button>
-                  </div>
-                  <ul className={`space-y-0.5 p-1.5 ${oculta ? 'opacity-60' : ''}`}>
-                    {visibles.map(({ l, li }) => {
-                      const activo = sel?.u === ui && sel?.l === li;
-                      const nJuegos = l.actividades?.length || 0;
-                      return (
-                        <li key={l.id}>
-                          <button type="button" aria-current={activo ? 'true' : undefined} onClick={() => setSel({ u: ui, l: li })} className={`flex w-full items-center gap-2 rounded-lg border-l-4 px-2 py-2 text-left text-sm ${activo ? 'border-marca-600 bg-marca-50 font-black text-marca-700' : 'border-transparent font-semibold hover:bg-slate-100'}`}>
-                            <span className="shrink-0 text-base" aria-hidden="true">{l.icono}</span>
-                            <span className="min-w-0 flex-1 truncate">{l.titulo}</span>
-                            <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-suave" title={`${nJuegos} ${nJuegos === 1 ? 'juego' : 'juegos'}`}>{nJuegos} 🎮</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                    {!lecs.length && <li className="px-2 py-1 text-xs text-suave">Sin temas todavía.</li>}
-                  </ul>
-                  <button type="button" className="m-1.5 mt-0 flex w-[calc(100%-0.75rem)] items-center justify-center gap-1 rounded-lg border border-dashed border-borde py-1.5 text-xs font-bold text-marca-700 hover:bg-marca-50" onClick={() => addLeccion(ui)}>
-                    <Plus className="size-3.5" aria-hidden="true" />Agregar tema
+          )}
+          {arbol.map(({ u, ui, lecs }) => {
+            const visibles = lecs.filter(({ l }) => !q || norm(`${l.titulo} ${l.id}`).includes(q));
+            if (q && !visibles.length && !norm(u.titulo).includes(q)) return null;
+            const oculta = !esVisible(u);
+            const unidadAbierta = sel?.u === ui && sel.l == null;
+            return (
+              <section key={u.id} className="overflow-hidden rounded-2xl border border-borde bg-white shadow-tarjeta" aria-label={`Unidad ${u.titulo}`}>
+                <div className="flex flex-wrap items-center gap-1.5 border-b border-borde bg-slate-50 px-4 py-3">
+                  <span className="text-xl" aria-hidden="true">{u.icono}</span>
+                  <h3 className={`mr-auto min-w-0 truncate font-display text-base font-black ${oculta ? 'text-suave line-through decoration-2' : ''}`}>
+                    <span className="mr-2 text-[11px] font-black tracking-wide text-suave uppercase no-underline">Unidad</span>{u.titulo}
+                  </h3>
+                  {oculta && <EtiquetaOculto />}
+                  <button type="button" className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold ${unidadAbierta ? 'bg-marca-100 text-marca-700' : 'text-suave hover:bg-marca-50'}`} aria-expanded={unidadAbierta} onClick={() => setSel(unidadAbierta ? null : { u: ui, l: null })}>
+                    <Pencil className="size-3.5" aria-hidden="true" />Editar unidad
                   </button>
+                  <BotonVisible visible={!oculta} nombre={`la unidad ${u.titulo}`} onClick={() => alternarVisible(data, 'unidad', u, (v) => setUnidad(ui, (x) => conVisible(x, v)))} />
+                  <button type="button" aria-label="Subir unidad" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={() => moverUnidad(ui, -1)}><ArrowUp className="size-4" /></button>
+                  <button type="button" aria-label="Bajar unidad" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={() => moverUnidad(ui, 1)}><ArrowDown className="size-4" /></button>
                 </div>
-              );
-            })}
-          </aside>
-          <section className="min-h-[60vh] rounded-2xl bg-white p-5 shadow-tarjeta lg:p-6">
-            {!sel && (
-              <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
-                <span className="flex size-14 items-center justify-center rounded-2xl bg-marca-50 text-marca-700">
-                  <MousePointerClick className="size-7" aria-hidden="true" />
-                </span>
-                <h2 className="font-display text-lg font-black">Abre un tema o crea uno nuevo</h2>
-                <p className="max-w-sm text-sm text-suave">Toca un tema de la lista para cambiar sus juegos y preguntas.</p>
-                <button type="button" className={`${btn} bg-marca-600 text-white hover:bg-marca-700`} onClick={() => addLeccion(unidadDestino)}>
-                  <Plus className="mr-1 inline size-4" aria-hidden="true" />Crear un tema con su juego
-                </button>
-              </div>
-            )}
-            {sel && sel.l == null && unidad && (
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <div className="mr-auto">
-                    <h2 className="font-black">Unidad</h2>
-                    <p className="text-xs text-suave">Agrupa varios temas bajo un título, como un capítulo. Es opcional.</p>
+                {unidadAbierta && (
+                  <div className="space-y-3 border-b border-borde bg-slate-50/60 p-4">
+                    <p className="text-xs text-suave">Agrupa varios temas bajo un título, como un capítulo.</p>
+                    <div className="grid gap-3 sm:grid-cols-[1fr_1fr_140px]">
+                      <Campo label="Título"><input className={inp} value={u.titulo} onChange={(e) => setUnidad(ui, (x) => ({ ...x, titulo: e.target.value }))} /></Campo>
+                      <Campo label="Descripción"><input className={inp} value={u.descripcion || ''} onChange={(e) => setUnidad(ui, (x) => ({ ...x, descripcion: e.target.value }))} /></Campo>
+                      <Campo label="Ícono"><EmojiInput className={inp} value={u.icono || ''} onChange={(v) => setUnidad(ui, (x) => ({ ...x, icono: v }))} /></Campo>
+                    </div>
+                    {u.lecciones.some((l) => l.modulo !== materiaId) && (
+                      <p className="rounded-lg bg-amber-50 p-2.5 text-xs font-semibold text-amber-800">
+                        Esta unidad también tiene {u.lecciones.filter((l) => l.modulo !== materiaId).length} tema(s) de otras asignaturas. Ocultarla o borrarla también las afecta.
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      className={`${btn} text-rose-700 hover:bg-rose-50`}
+                      onClick={() =>
+                        pedir({
+                          titulo: '¿Borrar la unidad?',
+                          texto: `Se borrará la unidad y sus ${u.lecciones.length} temas (de todas las asignaturas). El progreso de estudiantes en ellos se pierde. Si solo quieres que no se vea, usa el ojo para ocultarla.`,
+                          boton: 'Borrar unidad',
+                          onSi: () => {
+                            actualizarGrado((g) => ({ ...g, unidades: g.unidades.filter((_, i) => i !== ui) }));
+                            setSel(null);
+                          },
+                        })
+                      }
+                    >
+                      <Trash2 className="size-4" />Borrar unidad
+                    </button>
                   </div>
-                  {!esVisible(unidad) && <EtiquetaOculto />}
-                  <BotonVisible visible={esVisible(unidad)} nombre={`la unidad ${unidad.titulo}`} onClick={() => alternarVisible(data, 'unidad', unidad, (v) => setUnidad(sel.u, (x) => conVisible(x, v)))} />
-                </div>
-                <Campo label="Título">
-                  <input className={inp} value={unidad.titulo} onChange={(e) => setUnidad(sel.u, (x) => ({ ...x, titulo: e.target.value }))} />
-                </Campo>
-                <Campo label="Descripción">
-                  <input className={inp} value={unidad.descripcion || ''} onChange={(e) => setUnidad(sel.u, (x) => ({ ...x, descripcion: e.target.value }))} />
-                </Campo>
-                <Campo label="Ícono">
-                  <EmojiInput className={inp} value={unidad.icono || ''} onChange={(v) => setUnidad(sel.u, (x) => ({ ...x, icono: v }))} />
-                </Campo>
-                {unidad.lecciones.some((l) => l.modulo !== materiaId) && (
-                  <p className="rounded-lg bg-amber-50 p-2.5 text-xs font-semibold text-amber-800">
-                    Esta unidad también tiene {unidad.lecciones.filter((l) => l.modulo !== materiaId).length} tema(s) de otras asignaturas. Ocultarla o borrarla también las afecta.
-                  </p>
                 )}
-                <div className="border-t border-borde pt-3">
-                  <button
-                    type="button"
-                    className={`${btn} text-rose-700 hover:bg-rose-50`}
-                    onClick={() =>
-                      pedir({
-                        titulo: '¿Borrar la unidad?',
-                        texto: `Se borrará la unidad y sus ${unidad.lecciones.length} lecciones (de todas las asignaturas). El progreso de estudiantes en ellas se pierde. Si solo quieres que no se vea, usa el ojo para ocultarla.`,
-                        boton: 'Borrar unidad',
-                        onSi: () => {
-                          actualizarGrado((g) => ({ ...g, unidades: g.unidades.filter((_, i) => i !== sel.u) }));
-                          setSel(null);
-                        },
-                      })
-                    }
-                  >
-                    <Trash2 className="size-4" />
-                    Borrar unidad
+                <ul className={`divide-y divide-borde ${oculta ? 'opacity-60' : ''}`}>
+                  {visibles.map(({ l, li }) => {
+                    const activo = sel?.u === ui && sel?.l === li;
+                    const nJuegos = l.actividades?.length || 0;
+                    return (
+                      <li key={l.id}>
+                        <button type="button" aria-expanded={activo} onClick={() => setSel(activo ? null : { u: ui, l: li })} className={`flex w-full items-center gap-3 px-4 py-3 text-left ${activo ? 'bg-marca-50' : 'hover:bg-slate-50'}`}>
+                          {activo ? <ChevronDown className="size-4 shrink-0 text-marca-700" aria-hidden="true" /> : <ChevronRight className="size-4 shrink-0 text-suave" aria-hidden="true" />}
+                          <span className="shrink-0 text-lg" aria-hidden="true">{l.icono}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[11px] font-black tracking-wide text-suave uppercase">Tema</span>
+                            <span className={`block truncate text-sm ${activo ? 'font-black text-marca-700' : 'font-bold'}`}>{l.titulo}</span>
+                          </span>
+                          {!esVisible(l) && <EtiquetaOculto />}
+                          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-suave">{nJuegos} {nJuegos === 1 ? 'juego' : 'juegos'}</span>
+                        </button>
+                        {activo && leccion && (
+                          <div className="space-y-4 border-t border-borde bg-white p-4 sm:pl-10">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="mr-auto min-w-0 flex-1 basis-60 text-xs text-suave">Es lo que el estudiante abre en la app: reúne uno o más juegos.</p>
+                              <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-marca-600 px-3 py-2 text-xs font-bold text-white hover:bg-marca-700" onClick={() => vista(leccion.id, 0)}>
+                                <Play className="size-3.5 fill-current" aria-hidden="true" />Probar como estudiante
+                              </button>
+                              <span className="inline-flex overflow-hidden rounded-lg border border-borde">
+                                <button type="button" className="p-2 text-suave hover:bg-marca-50" aria-label="Subir tema" title="Subir tema" onClick={() => { setUnidad(ui, (x) => ({ ...x, lecciones: mover(x.lecciones, li, -1) })); setSel({ u: ui, l: Math.max(0, li - 1) }); }}>
+                                  <ArrowUp className="size-4" />
+                                </button>
+                                <button type="button" className="border-l border-borde p-2 text-suave hover:bg-marca-50" aria-label="Bajar tema" title="Bajar tema" onClick={() => { setUnidad(ui, (x) => ({ ...x, lecciones: mover(x.lecciones, li, 1) })); setSel({ u: ui, l: Math.min(u.lecciones.length - 1, li + 1) }); }}>
+                                  <ArrowDown className="size-4" />
+                                </button>
+                              </span>
+                              <button
+                                type="button"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-xs font-bold text-suave hover:bg-marca-50"
+                                title="Se crea una copia justo debajo"
+                                onClick={() => {
+                                  const copia = { ...clon(leccion), id: nuevoId(`${u.id}-l`), titulo: `${leccion.titulo} (copia)` };
+                                  setUnidad(ui, (x) => ({ ...x, lecciones: [...x.lecciones.slice(0, li + 1), copia, ...x.lecciones.slice(li + 1)] }));
+                                  setSel({ u: ui, l: li + 1 });
+                                }}
+                              >
+                                <Copy className="size-3.5" aria-hidden="true" />Duplicar
+                              </button>
+                              <button
+                                type="button"
+                                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50"
+                                onClick={() => pedir({ titulo: '¿Borrar este tema?', texto: `Se borrará «${leccion.titulo}» con sus ${leccion.actividades?.length || 0} actividades.`, boton: 'Borrar tema', onSi: () => { setUnidad(ui, (x) => ({ ...x, lecciones: x.lecciones.filter((_, i) => i !== li) })); setSel(null); } })}
+                              >
+                                <Trash2 className="size-3.5" aria-hidden="true" />Borrar
+                              </button>
+                            </div>
+                            <EditorLeccion key={leccion.id} leccion={leccion} data={data} abrirPrimera={recien === leccion.id} onChange={(nl) => setUnidad(ui, (x) => ({ ...x, lecciones: x.lecciones.map((y, i) => (i === li ? nl : y)) }))} />
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                  {!lecs.length && <li className="px-4 py-3 text-sm text-suave">Esta unidad todavía no tiene temas.</li>}
+                </ul>
+                <div className="border-t border-borde p-3">
+                  <button type="button" className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-marca-300 py-2.5 text-sm font-bold text-marca-700 hover:bg-marca-50" onClick={() => addLeccion(ui)}>
+                    <Plus className="size-4" aria-hidden="true" />Agregar tema a esta unidad
                   </button>
                 </div>
-              </div>
-            )}
-            {leccion && (
-              <>
-                <div className="mb-4 flex flex-wrap items-start gap-3 border-b border-borde pb-4">
-                  <div className="min-w-0 flex-1 basis-60">
-                    <p className="truncate text-[11px] font-bold tracking-wide text-suave uppercase" title={`Código interno: ${leccion.id}`}>
-                      {materia.icono} {materia.nombre} · {unidad.titulo}
-                    </p>
-                    <h2 className="font-display text-xl font-black">Editar tema</h2>
-                    <p className="text-xs text-suave">Es lo que el estudiante abre en la app: reúne uno o más juegos.</p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-marca-600 px-3 py-2 text-xs font-bold text-white hover:bg-marca-700" onClick={() => vista(leccion.id, 0)}>
-                      <Play className="size-3.5 fill-current" aria-hidden="true" />Probar como estudiante
-                    </button>
-                    <span className="inline-flex overflow-hidden rounded-lg border border-borde">
-                      <button type="button" className="p-2 text-suave hover:bg-marca-50" aria-label="Subir tema" title="Subir tema" onClick={() => { setUnidad(sel.u, (x) => ({ ...x, lecciones: mover(x.lecciones, sel.l, -1) })); setSel({ ...sel, l: Math.max(0, sel.l - 1) }); }}>
-                        <ArrowUp className="size-4" />
-                      </button>
-                      <button type="button" className="border-l border-borde p-2 text-suave hover:bg-marca-50" aria-label="Bajar tema" title="Bajar tema" onClick={() => { setUnidad(sel.u, (x) => ({ ...x, lecciones: mover(x.lecciones, sel.l, 1) })); setSel({ ...sel, l: Math.min(unidad.lecciones.length - 1, sel.l + 1) }); }}>
-                        <ArrowDown className="size-4" />
-                      </button>
-                    </span>
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-xs font-bold text-suave hover:bg-marca-50"
-                      title="Se crea una copia justo debajo"
-                      onClick={() => {
-                        const copia = { ...clon(leccion), id: nuevoId(`${unidad.id}-l`), titulo: `${leccion.titulo} (copia)` };
-                        setUnidad(sel.u, (x) => ({ ...x, lecciones: [...x.lecciones.slice(0, sel.l + 1), copia, ...x.lecciones.slice(sel.l + 1)] }));
-                        setSel({ ...sel, l: sel.l + 1 });
-                      }}
-                    >
-                      <Copy className="size-3.5" aria-hidden="true" />Duplicar
-                    </button>
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50"
-                      onClick={() => pedir({ titulo: '¿Borrar este tema?', texto: `Se borrará «${leccion.titulo}» con sus ${leccion.actividades?.length || 0} actividades.`, boton: 'Borrar tema', onSi: () => { setUnidad(sel.u, (x) => ({ ...x, lecciones: x.lecciones.filter((_, i) => i !== sel.l) })); setSel(null); } })}
-                    >
-                      <Trash2 className="size-3.5" aria-hidden="true" />Borrar
-                    </button>
-                  </div>
-                </div>
-                <EditorLeccion key={leccion.id} leccion={leccion} data={data} abrirPrimera={recien === leccion.id} onChange={(l) => setUnidad(sel.u, (x) => ({ ...x, lecciones: x.lecciones.map((y, i) => (i === sel.l ? l : y)) }))} />
-              </>
-            )}
-          </section>
+              </section>
+            );
+          })}
         </div>
       )}
       {nuevaEn !== undefined && listo && (
