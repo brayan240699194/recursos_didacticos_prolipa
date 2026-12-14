@@ -116,9 +116,8 @@ export default function WordSearch({ actividad, onComplete }) {
       setRacha(nuevaRacha);
       setMejorRacha((m) => Math.max(m, nuevaRacha));
       const c = centroDe(sel[Math.floor(sel.length / 2)]);
-      if (c) setChispa({ ...c, texto: `+${ganados}`, id: Date.now() });
-      const partes = [rapidez ? `rapidez +${rapidez}` : '', extra ? `racha +${extra}` : '', conPista ? 'con pista ÷2' : ''].filter(Boolean).join(' · ');
-      setAviso({ tipo: 'ok', texto: `¡«${visibles[palabra] || palabra}»! +${ganados}${partes ? ` (${partes})` : ''}` });
+      if (c) setChispa({ ...c, texto: '¡Bien!', id: Date.now() });
+      setAviso({ tipo: 'ok', texto: `¡«${visibles[palabra] || palabra}»!` });
       if (nuevas.length === total) {
         setConfeti((n) => n + 1);
         setTimeout(() => setFase('fin'), 1200);

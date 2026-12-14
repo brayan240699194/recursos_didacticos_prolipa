@@ -125,13 +125,13 @@ export default function WordRain({ actividad, onComplete }) {
       setTimeout(() => sonar('correcto'), 90);
       vibrar(30);
       marcar(item.id, 'atrapada');
-      if (r && z) setChispa({ x: r.left - z.left + r.width / 2, y: r.top - z.top, texto: `+${ganados}`, id: item.id });
+      if (r && z) setChispa({ x: r.left - z.left + r.width / 2, y: r.top - z.top, texto: '¡Bien!', id: item.id });
       setPuntos((p) => p + ganados);
       setCombo(c);
       setMejorRacha((m) => Math.max(m, c));
       setAtrapadas((a) => a + 1);
       if (c >= 5 && c % 5 === 0) setConfeti((n) => n + 1);
-      setAviso({ tipo: 'ok', texto: `¡«${item.texto}» atrapada! +${ganados}${c > 1 ? ` · ${c} seguidas` : ''}`, id: Date.now() });
+      setAviso({ tipo: 'ok', texto: `¡«${item.texto}» atrapada!${c > 1 ? ` · ${c} seguidas` : ''}`, id: Date.now() });
     } else {
       sonar('incorrecto');
       marcar(item.id, 'error');

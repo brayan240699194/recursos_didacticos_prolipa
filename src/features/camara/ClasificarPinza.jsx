@@ -126,8 +126,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             setPuntos((p) => p + ganados);
             setRacha(r);
             setMejorRacha((m) => Math.max(m, r));
-            setEfecto({ id: t, caja: caja.id, ok: true, texto: `+${ganados}` });
-            setAviso({ tipo: 'ok', texto: `¡«${e.texto}» va en «${caja.nombre}»! +${ganados}${r > 1 ? ` · racha ×${r}` : ''}` });
+            setEfecto({ id: t, caja: caja.id, ok: true, texto: '¡Bien!' });
+            setAviso({ tipo: 'ok', texto: `¡«${e.texto}» va en «${caja.nombre}»!${r > 1 ? ` · racha ×${r}` : ''}` });
             if (Object.keys(s.puestos).length === n) {
               s.fin = true;
               setConfeti((x) => x + 1);
@@ -222,7 +222,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         camara={camara}
         onSinCamara={pasarATocar}
         onEstado={(e) => (camEstado.current = e)}
-        claseEscena="escenario [--ratio:1.333] [--max:42rem] [--reservado:21rem]"
+        claseEscena="escenario esc-ancha [--ratio:1.333] [--max:42rem] [--reservado:21rem]"
       >
         {(c) => {
           cursorRef.current = c;
@@ -252,11 +252,11 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                         boxShadow: activa ? `0 0 0 4px ${b.color}55, 0 8px 18px ${b.color}55` : 'none',
                       }}
                     >
-                      <span className={`${muchos ? 'text-[length:clamp(1.2rem,4.5cqw,2.4rem)]' : 'text-[length:clamp(1.8rem,7cqw,3.5rem)]'} leading-none`}>{b.icono}</span>
-                      <span className="text-[length:clamp(.8rem,2.6cqw,1.4rem)]">{b.nombre}</span>
+                      <span className={`${muchos ? 'text-[length:clamp(1.2rem,calc(4.5*var(--u)),2.4rem)]' : 'text-[length:clamp(1.8rem,calc(7*var(--u)),3.5rem)]'} leading-none`}>{b.icono}</span>
+                      <span className="text-[length:clamp(.8rem,calc(2.6*var(--u)),1.4rem)]">{b.nombre}</span>
                       {dentro.length > 0 && (
                         <span
-                          className={`mt-1 flex max-w-full flex-wrap justify-center gap-0.5 leading-none ${muchos ? 'text-[length:clamp(.8rem,2.2cqw,1.3rem)]' : 'text-[length:clamp(1rem,3cqw,1.8rem)]'}`}
+                          className={`mt-1 flex max-w-full flex-wrap justify-center gap-0.5 leading-none ${muchos ? 'text-[length:clamp(.8rem,calc(2.2*var(--u)),1.3rem)]' : 'text-[length:clamp(1rem,calc(3*var(--u)),1.8rem)]'}`}
                           aria-label={`${dentro.length} dentro`}
                         >
                           {dentro.map((e) => (
@@ -287,7 +287,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                   >
                     <div
                       key={rebota?.id === e.id ? rebota.n : 'q'}
-                      className={`flex min-h-[clamp(3rem,8cqw,5rem)] items-center gap-[1cqw] rounded-xl border-2 bg-[#ffffff] px-[2cqw] py-[1cqw] text-[length:clamp(.95rem,3cqw,1.7rem)] leading-tight font-extrabold text-[#1e293b] shadow-lg transition-transform ${
+                      className={`flex min-h-[clamp(3rem,calc(8*var(--u)),5rem)] items-center gap-[calc(1*var(--u))] rounded-xl border-2 bg-[#ffffff] px-[calc(2*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.95rem,calc(3*var(--u)),1.7rem)] leading-tight font-extrabold text-[#1e293b] shadow-lg transition-transform ${
                         enMano ? 'scale-110 rotate-[-3deg] border-emerald-500 shadow-2xl ring-4 ring-emerald-400' : 'border-[#cbd5e1]'
                       } ${rebota?.id === e.id ? 'cp-sacude' : ''}`}
                     >

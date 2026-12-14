@@ -68,7 +68,7 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
       if (nueva % 3 === 0 || i + 1 === preguntas.length) setConfeti((c) => c + 1);
       sonar(nueva > 2 ? 'racha' : 'correcto');
       vibrar([30, 30, 60]);
-      setAviso({ tipo: 'ok', texto: `¡Correcto! +${pts}${nueva > 1 ? ` · racha de ${nueva}` : ''}` });
+      setAviso({ tipo: 'ok', texto: `¡Correcto!${nueva > 1 ? ` · racha de ${nueva}` : ''}` });
     } else {
       setRacha(0);
       setGanados(0);
@@ -178,7 +178,7 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
                   {k + 1}
                 </kbd>
               )}
-              {verificado && eleccion === k && correcta && <PuntosFlotantes key={`g-${i}`} texto={`+${ganados}`} />}
+              {verificado && eleccion === k && correcta && <PuntosFlotantes key={`g-${i}`} texto="¡Bien!" />}
             </button>
           );
         })}

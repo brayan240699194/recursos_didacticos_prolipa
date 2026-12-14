@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, Music2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { Music2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
@@ -41,7 +41,7 @@ import {
 
 const COLORES = ['#22d3ee', '#f472b6', '#a3e635', '#fbbf24'];
 const TINTA_NOTA = '#0b1020';
-const ALTO_NOTA = 64;
+const ALTO_NOTA = 76;
 const VOLUMEN_MUSICA = 0.2;
 
 function vibrar(patron) {
@@ -281,7 +281,7 @@ export default function RitmoBeat({ actividad, onComplete }) {
       setAciertos((a) => a + 1);
       setConteo((c) => ({ ...c, [tipo === 'perfecto' ? 'perfectos' : 'bienes']: c[tipo === 'perfecto' ? 'perfectos' : 'bienes'] + 1 }));
       setResultado({ tipo: 'ok', carril, correcto: r.correcto });
-      setJuicio({ id, tipo, carril, texto: `${tipo === 'perfecto' ? '¡Perfecto!' : '¡Bien!'} +${ganados}` });
+      setJuicio({ id, tipo, carril, texto: `${tipo === 'perfecto' ? '¡Perfecto!' : '¡Bien!'}` });
       efecto(carril, COLORES[carril]);
       if (nuevoCombo >= 3 && nuevoCombo % 3 === 0) setConfeti((c) => c + 1);
       sonar(tipo === 'perfecto' ? 'racha' : 'luz');
@@ -486,34 +486,35 @@ export default function RitmoBeat({ actividad, onComplete }) {
   return (
     <div className="tarjeta overflow-hidden" key={partida}>
       <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={vidas} combo={combo} progreso={`${i + 1}/${rondas.length}`} />
-
-      <div className="mb-3 flex items-start gap-2">
-        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
-        <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
+      <Marcador puntos={puntos} vidas={vidas} combo={combo} progreso={`${i + 1}/${rondas.length}`}>
         <button
           type="button"
           onClick={() => setMusica((v) => !v)}
-          className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-borde bg-superficie text-tinta transition hover:brightness-95"
+          className="flex size-10 shrink-0 items-center justify-center rounded-2xl border border-borde bg-superficie text-tinta transition hover:brightness-95"
           aria-label={musica ? 'Silenciar música' : 'Activar música'}
           aria-pressed={!musica}
         >
-          {musica ? <Volume2 className="size-6" aria-hidden="true" /> : <VolumeX className="size-6" aria-hidden="true" />}
+          {musica ? <Music2 className="size-5" aria-hidden="true" /> : <VolumeX className="size-5" aria-hidden="true" />}
         </button>
         <button
           type="button"
           onClick={() => pausar(!pausado)}
-          className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-borde bg-superficie text-tinta transition hover:brightness-95"
+          className="flex size-10 shrink-0 items-center justify-center rounded-2xl border border-borde bg-superficie text-tinta transition hover:brightness-95"
           aria-label={pausado ? 'Reanudar' : 'Pausar'}
         >
-          {pausado ? <Play className="size-6 fill-current" aria-hidden="true" /> : <Pause className="size-6 fill-current" aria-hidden="true" />}
+          {pausado ? <Play className="size-5 fill-current" aria-hidden="true" /> : <Pause className="size-5 fill-current" aria-hidden="true" />}
         </button>
+      </Marcador>
+
+      <div className="mb-3 flex items-start gap-2">
+        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
+        <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
       </div>
 
       {/* Pista de neón (oscura en ambos temas) */}
       <div
         ref={pistaRef}
-        className="rit-pista escenario relative touch-none overflow-hidden rounded-3xl bg-[#070a16] select-none [--ratio:1.3] [--reservado:20rem]"
+        className="rit-pista escenario relative touch-none overflow-hidden rounded-3xl bg-[#070a16] select-none [--ratio:1.3] [--reservado:12rem]"
         style={{ aspectRatio: 'var(--ratio)', '--rit-pulso': 0 }}
       >
         {/* Rejilla de fondo */}
@@ -571,7 +572,7 @@ export default function RitmoBeat({ actividad, onComplete }) {
                   }}
                 >
                   <span className="text-sm leading-none font-black">{LETRAS[k]}</span>
-                  <span className="mt-0.5 line-clamp-2 w-full text-[11px] leading-tight font-extrabold break-words sm:text-xs">{opcionDe(k)}</span>
+                  <span className="mt-0.5 line-clamp-3 w-full text-[13px] leading-tight font-extrabold break-words sm:text-base">{opcionDe(k)}</span>
                 </div>
               </div>
             );
@@ -621,35 +622,14 @@ export default function RitmoBeat({ actividad, onComplete }) {
         )}
       </div>
 
-      {/* Leyenda fija: carril → opción */}
-      <ul className="mx-auto mt-3 grid max-w-5xl gap-2 sm:grid-cols-2 lg:grid-cols-4" aria-label="Opciones por carril">
-        {Array.from({ length: n }, (_, k) => {
-          const destacada = resultado && k === resultado.correcto;
-          return (
-            <li
-              key={`${i}-${k}`}
-              className={`flex min-h-11 items-center gap-2 rounded-2xl border px-2 py-1.5 transition ${destacada ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-500' : 'border-borde bg-superficie'}`}
-            >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-xl text-base font-black" style={{ background: COLORES[k], color: TINTA_NOTA }}>
-                {LETRAS[k]}
-              </span>
-              <span className="text-sm leading-tight font-bold text-tinta sm:text-base">{opcionDe(k)}</span>
-            </li>
-          );
-        })}
-      </ul>
 
-      <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-xs font-bold text-suave">
-        {!tactil && <Keyboard className="size-4" aria-hidden="true" />}
-        {tactil ? 'Toca el carril cuando la nota cruce la línea' : `Teclas ${teclas.slice(0, n).join(' ')} · o 1-${n} · Espacio para pausar`}
-      </p>
 
       <p
         role="status"
         aria-live="polite"
         className={`mt-2 min-h-7 text-center text-base font-black sm:text-lg ${aviso?.tipo === 'ok' ? 'text-emerald-700' : aviso?.tipo === 'mal' ? 'text-rose-700' : 'text-suave'}`}
       >
-        {aviso?.texto || (pausado ? 'Juego en pausa.' : 'Lee la pregunta… la fila bajará despacio: toca su carril cuando cruce la línea.')}
+        {aviso?.texto || (pausado ? 'Juego en pausa.' : tactil ? 'Toca el carril cuando la nota cruce la línea.' : `Teclas ${teclas.slice(0, n).join(' ')} o 1-${n} cuando la nota cruce la línea · Espacio pausa`)}
       </p>
 
       <style>{`

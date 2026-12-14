@@ -125,8 +125,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       setRacha(nuevaRacha);
       setMejorRacha((m) => Math.max(m, nuevaRacha));
       setPuntos((p) => p + ganados);
-      setChispa({ id: Date.now(), lado, texto: `+${ganados}` });
-      setAviso({ tipo: 'ok', texto: `¡Correcto! +${ganados}${extra}` });
+      setChispa({ id: Date.now(), lado, texto: '¡Bien!' });
+      setAviso({ tipo: 'ok', texto: `¡Correcto!${extra}` });
       if (nuevaRacha % 3 === 0 || i + 1 >= total) setConfeti((c) => c + 1);
       siguiente(vidas, extra ? PAUSA_MS + 1200 : PAUSA_MS);
     } else {

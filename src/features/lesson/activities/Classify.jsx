@@ -72,10 +72,10 @@ export default function Classify({ actividad, onComplete }) {
       setRacha(nueva);
       setMejorRacha((m) => Math.max(m, nueva));
       setPuntos((p) => p + pts);
-      setEfecto({ cat, tipo: 'ok', n, texto: `+${pts}` });
+      setEfecto({ cat, tipo: 'ok', n, texto: '¡Bien!' });
       sonar(nueva > 2 ? 'racha' : 'correcto');
       vibrar(30);
-      setAviso({ tipo: 'ok', texto: `¡Bien! «${el.texto}» va en «${nombreCat(cat)}». +${pts}${nueva > 1 ? ` · racha de ${nueva}` : ''}` });
+      setAviso({ tipo: 'ok', texto: `¡Bien! «${el.texto}» va en «${nombreCat(cat)}»${nueva > 1 ? ` · racha de ${nueva}` : ''}` });
       if (pendientes.length === 1) {
         setConfeti((c) => c + 1);
         terminar();

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
-import { CarFront, ChevronLeft, ChevronRight, Coins, Flame, Gauge, Hand, Keyboard } from 'lucide-react';
+import { CarFront, Coins, Flame, Gauge, Hand, Keyboard } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
@@ -12,7 +12,7 @@ import TextoSvg from './TextoSvg.jsx';
 
 // Kart de respuestas
 // Un kart avanza solo por una pista de carreras de 3 carriles. Por la pista vienen cápsulas brillantes
-// con las respuestas: cambia de carril (desliza, toca a un lado, flechas / A-D o botones ◀ ▶) para
+// con las respuestas: cambia de carril (gira el volante, desliza, toca a un lado o flechas / A-D) para
 // RECOGER la correcta y esquivar las incorrectas. Con 4 opciones la ola trae dos filas.
 // - Correcta: ¡turbo!, puntos, explicación y siguiente pregunta.
 // - Incorrecta: derrape, una vida menos y se repite la ronda (carriles mezclados).
@@ -49,6 +49,144 @@ function quad(z0, z1, c0, c1) {
   return `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}L${c.x.toFixed(1)} ${c.y.toFixed(1)}L${d.x.toFixed(1)} ${d.y.toFixed(1)}Z`;
 }
 
+const GIRO_CARRIL = 60; // ángulo del volante en cada carril: −60° izquierdo, 0° medio, +60° derecho
+const GIRO_MAX = 80; // el volante no gira más que esto (se ve al tope)
+const CORTE = GIRO_CARRIL / 2; // pasado este ángulo desde el centro, el kart va al carril de ese lado
+const ETIQUETA_CARRIL = ['Izquierda', 'Medio', 'Derecha'];
+
+/** Carril (0, 1, 2) que corresponde a un ángulo del volante. */
+const carrilDeAngulo = (a) => (a <= -CORTE ? 0 : a >= CORTE ? 2 : 1);
+
+/** Ángulo (grados) del punto respecto al centro del elemento; 0 = arriba, positivo = a la derecha. */
+function anguloDe(el, x, y) {
+  const r = el.getBoundingClientRect();
+  return (Math.atan2(x - (r.left + r.width / 2), -(y - (r.top + r.height / 2))) * 180) / Math.PI;
+}
+
+/**
+ * Volante táctil, como uno de verdad: la posición del volante ES el carril (−60° izquierdo, 0° medio, +60° derecho).
+ * Se gira arrastrando con el dedo o el mouse y, al soltar, queda fijo en el carril más cercano (no vuelve solo al
+ * centro: para volver al medio se endereza el volante). Un toque a un lado mueve un carril hacia ese lado.
+ * Con flechas / A-D o deslizando sobre la pista, el volante gira solo hasta el carril nuevo.
+ * Debajo, tres etiquetas (Izquierda · Medio · Derecha) muestran el carril actual y también se pueden tocar.
+ */
+function Volante({ onGirar, desactivado, carril }) {
+  const caja = useRef(null);
+  const giro = useRef(null); // { id, previo, angulo, carril, movido }
+  const [angulo, setAngulo] = useState(null); // null = sigue al carril
+  const reposo = (carril - 1) * GIRO_CARRIL;
+  const visto = angulo ?? reposo;
+
+  /** Lleva el kart del carril `desde` al `hasta` (de a un paso: onGirar es relativo). */
+  const irA = (desde, hasta) => {
+    for (let c = desde; c !== hasta; c += Math.sign(hasta - desde)) onGirar(Math.sign(hasta - desde));
+  };
+
+  const abajo = (e) => {
+    if (desactivado) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    giro.current = { id: e.pointerId, previo: anguloDe(caja.current, e.clientX, e.clientY), angulo: reposo, carril, movido: 0 };
+    setAngulo(reposo);
+  };
+  const mover = (e) => {
+    const g = giro.current;
+    if (!g || g.id !== e.pointerId) return;
+    const a = anguloDe(caja.current, e.clientX, e.clientY);
+    let d = a - g.previo;
+    if (d > 180) d -= 360;
+    if (d < -180) d += 360;
+    g.previo = a;
+    g.movido += Math.abs(d);
+    g.angulo = Math.max(-GIRO_MAX, Math.min(GIRO_MAX, g.angulo + d));
+    const destino = carrilDeAngulo(g.angulo);
+    if (destino !== g.carril) {
+      irA(g.carril, destino);
+      g.carril = destino;
+    }
+    setAngulo(g.angulo);
+  };
+  const arriba = (e) => {
+    const g = giro.current;
+    if (!g || g.id !== e.pointerId) return;
+    giro.current = null;
+    if (e.type !== 'pointercancel' && g.movido < 6) {
+      // Toque: un carril hacia el lado tocado
+      const r = caja.current.getBoundingClientRect();
+      const dir = e.clientX < r.left + r.width / 2 ? -1 : 1;
+      onGirar(dir);
+    }
+    setAngulo(null); // queda en el ángulo del carril (se acomoda con animación)
+  };
+
+  return (
+    <div className="krt-volante mx-auto mt-2 flex flex-col items-center gap-1.5">
+      <div
+        ref={caja}
+        className={`krt-volante-caja relative aspect-square touch-none select-none ${desactivado ? 'opacity-60' : 'cursor-grab active:cursor-grabbing'}`}
+        onPointerDown={abajo}
+        onPointerMove={mover}
+        onPointerUp={arriba}
+        onPointerCancel={arriba}
+        aria-hidden="true"
+        title="Gira el volante: a la izquierda, al medio o a la derecha"
+      >
+        <svg
+          viewBox="0 0 100 100"
+          className="block size-full drop-shadow-[0_4px_0_rgba(15,23,42,0.35)]"
+          style={{ transform: `rotate(${visto}deg)`, transition: angulo !== null ? 'none' : 'transform 0.3s cubic-bezier(.34,1.4,.64,1)' }}
+        >
+          <defs>
+            <radialGradient id="krt-aro" cx="50%" cy="40%" r="60%">
+              <stop offset="0" stopColor="#475569" />
+              <stop offset="1" stopColor="#0f172a" />
+            </radialGradient>
+            <radialGradient id="krt-centro" cx="45%" cy="35%" r="70%">
+              <stop offset="0" stopColor="#2dd4bf" />
+              <stop offset="1" stopColor="#0f766e" />
+            </radialGradient>
+          </defs>
+          {/* Aro con agarres */}
+          <circle cx="50" cy="50" r="42" fill="none" stroke="url(#krt-aro)" strokeWidth="11" />
+          <circle cx="50" cy="50" r="47.2" fill="none" stroke="#94a3b8" strokeOpacity=".35" strokeWidth="1" />
+          {[-120, -60, 60, 120].map((g) => (
+            <rect key={g} x="46" y="3.5" width="8" height="11" rx="3" fill="#1e293b" transform={`rotate(${g} 50 50)`} />
+          ))}
+          {/* Marca de arriba (para ver el giro) */}
+          <rect x="45" y="3" width="10" height="12" rx="3" fill="#f59e0b" />
+          {/* Rayos */}
+          <path d="M14 54 L38 50 L38 58 L16 62 Z" fill="#334155" />
+          <path d="M86 54 L62 50 L62 58 L84 62 Z" fill="#334155" />
+          <path d="M45 62 L55 62 L57 88 L43 88 Z" fill="#334155" />
+          {/* Centro */}
+          <circle cx="50" cy="54" r="15" fill="url(#krt-centro)" stroke="#134e4a" strokeWidth="2" />
+          <circle cx="50" cy="54" r="7" fill="#ffffff" fillOpacity=".9" />
+          <circle cx="50" cy="54" r="3.2" fill="#0d9488" />
+          <ellipse cx="45" cy="47" rx="6" ry="3" fill="#ffffff" fillOpacity=".35" />
+        </svg>
+      </div>
+      {/* Carril actual: se ve cuál está elegido y cada uno se puede tocar */}
+      <div className="flex gap-1 rounded-full bg-slate-100 p-1" role="radiogroup" aria-label="Carril">
+        {ETIQUETA_CARRIL.map((t, c) => (
+          <button
+            key={t}
+            type="button"
+            role="radio"
+            aria-checked={carril === c}
+            disabled={desactivado}
+            onClick={() => irA(carril, c)}
+            className={`krt-carril rounded-full px-3 py-1 text-xs font-black transition sm:text-sm ${carril === c ? 'bg-[#0d9488] text-[#ffffff] shadow' : 'text-suave hover:text-tinta'}`}
+          >
+            {c === 0 && '← '}
+            {t}
+            {c === 2 && ' →'}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function KartRespuestas({ actividad, onComplete }) {
   const rondas = useMemo(() => normalizarRondas(actividad), [actividad]);
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -80,6 +218,10 @@ export default function KartRespuestas({ actividad, onComplete }) {
   const [velVista, setVelVista] = useState(VEL_BASE);
   const [partida, setPartida] = useState(0);
   const tactil = useMemo(esTactil, []);
+  // Celulares (táctiles y de pantalla chica): sin volante, se juega tocando o deslizando sobre la pista y la pista
+  // ocupa todo el alto libre. En PC (y tablets grandes) sí va el volante.
+  const sinVolante = useMemo(() => tactil && !!window.matchMedia?.('(max-width: 1023px), (max-height: 520px)').matches, [tactil]);
+  const vertical = useMemo(() => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 640px) and (orientation: portrait)').matches, []);
   const quieto = useMemo(reduceMovimiento, []);
 
   const ronda = rondas[i];
@@ -191,7 +333,7 @@ export default function KartRespuestas({ actividad, onComplete }) {
       vibrar([40, 30, 80]);
       const ultima = i + 1 >= rondas.length;
       if (ultima) metaPos.current = recorrido.current * 2.1 + 1.1; // ¡la meta se acerca!
-      setAviso({ tipo: 'ok', texto: `¡Correcto! +${pts}${nuevaRacha > 1 ? ` · ${nuevaRacha} seguidos` : ''}`, extra: ronda.explicacion });
+      setAviso({ tipo: 'ok', texto: `¡Correcto!${nuevaRacha > 1 ? ` · ${nuevaRacha} seguidos` : ''}`, extra: ronda.explicacion });
       esperar(
         () => {
           setAviso(null);
@@ -493,7 +635,8 @@ export default function KartRespuestas({ actividad, onComplete }) {
 
   // Partes fijas de la escena memorizadas: cambiar de carril, sumar puntos o mostrar avisos
   // no vuelve a dibujar cientos de nodos SVG (eso causaba tirones en celulares).
-  const fondo = useMemo(
+  // Capa fija (cielo, gradas, césped y asfalto): va en su propio SVG debajo y no se redibuja en cada cuadro.
+  const fondoFijo = useMemo(
     () => (
       <>
           <defs>
@@ -518,10 +661,6 @@ export default function KartRespuestas({ actividad, onComplete }) {
               <rect width="12" height="12" fill="#0f172a" />
               <rect x="12" y="12" width="12" height="12" fill="#0f172a" />
             </pattern>
-            <pattern ref={trama} id={`${uid}-rueda`} width="8" height="8" patternUnits="userSpaceOnUse">
-              <rect width="8" height="8" fill="#1f2937" />
-              <rect y="0" width="8" height="3" fill="#4b5563" />
-            </pattern>
           </defs>
 
           {/* Cielo, nubes y gradas al fondo */}
@@ -538,13 +677,41 @@ export default function KartRespuestas({ actividad, onComplete }) {
             {[40, 120, 200, 280].map((x) => (
               <g key={x}>
                 <line x1={x} y1={HZ - 44} x2={x} y2={HZ - 62} stroke="#1e293b" strokeWidth="2" />
-                <path d={`M${x} ${HZ - 62} l14 4 l-14 4 Z`} fill={x % 80 ? '#facc15' : '#22d3ee'} className="krt-banderin" />
+                <path d={`M${x} ${HZ - 62} l14 4 l-14 4 Z`} fill={x % 80 ? '#facc15' : '#22d3ee'} />
               </g>
             ))}
           </g>
           {/* Césped */}
           <rect y={HZ} width={W} height={H - HZ} fill="#22c55e" />
 
+          {/* Pista: franjas blancas de los bordillos y asfalto (las partes que se mueven van en la capa de arriba) */}
+          {(() => {
+            const a = proyectar(1, -0.72);
+            const b = proyectar(1, 2.72);
+            const c = proyectar(-0.2, 2.72);
+            const d = proyectar(-0.2, -0.72);
+            return <polygon points={`${a.x},${a.y} ${b.x},${b.y} ${c.x},${c.y} ${d.x},${d.y}`} fill="#ffffff" />;
+          })()}
+          {(() => {
+            const a = proyectar(1, -0.5);
+            const b = proyectar(1, 2.5);
+            const c = proyectar(-0.2, 2.5);
+            const d = proyectar(-0.2, -0.5);
+            return <polygon points={`${a.x},${a.y} ${b.x},${b.y} ${c.x},${c.y} ${d.x},${d.y}`} fill={`url(#${uid}-asfalto)`} />;
+          })()}
+      </>
+    ),
+    [uid],
+  );
+  const fondo = useMemo(
+    () => (
+      <>
+          <defs>
+            <pattern ref={trama} id={`${uid}-rueda`} width="8" height="8" patternUnits="userSpaceOnUse">
+              <rect width="8" height="8" fill="#1f2937" />
+              <rect y="0" width="8" height="3" fill="#4b5563" />
+            </pattern>
+          </defs>
           {/* Decorado lateral: árbol, bandera a cuadros, bloque de gradas (los más lejanos primero) */}
           {['izq', 'der'].map((lado) =>
             Array.from({ length: LADO }, (_, n) => LADO - 1 - n).map((k) => (
@@ -568,21 +735,7 @@ export default function KartRespuestas({ actividad, onComplete }) {
           )}
 
           {/* Pista: asfalto, franjas blancas de los bordillos y rayas */}
-          {(() => {
-            const a = proyectar(1, -0.72);
-            const b = proyectar(1, 2.72);
-            const c = proyectar(-0.2, 2.72);
-            const d = proyectar(-0.2, -0.72);
-            return <polygon points={`${a.x},${a.y} ${b.x},${b.y} ${c.x},${c.y} ${d.x},${d.y}`} fill="#ffffff" />;
-          })()}
           <path ref={bordillos} fill="#dc2626" />
-          {(() => {
-            const a = proyectar(1, -0.5);
-            const b = proyectar(1, 2.5);
-            const c = proyectar(-0.2, 2.5);
-            const d = proyectar(-0.2, -0.5);
-            return <polygon points={`${a.x},${a.y} ${b.x},${b.y} ${c.x},${c.y} ${d.x},${d.y}`} fill={`url(#${uid}-asfalto)`} />;
-          })()}
           <path ref={rayas} stroke="#ffffff" strokeOpacity=".85" strokeWidth="4" strokeLinecap="round" fill="none" />
       </>
     ),
@@ -706,15 +859,21 @@ export default function KartRespuestas({ actividad, onComplete }) {
         </span>
         <span className="chip bg-sky-100 text-sky-800">
           {tactil ? <Hand className="size-4" aria-hidden="true" /> : <Keyboard className="size-4" aria-hidden="true" />}
-          {tactil ? 'Desliza ← →' : 'Flechas ← → o A / D'}
+          {sinVolante ? 'Toca un lado o desliza' : tactil ? 'Gira el volante' : 'Volante, flechas ← → o A / D'}
         </span>
       </div>
 
       <div className="escenario relative [--ratio:0.75] [--reservado:24rem]">
+        <div className="krt-capas relative h-full w-full">
+        {/* Capa fija debajo (no se redibuja en cada cuadro) */}
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={vertical ? 'xMidYMid slice' : undefined} className="krt-fijo pointer-events-none absolute inset-0 size-full rounded-3xl will-change-transform" aria-hidden="true">
+          {fondoFijo}
+        </svg>
         <svg
           ref={svg}
           viewBox={`0 0 ${W} ${H}`}
-          className="block w-full touch-none rounded-3xl shadow-inner ring-4 ring-teal-900/20 select-none"
+          preserveAspectRatio={vertical ? 'xMidYMid slice' : undefined}
+          className={`krt-svg relative block w-full touch-none rounded-3xl shadow-inner ring-4 ring-teal-900/20 select-none ${vertical ? 'krt-llena' : ''}`}
           role="img"
           aria-label={`Pista de carreras de 3 carriles. Tu kart va por el carril ${NOMBRE_CARRIL[carril]}.`}
           {...bindGesto()}
@@ -800,7 +959,7 @@ export default function KartRespuestas({ actividad, onComplete }) {
           {/* +puntos flotante */}
           {ganado && (
             <text key={ganado.k} x={W / 2} y={PISO - 130} textAnchor="middle" fontSize="28" fontWeight="900" fill="#facc15" stroke="#0f172a" strokeWidth="5" paintOrder="stroke" className="krt-sube">
-              +{ganado.n}
+              ¡Bien!
             </text>
           )}
           {estado === 'listo' && (
@@ -809,32 +968,14 @@ export default function KartRespuestas({ actividad, onComplete }) {
             </text>
           )}
         </svg>
+        </div>
       </div>
 
-      {/* Botones grandes para cambiar de carril */}
-      <div className="mx-auto mt-3 flex max-w-2xl items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => cambiarCarril(-1)}
-          disabled={carril === 0 || estado === 'pausa'}
-          className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-teal-600 text-white shadow-[0_4px_0_0_#115e59] transition active:translate-y-1 active:shadow-none disabled:opacity-40"
-          aria-label="Carril de la izquierda"
-        >
-          <ChevronLeft className="size-8" aria-hidden="true" />
-        </button>
-        <span className="sr-only" aria-live="polite">
-          Carril {NOMBRE_CARRIL[carril]}
-        </span>
-        <button
-          type="button"
-          onClick={() => cambiarCarril(1)}
-          disabled={carril === CARRILES - 1 || estado === 'pausa'}
-          className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-teal-600 text-white shadow-[0_4px_0_0_#115e59] transition active:translate-y-1 active:shadow-none disabled:opacity-40"
-          aria-label="Carril de la derecha"
-        >
-          <ChevronRight className="size-8" aria-hidden="true" />
-        </button>
-      </div>
+      {/* Volante para cambiar de carril (también: deslizar sobre la pista, flechas / A-D) */}
+      {!sinVolante && <Volante onGirar={cambiarCarril} desactivado={estado === 'pausa'} carril={carril} />}
+      <span className="sr-only" aria-live="polite">
+        Carril {NOMBRE_CARRIL[carril]}
+      </span>
 
       <div role="status" aria-live="assertive" className="mt-3 min-h-7 text-center">
         <p className={`text-lg font-black ${aviso?.tipo === 'ok' ? 'text-emerald-700' : aviso?.tipo === 'mal' ? 'text-rose-700' : aviso?.tipo === 'info' ? 'text-amber-800' : 'text-suave'}`}>
@@ -870,6 +1011,11 @@ export default function KartRespuestas({ actividad, onComplete }) {
         .krt-chispa { animation: krt-chispa .35s ease-out 4 }
         @keyframes krt-sube { 0% { opacity: 0; transform: translateY(10px) } 20% { opacity: 1 } 100% { opacity: 0; transform: translateY(-40px) } }
         .krt-sube { animation: krt-sube 1.3s ease-out forwards }
+        .krt-volante-caja { width: clamp(6.5rem, 28dvh, 12rem) }
+        @media (max-width: 640px) and (orientation: portrait) { .krt-volante-caja { width: clamp(6rem, 17dvh, 8.5rem) } }
+        /* Celular vertical: el escenario tiene alto fijo (index.css); la pista se ajusta a ese alto sin tapar el volante */
+        @media (max-width: 640px) and (orientation: portrait) { .ajuste-caja .krt-svg { height: 100%; width: auto; max-width: 100%; margin-inline: auto } .krt-svg.krt-llena { width: 100%; height: 100% } }
+        @media (max-height: 520px) and (orientation: landscape) { .krt-volante-caja { width: clamp(4rem, 24dvh, 6rem) } .krt-volante { margin-top: .25rem; gap: .25rem } .krt-carril { padding: .1rem .5rem } }
         @media (prefers-reduced-motion: reduce) {
           .krt-veloz, .krt-derrape, .krt-golpe, .krt-banderin, .krt-aura, .krt-chispa { animation: none }
           .krt-humos { display: none }

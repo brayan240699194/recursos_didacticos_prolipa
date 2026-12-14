@@ -2,6 +2,8 @@ import { lazy, Suspense, useRef } from 'react';
 import Cargando from '../../ui/componentes/Cargando.jsx';
 import { useEscenarioLibre } from '../../ui/hooks/useEscenarioLibre.js';
 import AjusteAPantalla from '../../ui/componentes/AjusteAPantalla.jsx';
+import { PuntajeJuego } from '../games/comun.jsx';
+import { puntajeMaxDe } from '../../dominio/progreso/puntaje.js';
 
 // Registro de tipos de actividad → componente. Para agregar un tipo nuevo:
 //  1) crea el componente con props { actividad, onComplete({ aciertos, total, detalle }) }
@@ -16,10 +18,8 @@ const TIPOS = {
   'ordenar-palabras': lazy(() => import('./activities/WordOrder.jsx')),
   robot: lazy(() => import('../robotics/LogicGame.jsx')),
   simulador: lazy(() => import('../science/Simulator.jsx')),
-  senas: lazy(() => import('../signs/SignLanguage.jsx')),
   patron: lazy(() => import('./activities/Pattern.jsx')),
   memoria: lazy(() => import('./activities/Memory.jsx')),
-  respiracion: lazy(() => import('../topics/Breathing.jsx')),
   dictado: lazy(() => import('../spelling/Dictation.jsx')),
   'completar-letra': lazy(() => import('../spelling/FillLetter.jsx')),
   'detective-ortografia': lazy(() => import('../spelling/DetectiveOrtografia.jsx')),
@@ -52,7 +52,6 @@ const TIPOS = {
   'dj-mezclas': lazy(() => import('../games/DjMezclas.jsx')),
   'oferta-relampago': lazy(() => import('../games/OfertaRelampago.jsx')),
   'stream-chat': lazy(() => import('../games/StreamChat.jsx')),
-  'caja-fuerte': lazy(() => import('../games/CajaFuerte.jsx')),
   ritmo: lazy(() => import('../games/RitmoBeat.jsx')),
   'chat-misterio': lazy(() => import('../games/ChatMisterio.jsx')),
   'trazar-letras': lazy(() => import('../games/TrazarLetras.jsx')),
@@ -85,8 +84,6 @@ const TIPOS = {
   'camara-cabeza': lazy(() => import('../camara/CabezaResponde.jsx')),
   'salta-responde': lazy(() => import('../games/SaltaResponde.jsx')),
   'camara-sino': lazy(() => import('../camara/SiNoCabeza.jsx')),
-  'camara-boca': lazy(() => import('../camara/ComeRespuesta.jsx')),
-  'camara-mirada': lazy(() => import('../camara/EligeMirada.jsx')),
   'ritmo-palmas': lazy(() => import('../games/CofrePalmas.jsx')),
   'dibuja-figura': lazy(() => import('../games/DibujaFigura.jsx')),
   'voz-laberinto': lazy(() => import('../games/VozLaberinto.jsx')),
@@ -104,10 +101,8 @@ export const NOMBRES_TIPO = {
   'ordenar-palabras': 'Ordenar palabras',
   robot: 'Programa al robot',
   simulador: 'Simulador',
-  senas: 'Señas con cámara',
   patron: 'Patrones',
   memoria: 'Memoria',
-  respiracion: 'Respiración guiada',
   dictado: 'Dictado',
   'completar-letra': 'Completa la letra',
   'detective-ortografia': 'Detective de ortografía',
@@ -135,7 +130,6 @@ export const NOMBRES_TIPO = {
   'dj-mezclas': 'DJ de mezclas',
   'oferta-relampago': 'Oferta relámpago',
   'stream-chat': 'Moderador del directo',
-  'caja-fuerte': 'Decodificador de caja fuerte',
   ritmo: 'Beat del saber',
   'chat-misterio': 'Chat de misterio',
   'trazar-letras': 'Trazar letras',
@@ -168,8 +162,6 @@ export const NOMBRES_TIPO = {
   'camara-cabeza': 'Cámara: apunta con la nariz',
   'salta-responde': 'Salta y responde',
   'camara-sino': 'Cámara: sí o no con la cabeza',
-  'camara-boca': 'Cámara: come la respuesta',
-  'camara-mirada': 'Cámara: elige con la mirada',
   'ritmo-palmas': 'Cofre de las palmas',
   'dibuja-figura': 'Dibuja y colorea',
   'voz-laberinto': 'Voz: laberinto de voz',
@@ -183,7 +175,7 @@ const JUEGOS = new Set([
   'globos', 'atrapar', 'sopa-letras', 'unir', 'camara-dedos', 'camara-globos', 'camara-clasificar',
   'carrera', 'desliza', 'ordenar', 'calculo-rapido', 'laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa',
   'catapulta', 'pesca', 'alimenta', 'carrera-carriles', 'zona-segura', 'kart', 'dj-mezclas',
-  'oferta-relampago', 'stream-chat', 'caja-fuerte', 'ritmo', 'chat-misterio', 'robot',
+  'oferta-relampago', 'stream-chat', 'ritmo', 'chat-misterio', 'robot',
   'opcion-multiple', 'clasificar', 'ordenar-palabras', 'patron', 'memoria', 'completar-letra', 'detective-ortografia', 'dictado', 'escucha', 'trazar-letras', 'fracciones', 'reloj',
   'dinero',
   'medidas',
@@ -212,8 +204,6 @@ const JUEGOS = new Set([
   'camara-cabeza',
   'salta-responde',
   'camara-sino',
-  'camara-boca',
-  'camara-mirada',
   'ritmo-palmas',
   'dibuja-figura',
   'voz-laberinto',
@@ -240,6 +230,8 @@ export default function ActivityRenderer({ actividad, onComplete, ajustar = fals
     );
   return (
     <div ref={marco} data-ajustar={ajustar ? '' : undefined} className={ajustar ? 'relative h-full' : esJuegoDe(actividad) ? 'modo-juego' : 'marco-texto'}>
+      {/* Todos los juegos muestran su puntaje en la escala del docente (máximo 10). */}
+      <PuntajeJuego.Provider value={puntajeMaxDe(actividad)}>
       <Suspense fallback={<Cargando texto="Preparando actividad…" />}>
         {ajustar && esJuegoDe(actividad) ? (
           // Vista previa del panel: el juego se reduce hasta caber en su recuadro.
@@ -252,6 +244,7 @@ export default function ActivityRenderer({ actividad, onComplete, ajustar = fals
           <Componente actividad={actividad} onComplete={onComplete} />
         )}
       </Suspense>
+      </PuntajeJuego.Provider>
     </div>
   );
 }

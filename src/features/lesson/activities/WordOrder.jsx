@@ -75,7 +75,7 @@ export default function WordOrder({ actividad, onComplete }) {
       setResultado('ok');
       sonar('victoria');
       vibrar([30, 30, 60]);
-      setAviso({ tipo: 'ok', texto: `¡Frase correcta! +${pts}` });
+      setAviso({ tipo: 'ok', texto: `¡Frase correcta!` });
       hablar(actividad.frase, { lang });
     } else {
       const m = palabrasEnSuLugar(elegidas.map(textoDe), actividad.frase, normalizar);
@@ -277,7 +277,7 @@ export default function WordOrder({ actividad, onComplete }) {
             aria-hidden="true"
           />
         )}
-        {resultado === 'ok' && <PuntosFlotantes texto={`+${ganados}`} />}
+        {resultado === 'ok' && <PuntosFlotantes texto="¡Bien!" />}
       </div>
 
       <div className="mt-5 flex flex-wrap justify-center gap-2" aria-label="Palabras disponibles" lang={lang}>
@@ -316,7 +316,7 @@ export default function WordOrder({ actividad, onComplete }) {
       {resultado === 'ok' ? (
         <Retroalimentacion
           tipo="ok"
-          titulo={intentos === 1 ? `¡Frase correcta al primer intento! +${ganados}` : `¡Frase correcta! +${ganados}`}
+          titulo={intentos === 1 ? `¡Frase correcta al primer intento!` : `¡Frase correcta!`}
           accion={
             <div className="flex gap-2">
               <BotonEscuchar texto={actividad.frase} lang={lang} />

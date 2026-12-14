@@ -142,7 +142,7 @@ export default function Pesca({ actividad, onComplete }) {
       setAciertos((a) => a + 1);
       setConfeti((c) => c + 1);
       setCelebra((c) => c + 1);
-      setAviso({ tipo: 'ok', texto: `¡Lo pescaste! +${ganados}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
+      setAviso({ tipo: 'ok', texto: `¡Lo pescaste!${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
       despues(() => {
         setAviso(null);
         setCelebra(0);

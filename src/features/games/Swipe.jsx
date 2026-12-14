@@ -240,7 +240,7 @@ export default function Swipe({ actividad, onComplete }) {
   const quedan = Math.max(0, total - i - 1);
   const bloqueado = lanzando || !!resultado;
   const aviso = resultado
-    ? `${resultado.mensaje}${resultado.ok ? ` +${resultado.ganado?.total ?? 0} puntos.` : resultado.escudoUsado ? ' Tu escudo te protegió.' : ''}${resultado.carta.explicacion ? ` ${resultado.carta.explicacion}` : ''}`
+    ? `${resultado.mensaje}${resultado.ok ? `.` : resultado.escudoUsado ? ' Tu escudo te protegió.' : ''}${resultado.carta.explicacion ? ` ${resultado.carta.explicacion}` : ''}`
     : '';
 
   return (
@@ -260,9 +260,6 @@ export default function Swipe({ actividad, onComplete }) {
 
           {/* Marcador */}
           <div className="absolute inset-x-3 top-3 z-30 flex items-center gap-1.5 text-[clamp(.8rem,2.4cqw,1.05rem)] font-black">
-            <span key={st.puntos} className="swp-chip swp-puntos tabular-nums" aria-label={`${st.puntos} puntos`}>
-              ⚡ {st.puntos}
-            </span>
             {mult > 1 && (
               <span key={mult} className="swp-chip swp-mult" aria-label={`Combo por ${mult}`}>
                 🔥 ×{mult}
@@ -385,10 +382,7 @@ function Resultado({ resultado, final, onSiguiente }) {
       <p className="text-[clamp(1.1rem,5cqw,2rem)] leading-tight font-black">{mensaje}</p>
       {ok && ganado && (
         <p className="mt-2 flex flex-wrap justify-center gap-1.5 text-[clamp(.7rem,2.8cqw,.95rem)] font-extrabold tabular-nums">
-          <span className="swp-pildora">+{ganado.base}</span>
-          {ganado.rapidez > 0 && <span className="swp-pildora">⚡ +{ganado.rapidez}</span>}
           {ganado.mult > 1 && <span className="swp-pildora">🔥 ×{ganado.mult}</span>}
-          <span className="swp-pildora swp-pildora-total">= {ganado.total}</span>
         </p>
       )}
       {!ok && <p className="mt-1.5 text-[clamp(.8rem,3cqw,1rem)] font-extrabold">{escudoUsado ? '🛡️ ¡Tu escudo te protegió!' : '¡La próxima es tuya!'}</p>}
@@ -411,7 +405,7 @@ function Efectos({ fx, reducida }) {
       <div className={`absolute inset-0 ${ok ? 'swp-destello-ok' : 'swp-destello-animo'}`} />
       {ok && !reducida && <Chispas x={dir > 0 ? '89%' : '11%'} y="45%" color="#4ade80" />}
       {ok && !reducida && <Chispas x="50%" y="50%" color="#facc15" />}
-      {ok && ganado && <span className="swp-vuela">+{ganado.total}</span>}
+      {ok && ganado && <span className="swp-vuela">¡Bien!</span>}
       {letrero && <span className="swp-letrero">{letrero}</span>}
       {escudoGanado && <span className={`swp-letrero swp-letrero-escudo ${letrero ? 'swp-letrero-bajo' : ''}`}>🛡️ ¡ESCUDO!</span>}
       {escudoUsado && (

@@ -104,7 +104,7 @@ export default function DetectiveOrtografia({ actividad, onComplete }) {
       if (nueva % 3 === 0) setConfeti((c) => c + 1);
       sonar(nueva > 2 ? 'racha' : 'correcto');
       vibrar([30, 30, 60]);
-      setAviso({ tipo: 'ok', texto: `¡Correcto! +${pts}${nueva > 1 ? ` · racha de ${nueva}` : ''}` });
+      setAviso({ tipo: 'ok', texto: `¡Correcto!${nueva > 1 ? ` · racha de ${nueva}` : ''}` });
     } else {
       setRacha(0);
       setGanados(0);
@@ -248,7 +248,7 @@ export default function DetectiveOrtografia({ actividad, onComplete }) {
           </p>
         )}
         {respondida && <BotonEscuchar texto={r.frase} etiqueta="Escuchar la oración" />}
-        {respondida && ok && <PuntosFlotantes key={`g-${i}`} texto={`+${ganados}`} />}
+        {respondida && ok && <PuntosFlotantes key={`g-${i}`} texto="¡Bien!" />}
       </div>
 
       {r.modo === 'elegir' && (

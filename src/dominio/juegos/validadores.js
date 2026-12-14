@@ -31,8 +31,6 @@ import { problemasPlataformas } from './plataformasLogica.js';
 import { problemasEscalada } from './escaladaLogica.js';
 import { problemasBaldosas } from './baldosasLogica.js';
 import { problemasSino } from './sinoLogica.js';
-import { problemasBoca } from './bocaLogica.js';
-import { problemasMirada } from './miradaLogica.js';
 import { problemasPalmas } from './palmasLogica.js';
 import { problemasDibujo } from './dibujoLogica.js';
 import { problemasVozLaberinto } from './vozLaberintoLogica.js';
@@ -70,8 +68,6 @@ export const PROBLEMAS_POR_TIPO = {
   'camara-escalada': problemasEscalada,
   'camara-baldosas': problemasBaldosas,
   'camara-sino': problemasSino,
-  'camara-boca': problemasBoca,
-  'camara-mirada': problemasMirada,
   'ritmo-palmas': problemasPalmas,
   'dibuja-figura': problemasDibujo,
   'voz-laberinto': problemasVozLaberinto,

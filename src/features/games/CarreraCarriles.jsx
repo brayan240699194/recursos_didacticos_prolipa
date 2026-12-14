@@ -163,7 +163,7 @@ export default function CarreraCarriles({ actividad, onComplete }) {
       sonar('moneda');
       esperar(() => sonar('correcto'), 120);
       vibrar([40, 30, 80]);
-      setAviso({ tipo: 'ok', texto: `¡Turbo! +${ganados}${nuevaRacha > 1 ? ` · ${nuevaRacha} seguidos` : ''}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
+      setAviso({ tipo: 'ok', texto: `¡Turbo!${nuevaRacha > 1 ? ` · ${nuevaRacha} seguidos` : ''}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
       esperar(() => {
         setAviso(null);
         if (i + 1 >= rondas.length) setFase('fin');

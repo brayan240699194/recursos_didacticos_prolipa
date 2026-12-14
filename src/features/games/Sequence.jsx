@@ -313,10 +313,6 @@ export default function Sequence({ actividad, onComplete }) {
             )
           }
         >
-          <span className="block tabular-nums">
-            +{resultado.ganados} puntos{resultado.rapidez > 0 ? ` (rapidez +${resultado.rapidez})` : ''}
-            {resultado.todo && intentos === 1 ? ' · bonus perfecto +200' : ''}
-          </span>
           {!resultado.final && 'Las tarjetas en verde ya están bien y no se mueven. Ordena las demás (último intento).'}
         </Retroalimentacion>
       ) : (

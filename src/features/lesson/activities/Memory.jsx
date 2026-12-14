@@ -88,7 +88,7 @@ export default function Memory({ actividad, onComplete }) {
           setEncontradas((e) => [...e, a.par]);
           setRacha(r);
           setMejorRacha((m) => Math.max(m, r));
-          setChispa({ id: Date.now(), par: a.par, texto: `+${suma}` });
+          setChispa({ id: Date.now(), par: a.par, texto: '¡Bien!' });
           sonar('correcto');
           vibrar(30);
           if (nuevas === n) {
@@ -97,9 +97,9 @@ export default function Memory({ actividad, onComplete }) {
             setBonusTiempo(extra);
             setConfeti((c) => c + 1);
             esperar(() => sonar('victoria'), 250);
-            setAviso(`¡Tablero completo!${extra ? ` Bonus de tiempo: +${extra}.` : ''}`);
+            setAviso(`¡Tablero completo!`);
             esperar(() => setFase('fin'), 1600);
-          } else setAviso(`¡Pareja! +${suma} puntos${r > 1 ? ` · combo ×${r}` : ''}. Llevas ${nuevas} de ${n}.`);
+          } else setAviso(`¡Pareja!${r > 1 ? ` · combo ×${r}` : ''}. Llevas ${nuevas} de ${n}.`);
           setPuntos((p) => p + suma);
         } else {
           setRacha(0);

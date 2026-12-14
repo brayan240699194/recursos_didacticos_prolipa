@@ -253,7 +253,7 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
       setPuntos((p) => p + ganados);
       setAciertos((a) => a + 1);
       setConfeti((c) => c + 1);
-      setAviso({ tipo: 'ok', texto: `¡Ñam, ñam! ¡Qué rico! +${ganados}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
+      setAviso({ tipo: 'ok', texto: `¡Ñam, ñam! ¡Qué rico!${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
       despues(
         () => {
           setAviso(null);

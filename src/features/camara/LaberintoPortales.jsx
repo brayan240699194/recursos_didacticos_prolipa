@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Compass, Heart, Zap } from 'lucide-react';
+import { Compass, Heart } from 'lucide-react';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { FinJuego } from '../games/comun.jsx';
@@ -157,7 +157,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       sonar('correcto');
       vibrar(40);
       const faltan = casillas.length - s.tomadas.size;
-      setAviso({ tipo: 'ok', texto: faltan === 0 ? `🔑 ¡Última llave! +${ganados}. ¡La puerta se abrió!` : `🔑 ¡Llave conseguida! +${ganados}. ${faltan === 1 ? 'Falta 1' : `Faltan ${faltan}`}.` });
+      setAviso({ tipo: 'ok', texto: faltan === 0 ? `🔑 ¡Última llave! ¡La puerta se abrió!` : `🔑 ¡Llave conseguida! ${faltan === 1 ? 'Falta 1' : `Faltan ${faltan}`}.` });
       setPregunta({ ...q, ok: true });
       agendar(() => {
         s.pausa = false;
@@ -237,7 +237,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       setAccion((a) => ({ tipo: 'baila', n: a.n + 1 }));
       sonar('victoria');
       vibrar([90, 60, 160]);
-      setAviso({ tipo: 'ok', texto: `¡Lo lograste! +${ganados}` });
+      setAviso({ tipo: 'ok', texto: `¡Lo lograste!` });
       agendar(siguiente, PAUSA_META_MS);
       return;
     }
@@ -396,9 +396,6 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
 
             {/* marcador dentro de la escena */}
             <div className="relative z-10 flex shrink-0 flex-wrap items-center gap-1.5 px-2 pt-2 text-[#ffffff]">
-              <span className="flex items-center gap-1 rounded-full bg-[#0f172a]/70 px-3 py-1 text-sm font-extrabold tabular-nums" aria-label={`${puntos} puntos`}>
-                <Zap className="size-4" aria-hidden="true" /> {puntos}
-              </span>
               <span className="flex items-center gap-0.5 rounded-full bg-[#0f172a]/70 px-2 py-1" aria-label={`${vidas} vidas`}>
                 {Array.from({ length: VIDAS_PORTALES }, (_, k) => (
                   <Heart key={k} className={`size-4 ${k < vidas ? 'fill-rose-500 text-rose-500' : 'fill-slate-500 text-slate-500'}`} aria-hidden="true" />

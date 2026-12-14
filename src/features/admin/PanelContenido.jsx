@@ -592,7 +592,7 @@ export default function PanelContenido({ data, setData, inicial }) {
             {leccion && (
               <>
                 <div className="mb-4 flex flex-wrap items-start gap-3 border-b border-borde pb-4">
-                  <div className="min-w-0 flex-1 max-sm:basis-full">
+                  <div className="min-w-0 flex-1 basis-60">
                     <p className="truncate text-[11px] font-bold tracking-wide text-suave uppercase" title={`Código interno: ${leccion.id}`}>
                       {materia.icono} {materia.nombre} · {unidad.titulo}
                     </p>

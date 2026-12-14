@@ -105,14 +105,14 @@ export default function MentalMath({ actividad, onComplete }) {
       setCombo(c);
       setMejorRacha((m) => Math.max(m, c));
       setPuntos((p) => p + pts.total);
-      setChispa({ id: Date.now(), texto: `+${pts.total}` });
+      setChispa({ id: Date.now(), texto: '¡Bien!' });
       setRevelado(null);
       if (n >= meta && !metaCelebrada.current) {
         metaCelebrada.current = true;
         setConfeti((k) => k + 1);
         esperar(() => sonar('victoria'), 200);
         setAviso(`¡Meta alcanzada! ${n} correctas. ¡Sigue sumando puntos!`);
-      } else setAviso(`¡Correcto! +${pts.total} puntos${c > 1 ? ` · racha de ${c}` : ''}.`);
+      } else setAviso(`¡Correcto!${c > 1 ? ` · racha de ${c}` : ''}`);
       esperar(() => setFeedback(null), 250);
       nuevo();
     } else {

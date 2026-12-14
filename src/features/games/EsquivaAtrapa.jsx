@@ -1,9 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
-import { Flame, Hand, Keyboard, Rocket, ShieldAlert, Smartphone } from 'lucide-react';
+import { Flame, Keyboard, Rocket, Smartphone } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
+import AvisoSensor from './AvisoSensor.jsx';
 import { Chispas, FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
 import { inclinacionAEntrada, suavizarLectura } from '../../dominio/juegos/fisica.js';
@@ -237,10 +238,10 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
       setAciertos((a) => a + 1);
       setConfeti((c) => c + 1);
       setCelebrar(true);
-      chispa(p.x, NY - 30, 'ok', `+${ganados}`);
+      chispa(p.x, NY - 30, 'ok', '¡Bien!');
       piezas.current = [];
       setPiezasVista([]);
-      setAviso({ tipo: 'ok', texto: `¡Muy bien! +${ganados}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
+      setAviso({ tipo: 'ok', texto: `¡Muy bien!${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
       programar(
         () => {
           setCelebrar(false);
@@ -505,15 +506,7 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
     <div className="tarjeta overflow-hidden" key={partida}>
       <style>{CSS}</style>
       <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />
-
-      <div className="mb-3 flex items-start gap-2">
-        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
-        <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
-      </div>
-
-      {/* Modo de control activo */}
-      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
+      <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha}>
         {racha > 1 && (
           <span key={racha} className="chip animate-pop bg-orange-100 text-orange-800">
             <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidas!
@@ -523,11 +516,7 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
           <span className="chip bg-sky-100 text-sky-800">
             <Smartphone className="size-4" aria-hidden="true" /> Inclina a los lados para mover el cohete
           </span>
-        ) : tactil ? (
-          <span className="chip bg-violet-100 text-violet-800">
-            <Hand className="size-4" aria-hidden="true" /> Desliza el dedo para mover el cohete
-          </span>
-        ) : (
+        ) : tactil ? null : (
           <span className="chip bg-violet-100 text-violet-800">
             <Keyboard className="size-4" aria-hidden="true" /> Flechas ← → o A / D · o arrastra con el ratón
           </span>
@@ -550,20 +539,19 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
           </button>
         )}
         {modo !== 'sensor' && tactil && motivo !== 'inseguro' && (
-          <button type="button" className="min-h-8 font-extrabold text-marca-700 underline" onClick={activarSensores}>
-            Activar giroscopio
+          <button type="button" className="chip bg-marca-50 whitespace-nowrap text-marca-700 ring-1 ring-marca-200" onClick={activarSensores}>
+            <Smartphone className="size-4" aria-hidden="true" /> Activar giroscopio
           </button>
         )}
+      </Marcador>
+
+      <div className="mb-3 flex items-start gap-2">
+        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
+        <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
       </div>
 
       {modo !== 'sensor' && tactil && motivo && (
-        <p className="mb-3 flex items-start gap-2 rounded-2xl bg-amber-50 p-3 text-sm font-bold text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-800">
-          <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span>
-            {MOTIVOS[motivo]} Mientras tanto, puedes jugar deslizando el dedo.
-            {detalle && <span className="mt-1 block text-xs font-semibold opacity-70">Detalle: {detalle}</span>}
-          </span>
-        </p>
+        <AvisoSensor texto={MOTIVOS[motivo]} detalle={detalle} extra="Mientras tanto, puedes jugar deslizando el dedo." />
       )}
 
       <div className="escenario relative touch-none select-none [--ratio:0.72] [--reservado:18rem]">

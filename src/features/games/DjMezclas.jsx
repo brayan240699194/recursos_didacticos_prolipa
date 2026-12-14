@@ -527,8 +527,7 @@ export default function DjMezclas({ actividad, onComplete }) {
       fijarDistorsion(motor.current, false);
       sonar('correcto');
       vibrar([25, 20, 45]);
-      const extras = [p.rapidez ? `rapidez +${p.rapidez}` : '', p.racha ? `racha +${p.racha}` : ''].filter(Boolean).join(' · ');
-      setGanado({ id, texto: `+${p.total}`, extras });
+      setGanado({ id, texto: '¡Bien!' });
       setAviso({ tipo: 'ok', texto: ronda.explicacion || '¡Respuesta correcta!' });
       esperar(() => siguiente.current(vidas), ronda.explicacion ? ESPERA_EXPLICACION : ESPERA_ACIERTO);
     } else {

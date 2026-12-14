@@ -124,17 +124,17 @@ const CATEGORIAS = [
   { id: 'explorar', nombre: 'Explorar y ubicar', icono: '🗺️', tono: 'bg-amber-50 text-amber-700', tipos: ['mapa', 'mapa-america', 'tiempo', 'partes', 'planta-partes', 'celula-partes', 'sistema-solar'] },
   { id: 'voz', nombre: 'Lectura, voz y escritura', icono: '🎤', tono: 'bg-teal-50 text-teal-700', tipos: ['lectura-karaoke', 'pronunciacion', 'escucha', 'dictado', 'trazar-letras'] },
   { id: 'accion', nombre: 'Juegos de acción', icono: '🎮', tono: 'bg-orange-50 text-orange-700', tipos: ['salta-responde', 'globos', 'carrera', 'atrapar', 'kart', 'francotirador', 'zona-segura', 'carrera-carriles', 'pesca', 'alimenta', 'catapulta', 'ritmo'] },
-  { id: 'apps', nombre: 'Juegos tipo app', icono: '📱', tono: 'bg-indigo-50 text-indigo-700', tipos: ['dj-mezclas', 'oferta-relampago', 'stream-chat', 'chat-misterio', 'caja-fuerte'] },
+  { id: 'apps', nombre: 'Juegos tipo app', icono: '📱', tono: 'bg-indigo-50 text-indigo-700', tipos: ['dj-mezclas', 'oferta-relampago', 'stream-chat', 'chat-misterio'] },
   { id: 'sensores', nombre: 'Con sensores', icono: '📲', tono: 'bg-cyan-50 text-cyan-700', tipos: ['laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa', 'ritmo-palmas', 'voz-laberinto'] },
-  { id: 'camara', nombre: 'Con cámara', icono: '📷', tono: 'bg-rose-50 text-rose-700', tipos: ['camara-portales', 'camara-dedos', 'camara-globos', 'camara-clasificar', 'camara-cabeza', 'camara-sino', 'camara-boca', 'camara-mirada', 'camara-secuencia', 'camara-escalada', 'camara-baldosas', 'senas'] },
-  { id: 'robot', nombre: 'Robot y simuladores', icono: '🤖', tono: 'bg-violet-50 text-violet-700', tipos: ['robot', 'simulador', 'respiracion'] },
+  { id: 'camara', nombre: 'Con cámara', icono: '📷', tono: 'bg-rose-50 text-rose-700', tipos: ['camara-portales', 'camara-dedos', 'camara-globos', 'camara-clasificar', 'camara-cabeza', 'camara-sino', 'camara-secuencia', 'camara-escalada', 'camara-baldosas'] },
+  { id: 'robot', nombre: 'Robot y simuladores', icono: '🤖', tono: 'bg-violet-50 text-violet-700', tipos: ['robot', 'simulador'] },
 ];
 /** Actividades más usadas por los docentes: se muestran primero. */
 const MAS_USADAS = ['opcion-multiple', 'desliza', 'unir', 'memoria', 'sopa-letras', 'globos', 'ordenar', 'completar-letra'];
 const ICONO_TIPO = {
-  'salta-responde': '🧒', 'camara-dedos': '🖐️', 'camara-globos': '🎈', 'camara-cabeza': '👃', 'camara-sino': '🙂', 'camara-boca': '😋', francotirador: '🏹', 'camara-mirada': '👀', 'ritmo-palmas': '👏', 'dibuja-figura': '✏️', 'camara-clasificar': '🤏', 'opcion-multiple': '🔘', desliza: '✅', 'completar-letra': '🔤', 'calculo-rapido': '🧮', 'laberinto-sensor': '⚽', 'sopla': '🌬️', 'sintonizador': '📻', 'esquiva-atrapa': '🚀', 'catapulta': '🎯', 'pesca': '🎣', 'alimenta': '👾', 'carrera-carriles': '🏃', 'zona-segura': '🪂', kart: '🏎️', 'dj-mezclas': '🎧', 'oferta-relampago': '🛒', 'stream-chat': '📺', 'caja-fuerte': '🔐', ritmo: '🎵', 'chat-misterio': '💬',
+  'salta-responde': '🧒', 'camara-dedos': '🖐️', 'camara-globos': '🎈', 'camara-cabeza': '👃', 'camara-sino': '🙂', francotirador: '🏹', 'ritmo-palmas': '👏', 'dibuja-figura': '✏️', 'camara-clasificar': '🤏', 'opcion-multiple': '🔘', desliza: '✅', 'completar-letra': '🔤', 'calculo-rapido': '🧮', 'laberinto-sensor': '⚽', 'sopla': '🌬️', 'sintonizador': '📻', 'esquiva-atrapa': '🚀', 'catapulta': '🎯', 'pesca': '🎣', 'alimenta': '👾', 'carrera-carriles': '🏃', 'zona-segura': '🪂', kart: '🏎️', 'dj-mezclas': '🎧', 'oferta-relampago': '🛒', 'stream-chat': '📺', ritmo: '🎵', 'chat-misterio': '💬',
   'trazar-letras': '✏️', fracciones: '🍕', reloj: '🕒', 'camara-secuencia': '🪜', 'voz-laberinto': '🗣️', 'camara-escalada': '🧗', 'camara-baldosas': '🎯', 'camara-portales': '🌀', 'sudoku': '🔢', 'ingles': '🇬🇧', 'emociones': '😊', 'calendario': '📅', 'clasificar': '🗂️', 'partes': '🧩', 'tiempo': '⏳', 'mapa': '🗺️', 'celula-partes': '🔬', 'sistema-solar': '🪐', 'planta-partes': '🌱', 'mapa-america': '🌎', 'oraciones': '🧩', 'ahorcado': '🎈', 'silabas': '✂️', 'graficos': '📊', 'arreglos': '🔢', 'recta': '📍', 'geometria': '🔷', 'medidas': '⚖️', 'dinero': '💵', globos: '🎈', carrera: '🏁', atrapar: '🧺', 'sopa-letras': '🔍', unir: '🔗', memoria: '🃏', clasificar: '🗂️', ordenar: '↕️', 'ordenar-palabras': '🧱', patron: '🔁',
-  'detective-ortografia': '🕵️', 'lectura-karaoke': '🎤', pronunciacion: '🗣️', escucha: '👂', dictado: '✍️', respiracion: '🌬️', robot: '🤖', senas: '🤟', simulador: '🔬',
+  'detective-ortografia': '🕵️', 'lectura-karaoke': '🎤', pronunciacion: '🗣️', escucha: '👂', dictado: '✍️', robot: '🤖', simulador: '🔬',
 };
 
 /**

@@ -118,9 +118,9 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
           setPuntos((p) => p + ganados);
           setRacha(rachaAhora);
           setMejorRacha((m) => Math.max(m, rachaAhora));
-          setAviso({ tipo: 'ok', texto: rachaAhora > 1 ? `¡«${g.t}» sí! +${ganados} · racha ×${rachaAhora}` : `¡«${g.t}» sí! +${ganados}` });
+          setAviso({ tipo: 'ok', texto: rachaAhora > 1 ? `¡«${g.t}» sí! · racha ×${rachaAhora}` : `¡«${g.t}» sí!` });
           if (rachaAhora % 5 === 0) setConfeti((n) => n + 1);
-          explotar(g, `+${ganados}`);
+          explotar(g, '¡Bien!');
         } else {
           st.racha = 0;
           st.vidas -= 1;
@@ -226,7 +226,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         camara={camara}
         onSinCamara={pasarATocar}
         onEstado={(e) => (camEstado.current = e)}
-        claseEscena="escenario [--ratio:1.333] [--max:42rem] [--reservado:21rem]"
+        claseEscena="escenario esc-llena [--ratio:1.333] [--reservado:21rem]"
       >
         {(c) => {
           cursorRef.current = c;

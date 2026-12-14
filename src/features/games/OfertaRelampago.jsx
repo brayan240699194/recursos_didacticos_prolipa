@@ -191,7 +191,7 @@ export default function OfertaRelampago({ actividad, onComplete }) {
       sonar('moneda');
       esperar(() => sonar('correcto'), 140);
       vibrar([30, 30, 70]);
-      setAviso({ tipo: 'ok', texto: `¡Compra exitosa! +${p.total} puntos${nuevaRacha > 1 ? ` · racha de ${nuevaRacha}` : ''}` });
+      setAviso({ tipo: 'ok', texto: `¡Compra exitosa!${nuevaRacha > 1 ? ` · racha de ${nuevaRacha}` : ''}` });
     } else {
       irA('devolucion');
       errorEnRonda.current = true;
@@ -525,28 +525,6 @@ function Recibo({ recibo, tienda, explicacion, ultima, onSeguir }) {
           <p className="font-extrabold break-words">{recibo.nombre}</p>
         </div>
       </div>
-      <dl className="ofr-ticket mt-3 space-y-1 border-y-2 border-dashed py-2 text-sm font-bold tabular-nums">
-        <div className="flex justify-between">
-          <dt>Producto correcto</dt>
-          <dd>+{recibo.base}</dd>
-        </div>
-        <div className="flex justify-between">
-          <dt>Rapidez ({recibo.segundos} s)</dt>
-          <dd>+{recibo.rapidez}</dd>
-        </div>
-        {recibo.racha > 0 && (
-          <div className="flex justify-between">
-            <dt className="flex items-center gap-1">
-              <Flame className="size-4 text-[#ea580c]" aria-hidden="true" /> Racha ×{recibo.nuevaRacha}
-            </dt>
-            <dd>+{recibo.racha}</dd>
-          </div>
-        )}
-        <div className="flex justify-between pt-1 text-base font-black">
-          <dt>Total</dt>
-          <dd>+{recibo.total} pts</dd>
-        </div>
-      </dl>
       {explicacion && <p className="mt-3 font-bold">💡 {explicacion}</p>}
       <p className="ofr-suave mt-2 text-xs font-bold">Gracias por comprar en {tienda} ⚡</p>
       <Boton tamano="lg" className="mt-4 w-full" onClick={onSeguir} autoFocus>

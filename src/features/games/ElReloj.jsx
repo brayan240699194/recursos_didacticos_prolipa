@@ -118,7 +118,7 @@ export default function ElReloj({ actividad, onComplete }) {
     sonar('correcto');
     vibrar([30, 30, 60]);
     setAviso(null);
-    setResultado({ ok: true, texto: `¡Correcto! +${p.total} puntos${nuevaRacha > 1 ? ` · ${nuevaRacha} seguidas` : ''}`, explicacion: explicacionRonda(ronda) });
+    setResultado({ ok: true, texto: `¡Correcto!${nuevaRacha > 1 ? ` · ${nuevaRacha} seguidas` : ''}`, explicacion: explicacionRonda(ronda) });
     setEstado('resuelta');
   };
 

@@ -1,6 +1,6 @@
 import {
   BookOpen, BookOpenText, Bot, Brain, FlaskConical, Hand, HeartHandshake, Languages, Leaf, PiggyBank,
-  Puzzle, ShieldCheck, SpellCheck, Mic, Headphones, ListChecks, Shapes, Blocks, Microscope, Wind,
+  Puzzle, ShieldCheck, SpellCheck, Mic, Headphones, ListChecks, Shapes, Blocks, Microscope,
   LayoutGrid, Layers, Coins, GraduationCap, PartyPopper, CloudRain, Grid3x3, Cable, Rocket, Hand as Mano, ListOrdered, Calculator, Sigma, Landmark,
 } from 'lucide-react';
 import distintivo from '../../assets/prolipa-distintivo.png';
@@ -35,10 +35,8 @@ const POR_ACTIVIDAD = {
   'ordenar-palabras': Blocks,
   robot: Bot,
   simulador: Microscope,
-  senas: Hand,
   patron: Shapes,
   memoria: Layers,
-  respiracion: Wind,
   dictado: SpellCheck,
   'completar-letra': SpellCheck,
   monedas: Coins,
@@ -77,7 +75,7 @@ export function Distintivo({ className = 'size-9', alt = 'Prolipa · Vanguardia 
       src={className.includes('size-1') || className.includes('size-2') ? distintivo : distintivoSm}
       alt={alt}
       draggable="false"
-      className={`shrink-0 rounded-full bg-black shadow-tarjeta ring-2 ring-white/90 dark:ring-white/20 ${className}`}
+      className={`aspect-square max-w-none shrink-0 rounded-full bg-black object-cover shadow-tarjeta ring-2 ring-white/90 dark:ring-white/20 ${className}`}
     />
   );
 }

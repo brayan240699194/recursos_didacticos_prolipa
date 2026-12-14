@@ -22,6 +22,15 @@ export function puntosFijado({ restante = 0, racha = 1 } = {}) {
 }
 
 /** Normaliza las rondas: acepta `preguntas` como alias y `correcta` como índice o como texto de la opción. */
+/**
+ * Quita el «Chat,» del inicio de la pregunta (las preguntas de ejemplo lo traen y el juego ya
+ * se lo dice al chat: se repetía «Chat, Chat, …» en cada ronda). Deja la primera letra en mayúscula.
+ */
+export function sinVocativo(texto = '') {
+  const sin = String(texto).trim().replace(/^(?:chat\s*[,:!]\s*|chat\s+(?=[¿¡]|chat\b))+/i, '');
+  return sin.replace(/^([¿¡"«]*)(\p{L})/u, (_, signos, letra) => signos + letra.toUpperCase());
+}
+
 export function normalizarRondas(actividad = {}) {
   const crudas = Array.isArray(actividad.rondas) ? actividad.rondas : Array.isArray(actividad.preguntas) ? actividad.preguntas : [];
   return crudas
@@ -30,7 +39,7 @@ export function normalizarRondas(actividad = {}) {
       const opciones = r.opciones.map((o) => String(o ?? '').trim()).filter(Boolean).slice(0, 4);
       let correcta = typeof r.correcta === 'string' && !/^\d+$/.test(r.correcta) ? opciones.indexOf(r.correcta.trim()) : Number(r.correcta);
       if (opciones.length < 2 || !Number.isInteger(correcta) || correcta < 0 || correcta >= opciones.length) return null;
-      return { pregunta: String(r.pregunta || ''), opciones, correcta, explicacion: r.explicacion || '' };
+      return { pregunta: sinVocativo(r.pregunta || ''), opciones, correcta, explicacion: r.explicacion || '' };
     })
     .filter(Boolean);
 }

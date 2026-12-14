@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
-import { Dices, Flame, Goal, Hand, Keyboard, ShieldAlert, Smartphone } from 'lucide-react';
+import { Dices, Flame, Goal, Keyboard, Smartphone } from 'lucide-react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
+import AvisoSensor from './AvisoSensor.jsx';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
 import { GROSOR_POSTE, MAPAS, TABLERO, crearDetectorSacudida, golEn, inclinacionAEntrada, paso, postesDeArcos, puntosGol, suavizarLectura, zonasRespuesta } from '../../dominio/juegos/fisica.js';
@@ -203,7 +204,7 @@ export default function SensorMaze({ actividad, onComplete }) {
         segundos < 5 && '¡rapidísimo!',
         nuevaRacha > 1 && `racha ×${Math.min(3, 1 + (nuevaRacha - 1) * 0.5)}`,
       ].filter(Boolean);
-      setAviso({ tipo: 'ok', texto: `+${ganados}${extra.length ? ` · ${extra.join(' · ')}` : ''}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
+      setAviso({ tipo: 'ok', texto: `¡Muy bien!${extra.length ? ` · ${extra.join(' · ')}` : ''}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
       setTimeout(() => {
         setAviso(null);
         if (i + 1 >= rondas.length) setFase('fin');
@@ -443,15 +444,7 @@ export default function SensorMaze({ actividad, onComplete }) {
   return (
     <div className="tarjeta overflow-hidden" key={partida}>
       <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />
-
-      <div className="mb-3 flex items-start gap-2">
-        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
-        <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
-      </div>
-
-      {/* Modo de control activo */}
-      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
+      <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha}>
         <span className="chip bg-emerald-100 text-emerald-800 tabular-nums" aria-label={`${aciertos} goles`}>
           ⚽ {aciertos} {aciertos === 1 ? 'gol' : 'goles'}
         </span>
@@ -464,11 +457,7 @@ export default function SensorMaze({ actividad, onComplete }) {
           <span className="chip bg-sky-100 text-sky-800">
             <Smartphone className="size-4" aria-hidden="true" /> Inclina para mover · agita para mezclar
           </span>
-        ) : tactil ? (
-          <span className="chip bg-violet-100 text-violet-800">
-            <Hand className="size-4" aria-hidden="true" /> Arrastra el balón con el dedo
-          </span>
-        ) : (
+        ) : tactil ? null : (
           <span className="chip bg-violet-100 text-violet-800">
             <Keyboard className="size-4" aria-hidden="true" /> Flechas o WASD · Espacio para mezclar · o arrastra el balón
           </span>
@@ -491,20 +480,19 @@ export default function SensorMaze({ actividad, onComplete }) {
           </button>
         )}
         {modo !== 'sensor' && tactil && motivo !== 'inseguro' && (
-          <button type="button" className="font-extrabold text-marca-700 underline" onClick={activarSensores}>
-            Activar giroscopio
+          <button type="button" className="chip bg-marca-50 whitespace-nowrap text-marca-700 ring-1 ring-marca-200" onClick={activarSensores}>
+            <Smartphone className="size-4" aria-hidden="true" /> Activar giroscopio
           </button>
         )}
+      </Marcador>
+
+      <div className="mb-3 flex items-start gap-2">
+        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
+        <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
       </div>
 
       {modo !== 'sensor' && tactil && motivo && (
-        <p className="mb-3 flex items-start gap-2 rounded-2xl bg-amber-50 p-3 text-sm font-bold text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-800">
-          <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span>
-            {MOTIVOS[motivo]} Mientras tanto, puedes jugar arrastrando el balón.
-            {detalle && <span className="mt-1 block text-xs font-semibold opacity-70">Detalle: {detalle}</span>}
-          </span>
-        </p>
+        <AvisoSensor texto={MOTIVOS[motivo]} detalle={detalle} extra="Mientras tanto, puedes jugar arrastrando el balón." />
       )}
 
       <div className="escenario relative [--ratio:0.783] [--reservado:18rem]">

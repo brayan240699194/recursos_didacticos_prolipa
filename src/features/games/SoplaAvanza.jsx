@@ -240,7 +240,7 @@ export default function SoplaAvanza({ actividad, onComplete }) {
       setAciertos((a) => a + 1);
       setCelebra(muelle);
       setConfeti((c) => c + 1);
-      setAviso({ tipo: 'ok', texto: `¡Muy bien! +${ganados}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
+      setAviso({ tipo: 'ok', texto: `¡Muy bien!${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
       despues(ronda.explicacion ? 2800 : 2000, () => {
         setAviso(null);
         if (i + 1 >= rondas.length) return setFase('fin');

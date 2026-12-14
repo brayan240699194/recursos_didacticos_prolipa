@@ -37,9 +37,9 @@ export default function Riel({ grupos, etiqueta = 'Menú principal', arriba, pie
   return (
     <aside
       aria-label={etiqueta}
-      className={`group/riel fixed inset-y-0 left-0 z-40 hidden ${fijo ? 'w-64' : 'w-16'} flex-col overflow-x-hidden overflow-y-auto [scrollbar-width:thin] border-r border-borde bg-superficie px-3 py-4 transition-[width,box-shadow] duration-200 hover:w-64 hover:shadow-elevada hover:delay-75 has-[:focus-visible]:w-64 has-[:focus-visible]:shadow-elevada lg:flex`}
+      className={`group/riel fixed inset-y-0 left-0 z-40 hidden ${fijo ? 'w-64' : 'w-16'} flex-col overflow-x-hidden overflow-y-auto [scrollbar-width:none] border-r border-borde bg-superficie px-3 py-4 transition-[width,box-shadow] duration-200 ease-out will-change-[width] hover:w-64 hover:shadow-elevada has-[:focus-visible]:w-64 has-[:focus-visible]:shadow-elevada lg:flex`}
     >
-      <div className="mb-5 flex h-10 shrink-0 items-center gap-3 px-1">
+      <div className="mb-5 flex h-10 shrink-0 items-center gap-3 pl-0.5">
         <Distintivo className="size-9" />
         <span className={`truncate text-base leading-tight font-black whitespace-nowrap text-marca-600 ${visible}`}>
           Prolipa

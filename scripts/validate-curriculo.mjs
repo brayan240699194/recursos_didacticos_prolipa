@@ -25,7 +25,6 @@ try {
 
 const MODULOS = (data.materias || []).map((m) => m.id);
 const SIMULADORES = ['circuito', 'ciclo-agua', 'fracciones', 'monedas'];
-const DEDOS = ['pulgar', 'indice', 'medio', 'anular', 'menique'];
 const BLOQUES = ['avanzar', 'izquierda', 'derecha', 'luz', 'repetir'];
 const ids = new Set();
 const idUnico = (id, donde) => {
@@ -101,7 +100,6 @@ function validarActividad(a, donde) {
     case 'dj-mezclas':
     case 'oferta-relampago':
     case 'stream-chat':
-    case 'caja-fuerte':
     case 'ritmo':
     case 'chat-misterio':
       if (!a.rondas?.length) err(donde, 'necesita "rondas"');
@@ -189,22 +187,6 @@ function validarActividad(a, donde) {
       }
       if (a.preguntas) validarPreguntas(a.preguntas, donde);
       break;
-    case 'senas': {
-      if (!a.senas?.length) return err(donde, 'necesita "senas"');
-      const vistas = new Map();
-      a.senas.forEach((s, i) => {
-        const d = `${donde} › seña ${i + 1} (${s.nombre})`;
-        if (!s.nombre) err(d, 'falta "nombre"');
-        if (!s.dedos) return err(d, 'falta "dedos"');
-        DEDOS.forEach((dedo) => {
-          if (!(dedo in s.dedos) || ![0, 1, null].includes(s.dedos[dedo])) err(d, `"dedos.${dedo}" debe ser 1, 0 o null`);
-        });
-        const clave = DEDOS.map((x) => s.dedos[x]).join();
-        if (vistas.has(clave)) aviso(d, `tiene la misma forma de dedos que «${vistas.get(clave)}»: la cámara no podrá distinguirlas`);
-        vistas.set(clave, s.nombre);
-      });
-      break;
-    }
     case 'patron':
       if (!a.retos?.length) err(donde, 'necesita "retos"');
       (a.retos || []).forEach((r, i) => {
@@ -242,9 +224,6 @@ function validarActividad(a, donde) {
       if (!a.oraciones?.length) err(donde, 'necesita "oraciones"');
       (a.oraciones || []).forEach((o, i) => problemasOracion(o).forEach((p) => err(`${donde} › oración ${i + 1} (${o?.frase || ''})`, p)));
       if (a.vidas != null && !(Number.isInteger(a.vidas) && a.vidas >= 0 && a.vidas <= 9)) err(donde, '"vidas" debe ser un entero de 0 a 9');
-      break;
-    case 'respiracion':
-      if (['inhalar', 'exhalar'].some((k) => a[k] != null && !(a[k] > 0 && a[k] <= 10))) err(donde, 'inhalar/exhalar deben estar entre 1 y 10 segundos');
       break;
     default:
       if (PROBLEMAS_POR_TIPO[a.tipo]) PROBLEMAS_POR_TIPO[a.tipo](a).forEach((p) => err(donde, p));

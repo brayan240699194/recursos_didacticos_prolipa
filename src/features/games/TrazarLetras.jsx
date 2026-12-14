@@ -266,7 +266,7 @@ export default function TrazarLetras({ actividad, onComplete }) {
       if (est === 3) setConfeti((c) => c + 1);
       sonar(est === 3 ? 'victoria' : 'correcto');
       vibrar([30, 30, 60]);
-      terminarLetra({ ok: true, estrellas: est, puntos: p.total, texto: `¡Muy bien! +${p.total} puntos${nuevaRacha > 1 ? ` · ${nuevaRacha} seguidas` : ''}` });
+      terminarLetra({ ok: true, estrellas: est, puntos: p.total, texto: `¡Muy bien!${nuevaRacha > 1 ? ` · ${nuevaRacha} seguidas` : ''}` });
       return;
     }
     sonar('incorrecto');
@@ -371,9 +371,6 @@ export default function TrazarLetras({ actividad, onComplete }) {
         <p className="flex-1 text-lg font-black sm:text-xl">
           Traza «<span className="text-2xl">{letra}</span>»
         </p>
-        <span className="tz-puntos-bajo chip bg-marca-50 text-marca-700 tabular-nums" aria-label={`${puntos} puntos`}>
-          ⚡ {puntos}
-        </span>
         <span className="text-sm font-extrabold text-suave tabular-nums" aria-label={`Intento ${intento} de ${INTENTOS_LETRA}`}>
           Intento {Math.min(intento, INTENTOS_LETRA)}/{INTENTOS_LETRA}
         </span>

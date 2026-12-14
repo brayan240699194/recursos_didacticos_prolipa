@@ -167,8 +167,7 @@ export default function Race({ actividad, onComplete }) {
       setPuntos((x) => x + ganados);
       setTurbo((t) => t + 1);
       if (c >= 3 && c % 3 === 0) setConfeti((n) => n + 1);
-      const partes = [rapidez ? `rapidez +${rapidez}` : '', extra ? `racha +${extra}` : ''].filter(Boolean).join(' · ');
-      setAviso({ tipo: 'ok', texto: `¡Turbo! +${ganados}${partes ? ` (${partes})` : ''}${p.explicacion ? ` · ${p.explicacion}` : ''}` });
+      setAviso({ tipo: 'ok', texto: `¡Turbo!${p.explicacion ? ` · ${p.explicacion}` : ''}` });
       esperar(() => {
         setEleccion(null);
         setI((n) => n + 1);

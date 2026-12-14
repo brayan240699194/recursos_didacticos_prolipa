@@ -67,7 +67,7 @@ export default function MarcoRondas({ juego, onComplete }) {
     if (nuevaRacha >= 3 && nuevaRacha % 3 === 0) setConfeti((c) => c + 1);
     sonar('correcto');
     vibrar([30, 30, 60]);
-    setS((x) => ({ ...x, aviso: null, resultado: { ok: true, texto: `¡Correcto! +${p.total} puntos${nuevaRacha > 1 ? ` · ${nuevaRacha} seguidas` : ''}`, explicacion: juego.explicacion(ronda) } }));
+    setS((x) => ({ ...x, aviso: null, resultado: { ok: true, texto: `¡Correcto!${nuevaRacha > 1 ? ` · ${nuevaRacha} seguidas` : ''}`, explicacion: juego.explicacion(ronda) } }));
   };
 
   const perder = () => {

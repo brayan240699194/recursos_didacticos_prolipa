@@ -287,7 +287,7 @@ export default function CofrePalmas({ actividad, onComplete }) {
       if (nuevaRacha % 3 === 0) setConfeti((c) => c + 1);
       sonar(nuevaRacha >= 3 ? 'racha' : 'correcto');
       vibrar([90, 60, 160]);
-      setAviso({ tipo: 'ok', texto: `¡Cofre abierto! +${ganados}` });
+      setAviso({ tipo: 'ok', texto: `¡Cofre abierto!` });
       despues(2300, avanzar);
       return;
     }

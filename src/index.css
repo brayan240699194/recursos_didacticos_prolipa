@@ -393,7 +393,8 @@
 /* Juegos con tarjeta propia dentro del recuadro: la tarjeta llena el alto y centra su contenido. Si la tarjeta ES la rejilla
    (escenario + controles), se conserva esa rejilla y solo se centra; si no, se centra en columna. */
 .ajuste-caja > .modo-juego > .tarjeta:not(.inicio-juego, .mj, .rl, .fr) { min-height: 100%; }
-.ajuste-caja > .modo-juego > .tarjeta:not(.inicio-juego, .mj, .rl, .fr):not(:has(> .escenario)) { display: flex; flex-direction: column; justify-content: center; }
+/* Los juegos de cámara quedan fuera: tienen su propio diseño (cabecera a la izquierda y escenario grande en horizontal). */
+.ajuste-caja > .modo-juego > .tarjeta:not(.inicio-juego, .mj, .rl, .fr):not(:has(> .escenario, > .esc-camara, > .cd-numeros)) { display: flex; flex-direction: column; justify-content: center; }
 .ajuste-caja > .modo-juego > .tarjeta:not(.inicio-juego):has(> .escenario) { align-content: center !important; align-items: center !important; }
 .vista-completa .ajuste-caja > .modo-juego > .tarjeta:not(.inicio-juego) { border: 0; box-shadow: none; background: transparent; max-width: 96rem; margin-inline: auto; width: 100%; }
 /* Celular en vertical: la escena ignora su proporción y llena todo el alto libre (lo mide useEscenarioLibre).
@@ -444,6 +445,36 @@
   .modo-juego > .tarjeta, .modo-juego > :is(.mj, .rl, .fr) { padding: .5rem .75rem; }
   .modo-juego > :is(.mj, .rl, .fr), .modo-juego > .tarjeta:has(> :is(.esc-camara, .cd-numeros)) { --alto-juego: calc(100dvh - 3.5rem); }
 }
+/* Barra superior del estudiante en celular y tablet, como las historias de WhatsApp (`useBarraAlDesplazar` escribe
+   --p y --q según el desplazamiento): al bajar, la barra azul se encoge hasta una píldora de íconos en el centro
+   (el buscador queda como lupa, los números de racha y XP se esconden) y luego sube y se desvanece. */
+@media (max-width: 1023.98px) {
+  .barra-movil { --p: 0; --q: 0; }
+  .barra-movil .barra-franja { padding-top: calc(.75rem - var(--p) * .375rem); padding-bottom: calc(.5rem - var(--p) * .25rem); transform: translate3d(0, calc(var(--q) * -100%), 0); will-change: transform; }
+  .barra-movil .barra-franja::after { opacity: calc(1 - var(--q)); }
+  .barra-movil .barra-marca { width: calc(100% - var(--p) * (100% - 16rem)); max-width: 100%; margin-inline: auto; opacity: calc(1 - var(--q)); transform: scale(calc(1 - var(--q) * .4)); transform-origin: 50% 0; }
+  .barra-movil .barra-fila { height: calc(4rem - var(--p) * 1rem); padding-inline: calc(.75rem - var(--p) * .25rem); }
+  /* Buscador: la caja se vuelve una lupa blanca suelta, igual que la campana (sin círculo blanco), hasta volver arriba. */
+  .barra-movil .barra-buscar { max-width: calc(2.25rem + (1 - var(--p)) * 28.5rem); }
+  .barra-movil .barra-buscar input {
+    height: calc(2.75rem - var(--p) * .5rem);
+    padding-right: calc((1 - var(--p)) * 2.25rem);
+    padding-left: calc(2.5rem - var(--p) * .25rem);
+    background-color: color-mix(in srgb, var(--color-fondo) calc((1 - var(--p)) * 100%), transparent);
+    border-color: color-mix(in srgb, var(--color-borde) calc((1 - var(--p)) * 100%), transparent);
+    color: color-mix(in srgb, var(--color-tinta) calc((1 - var(--p)) * 100%), transparent);
+  }
+  .barra-movil .barra-buscar input::placeholder { opacity: calc(1 - var(--p) * 2.5); }
+  .barra-movil .barra-buscar [role="search"] > svg:first-child {
+    left: calc(.875rem - var(--p) * .34rem);
+    width: calc(1.125rem + var(--p) * .125rem);
+    height: calc(1.125rem + var(--p) * .125rem);
+    color: color-mix(in srgb, var(--color-suave) calc((1 - var(--p)) * 100%), #ffffff);
+  }
+  .barra-movil :is(.barra-num, .barra-nombre, .barra-logo, .barra-sep) { max-width: calc((1 - var(--p)) * 10rem); opacity: calc(1 - var(--p) * 2); overflow: hidden; }
+  .barra-movil .barra-num { display: inline-block; max-width: calc((1 - var(--p)) * 3rem); }
+  .barra-movil[data-oculta="1"] .barra-franja { visibility: hidden; }
+}
 /* Celular en horizontal: la barra inferior pone el ícono junto al nombre (fila más baja). */
 @media (orientation: landscape) and (max-height: 500px) {
   .nav-inferior > a { flex-direction: row; justify-content: center; gap: .4rem; padding-block: .3rem; }
@@ -468,6 +499,13 @@
 /* Pantalla muy ancha: una columna vacía igual a la de la cabecera deja el escenario centrado en la pantalla. */
 @media (min-width: 1280px) and (orientation: landscape) {
   .modo-juego > .tarjeta:has(> .esc-camara) { --cab: clamp(14rem, 22vw, 22rem); grid-template-columns: var(--cab) minmax(0, 1fr) var(--cab); }
+}
+/* Unidad de las escenas con cámara: 1 % del ancho en 4:3 (no crece si la escena es más ancha). */
+.escenario { --u: min(1cqw, 1.333cqh); }
+/* Escenario ancho (`esc-ancha`: pinza, escalada, dispara): en horizontal llena todo el ancho y alto libres (hasta 2:1), sin la columna espejo. */
+@media (min-width: 640px) and (orientation: landscape) {
+  .modo-juego .tarjeta > .esc-camara > .esc-area > .escenario.esc-ancha { width: min(100cqw, 200cqh); height: min(100cqh, 75cqw); aspect-ratio: auto; }
+  .modo-juego > .tarjeta:has(> .esc-camara .esc-ancha) { grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr); }
 }
 /* Texto de ayuda de los juegos con cámara: más claro en el modo nocturno. */
 :root.oscuro .modo-juego .tarjeta:has(> :is(.esc-camara, .cd-numeros)) > p[role="status"].text-suave { color: #cbd5e1; }

@@ -223,9 +223,9 @@ function Partida({ rondas, onComplete, onRepetir }) {
       setRacha(nuevaRacha);
       setMejorRacha((m) => Math.max(m, nuevaRacha));
       setPuntos((s) => s + ganados);
-      setChispa({ id: Date.now(), x: `${(pos.x / W) * 100}%`, y: `${(pos.y / H) * 100}%`, texto: `+${ganados}` });
+      setChispa({ id: Date.now(), x: `${(pos.x / W) * 100}%`, y: `${(pos.y / H) * 100}%`, texto: '¡Bien!' });
       const extra = e.ronda.explicacion ? ` ${e.ronda.explicacion}` : '';
-      setAviso({ tipo: 'ok', texto: `¡En el blanco! +${ganados}${extra}` });
+      setAviso({ tipo: 'ok', texto: `¡En el blanco!${extra}` });
       if (nuevaRacha % 3 === 0 || i + 1 >= total) setConfeti((c) => c + 1);
       siguiente(vidas, extra ? PAUSA_MS + 1200 : PAUSA_MS);
       return;

@@ -198,7 +198,7 @@ export default function StreamChat({ actividad, onComplete }) {
       vibrar([40, 30, 80]);
       setAviso({
         tipo: 'ok',
-        texto: `📌 ¡Fijado! +${ganados} · ${tiempo.toFixed(1)} s${nuevaRacha > 1 ? ` · racha ×${nuevaRacha}` : ''}${ronda.explicacion ? ` — ${ronda.explicacion}` : ''}`,
+        texto: `📌 ¡Fijado! · ${tiempo.toFixed(1)} s${nuevaRacha > 1 ? ` · racha ×${nuevaRacha}` : ''}${ronda.explicacion ? ` — ${ronda.explicacion}` : ''}`,
       });
       esperar(siguiente, 2600 + Math.min(3000, (ronda.explicacion || '').length * 35));
     } else if (r === 'falso') {

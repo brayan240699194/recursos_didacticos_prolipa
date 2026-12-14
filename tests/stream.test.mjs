@@ -8,6 +8,7 @@ import {
   fluctuarEspectadores,
   generarBloque,
   normalizarRondas,
+  sinVocativo,
   puntosFijado,
   tiempoMedio,
   velocidadChat,
@@ -91,4 +92,16 @@ test('espectadores acotados y tiempo medio', () => {
   assert.ok(v >= 120);
   assert.equal(tiempoMedio([]), 0);
   assert.equal(tiempoMedio([2, 3, 4.5]), 3.2);
+});
+
+test('sinVocativo: quita «Chat,» del inicio para no repetirlo en cada ronda', () => {
+  assert.equal(sinVocativo('Chat, ¿cuántos dedos tiene una mano?'), '¿Cuántos dedos tiene una mano?');
+  assert.equal(sinVocativo('chat chat, ¿qué animal dice «miau»?'), '¿Qué animal dice «miau»?');
+  assert.equal(sinVocativo('¿Qué es un chat?'), '¿Qué es un chat?');
+  assert.equal(normalizarRondas({ rondas: [{ pregunta: 'Chat, ¿2 + 2?', opciones: ['4', '5'], correcta: 0 }] })[0].pregunta, '¿2 + 2?');
+});
+
+test('sinVocativo: no toca palabras que empiezan con «chat»', () => {
+  assert.equal(sinVocativo('Chatbot es un programa que conversa'), 'Chatbot es un programa que conversa');
+  assert.equal(sinVocativo('Chat GPT es una IA'), 'Chat GPT es una IA');
 });

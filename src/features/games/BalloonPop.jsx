@@ -183,7 +183,7 @@ export default function BalloonPop({ actividad, onComplete }) {
       esperar(() => sonar('correcto'), 110);
       vibrar([30, 30, 60]);
       setEstados((s) => ({ ...s, [k]: 'reventado' }));
-      if (caja && padre) setChispa({ x: caja.left - padre.left + caja.width / 2, y: caja.top - padre.top + 50, texto: `+${ganados}`, id: Date.now() });
+      if (caja && padre) setChispa({ x: caja.left - padre.left + caja.width / 2, y: caja.top - padre.top + 50, texto: '¡Bien!', id: Date.now() });
       setPuntos((x) => x + ganados);
       setRacha(nuevaRacha);
       setMejorRacha((m) => Math.max(m, nuevaRacha));
@@ -191,8 +191,7 @@ export default function BalloonPop({ actividad, onComplete }) {
       if (nuevaRacha >= 3 && nuevaRacha % 3 === 0) setConfeti((c) => c + 1);
       setResultado('ok');
       setEtapa('resuelta');
-      const partes = [rapidez ? `rapidez +${rapidez}` : '', extra ? `racha +${extra}` : ''].filter(Boolean).join(' · ');
-      setAviso({ tipo: 'ok', texto: `¡PUM! +${ganados}${partes ? ` (${partes})` : ''}${nuevaRacha > 1 ? ` · ¡${nuevaRacha} seguidos!` : ''}` });
+      setAviso({ tipo: 'ok', texto: `¡PUM!${nuevaRacha > 1 ? ` · ¡${nuevaRacha} seguidos!` : ''}` });
       // Sin explicación que leer: avanza sola
       if (!p.explicacion) esperar(() => avanzar(), reducido ? 700 : 1100);
     } else {

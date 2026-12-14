@@ -214,11 +214,11 @@ export default function Catapulta({ actividad, onComplete }) {
         setPuntos((p) => p + ganados);
         setAciertos((a) => a + 1);
         setConfeti((c) => c + 1);
-        chispa(o.x, o.diana.y, '#22c55e', `+${ganados}`);
+        chispa(o.x, o.diana.y, '#22c55e', '¡Bien!');
         const extra = [intentos.current === 1 && '¡al primer tiro!', nuevaRacha > 1 && `racha ×${Math.min(3, 1 + (nuevaRacha - 1) * 0.5)}`].filter(Boolean);
         setAviso({
           tipo: 'ok',
-          texto: `¡Derribaste la torre! +${ganados}${extra.length ? ` · ${extra.join(' · ')}` : ''}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}`,
+          texto: `¡Derribaste la torre!${extra.length ? ` · ${extra.join(' · ')}` : ''}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}`,
         });
         programar(
           () => {

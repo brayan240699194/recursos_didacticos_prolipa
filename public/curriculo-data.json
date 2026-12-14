@@ -494,42 +494,6 @@
           "icono": "💛",
           "lecciones": [
             {
-              "id": "g1-u2-l1",
-              "titulo": "¡Hola en señas!",
-              "icono": "🤟",
-              "modulo": "senas",
-              "xp": 20,
-              "monedas": 6,
-              "actividades": [
-                {
-                  "tipo": "senas",
-                  "lengua": "LSEC (referencial)",
-                  "titulo": "Mis primeras señas",
-                  "instruccion": "Mira cada seña, imítala con tu mano y luego practica.",
-                  "senas": [
-                    {
-                      "nombre": "Hola",
-                      "emoji": "👋",
-                      "descripcion": "Mano abierta, palma al frente. Muévela de lado a lado.",
-                      "dedos": { "pulgar": 1, "indice": 1, "medio": 1, "anular": 1, "menique": 1 }
-                    },
-                    {
-                      "nombre": "Bien",
-                      "emoji": "👍",
-                      "descripcion": "Puño cerrado con el pulgar hacia arriba.",
-                      "dedos": { "pulgar": 1, "indice": 0, "medio": 0, "anular": 0, "menique": 0 }
-                    },
-                    {
-                      "nombre": "Te quiero",
-                      "emoji": "🤟",
-                      "descripcion": "Pulgar, índice y meñique arriba; medio y anular doblados.",
-                      "dedos": { "pulgar": 1, "indice": 1, "medio": 0, "anular": 0, "menique": 1 }
-                    }
-                  ]
-                }
-              ]
-            },
-            {
               "id": "g1-u2-l2",
               "titulo": "¿Cómo me siento?",
               "icono": "😊",
@@ -558,16 +522,6 @@
                       "correcta": 0
                     }
                   ]
-                },
-                {
-                  "tipo": "respiracion",
-                  "titulo": "Respira como un globo",
-                  "instruccion": "Sigue el círculo: cuando crece, inhalas; cuando se achica, exhalas.",
-                  "ciclos": 3,
-                  "inhalar": 3,
-                  "sostener": 1,
-                  "exhalar": 4,
-                  "mensajeFinal": "Cuando sientas enojo o miedo, respira como un globo. 🎈"
                 }
               ]
             },
@@ -1789,62 +1743,6 @@
               ]
             },
             {
-              "id": "g1-demo-prog-caja",
-              "titulo": "Decodificador de caja fuerte",
-              "icono": "🔐",
-              "modulo": "programacion",
-              "xp": 30,
-              "monedas": 8,
-              "desbloqueada": true,
-              "actividades": [
-                {
-                  "tipo": "caja-fuerte",
-                  "titulo": "Decodificador de caja fuerte",
-                  "instruccion": "Gira los anillos hasta formar la respuesta correcta en la ventana de lectura y pulsa «Abrir».",
-                  "rondas": [
-                    {
-                      "pregunta": "¿Qué número va después del 4?",
-                      "opciones": [
-                        "5",
-                        "3",
-                        "7"
-                      ],
-                      "correcta": 0,
-                      "explicacion": "Contamos 1, 2, 3, 4, 5."
-                    },
-                    {
-                      "pregunta": "¿Qué orden apaga al robot?",
-                      "opciones": [
-                        "Parar",
-                        "Saltar",
-                        "Correr"
-                      ],
-                      "correcta": 0,
-                      "explicacion": "Parar detiene al robot."
-                    },
-                    {
-                      "pregunta": "¿De qué color es el cielo en un día soleado?",
-                      "opciones": [
-                        "Azul",
-                        "Rojo",
-                        "Negro"
-                      ],
-                      "correcta": 0
-                    },
-                    {
-                      "pregunta": "¿Cuánto es 2 + 2?",
-                      "opciones": [
-                        "4",
-                        "5",
-                        "3"
-                      ],
-                      "correcta": 0
-                    }
-                  ]
-                }
-              ]
-            },
-            {
               "id": "g1-demo-prog-stream",
               "titulo": "Moderador del directo",
               "icono": "📺",
@@ -2282,49 +2180,6 @@
           "descripcion": "Números en señas, ahorro, memoria y empatía.",
           "icono": "🤝",
           "lecciones": [
-            {
-              "id": "g2-u2-l1",
-              "titulo": "Números en señas",
-              "icono": "🔢",
-              "modulo": "senas",
-              "xp": 20,
-              "monedas": 6,
-              "actividades": [
-                {
-                  "tipo": "senas",
-                  "lengua": "LSEC (referencial)",
-                  "titulo": "Cuento con mis manos",
-                  "instruccion": "Aprende los números del 1 al 5 en señas.",
-                  "senas": [
-                    {
-                      "nombre": "1",
-                      "descripcion": "Solo el dedo índice arriba.",
-                      "dedos": { "pulgar": 0, "indice": 1, "medio": 0, "anular": 0, "menique": 0 }
-                    },
-                    {
-                      "nombre": "2",
-                      "descripcion": "Índice y medio arriba.",
-                      "dedos": { "pulgar": 0, "indice": 1, "medio": 1, "anular": 0, "menique": 0 }
-                    },
-                    {
-                      "nombre": "3",
-                      "descripcion": "Pulgar, índice y medio arriba.",
-                      "dedos": { "pulgar": 1, "indice": 1, "medio": 1, "anular": 0, "menique": 0 }
-                    },
-                    {
-                      "nombre": "4",
-                      "descripcion": "Cuatro dedos arriba; el pulgar doblado sobre la palma.",
-                      "dedos": { "pulgar": 0, "indice": 1, "medio": 1, "anular": 1, "menique": 1 }
-                    },
-                    {
-                      "nombre": "5",
-                      "descripcion": "Los cinco dedos extendidos.",
-                      "dedos": { "pulgar": 1, "indice": 1, "medio": 1, "anular": 1, "menique": 1 }
-                    }
-                  ]
-                }
-              ]
-            },
             {
               "id": "g2-u2-l2",
               "titulo": "¿Necesito o quiero?",
@@ -2899,44 +2754,6 @@
           "descripcion": "Alfabeto en señas, alcancía, números y calma.",
           "icono": "🧭",
           "lecciones": [
-            {
-              "id": "g3-u2-l1",
-              "titulo": "Alfabeto: L, V, Y, I",
-              "icono": "🔤",
-              "modulo": "senas",
-              "xp": 25,
-              "monedas": 6,
-              "actividades": [
-                {
-                  "tipo": "senas",
-                  "lengua": "LSEC (referencial)",
-                  "titulo": "Letras con mis manos",
-                  "instruccion": "Aprende estas letras del alfabeto manual.",
-                  "senas": [
-                    {
-                      "nombre": "L",
-                      "descripcion": "Pulgar e índice extendidos formando una L.",
-                      "dedos": { "pulgar": 1, "indice": 1, "medio": 0, "anular": 0, "menique": 0 }
-                    },
-                    {
-                      "nombre": "V",
-                      "descripcion": "Índice y medio arriba y separados.",
-                      "dedos": { "pulgar": 0, "indice": 1, "medio": 1, "anular": 0, "menique": 0 }
-                    },
-                    {
-                      "nombre": "Y",
-                      "descripcion": "Pulgar y meñique extendidos; los demás doblados.",
-                      "dedos": { "pulgar": 1, "indice": 0, "medio": 0, "anular": 0, "menique": 1 }
-                    },
-                    {
-                      "nombre": "I",
-                      "descripcion": "Solo el meñique arriba; el pulgar sobre los dedos doblados.",
-                      "dedos": { "pulgar": 0, "indice": 0, "medio": 0, "anular": 0, "menique": 1 }
-                    }
-                  ]
-                }
-              ]
-            },
             {
               "id": "g3-u2-l2",
               "titulo": "La alcancía",
@@ -3515,44 +3332,6 @@
           "icono": "🧠",
           "lecciones": [
             {
-              "id": "g4-u2-l1",
-              "titulo": "Alfabeto: A, B, D, W",
-              "icono": "🔤",
-              "modulo": "senas",
-              "xp": 25,
-              "monedas": 6,
-              "actividades": [
-                {
-                  "tipo": "senas",
-                  "lengua": "LSEC (referencial)",
-                  "titulo": "Más letras",
-                  "instruccion": "Aprende y practica estas letras.",
-                  "senas": [
-                    {
-                      "nombre": "A",
-                      "descripcion": "Puño cerrado con el pulgar pegado al costado del índice.",
-                      "dedos": { "pulgar": null, "indice": 0, "medio": 0, "anular": 0, "menique": 0 }
-                    },
-                    {
-                      "nombre": "B",
-                      "descripcion": "Cuatro dedos juntos y arriba; pulgar doblado sobre la palma.",
-                      "dedos": { "pulgar": 0, "indice": 1, "medio": 1, "anular": 1, "menique": 1 }
-                    },
-                    {
-                      "nombre": "D",
-                      "descripcion": "Índice arriba; los demás dedos se curvan y tocan el pulgar.",
-                      "dedos": { "pulgar": null, "indice": 1, "medio": 0, "anular": 0, "menique": 0 }
-                    },
-                    {
-                      "nombre": "W",
-                      "descripcion": "Índice, medio y anular arriba y separados.",
-                      "dedos": { "pulgar": 0, "indice": 1, "medio": 1, "anular": 1, "menique": 0 }
-                    }
-                  ]
-                }
-              ]
-            },
-            {
               "id": "g4-u2-l2",
               "titulo": "Mi primer presupuesto",
               "icono": "📋",
@@ -3650,15 +3429,6 @@
                       "correcta": 0
                     }
                   ]
-                },
-                {
-                  "tipo": "respiracion",
-                  "titulo": "Respiración del cuadrado",
-                  "instruccion": "Sigue el círculo: cuando crece, inhalas; cuando se achica, exhalas.",
-                  "ciclos": 3,
-                  "inhalar": 4,
-                  "sostener": 4,
-                  "exhalar": 4
                 }
               ]
             }
@@ -4332,63 +4102,6 @@
                       "pregunta": "Antes de enviar un mensaje cuando estás enojado, es mejor…",
                       "opciones": ["Enviarlo rápido", "Esperar, respirar y releerlo", "Escribirlo en MAYÚSCULAS"],
                       "correcta": 1
-                    }
-                  ]
-                },
-                {
-                  "tipo": "respiracion",
-                  "titulo": "Pausa antes de responder",
-                  "instruccion": "Sigue el círculo: cuando crece, inhalas; cuando se achica, exhalas.",
-                  "ciclos": 3,
-                  "inhalar": 4,
-                  "sostener": 2,
-                  "exhalar": 5
-                }
-              ]
-            },
-            {
-              "id": "g5-u2-l3",
-              "titulo": "Repaso del alfabeto",
-              "icono": "🔤",
-              "modulo": "senas",
-              "xp": 25,
-              "monedas": 6,
-              "actividades": [
-                {
-                  "tipo": "senas",
-                  "lengua": "LSEC (referencial)",
-                  "titulo": "Repaso de letras",
-                  "instruccion": "Repasa las letras que ya conoces.",
-                  "senas": [
-                    {
-                      "nombre": "B",
-                      "descripcion": "Cuatro dedos juntos y arriba; pulgar doblado sobre la palma.",
-                      "dedos": { "pulgar": 0, "indice": 1, "medio": 1, "anular": 1, "menique": 1 }
-                    },
-                    {
-                      "nombre": "I",
-                      "descripcion": "Solo el meñique arriba; el pulgar sobre los dedos doblados.",
-                      "dedos": { "pulgar": 0, "indice": 0, "medio": 0, "anular": 0, "menique": 1 }
-                    },
-                    {
-                      "nombre": "L",
-                      "descripcion": "Pulgar e índice extendidos formando una L.",
-                      "dedos": { "pulgar": 1, "indice": 1, "medio": 0, "anular": 0, "menique": 0 }
-                    },
-                    {
-                      "nombre": "V",
-                      "descripcion": "Índice y medio arriba y separados.",
-                      "dedos": { "pulgar": 0, "indice": 1, "medio": 1, "anular": 0, "menique": 0 }
-                    },
-                    {
-                      "nombre": "W",
-                      "descripcion": "Índice, medio y anular arriba y separados.",
-                      "dedos": { "pulgar": 0, "indice": 1, "medio": 1, "anular": 1, "menique": 0 }
-                    },
-                    {
-                      "nombre": "Y",
-                      "descripcion": "Pulgar y meñique extendidos; los demás doblados.",
-                      "dedos": { "pulgar": 1, "indice": 0, "medio": 0, "anular": 0, "menique": 1 }
                     }
                   ]
                 }
@@ -5236,47 +4949,6 @@
               ]
             },
             {
-              "id": "g6-u2-l3",
-              "titulo": "Saludos en señas",
-              "icono": "👋",
-              "modulo": "senas",
-              "xp": 25,
-              "monedas": 6,
-              "actividades": [
-                {
-                  "tipo": "senas",
-                  "lengua": "LSEC (referencial)",
-                  "titulo": "Repaso: saludos",
-                  "instruccion": "Repasa las señas para saludar y expresar cariño.",
-                  "senas": [
-                    {
-                      "nombre": "Hola",
-                      "emoji": "👋",
-                      "descripcion": "Mano abierta, palma al frente. Muévela de lado a lado.",
-                      "dedos": { "pulgar": 1, "indice": 1, "medio": 1, "anular": 1, "menique": 1 }
-                    },
-                    {
-                      "nombre": "Bien",
-                      "emoji": "👍",
-                      "descripcion": "Puño cerrado con el pulgar hacia arriba.",
-                      "dedos": { "pulgar": 1, "indice": 0, "medio": 0, "anular": 0, "menique": 0 }
-                    },
-                    {
-                      "nombre": "Te quiero",
-                      "emoji": "🤟",
-                      "descripcion": "Pulgar, índice y meñique arriba; medio y anular doblados.",
-                      "dedos": { "pulgar": 1, "indice": 1, "medio": 0, "anular": 0, "menique": 1 }
-                    },
-                    {
-                      "nombre": "L",
-                      "descripcion": "Pulgar e índice extendidos formando una L.",
-                      "dedos": { "pulgar": 1, "indice": 1, "medio": 0, "anular": 0, "menique": 0 }
-                    }
-                  ]
-                }
-              ]
-            },
-            {
               "id": "g6-u2-l4",
               "titulo": "Pensamiento computacional",
               "icono": "🧠",
@@ -6037,64 +5709,6 @@
                     { "texto": "Compararme con fotos editadas", "icono": "🤳", "categoria": "nosano" },
                     { "texto": "Hablar con alguien cuando me siento mal", "icono": "🫂", "categoria": "sano" },
                     { "texto": "Silenciar notificaciones al estudiar", "icono": "🔕", "categoria": "sano" }
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "g7-u2-l3",
-              "titulo": "Alfabeto de práctica",
-              "icono": "🔤",
-              "modulo": "senas",
-              "xp": 25,
-              "monedas": 6,
-              "actividades": [
-                {
-                  "tipo": "senas",
-                  "lengua": "LSEC (referencial)",
-                  "titulo": "Desafío de letras",
-                  "instruccion": "Practica todas las letras que aprendiste.",
-                  "senas": [
-                    {
-                      "nombre": "A",
-                      "descripcion": "Puño cerrado con el pulgar pegado al costado del índice.",
-                      "dedos": { "pulgar": null, "indice": 0, "medio": 0, "anular": 0, "menique": 0 }
-                    },
-                    {
-                      "nombre": "B",
-                      "descripcion": "Cuatro dedos juntos y arriba; pulgar doblado sobre la palma.",
-                      "dedos": { "pulgar": 0, "indice": 1, "medio": 1, "anular": 1, "menique": 1 }
-                    },
-                    {
-                      "nombre": "D",
-                      "descripcion": "Índice arriba; los demás dedos se curvan y tocan el pulgar.",
-                      "dedos": { "pulgar": null, "indice": 1, "medio": 0, "anular": 0, "menique": 0 }
-                    },
-                    {
-                      "nombre": "I",
-                      "descripcion": "Solo el meñique arriba; el pulgar sobre los dedos doblados.",
-                      "dedos": { "pulgar": 0, "indice": 0, "medio": 0, "anular": 0, "menique": 1 }
-                    },
-                    {
-                      "nombre": "L",
-                      "descripcion": "Pulgar e índice extendidos formando una L.",
-                      "dedos": { "pulgar": 1, "indice": 1, "medio": 0, "anular": 0, "menique": 0 }
-                    },
-                    {
-                      "nombre": "V",
-                      "descripcion": "Índice y medio arriba y separados.",
-                      "dedos": { "pulgar": 0, "indice": 1, "medio": 1, "anular": 0, "menique": 0 }
-                    },
-                    {
-                      "nombre": "W",
-                      "descripcion": "Índice, medio y anular arriba y separados.",
-                      "dedos": { "pulgar": 0, "indice": 1, "medio": 1, "anular": 1, "menique": 0 }
-                    },
-                    {
-                      "nombre": "Y",
-                      "descripcion": "Pulgar y meñique extendidos; los demás doblados.",
-                      "dedos": { "pulgar": 1, "indice": 0, "medio": 0, "anular": 0, "menique": 1 }
-                    }
                   ]
                 }
               ]

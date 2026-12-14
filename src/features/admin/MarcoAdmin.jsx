@@ -182,11 +182,13 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
         </div>
       </header>
 
-      <div className="flex gap-5 px-2 pb-3 sm:px-5 sm:pb-5 lg:px-6">
+      <div className="mt-3 flex gap-5 px-2 pb-3 sm:mt-4 sm:px-5 sm:pb-5 lg:px-6">
         <div className="min-h-[calc(100dvh-5.5rem)] min-w-0 flex-1 rounded-2xl border border-borde bg-superficie shadow-tarjeta">
-          <div className="z-20 rounded-t-2xl sm:sticky sm:top-0 border-b border-borde bg-superficie/95 px-4 pt-3 pb-3 backdrop-blur sm:px-6 sm:pt-4">
+          {/* Franja superior solo si tiene algo: pestañas (celular) o ayuda/acciones. Vacía dejaba una línea y un hueco. */}
+          {(delArea.length > 1 || s?.ayuda || acciones) && (
+          <div className={`z-20 rounded-t-2xl sm:sticky sm:top-0 border-b border-borde bg-superficie/95 px-4 pt-3 pb-3 backdrop-blur sm:px-6 sm:pt-4 ${s?.ayuda || acciones ? '' : 'lg:hidden'}`}>
             {delArea.length > 1 && (
-              <div className="-mx-1 mb-3 flex gap-1 overflow-x-auto pb-1 lg:hidden" role="tablist" aria-label={`Secciones de ${area.nombre}`}>
+              <div className={`-mx-1 flex ${s?.ayuda || acciones ? 'mb-3' : ''} gap-1 overflow-x-auto pb-1 lg:hidden`} role="tablist" aria-label={`Secciones de ${area.nombre}`}>
                 {delArea.map(([id, x]) => (
                   <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => elegir(id)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${tab === id ? ACTIVO : 'bg-fondo text-tinta/80'}`}>
                     {x.nombre}
@@ -203,6 +205,7 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
               </div>
             )}
           </div>
+          )}
           <div className="space-y-4 p-3 sm:p-6">
             {avisos}
             <main className="min-w-0">{children}</main>

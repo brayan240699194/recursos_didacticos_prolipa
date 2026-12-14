@@ -101,9 +101,8 @@ export default function ConnectPairs({ actividad, onComplete }) {
       setMejorRacha((m) => Math.max(m, nuevaRacha));
       const a = pos[`i${kIzq}`];
       const b = pos[`d${kIzq}`];
-      if (a && b) setChispa({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, texto: `+${ganados}`, id: Date.now() });
-      const partes = [rapidez ? `rapidez +${rapidez}` : '', extra ? `racha +${extra}` : ''].filter(Boolean).join(' · ');
-      setAviso({ tipo: 'ok', texto: `¡Pareja! «${actividad.pares[kIzq][0]}» + «${actividad.pares[kIzq][1]}» · +${ganados}${partes ? ` (${partes})` : ''}` });
+      if (a && b) setChispa({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, texto: '¡Bien!', id: Date.now() });
+      setAviso({ tipo: 'ok', texto: `¡Pareja! «${actividad.pares[kIzq][0]}» + «${actividad.pares[kIzq][1]}»` });
       if (nuevos.length === total) {
         terminado.current = true;
         setConfeti((c) => c + 1);

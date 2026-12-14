@@ -33,7 +33,7 @@ export default function MenuPerfil({ etiqueta, boton, titulo, subtitulo, childre
         aria-expanded={abierto}
         aria-haspopup="menu"
         aria-label={etiqueta}
-        className="flex items-center gap-2 rounded-full p-0.5 pr-1.5 transition hover:bg-superficie"
+        className="flex items-center gap-2 rounded-full p-0.5 pr-1.5 transition hover:bg-white/15"
       >
         {boton}
         <ChevronDown className={`size-4 text-suave transition ${abierto ? 'rotate-180' : ''}`} aria-hidden="true" />

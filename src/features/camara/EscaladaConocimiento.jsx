@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Heart, LoaderCircle, Mountain, Zap } from 'lucide-react';
+import { Heart, LoaderCircle, Mountain } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
@@ -97,7 +97,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       setPuntos((p) => p + ganados);
       setRacha(r);
       setMejorRacha((m) => Math.max(m, r));
-      setAviso({ tipo: 'ok', texto: `¡Subes un tramo! +${ganados}${r > 1 ? ` · racha ×${r}` : ''}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
+      setAviso({ tipo: 'ok', texto: `¡Subes un tramo!${r > 1 ? ` · racha ×${r}` : ''}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
       if (r % 3 === 0 || s.altura >= n) setConfeti((x) => x + 1);
       if (s.altura >= n) {
         s.fin = true;
@@ -254,7 +254,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
 
   // La mano del estudiante: abierta 🖐️ o cerrada ✊, sigue a la mano real.
   const manoEnPantalla = camara && (
-    <span ref={figura} className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 text-[length:clamp(2.2rem,11cqw,5.5rem)] leading-none drop-shadow-lg transition-opacity duration-150" style={{ opacity: 0, left: '50%', top: '50%' }} aria-hidden="true">
+    <span ref={figura} className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 text-[length:clamp(2.2rem,calc(11*var(--u)),5.5rem)] leading-none drop-shadow-lg transition-opacity duration-150" style={{ opacity: 0, left: '50%', top: '50%' }} aria-hidden="true">
       🖐️
     </span>
   );
@@ -286,8 +286,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       <div className="esc-camara">
         <div className="esc-area">
           <div
-            className={`escenario ${vertical ? 'esc-vertical' : '[--ratio:1.333] [--max:48rem] [--reservado:21rem] aspect-[4/3]'} relative mx-auto w-full touch-none overflow-hidden rounded-3xl bg-slate-900 select-none`}
-            style={vertical ? { width: '100cqw', height: '100cqh', aspectRatio: 'auto' } : undefined}
+            className={`escenario ${vertical ? 'esc-vertical' : 'esc-ancha [--ratio:1.333] [--max:48rem] [--reservado:21rem] aspect-[4/3]'} relative mx-auto w-full touch-none overflow-hidden rounded-3xl bg-slate-900 select-none`}
+            style={vertical ? { width: 'calc(100*var(--u))', height: '100cqh', aspectRatio: 'auto' } : undefined}
           >
             {/* cielo y montaña (sin cámara); con cámara se ve la imagen nítida del estudiante */}
             <div className="absolute inset-0 bg-gradient-to-b from-sky-400 via-sky-200 to-emerald-100" />
@@ -307,19 +307,16 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
 
             {/* marcador dentro de la escena (celular vertical): sin texto fuera del juego */}
             {vertical && (
-              <div className="absolute inset-x-[3%] top-[1.5%] z-20 flex h-[7%] items-center gap-[2cqw] text-[#ffffff]">
-                <span className="flex items-center gap-[1cqw] rounded-full bg-[#0f172a]/70 px-[2.5cqw] py-[1cqw] text-[length:clamp(.75rem,3.6cqw,1.1rem)] font-extrabold tabular-nums" aria-label={`${puntos} puntos`}>
-                  <Zap className="size-[1.1em]" aria-hidden="true" /> {puntos}
-                </span>
-                <span className="flex items-center gap-[0.5cqw] rounded-full bg-[#0f172a]/70 px-[2cqw] py-[1cqw]" aria-label={`${vidas} vidas`}>
+              <div className="absolute inset-x-[3%] top-[1.5%] z-20 flex h-[7%] items-center gap-[calc(2*var(--u))] text-[#ffffff]">
+                <span className="flex items-center gap-[calc(0.5*var(--u))] rounded-full bg-[#0f172a]/70 px-[calc(2*var(--u))] py-[calc(1*var(--u))]" aria-label={`${vidas} vidas`}>
                   {Array.from({ length: VIDAS_ESCALADA }, (_, k) => (
-                    <Heart key={k} className={`size-[clamp(.9rem,4.2cqw,1.3rem)] ${k < vidas ? 'fill-rose-500 text-rose-500' : 'fill-slate-500 text-slate-500'}`} aria-hidden="true" />
+                    <Heart key={k} className={`size-[clamp(.9rem,calc(4.2*var(--u)),1.3rem)] ${k < vidas ? 'fill-rose-500 text-rose-500' : 'fill-slate-500 text-slate-500'}`} aria-hidden="true" />
                   ))}
                 </span>
-                {racha > 1 && <span className="rounded-full bg-[#f59e0b] px-[2cqw] py-[1cqw] text-[length:clamp(.7rem,3.2cqw,1rem)] font-extrabold text-[#1e293b]">×{racha}</span>}
+                {racha > 1 && <span className="rounded-full bg-[#f59e0b] px-[calc(2*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.7rem,calc(3.2*var(--u)),1rem)] font-extrabold text-[#1e293b]">×{racha}</span>}
                 <span className="flex-1" />
-                <span className="rounded-full bg-[#0f172a]/70 px-[2.5cqw] py-[1cqw] text-[length:clamp(.75rem,3.6cqw,1.1rem)] font-extrabold tabular-nums" aria-label={`Tramo ${altura} de ${n}`}>
-                  <Mountain className="mr-[0.8cqw] inline size-[1.1em]" aria-hidden="true" />{altura}/{n}
+                <span className="rounded-full bg-[#0f172a]/70 px-[calc(2.5*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.75rem,calc(3.6*var(--u)),1.1rem)] font-extrabold tabular-nums" aria-label={`Tramo ${altura} de ${n}`}>
+                  <Mountain className="mr-[calc(0.8*var(--u))] inline size-[1.1em]" aria-hidden="true" />{altura}/{n}
                 </span>
                 <BotonCambiarModo onConfirmar={volver} compacto />
               </div>
@@ -327,14 +324,14 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
 
             {/* pista de ascenso: cuerda con un tramo por pregunta, a la derecha */}
             <div className={`pointer-events-none absolute ${vertical ? 'top-[10%] right-[1.5%] bottom-[9%] w-[11%]' : 'top-[6%] right-[3%] bottom-[8%] w-[15%]'}`} aria-hidden="true">
-              <div className="absolute inset-y-0 left-1/2 w-[0.7cqw] -translate-x-1/2 rounded-full bg-[#ffffff]/90 shadow" />
+              <div className="absolute inset-y-0 left-1/2 w-[calc(0.7*var(--u))] -translate-x-1/2 rounded-full bg-[#ffffff]/90 shadow" />
               {Array.from({ length: n + 1 }, (_, k) => (
-                <span key={k} className="absolute left-1/2 size-[1.8cqw] -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[#ffffff] bg-[#0f766e]" style={{ bottom: `${(k / n) * 100}%`, opacity: k <= altura ? 1 : 0.55 }} />
+                <span key={k} className="absolute left-1/2 size-[calc(1.8*var(--u))] -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[#ffffff] bg-[#0f766e]" style={{ bottom: `${(k / n) * 100}%`, opacity: k <= altura ? 1 : 0.55 }} />
               ))}
-              <span className="absolute -top-[1cqw] left-1/2 -translate-x-1/2 text-[length:clamp(1.4rem,6cqw,3rem)] leading-none drop-shadow">🚩</span>
+              <span className="absolute -top-[calc(1*var(--u))] left-1/2 -translate-x-1/2 text-[length:clamp(1.4rem,calc(6*var(--u)),3rem)] leading-none drop-shadow">🚩</span>
               <span
                 key={resbalon}
-                className={`absolute left-1/2 -translate-x-1/2 translate-y-1/2 text-[length:clamp(1.8rem,8cqw,4.2rem)] leading-none drop-shadow transition-[bottom] duration-700 ease-out ${resbalon ? 'esc-resbala' : ''}`}
+                className={`absolute left-1/2 -translate-x-1/2 translate-y-1/2 text-[length:clamp(1.8rem,calc(8*var(--u)),4.2rem)] leading-none drop-shadow transition-[bottom] duration-700 ease-out ${resbalon ? 'esc-resbala' : ''}`}
                 style={{ bottom: `${(altura / n) * 100}%` }}
               >
                 {altura >= n ? '🏆' : '🧗'}
@@ -343,19 +340,19 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
 
             {/* la pregunta, grande: se lee desde el fondo del salón */}
             <div
-              className={`absolute flex items-center justify-center gap-[1.5cqw] rounded-[2.5cqw] bg-[#ffffff]/92 px-[2cqw] text-center font-black text-[#1e293b] shadow-lg ${vertical ? 'top-[10%] left-[3%] h-[19%] w-[84%]' : 'top-[3%] left-[3%] h-[18%] w-[76%]'}`}
+              className={`absolute flex items-center justify-center gap-[calc(1.5*var(--u))] rounded-[calc(2.5*var(--u))] bg-[#ffffff]/92 px-[calc(2*var(--u))] text-center font-black text-[#1e293b] shadow-lg ${vertical ? 'top-[10%] left-[3%] h-[19%] w-[84%]' : 'top-[3%] left-[3%] h-[18%] w-[76%]'}`}
             >
               {vertical && (
                 <span className="pointer-events-auto shrink-0">
                   <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
                 </span>
               )}
-              <span className="leading-tight" aria-hidden="true" style={{ fontSize: `clamp(1rem, ${vertical ? (ronda.pregunta.length > 60 ? 4.4 : ronda.pregunta.length > 30 ? 5.2 : 6) : ronda.pregunta.length > 60 ? 2.6 : ronda.pregunta.length > 30 ? 3.2 : 4}cqw, 2.6rem)` }}>{ronda.pregunta}</span>
+              <span className="leading-tight" aria-hidden="true" style={{ fontSize: `clamp(1rem, calc(${vertical ? (ronda.pregunta.length > 60 ? 4.4 : ronda.pregunta.length > 30 ? 5.2 : 6) : ronda.pregunta.length > 60 ? 2.6 : ronda.pregunta.length > 30 ? 3.2 : 4} * var(--u)), 2.6rem)` }}>{ronda.pregunta}</span>
             </div>
 
             {/* respuestas: «agarres» de la pared (en vertical, filas apiladas) */}
             <div
-              className={`absolute flex gap-[1.5cqw] ${vertical ? 'top-[31%] bottom-[9%] left-[3%] w-[84%] flex-col items-stretch' : 'top-[24%] bottom-[8%] left-[3%] w-[76%] items-stretch'}`}
+              className={`absolute flex gap-[calc(1.5*var(--u))] ${vertical ? 'top-[31%] bottom-[9%] left-[3%] w-[84%] flex-col items-stretch' : 'top-[24%] bottom-[8%] left-[3%] w-[76%] items-stretch'}`}
               role="group"
               aria-label="Respuestas"
             >
@@ -372,24 +369,24 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                     disabled={descartada || acertada != null}
                     onClick={() => responder(k)}
                     aria-label={`Respuesta ${k + 1}: ${o}${descartada ? ' (descartada)' : ''}`}
-                    className={`relative flex min-w-0 flex-1 ${vertical ? 'flex-row justify-start gap-[2.5cqw] px-[2.5cqw] text-left' : 'flex-col justify-center text-center'} items-center rounded-[3cqw] border-[0.6cqw] p-[1cqw] font-black text-[#ffffff] shadow-xl transition-[transform,opacity,box-shadow] duration-150 ${
-                      ok ? 'border-[#4ade80] ring-[0.8cqw] ring-[#4ade80]' : lista ? 'scale-[1.03] border-[#fde047] ring-[1cqw] ring-[#fde047] brightness-125' : activa ? 'scale-[1.01] border-[#fde047] ring-[0.5cqw] ring-[#fde047]/70' : 'border-[#fcd34d]/70'
+                    className={`relative flex min-w-0 flex-1 ${vertical ? 'flex-row justify-start gap-[calc(2.5*var(--u))] px-[calc(2.5*var(--u))] text-left' : 'flex-col justify-center text-center'} items-center rounded-[calc(3*var(--u))] border-[calc(0.6*var(--u))] p-[calc(1*var(--u))] font-black text-[#ffffff] shadow-xl transition-[transform,opacity,box-shadow] duration-150 ${
+                      ok ? 'border-[#4ade80] ring-[calc(0.8*var(--u))] ring-[#4ade80]' : lista ? 'scale-[1.03] border-[#fde047] ring-[calc(1*var(--u))] ring-[#fde047] brightness-125' : activa ? 'scale-[1.01] border-[#fde047] ring-[calc(0.5*var(--u))] ring-[#fde047]/70' : 'border-[#fcd34d]/70'
                     } ${descartada ? 'scale-95 opacity-40' : ''}`}
                     style={{ background: `${ok ? '#15803d' : ROCAS[k % ROCAS.length]}e0` }}
                   >
-                    <span className={`flex shrink-0 items-center justify-center rounded-full bg-[#fde047] text-[#1e293b] ${vertical ? 'size-[8cqw] text-[length:4.6cqw]' : 'mb-[1cqw] size-[clamp(1.6rem,5cqw,3rem)] text-[length:clamp(.9rem,3cqw,1.8rem)]'}`} aria-hidden="true">{k + 1}</span>
+                    <span className={`flex shrink-0 items-center justify-center rounded-full bg-[#fde047] text-[#1e293b] ${vertical ? 'size-[calc(8*var(--u))] text-[length:calc(4.6*var(--u))]' : 'mb-[calc(1*var(--u))] size-[clamp(1.6rem,calc(5*var(--u)),3rem)] text-[length:clamp(.9rem,calc(3*var(--u)),1.8rem)]'}`} aria-hidden="true">{k + 1}</span>
                     <span
                       className="min-w-0 leading-tight break-words"
-                      style={{ fontSize: vertical ? `clamp(.95rem, ${largo > 40 ? 4.2 : largo > 22 ? 4.8 : largo > 10 ? 6 : 7.5}cqw, 2.4rem)` : `clamp(1.2rem, ${nOp > 3 ? 4.4 : nOp > 2 ? 5.6 : 7}cqw, 4rem)` }}
+                      style={{ fontSize: vertical ? `clamp(.95rem, calc(${largo > 40 ? 4.2 : largo > 22 ? 4.8 : largo > 10 ? 6 : 7.5} * var(--u)), 2.4rem)` : `clamp(1rem, calc(${(nOp > 3 ? 4.4 : nOp > 2 ? 5.6 : 7) * (largo > 40 ? 0.55 : largo > 24 ? 0.7 : largo > 12 ? 0.85 : 1)} * var(--u)), 4rem)` }}
                     >
                       {o}
                     </span>
-                    {lista && <span className={`absolute rounded-full bg-[#fde047] px-[2cqw] py-[0.6cqw] text-[length:clamp(.7rem,2.8cqw,1.5rem)] text-[#1e293b] ${vertical ? 'top-[-1.2cqw] right-[3cqw]' : 'bottom-[5%]'}`}>¡Cierra la mano!</span>}
-                    {descartada && <span className="absolute inset-0 flex items-center justify-center text-[length:clamp(2rem,9cqw,5rem)] text-[#fecaca]" aria-hidden="true">✖</span>}
+                    {lista && <span className={`absolute rounded-full bg-[#fde047] px-[calc(2*var(--u))] py-[calc(0.6*var(--u))] text-[length:clamp(.7rem,calc(2.8*var(--u)),1.5rem)] text-[#1e293b] ${vertical ? 'top-[calc(-1.2*var(--u))] right-[calc(3*var(--u))]' : 'bottom-[5%]'}`}>¡Cierra la mano!</span>}
+                    {descartada && <span className="absolute inset-0 flex items-center justify-center text-[length:clamp(2rem,calc(9*var(--u)),5rem)] text-[#fecaca]" aria-hidden="true">✖</span>}
                     {/* anillo de espera: se llena mientras mantienes la mano abierta sobre la respuesta */}
                     <span
                       ref={(el) => { if (el) nodos.current[k] = el; else delete nodos.current[k]; }}
-                      className="pointer-events-none absolute inset-0 rounded-[2.4cqw]"
+                      className="pointer-events-none absolute inset-0 rounded-[calc(2.4*var(--u))]"
                       style={{ '--prog': '0deg', background: 'conic-gradient(rgba(253,224,71,.45) var(--prog), transparent 0)', opacity: activa ? 1 : 0 }}
                       aria-hidden="true"
                     />
@@ -405,7 +402,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
               <p
                 role="status"
                 aria-live="assertive"
-                className={`absolute inset-x-[3%] bottom-[1.2%] z-20 flex h-[6.5%] items-center justify-center rounded-full px-[3cqw] text-center text-[length:clamp(.7rem,3.3cqw,1rem)] leading-tight font-extrabold text-[#ffffff] ${
+                className={`absolute inset-x-[3%] bottom-[1.2%] z-20 flex h-[6.5%] items-center justify-center rounded-full px-[calc(3*var(--u))] text-center text-[length:clamp(.7rem,calc(3.3*var(--u)),1rem)] leading-tight font-extrabold text-[#ffffff] ${
                   tipoEstado === 'ok' ? 'bg-[#047857]/90' : tipoEstado === 'mal' ? 'bg-[#be123c]/90' : 'bg-[#0f172a]/75'
                 }`}
               >
@@ -414,7 +411,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             )}
 
             {!vertical && camaraViva && !manoVisible && (
-              <div className="absolute inset-x-[3%] top-[3%] z-20 rounded-2xl bg-[#0f172a]/80 p-[1.5cqw] text-center text-[length:clamp(.8rem,2.6cqw,1.4rem)] font-extrabold text-[#ffffff]" role="status">
+              <div className="absolute inset-x-[3%] top-[3%] z-20 rounded-2xl bg-[#0f172a]/80 p-[calc(1.5*var(--u))] text-center text-[length:clamp(.8rem,calc(2.6*var(--u)),1.4rem)] font-extrabold text-[#ffffff]" role="status">
                 Muestra tu mano abierta a la cámara.
               </div>
             )}

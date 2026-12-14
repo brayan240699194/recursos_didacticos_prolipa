@@ -217,7 +217,7 @@ export default function ZonaSegura({ actividad, onComplete }) {
       esperar(() => sonar('victoria'), 250);
       vibrar([40, 30, 80]);
       const extra = [restante > duracion * 0.6 && '¡rapidísimo!', nuevaRacha > 1 && `${nuevaRacha} seguidos`].filter(Boolean);
-      setAviso({ tipo: 'ok', texto: `¡A salvo! +${ganados}${extra.length ? ` · ${extra.join(' · ')}` : ''}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
+      setAviso({ tipo: 'ok', texto: `¡A salvo!${extra.length ? ` · ${extra.join(' · ')}` : ''}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
       esperar(() => {
         setAviso(null);
         if (i + 1 >= rondas.length) setFase('fin');

@@ -1,20 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
-import { Heart, Play, RotateCcw, Timer, Zap } from 'lucide-react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { Heart, Play, RotateCcw, Timer } from 'lucide-react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar, Estrellas } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
+import { PUNTAJE_MAXIMO, puntajeObtenido } from '../../dominio/progreso/puntaje.js';
+
+/**
+ * Puntaje máximo de la actividad en juego (1–10, `puntajeMaxDe`). Lo da `ActivityRenderer`.
+ * Todos los juegos muestran su resultado en esta escala: el puntaje propio de cada juego (combos,
+ * rapidez…) ya no se muestra, así ningún juego pasa de 10 puntos.
+ */
+export const PuntajeJuego = createContext(PUNTAJE_MAXIMO);
+const conComa = (n) => String(n).replace('.', ',');
 
 // Piezas compartidas por todos los minijuegos: marcador, temporizador, chispas, inicio y final.
 
 /** Marcador superior: puntos, combo, vidas y barra de tiempo. */
-export function Marcador({ puntos, vidas, maxVidas = 3, combo = 0, tiempo, progreso }) {
+export function Marcador({ puntos, vidas, maxVidas = 3, combo = 0, tiempo, progreso, children }) {
   return (
-    <div className="mb-4 space-y-2">
+    <div className="mb-3 space-y-2">
       <div className="flex items-center gap-2">
-        <span className="chip bg-marca-50 text-marca-700 tabular-nums" aria-label={`${puntos} puntos`}>
-          <Zap className="size-4" aria-hidden="true" /> {puntos} <span className="text-xs font-bold opacity-80">pts</span>
-        </span>
+        {children && <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-bold whitespace-nowrap">{children}</div>}
         {combo > 1 && (
           <span key={combo} className="chip animate-[rebote_.3s_ease-out] bg-amber-100 text-amber-700">
             ×{combo} combo
@@ -168,7 +175,10 @@ export function AvanceAuto({ onAvanzar, ms: msBase = 2600, ultima = false, ref, 
 }
 
 /** Pantalla final del minijuego con estrellas y puntos. */
+// eslint-disable-next-line no-unused-vars -- `puntos` (puntaje propio del juego) se ignora: se muestra la escala de 10.
 export function FinJuego({ aciertos, total, puntos, mensaje, onContinuar, onRepetir }) {
+  const max = useContext(PuntajeJuego);
+  const obtenido = puntajeObtenido({ aciertos, total }, max);
   const ratio = total ? aciertos / total : 0;
   const estrellas = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : ratio > 0 ? 1 : 0;
   useEffect(() => {
@@ -190,7 +200,10 @@ export function FinJuego({ aciertos, total, puntos, mensaje, onContinuar, onRepe
           <p className="text-xs font-bold text-suave">Aciertos</p>
         </div>
         <div className="p-3">
-          <p className="text-2xl font-black text-marca-600 tabular-nums">{puntos}</p>
+          <p className="text-2xl font-black text-marca-600 tabular-nums">
+            {conComa(obtenido)}
+            <span className="text-base text-suave">/{conComa(max)}</span>
+          </p>
           <p className="text-xs font-bold text-suave">Puntos</p>
         </div>
       </div>

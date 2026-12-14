@@ -69,7 +69,7 @@ export default function FillLetter({ actividad, onComplete }) {
       if (nueva % 3 === 0) setConfeti((c) => c + 1);
       sonar(nueva > 2 ? 'racha' : 'correcto');
       vibrar([30, 30, 60]);
-      setAviso({ tipo: 'ok', texto: `¡Correcto! +${pts}${nueva > 1 ? ` · racha de ${nueva}` : ''}` });
+      setAviso({ tipo: 'ok', texto: `¡Correcto!${nueva > 1 ? ` · racha de ${nueva}` : ''}` });
     } else {
       setRacha(0);
       setGanados(0);
@@ -201,7 +201,7 @@ export default function FillLetter({ actividad, onComplete }) {
           ))}
         </p>
         {eleccion && <BotonEscuchar texto={palabra} etiqueta="Escuchar palabra" />}
-        {eleccion && ok && <PuntosFlotantes key={`g-${i}`} texto={`+${ganados}`} />}
+        {eleccion && ok && <PuntosFlotantes key={`g-${i}`} texto="¡Bien!" />}
       </div>
 
       <div className="mt-6 flex flex-wrap justify-center gap-3" role="group" aria-label="Letras para elegir">

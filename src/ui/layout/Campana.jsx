@@ -47,7 +47,7 @@ export default function Campana({ perfilId, grado }) {
     <div ref={ref} className="relative shrink-0">
       <button
         type="button"
-        className="relative flex size-9 items-center justify-center rounded-full text-suave transition hover:bg-slate-100 hover:text-tinta"
+        className="relative flex size-9 items-center justify-center rounded-full text-white/90 transition hover:bg-white/15 hover:text-white"
         aria-expanded={abierto}
         aria-haspopup="dialog"
         aria-label={nuevas.length ? `Notificaciones: ${nuevas.length} nuevas` : 'Notificaciones'}

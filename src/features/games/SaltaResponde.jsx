@@ -197,7 +197,7 @@ export default function SaltaResponde({ actividad, onComplete }) {
     if (primerIntento) setAciertos((a) => a + 1);
     sonar('correcto');
     vibrar([30, 30, 70]);
-    setAviso({ tipo: 'ok', texto: `¡Muy bien! +${p.total} puntos${nuevaRacha > 1 ? ` · racha de ${nuevaRacha}` : ''}${ronda.explicacion ? ` — ${ronda.explicacion}` : ''}` });
+    setAviso({ tipo: 'ok', texto: `¡Muy bien!${nuevaRacha > 1 ? ` · racha de ${nuevaRacha}` : ''}${ronda.explicacion ? ` — ${ronda.explicacion}` : ''}` });
     esperar(() => {
       if (i + 1 >= rondas.length) setFase('fin');
       else {

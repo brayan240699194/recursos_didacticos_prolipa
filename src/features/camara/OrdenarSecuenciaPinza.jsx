@@ -104,8 +104,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
           setPuntos((p) => p + ganados);
           setRacha(s.racha);
           setMejorRacha((m) => Math.max(m, s.racha));
-          setEfecto({ id: t, ranura, ok: true, texto: `+${ganados}` });
-          setAviso({ tipo: 'ok', texto: `¡Etapa ${ranura + 1}! +${ganados}${s.racha > 1 ? ` · racha ×${s.racha}` : ''}` });
+          setEfecto({ id: t, ranura, ok: true, texto: '¡Bien!' });
+          setAviso({ tipo: 'ok', texto: `¡Etapa ${ranura + 1}!${s.racha > 1 ? ` · racha ×${s.racha}` : ''}` });
           if (s.colocadas.size === n) {
             s.fin = true;
             setConfeti((x) => x + 1);
@@ -182,7 +182,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         <h2 className="flex-1 text-lg leading-snug font-black sm:text-xl">{instruccion}</h2>
       </div>
 
-      <Escenario camara={camara} onSinCamara={pasarATocar} onEstado={(e) => (camEstado.current = e)} claseEscena="escenario [--ratio:1.333] [--max:42rem] [--reservado:21rem]">
+      <Escenario camara={camara} onSinCamara={pasarATocar} onEstado={(e) => (camEstado.current = e)} claseEscena="escenario esc-ancha [--ratio:1.333] [--max:42rem] [--reservado:21rem]">
         {(c) => {
           cursorRef.current = c;
           return (
@@ -207,11 +207,11 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                       <span className="absolute top-0.5 left-1 flex size-5 items-center justify-center rounded-full bg-[#16a34a] text-xs font-black text-[#ffffff] sm:size-6 sm:text-sm">{k + 1}</span>
                       {dentro ? (
                         <>
-                          <span className="sq-cae text-[length:clamp(1.5rem,5cqw,3rem)] leading-none">{dentro[0]}</span>
-                          <span className="text-[length:clamp(.7rem,1.9cqw,1.1rem)] leading-tight">{dentro[1]}</span>
+                          <span className="sq-cae text-[length:clamp(1.5rem,calc(5*var(--u)),3rem)] leading-none">{dentro[0]}</span>
+                          <span className="text-[length:clamp(.7rem,calc(1.9*var(--u)),1.1rem)] leading-tight">{dentro[1]}</span>
                         </>
                       ) : (
-                        <span className="text-[length:clamp(1.2rem,4cqw,2.2rem)] text-[#94a3b8]" aria-hidden="true">{k === 0 ? '▶' : '…'}</span>
+                        <span className="text-[length:clamp(1.2rem,calc(4*var(--u)),2.2rem)] text-[#94a3b8]" aria-hidden="true">{k === 0 ? '▶' : '…'}</span>
                       )}
                     </div>
                     {fx?.ok && <Chispas key={`chispa-${fx.id}`} x="50%" y="55%" color={COLOR} texto={fx.texto} />}
@@ -232,7 +232,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                     className={`pointer-events-none absolute w-max ${enMano ? 'z-20' : 'z-10'}`} style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: 'translate(-50%,-50%)', maxWidth: `${Math.min(40, 92 / (n <= 3 ? n : Math.ceil(n / 2)))}%` }}>
                     <div
                       key={rebota?.id === rango ? rebota.n : 'q'}
-                      className={`flex min-h-[clamp(3rem,8cqw,5rem)] items-center gap-[1cqw] rounded-xl border-2 bg-[#ffffff] px-[2cqw] py-[1cqw] text-[length:clamp(.85rem,2.8cqw,1.6rem)] leading-tight font-extrabold text-[#1e293b] shadow-lg transition-transform ${enMano ? 'scale-110 rotate-[-3deg] border-emerald-500 shadow-2xl ring-4 ring-emerald-400' : 'border-[#cbd5e1]'} ${rebota?.id === rango ? 'sq-mal' : ''}`}
+                      className={`flex min-h-[clamp(3rem,calc(8*var(--u)),5rem)] items-center gap-[calc(1*var(--u))] rounded-xl border-2 bg-[#ffffff] px-[calc(2*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.85rem,calc(2.8*var(--u)),1.6rem)] leading-tight font-extrabold text-[#1e293b] shadow-lg transition-transform ${enMano ? 'scale-110 rotate-[-3deg] border-emerald-500 shadow-2xl ring-4 ring-emerald-400' : 'border-[#cbd5e1]'} ${rebota?.id === rango ? 'sq-mal' : ''}`}
                     >
                       <span aria-hidden="true">{e[0]}</span>
                       <span>{e[1]}</span>

@@ -206,7 +206,7 @@ export default function Pattern({ actividad, onComplete }) {
           aria-hidden="true"
         >
           {verificado ? reto.opciones[reto.correcta] : '?'}
-          {ok && ganado && <Chispas x="50%" y="0%" color="#10b981" texto={`+${ganado.total}`} />}
+          {ok && ganado && <Chispas x="50%" y="0%" color="#10b981" texto="¡Bien!" />}
         </span>
       </div>
 
@@ -259,11 +259,9 @@ export default function Pattern({ actividad, onComplete }) {
         >
           {ok && ganado && (
             <span className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
-              <span>+{ganado.base} acierto</span>
-              {ganado.rapidez > 0 && <span>+{ganado.rapidez} rapidez</span>}
-              {ganado.racha > 0 && (
+              {racha > 1 && (
                 <span className="inline-flex items-center gap-0.5">
-                  <Flame className="size-4" aria-hidden="true" /> +{ganado.racha} racha
+                  <Flame className="size-4" aria-hidden="true" /> Racha de {racha}
                 </span>
               )}
             </span>

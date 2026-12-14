@@ -218,7 +218,7 @@ export default function Dictation({ actividad, onComplete }) {
           </Boton>
         </div>
         {!soportado && <p className="text-sm font-bold text-amber-700">Este navegador no tiene voz: pide a tu profe que te dicte «{item.texto}».</p>}
-        {resultado?.correcto && <PuntosFlotantes key={`g-${i}`} texto={`+${ganados}`} />}
+        {resultado?.correcto && <PuntosFlotantes key={`g-${i}`} texto="¡Bien!" />}
       </div>
 
       <form
@@ -288,7 +288,7 @@ export default function Dictation({ actividad, onComplete }) {
           tipo={resultado.correcto ? 'ok' : 'error'}
           titulo={
             resultado.correcto
-              ? `${resultado.primero ? '¡Escrito perfecto! 🥇' : '¡Ahora sí! 🥈'} +${resultado.pts}`
+              ? `${resultado.primero ? '¡Escrito perfecto! 🥇' : '¡Ahora sí! 🥈'}`
               : resultado.final
                 ? 'Así se escribe:'
                 : resultado.pista

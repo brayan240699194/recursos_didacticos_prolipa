@@ -169,16 +169,6 @@ export const GENERADORES = {
       ),
     }),
   },
-  'camara-boca': {
-    grupo: 'Juegos', icono: '😋', nombre: 'Come la respuesta', sub: 'Abre la boca sobre la respuesta correcta', unidad: 'rondas',
-    ...juegoPreguntas('camara-boca', { maxLargo: 20, campo: 'rondas', extra: 'Respuestas cortas (van dentro de burbujas sobre la cámara); pueden llevar un emoji.' }),
-    armar: (j, ctx) => ({ ...juegoPreguntas('camara-boca', { maxLargo: 20, campo: 'rondas' }).armar(j, ctx), instruccion: 'Lleva tu boca hasta la respuesta correcta y ábrela para comértela.' }),
-  },
-  'camara-mirada': {
-    grupo: 'Juegos', icono: '👀', nombre: 'Elige con la mirada', sub: 'Mira la respuesta correcta y sostén la mirada', unidad: 'rondas',
-    ...juegoPreguntas('camara-mirada', { maxLargo: 22, campo: 'rondas', extra: 'Respuestas cortas (se leen en las esquinas de la cámara); pueden llevar un emoji.' }),
-    armar: (j, ctx) => ({ ...juegoPreguntas('camara-mirada', { maxLargo: 22, campo: 'rondas' }).armar(j, ctx), instruccion: 'Mira la respuesta correcta y sostén la mirada un momento.' }),
-  },
   francotirador: {
     grupo: 'Juegos', icono: '🏹', nombre: 'Francotirador de respuestas', sub: 'Apunta y dispara al cartel correcto', unidad: 'rondas',
     ...juegoPreguntas('francotirador', { maxLargo: 20, campo: 'rondas', extra: 'Respuestas cortas (van en carteles que se mueven); pueden llevar un emoji.' }),
@@ -208,11 +198,6 @@ export const GENERADORES = {
     grupo: 'Juegos', icono: '📺', nombre: 'Moderador del directo', sub: 'Fija en el chat el comentario correcto', unidad: 'rondas',
     ...juegoPreguntas('stream-chat', { maxLargo: 30, campo: 'rondas', extra: 'Para adolescentes (12-17 años): preguntas de programación o tecnología claras; opciones breves, sin emojis.' }),
     armar: (j, ctx) => ({ ...juegoPreguntas('stream-chat', { maxLargo: 30, campo: 'rondas' }).armar(j, ctx), instruccion: 'El streamer hace una pregunta: toca el comentario del chat con la respuesta correcta para fijarlo antes de que desaparezca.' }),
-  },
-  'caja-fuerte': {
-    grupo: 'Juegos', icono: '🔐', nombre: 'Decodificador de caja fuerte', sub: 'Gira los anillos y abre la bóveda', unidad: 'rondas',
-    ...juegoPreguntas('caja-fuerte', { maxLargo: 30, campo: 'rondas', extra: 'Para adolescentes (12-17 años): preguntas de programación o tecnología claras; opciones breves, sin emojis.' }),
-    armar: (j, ctx) => ({ ...juegoPreguntas('caja-fuerte', { maxLargo: 30, campo: 'rondas' }).armar(j, ctx), instruccion: 'Gira los anillos hasta formar la respuesta correcta en la ventana de lectura y pulsa «Abrir».' }),
   },
   ritmo: {
     grupo: 'Juegos', icono: '🎵', nombre: 'Beat del saber', sub: 'Toca el carril correcto al ritmo de la música', unidad: 'rondas',

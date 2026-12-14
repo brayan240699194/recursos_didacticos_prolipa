@@ -87,7 +87,7 @@ corrige el import; no relajes la prueba.
      En modo local se usa en su lugar lo guardado en este navegador.
   3. Base `public/curriculo-data.json`.
   - Siempre pasa por `conDemos` (`dominio/contenido/curriculo.js`): migra el catálogo, oculta tipos
-    retirados (`TIPOS_RETIRADOS`: `tildes`, `construir-palabra`, `entrenar-ia`, `linterna`, `emergencias`, `camara-robot`, `sinonimos`, `alfabeto`, `cuerpo-organos`, `esqueleto-huesos`, `ciclos`) y agrega demos y materias que falten.
+    retirados (`TIPOS_RETIRADOS`: `tildes`, `construir-palabra`, `entrenar-ia`, `linterna`, `emergencias`, `camara-robot`, `caja-fuerte`, `camara-boca`, `camara-mirada`, `senas`, `respiracion`, `sinonimos`, `alfabeto`, `cuerpo-organos`, `esqueleto-huesos`, `ciclos`) y agrega demos y materias que falten.
   - Lo publicado tiene prioridad sobre el JSON base: si alguien edita el JSON, no se verá mientras
     haya contenido publicado.
 - **Visibilidad:** `visible: false` oculta sin borrar, en cascada (grado → unidades → lecciones;
@@ -106,7 +106,7 @@ corrige el import; no relajes la prueba.
 
 ## Cómo se implementa un juego individual (tipo de actividad)
 
-Hay 79 tipos de actividad (se retiraron «Linterna en la oscuridad», «Central de emergencias», «Dirige al robot con cámara», «Sinónimos y antónimos», «Letra y dibujo», «Cuerpo humano», «El esqueleto» y «Ciclos y procesos» (su lógica `ciclosLogica.js` se conserva: la usan `camara-secuencia` y `tiempo`); sus ids están en `TIPOS_RETIRADOS` de `dominio/contenido/curriculo.js`). Cada juego individual es una actividad dentro de una lección.
+Hay 74 tipos de actividad (se retiraron «Linterna en la oscuridad», «Central de emergencias», «Dirige al robot con cámara», «Decodificador de caja fuerte», «Come la respuesta», «Elige con la mirada», «Lengua de señas», «Respiración guiada», «Sinónimos y antónimos», «Letra y dibujo», «Cuerpo humano», «El esqueleto» y «Ciclos y procesos» (su lógica `ciclosLogica.js` se conserva: la usan `camara-secuencia` y `tiempo`); sus ids están en `TIPOS_RETIRADOS` de `dominio/contenido/curriculo.js`). Cada juego individual es una actividad dentro de una lección.
 **Ejemplo de referencia:** «Oferta relámpago» →
 [ofertaLogica.js](src/dominio/juegos/ofertaLogica.js) + [OfertaRelampago.jsx](src/features/games/OfertaRelampago.jsx)
 + [oferta.test.mjs](tests/oferta.test.mjs).
@@ -144,6 +144,9 @@ Hay 79 tipos de actividad (se retiraron «Linterna en la oscuridad», «Central 
   - `fin` → `<FinJuego aciertos total puntos mensaje onRepetir onContinuar />`. `onContinuar`
     llama a **`onComplete({ aciertos, total, detalle })`**. El reproductor calcula con eso las
     estrellas y el XP, y guarda el intento; `detalle` es libre (puntos, racha, tiempos).
+  - **Puntos: máximo 10 en todos los juegos.** `FinJuego` muestra `puntajeObtenido(aciertos/total × máximo)` («X/10»; el máximo lo da `PuntajeJuego`
+    desde `ActivityRenderer` con `puntajeMaxDe`) y no el puntaje propio del juego; `Marcador` ya no muestra puntos. No muestres en partida contadores
+    de puntos ni «+N»: los avisos dicen «¡Correcto!» (con racha si aplica).
 - **Si no hay datos válidos,** muestra un aviso en lugar de romperse:
   `if (!rondas.length) return <p className="tarjeta …">…</p>`.
 - **Diseño:**
@@ -341,14 +344,10 @@ export default {
 ## Juegos con cámara y micrófono
 
 - **Cámara (`features/camara/`):** globos, cuenta con tus dedos, clasifica con pinza, test de visión, ordena la secuencia con pinza (`camara-secuencia`), apunta con la nariz (`camara-cabeza`, antes «Responde con la cabeza»), sí o no con la cabeza
-  (`camara-sino`), come la respuesta (`camara-boca`), elige con la mirada (`camara-mirada`) y, para el proyector, la escalada (`camara-escalada`) y «Dispara la respuesta» (`camara-baldosas`; ver «Para el proyector»).
+  (`camara-sino`) y, para el proyector, la escalada (`camara-escalada`) y «Dispara la respuesta» (`camara-baldosas`; ver «Para el proyector»).
   - «Sí o no con la cabeza» (`SiNoCabeza.jsx`, `sinoLogica.js`): usa `useCara`; asentir (oscilación vertical de la nariz respecto de los ojos) = verdadero,
     negar (oscilación horizontal) = falso; pide 3 cambios de dirección amplios (dos cabeceos completos) en una ventana de 2 s y quietud entre respuestas. Formato `afirmaciones`.
-  - «Come la respuesta» y «Elige con la mirada» usan `camara/useRostro.js`: MediaPipe `FaceLandmarker` (478 puntos + blendshapes, ~3,6 MB,
-    `public/mediapipe/models/face_landmarker.task`). Boca: `jawOpen` con histéresis, el monstruito sigue los labios (13/14). Mirada: pose de la cabeza
-    + blendshapes `eyeLook*`, calibra el centro (estrella), da `LECTURA_MS` (3 s) para leer cada pregunta y elige al sostener
-    1,8 s sobre la tarjeta (solo cuenta mirar la tarjeta: entre tarjetas no se elige). Sin probar con cámara real en el navegador automatizado.
-  - **Pantalla completa en celular vertical:** los juegos de rostro (nariz, sí/no, boca, mirada) llevan `esc-llena` en su `.escenario`: en vertical
+  - **Pantalla completa en celular vertical:** los juegos de rostro (nariz y sí/no) llevan `esc-llena` en su `.escenario`: en vertical
     ocupa todo el alto libre (no 4:3) y el video se recorta con `object-cover`. Un punto dibujado sobre la cara debe pasar por
     `camara/coordenadas.js` (`puntoEnPantalla`: espejo + recorte). «Cofre de las palmas» crece en vertical con un viewBox más alto y
     «Dibuja y colorea» junta herramientas y grosores en una fila (en celular oculta la ayuda) para agrandar la hoja.
@@ -381,7 +380,10 @@ export default {
     (desde 1280 px con una columna espejo que centra el escenario). Para un juego nuevo: `Escenario` debe ser hijo directo de la
     tarjeta, sin alto ni `max-w` propios, y el texto de estado de abajo con alto constante (`min-h-7`) para que el escenario no
     cambie de tamaño al aparecer un aviso.
-  - Cabecera: `Marcador` + consigna. No repitas la instrucción en una etiqueta; el «cómo se juega» va en el texto de ayuda de
+  - **Escena ancha (`esc-ancha`):** pinza (clasificar, secuencia), escalada y «Dispara la respuesta» llevan `esc-ancha` en el `.escenario`: en horizontal llena todo el ancho y alto libres (hasta 2:1), sin la columna espejo.
+    Por eso sus medidas internas usan `var(--u)` (= `min(1cqw, 1.333cqh)`, definido en `.escenario` en `index.css`) en lugar de `cqw`: en 4:3 es lo mismo y no se infla si la escena es más ancha.
+    El texto de las respuestas también se achica según su largo.
+  - Cabecera: `Marcador` + consigna (`Marcador` acepta hijos: controles y contadores van en su fila, a la izquierda). No repitas la instrucción en una etiqueta; el «cómo se juega» va en el texto de ayuda de
     abajo. «Cambiar modo» es `BotonCambiarModo` (pide un segundo toque para no salir por accidente).
 - **Para el proyector, con la mano abierta y el puño:** `camara-escalada` («Escalada del conocimiento», `EscaladaConocimiento.jsx`) y `camara-baldosas` («Dispara la respuesta», `BaldosasGigantes.jsx`: el id y los archivos conservan el nombre antiguo «baldosas»;
   `equipos: 1 | 2` = un jugador con vidas o dos equipos por turnos) comparten el gesto de elegir de `dominio/camara/eleccionMano.js`: se pasa la mano abierta sobre una respuesta (≥ 250 ms sobre la misma, `ABIERTA_MIN_MS`; se resalta con «¡Dispara!»)
@@ -432,6 +434,8 @@ export default {
   (`{ indice, resultados }`) y se borra al completar la lección. Al volver aparece un aviso flotante «Seguimos donde te quedaste» (se oculta
   solo; es `fixed` para no cambiar el alto de los juegos a pantalla completa) con «Empezar de nuevo». La «X» sale directo si `indice === 0`;
   si no, pide confirmación aclarando que el avance se guarda.
+- **Barra superior (`AppShell`):** va en una franja sticky de alto fijo con el fondo de la app (el contenido no se ve cortado al bajar). En celular y tablet
+  se encoge de forma continua mientras se desplaza (una píldora de íconos; el buscador queda como una lupa) y luego desaparece, como las historias de WhatsApp: `useBarraAlDesplazar` escribe `--p`/`--q` (de `dominio/comun/desplazamiento.js`) y `index.css` (`.barra-movil`) anima con ellos.
 - **Tema claro y oscuro:** usa las variables (`text-tinta`, `text-suave`, `border-borde`, `bg-superficie`, `bg-slate-100`…) y no colores
   fijos en `style` (`#eef0f4`): el modo oscuro invierte la paleta de Tailwind y no toca los hex. Revisa siempre ambos temas.
 
@@ -594,7 +598,7 @@ temporales que manejan dos navegadores.
 
 - Componentes de juegos muy largos (600–1000 líneas: `DjMezclas`, `KartRespuestas`,
   `ZonaSegura`…). Conviene pasar más lógica a `dominio/juegos/` cuando se toquen.
-- Avisos de `react-hooks/exhaustive-deps` en `CajaFuerte`, `KartRespuestas`, `Race`, `SoplaAvanza`
+- Avisos de `react-hooks/exhaustive-deps` en `KartRespuestas`, `Race`, `SoplaAvanza`
   y `Tutor`. Son intencionales en bucles de juego; revísalos uno por uno y pruébalos en navegador antes de cambiarlos.
 - `README-ADMIN.md` está desactualizado (habla de «Publicar», de la pantalla «Respaldos» y de editar JSON con plantillas).
 - La lista de tipos de actividad del `README.md` está desactualizada: incluye tipos retirados y le faltan los nuevos.
