@@ -11,11 +11,12 @@ import { Modal } from '../../ui/componentes/Comunes.jsx';
  */
 export function Confirmar({ pedir, onCerrar }) {
   const normal = pedir?.tono === 'normal' || pedir?.soloAceptar;
+  const cancelar = () => { pedir?.onNo?.(); onCerrar(); }; // «Cancelar», la X o Esc
   return (
-    <Modal abierto={Boolean(pedir)} onCerrar={onCerrar} titulo={pedir?.titulo || '¿Seguro?'}>
+    <Modal abierto={Boolean(pedir)} onCerrar={cancelar} titulo={pedir?.titulo || '¿Seguro?'}>
       <p className="font-semibold text-suave">{pedir?.texto}</p>
       <div className={`mt-5 grid gap-3 ${pedir?.soloAceptar ? 'grid-cols-1' : 'grid-cols-2'}`}>
-        {!pedir?.soloAceptar && <button type="button" onClick={onCerrar} className="rounded-xl bg-slate-200 px-4 py-2.5 text-sm font-extrabold">Cancelar</button>}
+        {!pedir?.soloAceptar && <button type="button" onClick={cancelar} className="rounded-xl bg-slate-200 px-4 py-2.5 text-sm font-extrabold">Cancelar</button>}
         <button
           type="button"
           onClick={() => { const f = pedir?.onSi; onCerrar(); f?.(); }}
@@ -142,8 +143,11 @@ const ICONO_TIPO = {
  * y tarjetas compactas; al tocar una se elige y la barra de abajo ofrece «Ver cómo se juega» y «Agregar».
  * Doble clic agrega de inmediato. `onVer(id)` abre la vista previa.
  */
-export function SelectorActividad({ tipos, onElegir, onVer }) {
-  const [abierto, setAbierto] = useState(false);
+export function SelectorActividad({ tipos, onElegir, onVer, abiertoExt, setAbiertoExt, sinBoton = false }) {
+  const [abiertoInt, setAbiertoInt] = useState(false);
+  // Controlado desde fuera (botón «+ Agregar recurso» de la barra) o con su propio botón.
+  const abierto = setAbiertoExt ? Boolean(abiertoExt) : abiertoInt;
+  const setAbierto = setAbiertoExt || setAbiertoInt;
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('usadas');
   const [sel, setSel] = useState('');
@@ -181,9 +185,11 @@ export function SelectorActividad({ tipos, onElegir, onVer }) {
 
   return (
     <>
-      <button type="button" onClick={() => setAbierto(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-marca-600 px-3 py-2 text-sm font-bold text-white hover:bg-marca-700">
-        + Agregar juego o actividad
-      </button>
+      {!sinBoton && (
+        <button type="button" onClick={() => setAbierto(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-marca-600 px-3 py-2 text-sm font-bold text-white hover:bg-marca-700">
+          + Agregar juego o actividad
+        </button>
+      )}
       {abierto && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Elegir actividad">
           <button type="button" className="absolute inset-0 cursor-default" aria-label="Cerrar" tabIndex={-1} onClick={cerrar} />

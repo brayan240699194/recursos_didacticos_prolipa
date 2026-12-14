@@ -27,13 +27,15 @@ export function validarCurriculo(data) {
     repetido('grado', g.id);
     g.unidades.forEach((u) => {
       repetido('unidad', u.id);
+      if (u.portada && !/^data:image\/(jpeg|png|webp);base64,/.test(u.portada)) add(`${u.titulo}: la portada no es una imagen válida`);
       if (u.materia && !mods.has(u.materia)) add(`${u.titulo}: la unidad apunta a una asignatura inexistente`);
       u.lecciones.forEach((l) => {
+        if (l.portada && !/^data:image\/(jpeg|png|webp);base64,/.test(l.portada)) add(`${l.titulo}: la imagen del tema no es válida`);
         const donde = mods.has(l.modulo) ? { grado: g.id, materia: l.modulo, leccion: l.id } : undefined;
         repetido('lección', l.id, donde);
         if (!mods.has(l.modulo)) add(`${l.titulo}: asignatura inexistente`);
         if (!String(l.titulo || '').trim()) add(`lección ${l.id}: sin título`, donde);
-        if (!l.actividades?.length) add(`${l.titulo}: sin actividades`, donde);
+        // Un tema puede estar vacío mientras se arma: los estudiantes no lo ven hasta que tenga juegos (soloVisible).
         l.actividades?.forEach((a, i) => {
           // Preguntas (opción múltiple…) y rondas (juegos): la respuesta correcta debe existir.
           for (const [lista, nombre] of [[a.preguntas, 'pregunta'], [a.rondas, 'ronda']]) {

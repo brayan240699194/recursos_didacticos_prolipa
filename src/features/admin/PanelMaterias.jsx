@@ -2,11 +2,11 @@
 // Cada asignatura se crea en los grados que elija el docente (una unidad vacía por grado).
 // (Ocultar una asignatura en un solo grado se hace desde «Grados».)
 import { useState } from 'react';
-import { Check, Pencil, Search } from 'lucide-react';
+import { Check, Pencil } from 'lucide-react';
 import { esVisible } from '../../dominio/contenido/visibilidad.js';
 import { agregarMateriaAGrados, gradosDeMateria, leccionesEnGrado, quitarMateriaDeGrado } from '../../dominio/contenido/asignaturas.js';
 import { EmojiInput } from './ui.jsx';
-import { Campo, Estado, InterruptorVisible, PanelEdicion, btn, conVisible, inp, mover, norm, nuevoId, slug, useAcciones, useAlternarVisible } from './compartido.jsx';
+import { AccionBarra, BuscadorBarra, Campo, Estado, InterruptorVisible, PanelEdicion, btn, conVisible, inp, mover, norm, nuevoId, slug, useAcciones, useAlternarVisible } from './compartido.jsx';
 
 const Muestra = ({ m }) => (
   <span className="grid size-8 shrink-0 place-items-center rounded-lg text-base" style={{ background: m.color }} aria-hidden="true">
@@ -124,16 +124,8 @@ export default function PanelMaterias({ data, setData }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" aria-hidden="true" />
-          <input className={`${inp} pl-9`} type="search" placeholder="Buscar asignatura…" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar asignatura" />
-        </div>
-        <p className="text-xs text-suave">{data.materias.filter(esVisible).length} de {data.materias.length} visibles</p>
-        <button type="button" className={`${btn} ml-auto bg-marca-600 text-white hover:bg-marca-700`} onClick={() => setCreando(true)}>
-          + Nueva asignatura
-        </button>
-      </div>
+      <BuscadorBarra valor={busca} onChange={setBusca} placeholder="Buscar asignatura…" />
+      <AccionBarra texto="Nueva asignatura" onClick={() => setCreando(true)} />
 
       <div className="overflow-hidden rounded-2xl border border-borde bg-superficie shadow-tarjeta">
         <div className="hidden grid-cols-[1fr_minmax(0,220px)_90px_110px_32px] gap-3 border-b border-borde px-4 py-2.5 text-xs font-bold text-suave md:grid">

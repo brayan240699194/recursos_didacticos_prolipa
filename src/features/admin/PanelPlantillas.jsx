@@ -13,7 +13,7 @@ import { esVisible } from '../../dominio/contenido/visibilidad.js';
 import { paginar } from '../../dominio/comun/utilidades.js';
 import { TIPOS } from './formularios.jsx';
 import { CATEGORIAS, ICONO_TIPO } from './ui.jsx';
-import { Campo, btn, clon, inp, norm, nuevoId, useAcciones } from './compartido.jsx';
+import { BuscadorBarra, Campo, btn, clon, inp, norm, nuevoId, useAcciones } from './compartido.jsx';
 
 const CLAVE_FILTRO = 'aa:admin:filtro';
 const OTRA = { id: 'otros', nombre: 'Otros', tono: 'bg-violet-50 text-violet-700' };
@@ -111,7 +111,7 @@ export function VistaPlantilla({ tipo, data, onCerrar, onUsar }) {
 
 const POR_PAGINA = 12;
 
-export default function PanelPlantillas({ data, setData }) {
+export default function PanelPlantillas({ data, setData, destino }) {
   const { ir } = useAcciones();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('todas');
@@ -121,6 +121,14 @@ export default function PanelPlantillas({ data, setData }) {
   /** «Usar»: crea el tema con el juego (con ejemplo, 10 puntos) y abre «Crear juegos» para configurarlo todo allí. */
   const usarDirecto = (id) => {
     const def = TIPOS[id];
+    if (destino) {
+      // Viene de «Agregar juego» dentro de un tema: el juego se agrega a ese tema y se vuelve a él.
+      const ejemplo = ejemploDeTipo(data, id, def.nuevo);
+      const act = ejemplo ? ejemplo.actividad : clon(def.nuevo);
+      act.puntajeMax = PUNTAJE_MAXIMO;
+      setData(agregarActividad(data, destino.leccion, act));
+      return ir({ grado: destino.grado, materia: destino.materia, leccion: destino.leccion });
+    }
     let recordado = {};
     try {
       recordado = JSON.parse(localStorage.getItem(CLAVE_FILTRO) || '{}');
@@ -168,13 +176,20 @@ export default function PanelPlantillas({ data, setData }) {
 
   return (
     <div className="space-y-4">
+      {destino && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-marca-200 bg-marca-50 p-3 text-sm">
+          <p className="mr-auto min-w-0 flex-1 basis-60 font-bold text-marca-700">
+            Elige el juego que quieres agregar a <span className="font-black">{destino.ruta}</span>. Toca «Usar» en el que prefieras.
+          </p>
+          <button type="button" className={`${btn} border border-marca-300 bg-white text-marca-700 hover:bg-marca-100`} onClick={() => ir({ grado: destino.grado, materia: destino.materia, leccion: destino.leccion })}>
+            Cancelar y volver
+          </button>
+        </div>
+      )}
       {/* Una sola barra: búsqueda + categoría (en celular, una debajo de la otra) */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-0 flex-1 basis-56">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" aria-hidden="true" />
-          <input className={`${inp} pl-9`} type="search" placeholder="Buscar plantilla…" value={q} onChange={(e) => (setQ(e.target.value), setPagina(1))} aria-label="Buscar plantilla" />
-        </div>
-        <select className={`${inp} w-full sm:w-56`} value={materia} onChange={(e) => cambiarMateria(e.target.value)} aria-label="Asignatura">
+        <BuscadorBarra valor={q} onChange={(v) => (setQ(v), setPagina(1))} placeholder="Buscar plantilla…" />
+        <select className={`${inp} w-full sm:w-64`} value={materia} onChange={(e) => cambiarMateria(e.target.value)} aria-label="Asignatura">
           <option value="">Todas las asignaturas</option>
           {data.materias.map((m) => (
             <option key={m.id} value={m.id}>

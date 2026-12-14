@@ -22,7 +22,8 @@ export function soloVisible(data, ahora = null) {
     const ocultasAqui = new Set(g.materiasOcultas || []);
     const visibleAqui = (l) => leccionVisible(l) && !ocultasAqui.has(l.modulo);
     const lecciones = (u) => {
-      const vis = (u.lecciones || []).filter(visibleAqui);
+      // Un tema sin juegos todavía no se muestra a los estudiantes.
+      const vis = (u.lecciones || []).filter((l) => visibleAqui(l) && !(Array.isArray(l.actividades) && !l.actividades.length));
       return ahora == null ? vis : vis.map((l) => leccionEnHorario(l, ahora)).filter(Boolean);
     };
     return { ...g, unidades: (g.unidades || []).filter(esVisible).map((u) => ({ ...u, lecciones: lecciones(u) })) };

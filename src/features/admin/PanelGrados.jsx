@@ -1,9 +1,9 @@
 // Sección «Grados»: solo administra grados. Tabla; al tocar uno se edita en el panel lateral:
 // nombre, color, orden, visibilidad y qué asignaturas se muestran en ese grado.
 import { useState } from 'react';
-import { Pencil, Search } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { esVisible, impactoOcultar } from '../../dominio/contenido/visibilidad.js';
-import { Campo, Estado, Interruptor, InterruptorVisible, PanelEdicion, btn, clon, conVisible, inp, mover, norm, nuevoId, slug, useAcciones, useAlternarVisible } from './compartido.jsx';
+import { AccionBarra, BuscadorBarra, Campo, Estado, Interruptor, InterruptorVisible, PanelEdicion, btn, clon, conVisible, inp, mover, norm, nuevoId, slug, useAcciones, useAlternarVisible } from './compartido.jsx';
 
 const leccionesDe = (g) => g.unidades.reduce((t, u) => t + u.lecciones.length, 0);
 
@@ -74,16 +74,8 @@ export default function PanelGrados({ data, setData }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" aria-hidden="true" />
-          <input className={`${inp} pl-9`} type="search" placeholder="Buscar grado…" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar grado" />
-        </div>
-        <p className="text-xs text-suave">{data.grados.filter(esVisible).length} de {data.grados.length} visibles</p>
-        <button type="button" className={`${btn} ml-auto bg-marca-600 text-white hover:bg-marca-700`} onClick={() => setCreando(true)}>
-          + Nuevo grado
-        </button>
-      </div>
+      <BuscadorBarra valor={busca} onChange={setBusca} placeholder="Buscar grado…" />
+      <AccionBarra texto="Nuevo grado" onClick={() => setCreando(true)} />
 
       <div className="overflow-hidden rounded-2xl border border-borde bg-superficie shadow-tarjeta">
         <div className="hidden grid-cols-[1fr_200px_90px_90px_110px_32px] gap-3 border-b border-borde px-4 py-2.5 text-xs font-bold text-suave md:grid">

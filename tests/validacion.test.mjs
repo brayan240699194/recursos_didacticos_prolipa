@@ -25,14 +25,13 @@ test('detecta ids repetidos, asignaturas inexistentes y respuestas fuera de rang
   assert.ok(textos.some((t) => t.includes('"correcta" fuera de rango')));
 });
 
-test('exige al menos un grado visible y marca dónde corregir cada lección', () => {
+test('exige al menos un grado visible y deja guardar temas vacíos', () => {
   const d = clon(base);
   d.grados.forEach((g) => (g.visible = false));
   primeraLeccion(d).actividades = [];
   const probs = validarCurriculo(d);
   assert.ok(probs.some((p) => p.texto === 'debe haber al menos un grado visible'));
-  const sinAct = probs.find((p) => p.texto.endsWith('sin actividades'));
-  assert.deepEqual(Object.keys(sinAct.donde).sort(), ['grado', 'leccion', 'materia']);
+  assert.ok(!probs.some((p) => p.texto.endsWith('sin actividades')), 'un tema vacío no bloquea el guardado');
 });
 
 test('incluye los problemas de los juegos en pareja con su pestaña', () => {

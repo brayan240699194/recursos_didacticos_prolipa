@@ -36,7 +36,7 @@ function Estado({ errores, sucio }) {
           Icono: TriangleAlert,
           estilo: 'border-[#fcd34d] bg-[#fff8e1] text-[#5a3b00] dark:border-[#78350f] dark:bg-[#33240a] dark:text-[#fde68a]',
           titulo: 'Tienes cambios sin guardar',
-          texto: 'Los estudiantes los verán cuando pulses «Guardar».',
+          texto: 'Los estudiantes los verán en cuanto se guarden (se guarda solo).',
         }
       : {
           Icono: CircleCheck,

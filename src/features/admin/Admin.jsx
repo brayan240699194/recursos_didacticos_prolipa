@@ -9,7 +9,6 @@ import {
   CLAVE_BORRADOR, adminLocalPermitido, cargarCurriculo, esCurriculoValido, guardarCurriculo, modoFirebase, observarSesion, salir,
 } from '../../aplicacion/contenido.js';
 import { abrirPanelCompleto, borrarSesionPanel, cursosDocente, esSesionVencida, leerSesionPanel } from '../../aplicacion/cuentas.js';
-import { migrarCatalogo } from '../../dominio/contenido/catalogo.js';
 import { validarCurriculo } from '../../dominio/contenido/validacion.js';
 import { Acciones, btn } from './compartido.jsx';
 import MarcoAdmin, { Herramienta } from './MarcoAdmin.jsx';
@@ -27,7 +26,7 @@ import { Confirmar } from './ui.jsx';
 /** Secciones del menú lateral, agrupadas, con una ayuda corta para el docente. */
 const SECCIONES = {
   resumen: { grupo: 'General', nombre: 'Resumen', Icono: LayoutDashboard, ayuda: 'Así está tu contenido hoy. Toca una cifra o un grado para ir a editarlo.' },
-  contenido: { grupo: 'Contenido', nombre: 'Crear juegos', Icono: BookOpen, ayuda: 'Elige el grado y la asignatura. Crea unidades; dentro de cada unidad, sus temas, y dentro de cada tema, sus juegos.' },
+  contenido: { grupo: 'Contenido', nombre: 'Crear juegos', Icono: BookOpen, ayuda: '' },
   plantillas: { grupo: 'Contenido', nombre: 'Plantillas', Icono: LayoutTemplate, ayuda: '' },
   pareja: { grupo: 'Contenido', nombre: 'Juegos en pareja', Icono: Users, ayuda: 'Enciende o apaga cada juego y elige qué grados lo ven. Opcional: agrega tus propias preguntas.' },
   cursos: { grupo: 'Organización', nombre: 'Mis cursos', Icono: School, ayuda: 'Toca un curso para elegir qué asignaturas ven sus estudiantes.' },
@@ -70,6 +69,11 @@ export default function Admin() {
   const [msg, setMsg] = useState('');
   const [conf, setConf] = useState(null);
   const [irA, setIrA] = useState(null);
+  const [destinoPlantillas, setDestinoPlantillas] = useState(null); // tema al que «Agregar juego» quiere llevar el juego elegido
+  const cambiarTab = (t) => {
+    setDestinoPlantillas(null);
+    setTab(t);
+  };
   const [publicando, setPublicando] = useState(false);
   const [verErrores, setVerErrores] = useState(false);
   const archivoRef = useRef(null);
@@ -200,22 +204,8 @@ export default function Admin() {
     if (fase === 'docente' && !data) cargarCurriculo().then(setData);
     if (fase === 'listo' && !data)
       cargarCurriculo().then((d) => {
+        // Ya no se ofrece «recuperar cambios»: lo que no se guardó con «Guardar» no se conserva. Se limpia cualquier borrador viejo.
         try {
-          const b = JSON.parse(localStorage.getItem(CLAVE_BORRADOR) || 'null');
-          if (b && esCurriculoValido(b)) {
-            setData(d);
-            setConf({
-              titulo: 'Hay cambios sin guardar',
-              texto: 'Encontramos cambios de tu última sesión que no se guardaron. ¿Quieres recuperarlos?',
-              boton: 'Recuperar cambios',
-              tono: 'normal',
-              onSi: () => {
-                setData(migrarCatalogo(b));
-                setSucio(true);
-              },
-            });
-            return;
-          }
           localStorage.removeItem(CLAVE_BORRADOR);
         } catch {
           /* sin almacenamiento */
@@ -282,12 +272,6 @@ export default function Admin() {
     futuro.current = [];
     setVersionHist((v) => v + 1);
   };
-  // Si se cierra la pestaña con un guardado pendiente, se escribe ya.
-  useEffect(() => {
-    const f = () => sucio && dataRef.current && guardarBorrador(dataRef.current, true);
-    window.addEventListener('pagehide', f);
-    return () => window.removeEventListener('pagehide', f);
-  }, [sucio]);
   const errores = useMemo(() => (data ? validarCurriculo(data) : []), [data]);
   // `datos`: guardar justo lo que se acaba de cambiar (el estado aún no se actualizó); `forzar`: aunque no haya marca de «sin guardar».
   const publicar = async (datos = data, forzar = false) => {
@@ -302,6 +286,10 @@ export default function Admin() {
     try {
       await guardarCurriculo(datos, { autor: usuario?.email || (usuarioPanel?.nombre ? `${usuarioPanel.nombre} (cuenta Prolipa)` : '') });
       clearTimeout(timerBorrador.current);
+      // Ya está guardado: no queda nada que deshacer, descartar ni volver a guardar (la barra de acciones se oculta).
+      pasado.current = [];
+      futuro.current = [];
+      setVersionHist((v) => v + 1);
       setSucio(false);
       try {
         localStorage.removeItem(CLAVE_BORRADOR);
@@ -315,6 +303,13 @@ export default function Admin() {
       setPublicando(false);
     }
   };
+  // Guardado automático: cualquier cambio se publica solo poco después de hacerlo (si no hay problemas por corregir).
+  useEffect(() => {
+    if (!sucio || publicando || !data || errores.length) return undefined;
+    const t = setTimeout(() => publicar(), 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, sucio, publicando, errores]);
 
   // Atajos: Ctrl/Cmd+S publica; Ctrl/Cmd+Z deshace y Ctrl/Cmd+Shift+Z (o Ctrl+Y) rehace fuera de los campos de texto.
   const atajos = useRef({});
@@ -365,7 +360,7 @@ export default function Admin() {
         tono: 'normal',
         onSi: () => {
           cambiar(d);
-          setMsg(`Contenido cargado desde ${f.name}. Revísalo y pulsa «Guardar».`);
+          setMsg(`Contenido cargado desde ${f.name}. Se guardará solo en unos segundos.`);
         },
       });
     } catch (err) {
@@ -406,8 +401,13 @@ export default function Admin() {
     },
     pedir: setConf,
     vista: abrirVista,
-    ir: ({ grado, materia, leccion, tab: t, abrir }) => {
-      if (t) return setTab(t);
+    ir: ({ grado, materia, leccion, tab: t, abrir, destino }) => {
+      if (t === 'plantillas' && destino) {
+        setDestinoPlantillas(destino);
+        return setTab('plantillas');
+      }
+      if (t) return cambiarTab(t);
+      setDestinoPlantillas(null);
       setIrA({ grado: grado ?? '', materia: materia ?? '', leccion, abrir: Boolean(abrir), k: Date.now() });
       setTab('contenido');
     },
@@ -455,16 +455,16 @@ export default function Admin() {
 
   const accionesTitulo = (
     <div className="flex items-center gap-1.5">
-      <button type="button" className="rounded-lg p-2 text-suave hover:bg-marca-50 disabled:opacity-30" onClick={deshacer} disabled={!pasado.current.length} aria-label="Deshacer" title="Deshacer (Ctrl+Z)">
+      <button type="button" className="max-sm:hidden rounded-lg p-2 text-suave hover:bg-marca-50 disabled:opacity-30" onClick={deshacer} disabled={!pasado.current.length} aria-label="Deshacer" title="Deshacer (Ctrl+Z)">
         <Undo2 className="size-4" />
       </button>
-      <button type="button" className="rounded-lg p-2 text-suave hover:bg-marca-50 disabled:opacity-30" onClick={rehacer} disabled={!futuro.current.length} aria-label="Rehacer" title="Rehacer (Ctrl+Shift+Z)">
+      <button type="button" className="max-sm:hidden rounded-lg p-2 text-suave hover:bg-marca-50 disabled:opacity-30" onClick={rehacer} disabled={!futuro.current.length} aria-label="Rehacer" title="Rehacer (Ctrl+Shift+Z)">
         <Redo2 className="size-4" />
       </button>
       {sucio && !publicando && (
         <button
           type="button"
-          className="rounded-lg px-2 py-2 text-xs font-bold text-suave hover:bg-rose-50 hover:text-rose-700"
+          className="max-sm:hidden rounded-lg px-2 py-2 text-xs font-bold text-suave hover:bg-rose-50 hover:text-rose-700"
           title="Quitar lo que editaste desde la última vez que guardaste"
           onClick={() => setConf({ titulo: '¿Descartar los cambios?', texto: 'Se perderá todo lo que editaste desde la última vez que guardaste. Esta acción no se puede deshacer.', boton: 'Descartar cambios', onSi: descartar })}
         >
@@ -536,17 +536,18 @@ export default function Admin() {
         secciones={SECCIONES}
         grupos={GRUPOS}
         tab={tab}
-        setTab={setTab}
+        setTab={cambiarTab}
         usuario={usuario?.prolipa ? usuarioPanel : usuario}
         firebaseOn={firebaseOn}
         sucio={sucio}
         herramientas={herramientas}
         onSalir={firebaseOn ? salirTodo : null}
-        acciones={tab !== 'plantillas' && (sucio || publicando) ? accionesTitulo : null}
+        acciones={null}
+        mostrarEstado={false}
         avisos={avisos}
       >
         {tab === 'resumen' && <PanelResumen data={data} sucio={sucio} errores={errores} setTab={setTab} />}
-        {tab === 'plantillas' && <PanelPlantillas data={data} setData={cambiar} />}
+        {tab === 'plantillas' && <PanelPlantillas data={data} setData={cambiar} destino={destinoPlantillas} />}
         {tab === 'contenido' && <PanelContenido key={irA?.k || 0} inicial={irA} data={data} setData={cambiar} />}
         {tab === 'grados' && <PanelGrados data={data} setData={cambiar} />}
         {tab === 'cursos' && <PanelCursos data={data} sesion={sesionPanel} onSesion={cambiarSesionPanel} />}
