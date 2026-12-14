@@ -1,6 +1,7 @@
 // Piezas compartidas por los paneles del docente (contexto de acciones, estilos, ayudas).
-import { createContext, useContext, useEffect } from 'react';
-import { Eye, EyeOff, X } from 'lucide-react';
+import { createContext, useContext, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Eye, EyeOff, Plus, Search, X } from 'lucide-react';
 import { esVisible, impactoOcultar } from '../../dominio/contenido/visibilidad.js';
 
 export { inp } from './formularios.jsx';
@@ -140,3 +141,58 @@ export function InterruptorVisible({ visible, onClick, texto = 'Visible para los
 // Texto sin tildes ni mayúsculas (para buscar) y como identificador (para ids nuevos).
 export const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 export const slug = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+// ---- Piezas que se dibujan en la barra superior del panel (MarcoAdmin deja huecos: slot-buscador, slot-accion…) ----
+/** Dibuja `children` dentro de un hueco de la barra superior. `lugar`: 'buscador' | 'accion' | 'filtros' | 'ruta'. */
+export function EnBarra({ lugar, children }) {
+  const [el, setEl] = useState(null);
+  useEffect(() => setEl(document.getElementById(`slot-${lugar}`)), [lugar]);
+  return el ? createPortal(children, el) : null;
+}
+
+/** Buscador de la barra superior: redondeado en pantallas anchas; en celular es una lupa que despliega la barra de búsqueda. */
+export function BuscadorBarra({ valor, onChange, placeholder }) {
+  const [movil, setMovil] = useState(false);
+  const campo = (extra = {}) => (
+    <div className="relative w-full">
+      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" aria-hidden="true" />
+      <input
+        className="h-9 w-full rounded-full border border-slate-200 bg-slate-50 py-1 pr-3 pl-9 text-sm text-tinta outline-none placeholder:text-suave focus:border-marca-400 focus:bg-white focus:ring-2 focus:ring-marca-200"
+        type="search"
+        placeholder={placeholder}
+        value={valor}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={placeholder}
+        {...extra}
+      />
+    </div>
+  );
+  return (
+    <EnBarra lugar="buscador">
+      <div className="max-sm:hidden">{campo()}</div>
+      <button type="button" className={`relative inline-flex size-9 items-center justify-center rounded-full hover:bg-marca-50 sm:hidden ${valor ? 'text-marca-700' : 'text-suave'}`} aria-label="Buscar" title="Buscar" onClick={() => setMovil(true)}>
+        <Search className="size-5" aria-hidden="true" />
+        {valor && <span className="absolute top-1 right-1 size-2 rounded-full bg-marca-600" aria-hidden="true" />}
+      </button>
+      {movil && (
+        <div className="fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-2 border-b border-borde bg-superficie px-3 sm:hidden">
+          {campo({ autoFocus: true, onKeyDown: (e) => e.key === 'Enter' && setMovil(false) })}
+          <button type="button" className="shrink-0 rounded-full p-2 text-suave hover:bg-marca-50" aria-label="Cerrar búsqueda" onClick={() => setMovil(false)}>
+            <X className="size-5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+    </EnBarra>
+  );
+}
+
+/** Botón principal de la barra superior (p. ej. «Nuevo grado»). */
+export function AccionBarra({ texto, onClick }) {
+  return (
+    <EnBarra lugar="accion">
+      <button type="button" className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-marca-600 px-4 text-sm font-bold whitespace-nowrap text-white hover:bg-marca-700 max-sm:w-9 max-sm:px-0" onClick={onClick} title={texto} aria-label={texto}>
+        <Plus className="size-4" aria-hidden="true" /><span className="max-sm:sr-only">{texto}</span>
+      </button>
+    </EnBarra>
+  );
+}

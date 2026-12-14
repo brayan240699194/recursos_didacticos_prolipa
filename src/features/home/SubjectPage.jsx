@@ -174,6 +174,7 @@ export default function SubjectPage() {
         <div className="space-y-6" role="tabpanel">
           {unidades.map(({ unidad, lecciones }) => (
             <section key={unidad.id}>
+              {unidad.portada && <img src={unidad.portada} alt="" className="mb-3 aspect-video max-h-40 w-full rounded-2xl border border-borde object-cover sm:max-h-48" />}
               <p className="etiqueta mb-3">{unidad.titulo}</p>
               <ol className="space-y-3">
                 {lecciones.map((l) => (

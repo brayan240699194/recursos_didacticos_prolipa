@@ -1,20 +1,22 @@
 // Pestaña «Crear juegos»: filtro Grado → Asignatura, árbol de unidades y lecciones,
 // y el editor de cada lección con sus actividades.
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, CalendarClock, ChevronDown, ChevronRight, Copy, EyeOff, Pencil, Play, Plus, Search, Star, Trash2 } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { MoreVertical, ArrowDown, ArrowLeft, ArrowUp, CalendarClock, ChevronRight, Copy, EyeOff, Pencil, Play, Plus, Search, Star, Trash2 } from 'lucide-react';
 import { esVisible } from '../../dominio/contenido/visibilidad.js';
 import { estadoHorario, problemasHorario, tieneHorario } from '../../dominio/contenido/horario.js';
 import { Campos, TIPOS } from './formularios.jsx';
-import { EmojiInput, ICONO_TIPO, SelectorActividad } from './ui.jsx';
-import { VistaPlantilla } from './PanelPlantillas.jsx';
+import { CATEGORIAS, ICONO_TIPO } from './ui.jsx';
+import { Modal } from '../../ui/componentes/Comunes.jsx';
 import NuevaLeccion from './NuevaLeccion.jsx';
+import NuevaUnidad from './NuevaUnidad.jsx';
+import PortadaUnidad from './PortadaUnidad.jsx';
+import MenuEngrane from '../../ui/componentes/MenuEngrane.jsx';
 import PuntajeActividad from './PuntajeActividad.jsx';
 import { mostrarToast, ocultarToast } from '../../ui/componentes/Toast.jsx';
 import { puntajeMaxDe } from '../../dominio/progreso/puntaje.js';
-import { crearLeccionCon } from '../../dominio/contenido/plantillas.js';
-import { BotonVisible, Campo, EtiquetaOculto, btn, clon, conVisible, inp, mover, norm, nuevoId, useAcciones, useAlternarVisible } from './compartido.jsx';
+import { Campo, EtiquetaOculto, btn, clon, inp, mover, norm, nuevoId, useAcciones } from './compartido.jsx';
 
-const CLAVE_FILTRO = 'aa:admin:filtro';
 
 // ---- Programar cuándo se juega una actividad (desde / hasta) ----
 const dos = (n) => String(n).padStart(2, '0');
@@ -225,67 +227,6 @@ function EditorActividad({ act, onChange, onBorrar, onMover, onVista, onDuplicar
   );
 }
 
-function EditorLeccion({ leccion, data, onChange, abrirPrimera }) {
-  const set = (k, v) => onChange({ ...leccion, [k]: v });
-  const { pedir, vista } = useAcciones();
-  const [todas, setTodas] = useState(null);
-  const [probar, setProbar] = useState(null);
-  const acts = leccion.actividades || [];
-  const [abrirIdx, setAbrirIdx] = useState(abrirPrimera ? Math.max(0, (leccion.actividades || []).length - 1) : -1);
-  const agregar = (act) => {
-    setAbrirIdx(acts.length);
-    set('actividades', [...acts, act]);
-  };
-  return (
-    <div className="space-y-5">
-      <section className="rounded-xl border border-borde bg-slate-50 p-4" aria-label="Datos del tema">
-        <div className="grid gap-3 sm:grid-cols-[1fr_150px]">
-          <Campo label="Nombre del tema (lo ven los estudiantes)"><input className={inp} value={leccion.titulo || ''} onChange={(e) => set('titulo', e.target.value)} /></Campo>
-          <Campo label="Ícono (emoji)"><EmojiInput className={inp} value={leccion.icono || ''} onChange={(v) => set('icono', v)} /></Campo>
-        </div>
-        <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-xs font-bold text-suave">Premio de juego al terminar el tema: {leccion.xp ?? 0} de experiencia y {leccion.monedas ?? 0} monedas</summary>
-          <p className="mt-2 text-xs text-suave">Es un premio para motivar al estudiante. No es la nota: la nota de cada juego se pone en su pestaña «Nota».</p>
-          <div className="mt-2 grid max-w-md grid-cols-2 gap-3">
-            <Campo label="Experiencia (para subir de nivel)"><input className={inp} type="number" value={leccion.xp ?? 0} onChange={(e) => set('xp', +e.target.value)} /></Campo>
-            <Campo label="Monedas"><input className={inp} type="number" value={leccion.monedas ?? 0} onChange={(e) => set('monedas', +e.target.value)} /></Campo>
-          </div>
-        </details>
-      </section>
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="mr-auto flex items-center gap-2 text-base font-black">
-          Juegos de este tema
-          <span className="rounded-full bg-marca-50 px-2 py-0.5 text-xs font-bold text-marca-700">{acts.length}</span>
-        </h3>
-        {acts.length > 1 && (
-          <>
-            <button type="button" className="rounded-lg px-2 py-1 text-xs font-bold text-suave hover:bg-marca-50" onClick={() => setTodas({ v: true })}>Abrir todos</button>
-            <button type="button" className="rounded-lg px-2 py-1 text-xs font-bold text-suave hover:bg-marca-50" onClick={() => setTodas({ v: false })}>Cerrar todos</button>
-          </>
-        )}
-      </div>
-      {acts.map((a, i) => (
-        <EditorActividad
-          key={`${leccion.id}-${i}-${acts.length}-${a.tipo}`}
-          n={i}
-          todas={todas}
-          abrir={i === abrirIdx}
-          onVista={() => vista(leccion.id, i)}
-          act={a}
-          onChange={(o) => set('actividades', acts.map((x, j) => (j === i ? o : x)))}
-          onBorrar={() => pedir({ titulo: '¿Borrar esta actividad?', texto: `Se quitará la actividad ${i + 1} de esta lección. Podrás deshacerlo descartando los cambios sin guardar.`, boton: 'Borrar', onSi: () => set('actividades', acts.filter((_, j) => j !== i)) })}
-          onMover={(d) => set('actividades', mover(acts, i, d))}
-          onDuplicar={() => set('actividades', [...acts.slice(0, i + 1), clon(a), ...acts.slice(i + 1)])}
-        />
-      ))}
-      {!acts.length && <p className="rounded-xl border border-dashed border-borde p-4 text-center text-sm text-suave">Este tema todavía no tiene juegos. Agrega el primero con el botón de abajo.</p>}
-      <SelectorActividad tipos={TIPOS} onElegir={(id) => agregar(clon(TIPOS[id].nuevo))} onVer={setProbar} />
-      {acts.length > 0 && <p className="text-xs text-suave">Toca un juego para abrirlo y cambiar sus preguntas. Cuando termines, pulsa «Guardar» arriba a la derecha para que los estudiantes lo vean.</p>}
-      {probar && <VistaPlantilla tipo={probar} data={data} onCerrar={() => setProbar(null)} onUsar={() => { agregar(clon(TIPOS[probar].nuevo)); setProbar(null); }} />}
-    </div>
-  );
-}
-
 // Aviso de ayuda con el orden de trabajo: se muestra una vez por sesión al abrir esta sección.
 const CLAVE_AYUDA = 'aa:admin-ayuda-contenido';
 function useAyudaOrden() {
@@ -312,34 +253,86 @@ function useAyudaOrden() {
   }, []);
 }
 
+/** Engrane de una tarjeta (unidad, tema o juego): «Editar», las `extras` y «Eliminar», con el componente común. */
+function MenuUnidad({ nombre, editando, onEditar, onEliminar, de = 'la unidad', extras = [] }) {
+  return (
+    <MenuEngrane
+      etiqueta={`Opciones de ${de} ${nombre}`}
+      activo={editando}
+      opciones={[
+        { texto: 'Editar', Icono: Pencil, onClick: onEditar },
+        ...extras,
+        { texto: 'Eliminar', Icono: Trash2, onClick: onEliminar, peligro: true },
+      ]}
+    />
+  );
+}
+
+/** Un paso de la ruta superior: enlace que lleva a ese nivel; el último (donde estás) va en negrita y no es enlace. */
+function Miga({ icono, texto, actual = false, onClick }) {
+  if (actual) {
+    return (
+      <span className="inline-flex min-w-0 items-center gap-1.5 px-1 py-1 text-sm font-black text-tinta" aria-current="page">
+        <span aria-hidden="true">{icono}</span><span className="truncate">{texto}</span>
+      </span>
+    );
+  }
+  return (
+    <button type="button" className="inline-flex min-w-0 items-center gap-1.5 rounded-md px-1 py-1 text-sm font-semibold text-suave transition hover:bg-marca-50 hover:text-marca-700" onClick={onClick} title={`Ir a ${texto}`}>
+      <span aria-hidden="true">{icono}</span><span className="truncate">{texto}</span>
+    </button>
+  );
+}
+
+// Color de la cabecera de cada tarjeta de recurso, según su categoría.
+const DEGRADADO_CATEGORIA = {
+  preguntas: ['#2563eb', '#1e3a8a'], ejercicios: ['#10b981', '#065f46'], explorar: ['#f59e0b', '#b45309'], voz: ['#14b8a6', '#115e59'],
+  accion: ['#f97316', '#9a3412'], apps: ['#6366f1', '#3730a3'], sensores: ['#06b6d4', '#155e75'], camara: ['#f43f5e', '#9f1239'], robot: ['#8b5cf6', '#5b21b6'],
+};
+const categoriaDe = (tipo) => CATEGORIAS.find((c) => c.tipos.includes(tipo)) || { id: 'otros', nombre: 'Otros', icono: '🎲' };
+
+/** Tarjeta de un recurso (juego o actividad) de un tema. */
+function TarjetaRecurso({ act, n, menu, onJugar, onEditar }) {
+  const cat = categoriaDe(act.tipo);
+  const [c1, c2] = DEGRADADO_CATEGORIA[cat.id] || ['#64748b', '#334155'];
+  const def = TIPOS[act.tipo];
+  return (
+    <article className="relative rounded-2xl border border-borde bg-white shadow-tarjeta" role="listitem">
+      <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-t-2xl" style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }} aria-hidden="true">
+        <span className="absolute -top-6 -left-6 size-24 rounded-full bg-white/15" />
+        <span className="absolute -right-4 -bottom-8 size-32 rounded-full bg-white/10" />
+        <span className="relative text-5xl drop-shadow-md">{ICONO_TIPO[act.tipo] || cat.icono}</span>
+      </div>
+      {/* Menú de opciones (⋮), flotando sobre la ilustración */}
+      <div className="absolute top-2 right-2">{menu}</div>
+      <div className="p-2.5">
+        <p className="text-[10px] font-black tracking-wide text-suave uppercase">{cat.nombre}</p>
+        <h4 className="mt-1 line-clamp-2 min-h-9 font-display text-sm leading-tight font-black">{n}. {act.titulo || act.instruccion || def?.nombre || act.tipo}</h4>
+        <p className="mt-1 min-w-0 truncate text-[11px] font-bold text-suave">{def?.nombre || act.tipo} · nota {String(puntajeMaxDe(act)).replace('.', ',')}</p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-marca-200 bg-marca-50 px-2 text-sm font-bold text-marca-700 transition hover:bg-marca-100" onClick={onEditar} title="Editar este juego">
+            <Pencil className="size-3.5" aria-hidden="true" />Editar
+          </button>
+          <button type="button" className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-borde bg-slate-50 px-2 text-sm font-bold text-tinta transition hover:bg-slate-100" onClick={onJugar} title="Jugar este juego como estudiante">
+            <Play className="size-3.5" aria-hidden="true" />Jugar
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+// Color de la tarjeta de cada grado, según su etapa: elemental, media, superior y bachillerato.
+const ETAPAS = ['Elemental', 'Media', 'Superior', 'BGU'];
+const etapaDe = (g) => (g.numero <= 4 ? 0 : g.numero <= 7 ? 1 : g.numero <= 10 ? 2 : 3);
+const COLOR_ETAPA = [['#2563eb', '#1e3a8a'], ['#10b981', '#065f46'], ['#f59e0b', '#b45309'], ['#8b5cf6', '#5b21b6']];
+
 export default function PanelContenido({ data, setData, inicial }) {
   useAyudaOrden();
-  const { pedir, vista } = useAcciones();
-  const alternarVisible = useAlternarVisible();
-  // Filtro jerárquico obligatorio: Grado → Asignatura. Sin ambos, el árbol queda oculto.
-  // Recuerda el último grado y asignatura elegidos (si no llega un destino explícito).
-  const recordado = useMemo(() => {
-    try {
-      return JSON.parse(localStorage.getItem(CLAVE_FILTRO) || '{}');
-    } catch {
-      return {};
-    }
-  }, []);
-  const [gradoId, setGradoId] = useState(() => {
-    const g = inicial ? inicial.grado : recordado.grado;
-    return data.grados.some((x) => x.id === g) ? g : '';
-  });
-  const [materiaId, setMateriaId] = useState(() => {
-    const m = inicial ? inicial.materia : recordado.materia;
-    return data.materias.some((x) => x.id === m) ? m : '';
-  });
-  useEffect(() => {
-    try {
-      localStorage.setItem(CLAVE_FILTRO, JSON.stringify({ grado: gradoId, materia: materiaId }));
-    } catch {
-      /* ignorar */
-    }
-  }, [gradoId, materiaId]);
+  const { pedir, vista, ir } = useAcciones();
+  // Filtro jerárquico obligatorio: Grado → Asignatura. Empieza vacío (solo se rellena si llega un destino, p. ej. desde «Usar»).
+  const [gradoId, setGradoId] = useState(() => (data.grados.some((x) => x.id === inicial?.grado) ? inicial.grado : ''));
+  const [materiaId, setMateriaId] = useState(() => (data.materias.some((x) => x.id === inicial?.materia) ? inicial.materia : ''));
   const [busca, setBusca] = useState('');
   // { u, l } con índices reales dentro del grado. Si llega una lección (p. ej. desde un error), se abre.
   const [sel, setSel] = useState(() => {
@@ -351,6 +344,21 @@ export default function PanelContenido({ data, setData, inicial }) {
     }
     return null;
   });
+  const [uAbierta, setUAbierta] = useState(sel?.u ?? null); // unidad cuyo detalle (temas y juegos) se ve debajo de las tarjetas
+  const [slotBuscador, setSlotBuscador] = useState(null); // hueco del buscador en la barra superior del panel
+  const [slotFiltros, setSlotFiltros] = useState(null);
+  const [slotAccion, setSlotAccion] = useState(null);
+  const [slotRuta, setSlotRuta] = useState(null);
+  useEffect(() => {
+    setSlotBuscador(document.getElementById('slot-buscador'));
+    setSlotFiltros(document.getElementById('slot-filtros'));
+    setSlotAccion(document.getElementById('slot-accion'));
+    setSlotRuta(document.getElementById('slot-ruta'));
+  }, []);
+  const [rutaMovil, setRutaMovil] = useState(false); // desplegable con la ruta completa (celular)
+  const [etapa, setEtapa] = useState(-1); // filtro de grados por etapa: -1 todos, 0 elemental, 1 media, 2 superior, 3 bachillerato
+  const [filtroRec, setFiltroRec] = useState('todos'); // categoría de recursos del tema abierto
+  const [editA, setEditA] = useState(null); // índice del recurso que se edita en su ventana
   const gi = data.grados.findIndex((g) => g.id === gradoId);
   const grado = gi >= 0 ? data.grados[gi] : null;
   const materia = data.materias.find((m) => m.id === materiaId) || null;
@@ -369,108 +377,241 @@ export default function PanelContenido({ data, setData, inicial }) {
         .map((u, ui) => ({ u, ui, lecs: u.lecciones.map((l, li) => ({ l, li })).filter(({ l }) => l.modulo === materiaId) }))
         .filter(({ u, lecs }) => lecs.length || u.materia === materiaId || (!u.materia && !u.lecciones.length))
     : [];
-  const ordenFiltrado = arbol.map((x) => x.ui);
-
-  const moverUnidad = (ui, d) => {
-    const pos = ordenFiltrado.indexOf(ui);
-    const destino = ordenFiltrado[pos + d];
-    if (destino == null) return;
-    actualizarGrado((g) => {
-      const c = [...g.unidades];
-      [c[ui], c[destino]] = [c[destino], c[ui]];
-      return { ...g, unidades: c };
+  const guardarUnidad = (ui, { titulo, portada, descripcion, icono }) => {
+    setUnidad(ui, (x) => {
+      const o = { ...x, titulo, descripcion, icono };
+      if (portada) o.portada = portada;
+      else delete o.portada;
+      return o;
     });
-    if (sel?.u === ui) setSel({ ...sel, u: destino });
+    setEditU(null);
   };
-
-  const addUnidad = () => {
-    if (!listo) return;
-    const nueva = { id: nuevoId(`${grado.id}-u`), titulo: `Nueva unidad de ${materia.nombre}`, descripcion: '', icono: materia.icono || '📘', materia: materia.id, lecciones: [] };
-    actualizarGrado((g) => ({ ...g, unidades: [...g.unidades, nueva] }));
-    setSel({ u: grado.unidades.length, l: null });
+  const guardarTema = ({ u, l }, { titulo, portada, icono, xp, monedas }) => {
+    setUnidad(u, (x) => ({
+      ...x,
+      lecciones: x.lecciones.map((y, i) => {
+        if (i !== l) return y;
+        const o = { ...y, titulo, icono: icono || y.icono, xp, monedas };
+        if (portada) o.portada = portada;
+        else delete o.portada;
+        return o;
+      }),
+    }));
+    setEditL(null);
+  };
+  const borrarTema = (u, ui, l, li) =>
+    pedir({
+      titulo: '¿Eliminar este tema?',
+      texto: `Se borrará «${l.titulo}» con sus ${l.actividades?.length || 0} juegos.`,
+      boton: 'Eliminar tema',
+      onSi: () => {
+        setUnidad(ui, (x) => ({ ...x, lecciones: x.lecciones.filter((_, i) => i !== li) }));
+        setSel(null);
+      },
+    });
+  const borrarUnidad = (u, ui) =>
+    pedir({
+      titulo: '¿Eliminar la unidad?',
+      texto: `Se borrará «${u.titulo}» y sus ${u.lecciones.length} temas (de todas las asignaturas). El progreso de estudiantes en ellos se pierde. Si solo quieres que no se vea, usa el ojo para ocultarla.`,
+      boton: 'Eliminar unidad',
+      onSi: () => {
+        actualizarGrado((g) => ({ ...g, unidades: g.unidades.filter((_, i) => i !== ui) }));
+        setSel(null);
+      },
+    });
+  const [nuevaUnidad, setNuevaUnidad] = useState(false); // ventana «Nueva unidad»
+  const [editU, setEditU] = useState(null); // índice de la unidad que se edita en su ventana
+  const [editL, setEditL] = useState(null); // { u, l } del tema que se edita en su ventana
+  const addUnidad = () => setNuevaUnidad(true);
+  const crearUnidad = ({ titulo, portada, gradoId: gid, materiaId: mid }) => {
+    const m = data.materias.find((x) => x.id === mid);
+    const nueva = { id: nuevoId(`${gid}-u`), titulo, descripcion: '', icono: m?.icono || '📘', materia: mid, ...(portada ? { portada } : {}), lecciones: [] };
+    setData({ ...data, grados: data.grados.map((g) => (g.id === gid ? { ...g, unidades: [...g.unidades, nueva] } : g)) });
+    // Se muestra el grado y la asignatura donde quedó la unidad.
+    setGradoId(gid);
+    setMateriaId(mid);
+    setSel(null);
+    setUAbierta(null);
+    setNuevaUnidad(false);
   };
   const [nuevaEn, setNuevaEn] = useState(undefined); // índice de unidad, null = automática, undefined = cerrado
-  const [recien, setRecien] = useState(inicial?.abrir ? inicial.leccion : null); // id de la lección recién creada (abre su primera actividad)
   const addLeccion = (u) => listo && setNuevaEn(u ?? null);
-  const crearLeccion = ({ titulo, tipo }) => {
-    const act = clon(TIPOS[tipo].nuevo);
-    if ('titulo' in act && !act.titulo) act.titulo = titulo; // no escribir el nombre dos veces
-    // Integridad: la lección nace con la asignatura filtrada (nunca con una por defecto).
-    if (nuevaEn != null) {
-      const un = grado.unidades[nuevaEn];
-      const l = { id: nuevoId(`${un.id}-l`), titulo, icono: materia.icono || '⭐', modulo: materia.id, xp: 20, monedas: 5, actividades: [act] };
-      setUnidad(nuevaEn, (x) => ({ ...x, lecciones: [...x.lecciones, l] }));
-      setSel({ u: nuevaEn, l: un.lecciones.length });
-      setRecien(l.id);
-    } else {
-      const r = crearLeccionCon(data, grado.id, materia, act, { titulo, nuevoId });
-      const g = r.data.grados.find((x) => x.id === grado.id);
-      const u = g.unidades.findIndex((x) => x.lecciones.some((l) => l.id === r.leccionId));
-      setData(r.data);
-      setSel({ u, l: g.unidades[u].lecciones.findIndex((l) => l.id === r.leccionId) });
-      setRecien(r.leccionId);
-    }
+  const crearLeccion = ({ titulo, portada }) => {
+    if (nuevaEn == null) return setNuevaEn(undefined);
+    // Integridad: el tema nace con la asignatura filtrada (nunca con una por defecto). Los juegos se agregan dentro del tema.
+    const un = grado.unidades[nuevaEn];
+    const l = { id: nuevoId(`${un.id}-l`), titulo, icono: materia.icono || '⭐', modulo: materia.id, xp: 20, monedas: 5, ...(portada ? { portada } : {}), actividades: [] };
+    setUnidad(nuevaEn, (x) => ({ ...x, lecciones: [...x.lecciones, l] }));
+    setUAbierta(nuevaEn);
+    setSel({ u: nuevaEn, l: un.lecciones.length });
     setNuevaEn(undefined);
   };
-
+  const unidadAct = listo && uAbierta != null ? grado.unidades[uAbierta] : null;
+  // 0 grados · 1 asignaturas · 2 unidades · 3 temas · 4 recursos
+  const nivel = !grado ? 0 : !materia ? 1 : unidadAct && leccion && sel?.u === uAbierta ? 4 : unidadAct ? 3 : 2;
+  const irUnidades = () => { setUAbierta(null); setSel(null); setBusca(''); };
+  const irTemas = (ui) => { setUAbierta(ui); setSel(null); setBusca(''); setFiltroRec('todos'); };
+  const irRecursos = (ui, li) => { setUAbierta(ui); setSel({ u: ui, l: li }); setBusca(''); setFiltroRec('todos'); };
+  const acts = leccion?.actividades || [];
+  const setActs = (nuevas) => setUnidad(sel.u, (x) => ({ ...x, lecciones: x.lecciones.map((y, i) => (i === sel.l ? { ...y, actividades: nuevas } : y)) }));
+  // «Agregar juego» lleva a Plantillas con el libro, la unidad y el tema de origen.
+  const agregarJuego = () => ir({ tab: 'plantillas', destino: { grado: gradoId, materia: materiaId, leccion: leccion.id, ruta: `${grado.nombre} · ${materia.nombre} · ${unidadAct.titulo} · ${leccion.titulo}` } });
+  const borrarRecurso = (i) =>
+    pedir({ titulo: '¿Eliminar este juego?', texto: 'Se quitará del tema. Podrás deshacerlo con «Descartar» si aún no has guardado.', boton: 'Eliminar juego', onSi: () => { setActs(acts.filter((_, j) => j !== i)); setEditA(null); } });
+  const conCat = acts.map((a, i) => ({ a, i, cat: categoriaDe(a.tipo) }));
+  const catsPresentes = CATEGORIAS.filter((c) => conCat.some((x) => x.cat.id === c.id));
+  const recursos = conCat.filter((x) => (filtroRec === 'todos' || x.cat.id === filtroRec) && (!q || norm(`${x.a.titulo || ''} ${x.a.instruccion || ''} ${TIPOS[x.a.tipo]?.nombre || x.a.tipo}`).includes(q)));
+  const pill = (activo) => `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-bold transition ${activo ? 'bg-marca-600 text-white' : 'bg-slate-100 text-tinta hover:bg-slate-200'}`;
+  const botonDerecha = nivel < 2 ? null : nivel === 2 ? { texto: 'Agregar unidad', fn: addUnidad } : nivel === 3 ? { texto: 'Agregar tema', fn: () => addLeccion(uAbierta) } : { texto: 'Agregar juego', fn: agregarJuego };
+  const placeholder = ['Buscar grado…', 'Buscar asignatura…', 'Buscar unidad…', 'Buscar tema…', 'Buscar juego…'][nivel];
+  const volver = () => (nivel === 4 ? irTemas(uAbierta) : nivel === 3 ? irUnidades() : nivel === 2 ? (setMateriaId(''), irUnidades()) : (setGradoId(''), irUnidades()));
+  const pillsEtapa = (
+    <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Filtrar grados por etapa">
+      {[{ i: -1, n: 'Todos' }, ...ETAPAS.map((n, i) => ({ i, n }))].map(({ i, n }) => (
+        <button key={n} type="button" role="tab" aria-selected={etapa === i} onClick={() => setEtapa(i)} className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold whitespace-nowrap transition ${etapa === i ? 'border-marca-600 bg-marca-600 text-white' : 'border-slate-200 bg-slate-50 text-tinta hover:bg-slate-100'}`}>
+          {i >= 0 && <span className="size-2 rounded-full" style={{ background: COLOR_ETAPA[i][0] }} aria-hidden="true" />}
+          {n}
+        </button>
+      ))}
+    </div>
+  );
+  const buscador = (
+    <div className="relative w-full">
+      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" aria-hidden="true" />
+      <input className="h-9 w-full rounded-full border border-slate-200 bg-slate-50 py-1 pr-3 pl-9 text-sm text-tinta outline-none placeholder:text-suave focus:border-marca-400 focus:bg-white focus:ring-2 focus:ring-marca-200" type="search" placeholder={placeholder} value={busca} onChange={(e) => setBusca(e.target.value)} aria-label={placeholder} />
+    </div>
+  );
   return (
     <div className="space-y-4">
-      {/* ---------- Filtros en cascada ---------- */}
-      <div className="grid gap-3 rounded-2xl bg-white p-4 shadow-tarjeta md:grid-cols-[1fr_1fr_auto] md:items-end">
-        <Campo label="1 · Grado">
-          <select className={inp} value={gradoId} onChange={(e) => { setGradoId(e.target.value); setSel(null); }} required aria-required="true">
-            <option value="">Elige un grado…</option>
-            {data.grados.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.nombre}
-                {esVisible(g) ? '' : ' (oculto)'}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo label="2 · Asignatura">
-          <select className={inp} value={materiaId} onChange={(e) => { setMateriaId(e.target.value); setSel(null); }} disabled={!grado} required aria-required="true">
-            <option value="">{grado ? 'Elige una asignatura…' : 'Primero elige el grado'}</option>
-            {data.materias.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.icono} {m.nombre} · {cuenta(m.id)} {cuenta(m.id) === 1 ? 'tema' : 'temas'}{esVisible(m) ? '' : ' (oculta)'}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <button type="button" className={`${btn} bg-marca-600 text-white hover:bg-marca-700`} disabled={!listo} onClick={addUnidad} title={listo ? 'Crea una unidad (un capítulo) para esta asignatura' : 'Elige grado y asignatura primero'}>
-          <Plus className="size-4" aria-hidden="true" />Agregar unidad
-        </button>
-      </div>
+      {slotBuscador && createPortal(buscador, slotBuscador)}
+      {slotFiltros && nivel === 0 && createPortal(pillsEtapa, slotFiltros)}
+      {slotAccion && botonDerecha && createPortal(
+        <div className="flex items-center gap-2">
+          <button type="button" title={botonDerecha.texto} aria-label={botonDerecha.texto} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-marca-600 px-4 text-sm font-bold whitespace-nowrap text-white hover:bg-marca-700 max-sm:w-9 max-sm:px-0" onClick={botonDerecha.fn}>
+            <Plus className="size-4" aria-hidden="true" /><span className="max-sm:sr-only">{botonDerecha.texto}</span>
+          </button>
+        </div>,
+        slotAccion,
+      )}
+      {/* ---------- Barra de navegación: ruta con desplegables (Grado › Asignatura › Unidad › Tema) ---------- */}
+      {nivel > 0 && slotRuta && createPortal(
+        <nav className="flex min-w-0 items-center gap-x-0.5 overflow-hidden" aria-label="Ruta">
+          <span className="mr-2 hidden h-5 w-px shrink-0 bg-borde sm:block" aria-hidden="true" />
+          <button type="button" className="mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-suave transition hover:bg-marca-50 hover:text-marca-700" aria-label={['', 'Volver a grados', 'Volver a asignaturas', 'Volver a unidades', 'Volver a temas'][nivel]} title={['', 'Volver a grados', 'Volver a asignaturas', 'Volver a unidades', 'Volver a temas'][nivel]} onClick={volver}>
+            <ArrowLeft className="size-4" aria-hidden="true" />
+          </button>
+          <div className="hidden min-w-0 items-center gap-x-0.5 sm:flex">
+            <Miga icono="🎓" texto={grado.nombre} actual={nivel === 1} onClick={() => { setMateriaId(''); irUnidades(); }} />
+            {materia && (
+              <>
+                <ChevronRight className="size-4 shrink-0 text-suave/60" aria-hidden="true" />
+                <Miga icono={materia.icono} texto={materia.nombre} actual={nivel === 2} onClick={irUnidades} />
+              </>
+            )}
+            {nivel >= 3 && (
+              <>
+                <ChevronRight className="size-4 shrink-0 text-suave/60" aria-hidden="true" />
+                <Miga icono="📁" texto={unidadAct.titulo} actual={nivel === 3} onClick={() => irTemas(uAbierta)} />
+              </>
+            )}
+            {nivel === 4 && (
+              <>
+                <ChevronRight className="size-4 shrink-0 text-suave/60" aria-hidden="true" />
+                <Miga icono={leccion.icono || '📄'} texto={leccion.titulo} actual />
+              </>
+            )}
+          </div>
+          <div className="relative min-w-0 sm:hidden">
+            <button type="button" className="flex min-w-0 max-w-full items-center gap-1 rounded-md px-1 py-1 text-sm font-black text-tinta" aria-expanded={rutaMovil} onClick={() => setRutaMovil(!rutaMovil)}>
+              <span className="min-w-0 truncate">{[grado.nombre, materia?.nombre, unidadAct?.titulo, leccion?.titulo][nivel - 1]}</span>
+              <ChevronRight className={`size-4 shrink-0 text-suave transition ${rutaMovil ? '-rotate-90' : 'rotate-90'}`} aria-hidden="true" />
+            </button>
+            {rutaMovil && (
+              <>
+                <button type="button" className="fixed inset-0 z-40 cursor-default" aria-label="Cerrar" tabIndex={-1} onClick={() => setRutaMovil(false)} />
+                <div className="fixed top-14 right-3 left-3 z-50 space-y-0.5 rounded-xl border border-borde bg-superficie p-2 shadow-elevada">
+                  <p className="px-2 pb-1 text-[11px] font-black tracking-wider text-suave uppercase">Ir a</p>
+                  {[
+                    { t: `🎓 ${grado.nombre}`, ok: true, f: () => { setMateriaId(''); irUnidades(); } },
+                    { t: materia && `${materia.icono} ${materia.nombre}`, ok: nivel >= 2, f: irUnidades },
+                    { t: unidadAct && `📁 ${unidadAct.titulo}`, ok: nivel >= 3, f: () => irTemas(uAbierta) },
+                    { t: leccion && `${leccion.icono || '📄'} ${leccion.titulo}`, ok: nivel >= 4, f: () => {} },
+                  ].filter((x) => x.t && x.ok).map((x, i, arr) => (
+                    <button key={x.t} type="button" disabled={i === arr.length - 1} className="block w-full truncate rounded-lg px-3 py-2.5 text-left text-sm font-bold hover:bg-marca-50 disabled:bg-marca-50 disabled:text-marca-700" onClick={() => { setRutaMovil(false); x.f(); }}>
+                      {x.t}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </nav>,
+        slotRuta,
+      )}
 
-      {!listo ? (
-        /* ---------- Estado vacío instructivo ---------- */
-        <div className="flex flex-col items-center rounded-2xl border-2 border-dashed border-borde bg-white px-6 py-14 text-center">
-          <h2 className="text-lg font-black">Elige qué contenido quieres editar</h2>
-          <ol className="mt-3 space-y-1.5 text-sm font-semibold text-suave">
-            <li className={grado ? 'text-emerald-700' : ''}>
-              {grado ? '✔' : '1.'} Selecciona el <strong>grado</strong>
-              {grado ? `: ${grado.nombre}` : ''}
-            </li>
-            <li>
-              2. Selecciona la <strong>asignatura</strong>
-            </li>
-          </ol>
-          <p className="mt-3 max-w-md text-xs text-suave">Así solo ves las unidades y lecciones de esa combinación y evitas editar por error otro grado.</p>
-        </div>
-      ) : (
+      {(
         <div className="space-y-4">
-          {(!esVisible(grado) || !esVisible(materia)) && (
+          {nivel === 2 && (!esVisible(grado) || !esVisible(materia)) && (
             <p className="flex gap-2 rounded-xl bg-slate-100 p-3 text-xs font-bold text-suave">
               <EyeOff className="size-4 shrink-0" aria-hidden="true" />
               {!esVisible(grado) ? `El grado «${grado.nombre}» está oculto` : `La asignatura «${materia.nombre}» está oculta`}: los estudiantes no ven este contenido.
             </p>
           )}
-          <div className="relative max-w-md">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-suave" />
-            <input className={`${inp} pl-9`} type="search" placeholder="Buscar tema…" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar temas" />
-          </div>
-          {!arbol.length && (
+          {/* Herramientas: volver, filtros por tipo (nivel 3) y buscador */}
+          {nivel === 4 && (
+              <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Tipo de juego">
+                <button type="button" role="tab" aria-selected={filtroRec === 'todos'} className={pill(filtroRec === 'todos')} onClick={() => setFiltroRec('todos')}>Todos ({acts.length})</button>
+                {catsPresentes.map((c) => (
+                  <button key={c.id} type="button" role="tab" aria-selected={filtroRec === c.id} className={pill(filtroRec === c.id)} onClick={() => setFiltroRec(c.id)}>
+                    <span aria-hidden="true">{c.icono}</span>{c.nombre} ({conCat.filter((x) => x.cat.id === c.id).length})
+                  </button>
+                ))}
+              </div>
+          )}
+
+          {nivel === 0 && <div className="md:hidden">{pillsEtapa}</div>}
+          {/* ---------- Nivel 0: grados ---------- */}
+          {nivel === 0 && (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5" role="list" aria-label="Grados">
+              {data.grados.filter((g) => (etapa < 0 || etapaDe(g) === etapa) && (!q || norm(g.nombre).includes(q))).map((g) => {
+                const temas = g.unidades.reduce((n, u) => n + u.lecciones.length, 0);
+                const [c1, c2] = COLOR_ETAPA[etapaDe(g)];
+                return (
+                  <article key={g.id} role="listitem" className="relative rounded-2xl border border-borde bg-white shadow-tarjeta transition hover:border-marca-300">
+                    <button type="button" aria-label={`Abrir ${g.nombre}`} className={`relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-t-2xl ${esVisible(g) ? '' : 'opacity-50'}`} style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }} onClick={() => { setGradoId(g.id); setMateriaId(''); irUnidades(); }}>
+                      <span className="absolute -top-6 -left-6 size-24 rounded-full bg-white/15" aria-hidden="true" />
+                      <span className="absolute -right-4 -bottom-8 size-32 rounded-full bg-white/10" aria-hidden="true" />
+                      <span className="relative font-display text-5xl font-black text-white drop-shadow-md">{g.numero <= 10 ? g.numero : `BGU ${g.numero - 10}`}<span className="text-2xl">{g.numero <= 10 ? '.º' : ''}</span></span>
+                    </button>
+                    <div className="space-y-1 p-2.5">
+                      <h3 className="font-display text-sm leading-tight font-black">{g.nombre}</h3>
+                      <p className="text-[11px] font-bold text-suave">{g.unidades.length} {g.unidades.length === 1 ? 'unidad' : 'unidades'} · {temas} {temas === 1 ? 'tema' : 'temas'}{esVisible(g) ? '' : ' · oculto'}</p>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          {/* ---------- Nivel 1: asignaturas del grado ---------- */}
+          {nivel === 1 && (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5" role="list" aria-label="Asignaturas">
+              {data.materias.filter((m) => !q || norm(m.nombre).includes(q)).map((m) => (
+                <article key={m.id} role="listitem" className="relative rounded-2xl border border-borde bg-white shadow-tarjeta transition hover:border-marca-300">
+                  <button type="button" aria-label={`Abrir ${m.nombre}`} className={`block w-full overflow-hidden rounded-t-2xl text-left ${esVisible(m) ? '' : 'opacity-50'}`} onClick={() => { setMateriaId(m.id); irUnidades(); }}>
+                    <PortadaUnidad unidad={{ icono: m.icono }} materia={m} />
+                  </button>
+                  <div className="space-y-1 p-2.5">
+                    <h3 className="line-clamp-2 min-h-9 font-display text-sm leading-tight font-black">{m.nombre}</h3>
+                    <p className="text-[11px] font-bold text-suave">{cuenta(m.id)} {cuenta(m.id) === 1 ? 'tema' : 'temas'}{esVisible(m) ? '' : ' · oculta'}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
+          {/* ---------- Nivel 2: unidades ---------- */}
+          {nivel === 2 && !arbol.length && (
             <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-borde bg-white px-6 py-12 text-center">
               <h2 className="font-display text-lg font-black">Todavía no hay unidades de {materia.nombre} en {grado.nombre}</h2>
               <p className="max-w-md text-sm text-suave">Una unidad agrupa temas, y cada tema reúne juegos. Empieza creando la primera unidad.</p>
@@ -479,129 +620,130 @@ export default function PanelContenido({ data, setData, inicial }) {
               </button>
             </div>
           )}
-          {arbol.map(({ u, ui, lecs }) => {
-            const visibles = lecs.filter(({ l }) => !q || norm(`${l.titulo} ${l.id}`).includes(q));
-            if (q && !visibles.length && !norm(u.titulo).includes(q)) return null;
-            const oculta = !esVisible(u);
-            const unidadAbierta = sel?.u === ui && sel.l == null;
-            return (
-              <section key={u.id} className="overflow-hidden rounded-2xl border border-borde bg-white shadow-tarjeta" aria-label={`Unidad ${u.titulo}`}>
-                <div className="flex flex-wrap items-center gap-1.5 border-b border-borde bg-slate-50 px-4 py-3">
-                  <span className="text-xl" aria-hidden="true">{u.icono}</span>
-                  <h3 className={`mr-auto min-w-0 truncate font-display text-base font-black ${oculta ? 'text-suave line-through decoration-2' : ''}`}>
-                    <span className="mr-2 text-[11px] font-black tracking-wide text-suave uppercase no-underline">Unidad</span>{u.titulo}
-                  </h3>
-                  {oculta && <EtiquetaOculto />}
-                  <button type="button" className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold ${unidadAbierta ? 'bg-marca-100 text-marca-700' : 'text-suave hover:bg-marca-50'}`} aria-expanded={unidadAbierta} onClick={() => setSel(unidadAbierta ? null : { u: ui, l: null })}>
-                    <Pencil className="size-3.5" aria-hidden="true" />Editar unidad
-                  </button>
-                  <BotonVisible visible={!oculta} nombre={`la unidad ${u.titulo}`} onClick={() => alternarVisible(data, 'unidad', u, (v) => setUnidad(ui, (x) => conVisible(x, v)))} />
-                  <button type="button" aria-label="Subir unidad" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={() => moverUnidad(ui, -1)}><ArrowUp className="size-4" /></button>
-                  <button type="button" aria-label="Bajar unidad" className="rounded-lg p-1.5 hover:bg-slate-200" onClick={() => moverUnidad(ui, 1)}><ArrowDown className="size-4" /></button>
-                </div>
-                {unidadAbierta && (
-                  <div className="space-y-3 border-b border-borde bg-slate-50/60 p-4">
-                    <p className="text-xs text-suave">Agrupa varios temas bajo un título, como un capítulo.</p>
-                    <div className="grid gap-3 sm:grid-cols-[1fr_1fr_140px]">
-                      <Campo label="Título"><input className={inp} value={u.titulo} onChange={(e) => setUnidad(ui, (x) => ({ ...x, titulo: e.target.value }))} /></Campo>
-                      <Campo label="Descripción"><input className={inp} value={u.descripcion || ''} onChange={(e) => setUnidad(ui, (x) => ({ ...x, descripcion: e.target.value }))} /></Campo>
-                      <Campo label="Ícono"><EmojiInput className={inp} value={u.icono || ''} onChange={(v) => setUnidad(ui, (x) => ({ ...x, icono: v }))} /></Campo>
-                    </div>
-                    {u.lecciones.some((l) => l.modulo !== materiaId) && (
-                      <p className="rounded-lg bg-amber-50 p-2.5 text-xs font-semibold text-amber-800">
-                        Esta unidad también tiene {u.lecciones.filter((l) => l.modulo !== materiaId).length} tema(s) de otras asignaturas. Ocultarla o borrarla también las afecta.
-                      </p>
-                    )}
-                    <button
-                      type="button"
-                      className={`${btn} text-rose-700 hover:bg-rose-50`}
-                      onClick={() =>
-                        pedir({
-                          titulo: '¿Borrar la unidad?',
-                          texto: `Se borrará la unidad y sus ${u.lecciones.length} temas (de todas las asignaturas). El progreso de estudiantes en ellos se pierde. Si solo quieres que no se vea, usa el ojo para ocultarla.`,
-                          boton: 'Borrar unidad',
-                          onSi: () => {
-                            actualizarGrado((g) => ({ ...g, unidades: g.unidades.filter((_, i) => i !== ui) }));
-                            setSel(null);
-                          },
-                        })
-                      }
-                    >
-                      <Trash2 className="size-4" />Borrar unidad
+          {nivel === 2 && (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5" role="list" aria-label="Unidades">
+              {arbol.map(({ u, ui, lecs }) => {
+                if (q && !norm(u.titulo).includes(q) && !lecs.some(({ l }) => norm(`${l.titulo} ${l.id}`).includes(q))) return null;
+                const oculta = !esVisible(u);
+                const juegos = lecs.reduce((n, { l }) => n + (l.actividades?.length || 0), 0);
+                return (
+                  <article key={u.id} role="listitem" className="relative rounded-2xl border border-borde bg-white shadow-tarjeta transition hover:border-marca-300">
+                    <button type="button" aria-label={`Abrir ${u.titulo}`} className={`relative block w-full overflow-hidden rounded-t-2xl text-left ${oculta ? 'opacity-50' : ''}`} onClick={() => irTemas(ui)}>
+                      <PortadaUnidad unidad={u} materia={materia} />
+                      {oculta && <span className="absolute top-2 left-2"><EtiquetaOculto /></span>}
                     </button>
-                  </div>
-                )}
-                <ul className={`divide-y divide-borde ${oculta ? 'opacity-60' : ''}`}>
-                  {visibles.map(({ l, li }) => {
-                    const activo = sel?.u === ui && sel?.l === li;
-                    const nJuegos = l.actividades?.length || 0;
-                    return (
-                      <li key={l.id}>
-                        <button type="button" aria-expanded={activo} onClick={() => setSel(activo ? null : { u: ui, l: li })} className={`flex w-full items-center gap-3 px-4 py-3 text-left ${activo ? 'bg-marca-50' : 'hover:bg-slate-50'}`}>
-                          {activo ? <ChevronDown className="size-4 shrink-0 text-marca-700" aria-hidden="true" /> : <ChevronRight className="size-4 shrink-0 text-suave" aria-hidden="true" />}
-                          <span className="shrink-0 text-lg" aria-hidden="true">{l.icono}</span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-[11px] font-black tracking-wide text-suave uppercase">Tema</span>
-                            <span className={`block truncate text-sm ${activo ? 'font-black text-marca-700' : 'font-bold'}`}>{l.titulo}</span>
-                          </span>
-                          {!esVisible(l) && <EtiquetaOculto />}
-                          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-suave">{nJuegos} {nJuegos === 1 ? 'juego' : 'juegos'}</span>
-                        </button>
-                        {activo && leccion && (
-                          <div className="space-y-4 border-t border-borde bg-white p-4 sm:pl-10">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <p className="mr-auto min-w-0 flex-1 basis-60 text-xs text-suave">Es lo que el estudiante abre en la app: reúne uno o más juegos.</p>
-                              <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-marca-600 px-3 py-2 text-xs font-bold text-white hover:bg-marca-700" onClick={() => vista(leccion.id, 0)}>
-                                <Play className="size-3.5 fill-current" aria-hidden="true" />Probar como estudiante
-                              </button>
-                              <span className="inline-flex overflow-hidden rounded-lg border border-borde">
-                                <button type="button" className="p-2 text-suave hover:bg-marca-50" aria-label="Subir tema" title="Subir tema" onClick={() => { setUnidad(ui, (x) => ({ ...x, lecciones: mover(x.lecciones, li, -1) })); setSel({ u: ui, l: Math.max(0, li - 1) }); }}>
-                                  <ArrowUp className="size-4" />
-                                </button>
-                                <button type="button" className="border-l border-borde p-2 text-suave hover:bg-marca-50" aria-label="Bajar tema" title="Bajar tema" onClick={() => { setUnidad(ui, (x) => ({ ...x, lecciones: mover(x.lecciones, li, 1) })); setSel({ u: ui, l: Math.min(u.lecciones.length - 1, li + 1) }); }}>
-                                  <ArrowDown className="size-4" />
-                                </button>
-                              </span>
-                              <button
-                                type="button"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-borde px-3 py-2 text-xs font-bold text-suave hover:bg-marca-50"
-                                title="Se crea una copia justo debajo"
-                                onClick={() => {
-                                  const copia = { ...clon(leccion), id: nuevoId(`${u.id}-l`), titulo: `${leccion.titulo} (copia)` };
-                                  setUnidad(ui, (x) => ({ ...x, lecciones: [...x.lecciones.slice(0, li + 1), copia, ...x.lecciones.slice(li + 1)] }));
-                                  setSel({ u: ui, l: li + 1 });
-                                }}
-                              >
-                                <Copy className="size-3.5" aria-hidden="true" />Duplicar
-                              </button>
-                              <button
-                                type="button"
-                                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50"
-                                onClick={() => pedir({ titulo: '¿Borrar este tema?', texto: `Se borrará «${leccion.titulo}» con sus ${leccion.actividades?.length || 0} actividades.`, boton: 'Borrar tema', onSi: () => { setUnidad(ui, (x) => ({ ...x, lecciones: x.lecciones.filter((_, i) => i !== li) })); setSel(null); } })}
-                              >
-                                <Trash2 className="size-3.5" aria-hidden="true" />Borrar
-                              </button>
-                            </div>
-                            <EditorLeccion key={leccion.id} leccion={leccion} data={data} abrirPrimera={recien === leccion.id} onChange={(nl) => setUnidad(ui, (x) => ({ ...x, lecciones: x.lecciones.map((y, i) => (i === li ? nl : y)) }))} />
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                  {!lecs.length && <li className="px-4 py-3 text-sm text-suave">Esta unidad todavía no tiene temas.</li>}
-                </ul>
-                <div className="border-t border-borde p-3">
-                  <button type="button" className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-marca-300 py-2.5 text-sm font-bold text-marca-700 hover:bg-marca-50" onClick={() => addLeccion(ui)}>
-                    <Plus className="size-4" aria-hidden="true" />Agregar tema a esta unidad
-                  </button>
-                </div>
-              </section>
-            );
-          })}
+                    <div className="space-y-1.5 p-2.5">
+                      <h3 className={`line-clamp-2 min-h-9 font-display text-sm leading-tight font-black ${oculta ? 'text-suave' : ''}`}>
+                        {!/^unidad\s/i.test(u.titulo) && <span className="mr-1.5 text-[10px] font-black tracking-wide text-suave uppercase">Unidad</span>}{u.titulo}
+                      </h3>
+                      <div className="flex items-center gap-1">
+                        <span className="mr-auto text-[11px] font-bold text-suave">{lecs.length} {lecs.length === 1 ? 'tema' : 'temas'} · {juegos} {juegos === 1 ? 'juego' : 'juegos'}</span>
+                        <MenuUnidad nombre={u.titulo} editando={editU === ui} onEditar={() => setEditU(ui)} onEliminar={() => borrarUnidad(u, ui)} />
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          {/* ---------- Nivel 2: temas de la unidad ---------- */}
+          {nivel === 3 && (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5" role="list" aria-label="Temas">
+              {arbol.find((x) => x.ui === uAbierta)?.lecs
+                .filter(({ l }) => !q || norm(`${l.titulo} ${l.id}`).includes(q))
+                .map(({ l, li }) => {
+                  const nJuegos = l.actividades?.length || 0;
+                  return (
+                    <article key={l.id} role="listitem" className="relative rounded-2xl border border-borde bg-white shadow-tarjeta transition hover:border-marca-300">
+                      <button type="button" aria-label={`Abrir ${l.titulo}`} className="relative block w-full overflow-hidden rounded-t-2xl text-left" onClick={() => irRecursos(uAbierta, li)}>
+                        <PortadaUnidad unidad={l} materia={materia} />
+                      </button>
+                      <div className="space-y-1.5 p-2.5">
+                        <h4 className="line-clamp-2 min-h-9 font-display text-sm leading-tight font-black">
+                          {!/^tema\s/i.test(l.titulo) && <span className="mr-1.5 text-[10px] font-black tracking-wide text-suave uppercase">Tema</span>}{l.titulo}
+                        </h4>
+                        <div className="flex items-center gap-1">
+                          <span className="mr-auto text-[11px] font-bold text-suave">{nJuegos} {nJuegos === 1 ? 'juego' : 'juegos'}</span>
+                          <MenuUnidad
+                            de="el tema"
+                            nombre={l.titulo}
+                            editando={editL?.u === uAbierta && editL?.l === li}
+                            onEditar={() => setEditL({ u: uAbierta, l: li })}
+                            onEliminar={() => borrarTema(unidadAct, uAbierta, l, li)}
+                            extras={[
+                              { texto: 'Duplicar', Icono: Copy, onClick: () => setUnidad(uAbierta, (x) => ({ ...x, lecciones: [...x.lecciones.slice(0, li + 1), { ...clon(l), id: nuevoId(`${unidadAct.id}-l`), titulo: `${l.titulo} (copia)` }, ...x.lecciones.slice(li + 1)] })) },
+                            ]}
+                          />
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              {!unidadAct.lecciones.some((l) => l.modulo === materiaId) && (
+                <button type="button" className="flex min-h-40 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-marca-300 p-3 text-sm font-bold text-marca-700 hover:bg-marca-50" onClick={() => addLeccion(uAbierta)}>
+                  <Plus className="size-6" aria-hidden="true" />Agregar tema
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* ---------- Nivel 3: recursos del tema ---------- */}
+          {nivel === 4 && (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5" role="list" aria-label="Juegos">
+              {recursos.map(({ a, i }) => (
+                <TarjetaRecurso
+                  key={`${leccion.id}-${i}`}
+                  act={a}
+                  n={i + 1}
+                  onEditar={() => setEditA(i)}
+                  onJugar={() => vista(leccion.id, i)}
+                  menu={
+                    <MenuEngrane
+                      etiqueta={`Más opciones de ${a.titulo || TIPOS[a.tipo]?.nombre || a.tipo}`}
+                      Icono={MoreVertical}
+                      sobreImagen
+                      ancho={160}
+                      opciones={[
+                        { texto: 'Duplicar', Icono: Copy, onClick: () => setActs([...acts.slice(0, i + 1), clon(a), ...acts.slice(i + 1)]) },
+                        { texto: 'Eliminar', Icono: Trash2, onClick: () => borrarRecurso(i), peligro: true },
+                      ]}
+                    />
+                  }
+                />
+              ))}
+              {!acts.length && (
+                <button type="button" className="flex min-h-40 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-marca-300 p-3 text-sm font-bold text-marca-700 hover:bg-marca-50" onClick={agregarJuego}>
+                  <Plus className="size-6" aria-hidden="true" />Agregar juego
+                </button>
+              )}
+            </div>
+          )}
+          {nivel === 4 && acts.length > 0 && !recursos.length && <p className="text-center text-sm text-suave">No hay juegos con ese filtro o búsqueda.</p>}
+          {nivel === 4 && acts.length > 0 && <p className="text-xs text-suave">Edita o juega cada juego con sus botones; en ⋮ puedes duplicarlo o eliminarlo. Los cambios se guardan solos.</p>}
         </div>
       )}
+
+      {nivel === 4 && editA != null && acts[editA] && (
+        <Modal abierto onCerrar={() => setEditA(null)} titulo="Editar juego" ancho="max-w-3xl">
+          <EditorActividad
+            key={`${leccion.id}-${editA}`}
+            n={editA}
+            abrir
+            act={acts[editA]}
+            onVista={() => vista(leccion.id, editA)}
+            onChange={(o) => setActs(acts.map((x, j) => (j === editA ? o : x)))}
+            onBorrar={() => borrarRecurso(editA)}
+            onMover={(d) => { setActs(mover(acts, editA, d)); setEditA(null); }}
+            onDuplicar={() => { setActs([...acts.slice(0, editA + 1), clon(acts[editA]), ...acts.slice(editA + 1)]); setEditA(null); }}
+          />
+        </Modal>
+      )}
+      {editU != null && grado?.unidades[editU] && <NuevaUnidad data={data} gradoId={gradoId} materiaId={materiaId} unidad={grado.unidades[editU]} onCrear={(v) => guardarUnidad(editU, v)} onCerrar={() => setEditU(null)} />}
+      {editL && listo && grado.unidades[editL.u]?.lecciones[editL.l] && <NuevaLeccion materia={materia} destino={grado.unidades[editL.u].titulo} leccion={grado.unidades[editL.u].lecciones[editL.l]} onCrear={(v) => guardarTema(editL, v)} onCerrar={() => setEditL(null)} />}
+      {nuevaUnidad && <NuevaUnidad data={data} gradoId={gradoId} materiaId={materiaId} onCrear={crearUnidad} onCerrar={() => setNuevaUnidad(false)} />}
       {nuevaEn !== undefined && listo && (
-        <NuevaLeccion materia={materia} destino={nuevaEn != null ? grado.unidades[nuevaEn]?.titulo : ''} onCrear={crearLeccion} onCerrar={() => setNuevaEn(undefined)} />
+        <NuevaLeccion materia={materia} destino={nuevaEn != null ? grado.unidades[nuevaEn]?.titulo : ''} siguiente={nuevaEn != null ? grado.unidades[nuevaEn].lecciones.filter((l) => l.modulo === materia.id).length + 1 : 1} onCrear={crearLeccion} onCerrar={() => setNuevaEn(undefined)} />
       )}
     </div>
   );

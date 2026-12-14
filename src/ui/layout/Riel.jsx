@@ -31,7 +31,7 @@ function Destino({ to, onClick, children, ...props }) {
  * `fijo` + `alternar` (opcionales): la barra queda siempre desplegada y un botón la pliega o la fija.
  * `arriba` va antes de las secciones (p. ej. el buscador); `pie` se muestra al fondo solo con la barra desplegada.
  */
-export default function Riel({ grupos, etiqueta = 'Menú principal', arriba, pie, fijo = false, alternar }) {
+export default function Riel({ grupos, etiqueta = 'Menú principal', arriba, pie, perfil, fijo = false, alternar }) {
   const visible = fijo ? 'opacity-100' : soloAbierta;
   const bloque = fijo ? 'block' : 'hidden group-hover/riel:block group-has-[:focus-visible]/riel:block';
   return (
@@ -116,6 +116,8 @@ export default function Riel({ grupos, etiqueta = 'Menú principal', arriba, pie
         })}
       </nav>
       {pie && <div className={`mt-auto pt-4 ${bloque}`}>{pie}</div>}
+      {/* `perfil`: siempre visible al fondo (con la barra plegada solo se ve el avatar) */}
+      {perfil && <div className={`${pie ? '' : 'mt-auto'} shrink-0 border-t border-borde pt-3`}>{perfil}</div>}
     </aside>
   );
 }

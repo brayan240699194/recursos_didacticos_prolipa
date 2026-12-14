@@ -21,7 +21,7 @@ export function FilaModoNocturno() {
  * `boton`: contenido del botón (avatar y, si se quiere, el nombre). `titulo` y `subtitulo` encabezan
  * el menú. `children(cerrar)` dibuja las opciones; `cerrar` oculta el menú tras elegir una.
  */
-export default function MenuPerfil({ etiqueta, boton, titulo, subtitulo, children }) {
+export default function MenuPerfil({ etiqueta, boton, titulo, subtitulo, children, arriba = false, sinFlecha = false, claseBoton = 'hover:bg-white/15 p-0.5 pr-1.5' }) {
   const [abierto, setAbierto] = useState(false);
   const cerrar = () => setAbierto(false);
   const ref = useCerrarFuera(abierto, cerrar);
@@ -33,13 +33,13 @@ export default function MenuPerfil({ etiqueta, boton, titulo, subtitulo, childre
         aria-expanded={abierto}
         aria-haspopup="menu"
         aria-label={etiqueta}
-        className="flex items-center gap-2 rounded-full p-0.5 pr-1.5 transition hover:bg-white/15"
+        className={`flex items-center gap-2 rounded-full transition ${claseBoton}`}
       >
         {boton}
-        <ChevronDown className={`size-4 text-suave transition ${abierto ? 'rotate-180' : ''}`} aria-hidden="true" />
+        {!sinFlecha && <ChevronDown className={`size-4 text-suave transition ${abierto ? 'rotate-180' : ''}`} aria-hidden="true" />}
       </button>
       {abierto && (
-        <div role="menu" className="absolute top-full right-0 z-50 mt-2 w-64 rounded-xl border border-borde bg-superficie p-1.5 text-tinta shadow-elevada" style={{ animation: 'entrar 0.15s ease-out' }}>
+        <div role="menu" className={`${arriba ? 'fixed bottom-16 left-3' : 'absolute top-full right-0 mt-2'} z-50 w-64 rounded-xl border border-borde bg-superficie p-1.5 text-tinta shadow-elevada`} style={{ animation: 'entrar 0.15s ease-out' }}>
           <div className="border-b border-borde px-3 pt-1.5 pb-2.5">
             <p className="truncate text-sm font-extrabold">{titulo}</p>
             <p className="truncate text-xs text-suave">{subtitulo}</p>

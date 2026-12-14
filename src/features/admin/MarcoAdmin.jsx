@@ -24,13 +24,27 @@ export function Herramienta({ children, peligro = false, ...props }) {
 }
 
 /** Menú del perfil (encabezado): ver como estudiante, modo nocturno, copias y cerrar sesión. */
-function MenuDocente({ nombre, rol, email, onSalir, herramientas }) {
+function MenuDocente({ nombre, rol, email, onSalir, herramientas, enRiel = false, fijo = false }) {
+  const avatar = <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#16264f] text-sm font-black text-white uppercase">{nombre.slice(0, 1)}</span>;
   return (
     <MenuPerfil
       etiqueta={`Perfil: ${nombre}`}
       titulo={nombre}
       subtitulo={email || rol}
-      boton={<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#16264f] text-sm font-black text-white uppercase">{nombre.slice(0, 1)}</span>}
+      arriba={enRiel}
+      sinFlecha={enRiel}
+      claseBoton={enRiel ? 'w-full rounded-lg p-0.5 hover:bg-marca-50' : 'p-0.5 pr-1.5 hover:bg-marca-50'}
+      boton={
+        enRiel ? (
+          <>
+            {avatar}
+            <span className={`min-w-0 flex-1 text-left leading-tight ${fijo ? 'opacity-100' : 'opacity-0 transition-opacity duration-150 group-hover/riel:opacity-100'}`}>
+              <span className="block truncate text-sm font-extrabold text-tinta">{nombre}</span>
+              <span className="block truncate text-xs text-suave">{rol}</span>
+            </span>
+          </>
+        ) : avatar
+      }
     >
       {(cerrar) => (
         <>
@@ -126,17 +140,7 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
       <Riel
         fijo={fijo}
         alternar={alternarRiel}
-        pie={
-          <div className="space-y-2 border-t border-borde pt-3">
-            <Link to="/" className="flex h-10 w-full items-center gap-3 rounded-lg px-2.5 text-sm font-bold whitespace-nowrap text-tinta/75 transition-colors hover:bg-marca-50 hover:text-marca-700" title="Abre la app tal como la ve un estudiante">
-              <Eye className="size-5 shrink-0" aria-hidden="true" /> Ver como estudiante
-            </Link>
-            <p className="truncate px-2.5 text-xs leading-tight text-suave">
-              <span className="block truncate font-extrabold text-tinta">{nombre}</span>
-              {rol}
-            </p>
-          </div>
-        }
+        perfil={<MenuDocente nombre={nombre} rol={rol} email={usuario?.email} onSalir={onSalir} herramientas={herramientas} enRiel fijo={fijo} />}
         grupos={grupos.map((g) => {
           const hijos = Object.entries(secciones).filter(([, x]) => x.grupo === g.id);
           // Un área con varias secciones es solo una etiqueta; cada sección es una fila con su ícono.
@@ -156,57 +160,43 @@ export default function MarcoAdmin({ secciones, grupos, tab, setTab, usuario, fi
         <MenuMovil grupos={grupos} secciones={secciones} tab={tab} elegir={elegir} nombre={nombre} rol={rol} onCerrar={() => setMenu(false)} />
       )}
 
-      <header className="barra-marca mx-3 mt-3 flex items-center gap-2 rounded-2xl px-3 py-2.5 sm:mx-5 sm:gap-3 lg:mx-6 lg:mt-4">
+      <header className="sticky top-0 z-30 flex h-12 items-center max-sm:h-14 gap-2 border-b border-borde bg-superficie/95 px-3 backdrop-blur sm:gap-3 sm:px-5 lg:px-6">
         <button type="button" className="-ml-1 rounded-lg p-2 text-tinta hover:bg-superficie lg:hidden" aria-label="Abrir menú" onClick={() => setMenu(true)}>
           <Menu className="size-5" />
         </button>
-        <div className="min-w-0 leading-tight">
-          <h1 className="truncate font-display text-lg font-black sm:text-xl">{titulo}</h1>
-          {/* Con menú lateral (escritorio) el logo y el nombre ya están ahí: solo queda el área y el panel */}
-          <p className="hidden truncate text-xs text-suave lg:block">
-            {titulo !== area.nombre && `${area.nombre} · `}
-            {firebaseOn ? 'Panel del docente' : 'Modo de prueba'}
-          </p>
+        <div className="flex min-w-0 items-center gap-2.5">
+          {/* Ruta de la sección (p. ej. grado › asignatura › unidad › tema), si la hay. En celular reemplaza al título. */}
+          <div id="slot-ruta" className="peer order-2 min-w-0 empty:hidden" />
+          <h1 className="order-1 min-w-0 truncate font-display text-base font-black text-tinta peer-not-empty:max-sm:hidden sm:text-lg">{titulo}</h1>
         </div>
-        <span className="hidden h-8 w-px bg-borde sm:block lg:hidden" aria-hidden="true" />
-        <div className="hidden items-center gap-2.5 sm:flex lg:hidden">
-          <Logo compacto />
-          <span className="leading-tight">
-            <span className="block text-sm font-extrabold">Recursos didácticos</span>
-            <span className="block text-xs text-suave">{firebaseOn ? 'Panel del docente' : 'Modo de prueba'}</span>
-          </span>
-        </div>
-        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-          {mostrarEstado && sucio && <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap bg-[#fbbf24] text-[#422006]`}>Sin guardar</span>}
-          <MenuDocente nombre={nombre} rol={rol} email={usuario?.email} onSalir={onSalir} herramientas={herramientas} />
+        {/* Hueco central: cada sección puede poner aquí sus filtros */}
+        <div id="slot-filtros" className="hidden min-w-0 flex-1 justify-center empty:hidden md:flex" />
+        <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
+          {/* Hueco donde cada sección puede poner su buscador */}
+          <div id="slot-buscador" className="min-w-0 empty:hidden sm:w-60" />
+          {/* Hueco de la acción principal de la sección (p. ej. «Agregar unidad») */}
+          <div id="slot-accion" className="shrink-0 empty:hidden" />
+          {mostrarEstado && sucio && <span className={`max-sm:hidden rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap bg-[#fbbf24] text-[#422006]`}>Sin guardar</span>}
+          {acciones}
+          <div className="lg:hidden">
+            <MenuDocente nombre={nombre} rol={rol} email={usuario?.email} onSalir={onSalir} herramientas={herramientas} />
+          </div>
         </div>
       </header>
 
-      <div className="mt-3 flex gap-5 px-2 pb-3 sm:mt-4 sm:px-5 sm:pb-5 lg:px-6">
-        <div className="min-h-[calc(100dvh-5.5rem)] min-w-0 flex-1 rounded-2xl border border-borde bg-superficie shadow-tarjeta">
-          {/* Franja superior solo si tiene algo: pestañas (celular) o ayuda/acciones. Vacía dejaba una línea y un hueco. */}
-          {(delArea.length > 1 || s?.ayuda || acciones) && (
-          <div className={`z-20 rounded-t-2xl sm:sticky sm:top-0 border-b border-borde bg-superficie/95 px-4 pt-3 pb-3 backdrop-blur sm:px-6 sm:pt-4 ${s?.ayuda || acciones ? '' : 'lg:hidden'}`}>
-            {delArea.length > 1 && (
-              <div className={`-mx-1 flex ${s?.ayuda || acciones ? 'mb-3' : ''} gap-1 overflow-x-auto pb-1 lg:hidden`} role="tablist" aria-label={`Secciones de ${area.nombre}`}>
-                {delArea.map(([id, x]) => (
-                  <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => elegir(id)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${tab === id ? ACTIVO : 'bg-fondo text-tinta/80'}`}>
-                    {x.nombre}
-                  </button>
-                ))}
-              </div>
-            )}
-            {(s?.ayuda || acciones) && (
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="mr-auto min-w-0">
-                  {s?.ayuda && <p className="text-sm text-suave">{s.ayuda}</p>}
-                </div>
-                {acciones}
-              </div>
-            )}
-          </div>
+      <div className="mt-3 flex gap-5 px-2 pb-3 sm:px-5 sm:pb-3 lg:px-6">
+        <div className="h-[calc(100dvh-5rem)] min-w-0 flex-1 overflow-y-auto rounded-2xl border border-borde bg-superficie shadow-tarjeta">
+          {/* Pestañas de las secciones del área (solo en celular: en escritorio están en el menú lateral) */}
+          {delArea.length > 1 && (
+            <div className="flex gap-1 overflow-x-auto border-b border-borde px-3 py-2 lg:hidden" role="tablist" aria-label={`Secciones de ${area.nombre}`}>
+              {delArea.map(([id, x]) => (
+                <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => elegir(id)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${tab === id ? ACTIVO : 'bg-fondo text-tinta/80'}`}>
+                  {x.nombre}
+                </button>
+              ))}
+            </div>
           )}
-          <div className="space-y-4 p-3 sm:p-6">
+          <div className="space-y-4 p-3 pb-8 sm:p-4 sm:pb-8">
             {avisos}
             <main className="min-w-0">{children}</main>
           </div>

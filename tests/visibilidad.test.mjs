@@ -70,3 +70,15 @@ test('soloMateriasDelCurso deja en el grado del curso solo sus asignaturas', () 
   assert.equal(soloMateriasDelCurso(d, 'g4', []), d, 'lista vacía = el docente aún no eligió');
   assert.equal(soloMateriasDelCurso(d, null, ['mat']), d);
 });
+
+test('soloVisible no muestra a los estudiantes los temas sin juegos', () => {
+  const d = {
+    materias: [{ id: 'm1' }],
+    grados: [{ id: 'g1', unidades: [{ id: 'u1', lecciones: [
+      { id: 'vacio', modulo: 'm1', actividades: [] },
+      { id: 'lleno', modulo: 'm1', actividades: [{ tipo: 'x' }] },
+    ] }] }],
+  };
+  const ids = soloVisible(d).grados[0].unidades[0].lecciones.map((l) => l.id);
+  assert.deepEqual(ids, ['lleno']);
+});
