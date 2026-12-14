@@ -489,7 +489,8 @@ export default function CofrePalmas({ actividad, onComplete }) {
   const mensaje = aviso?.texto || ayuda;
 
   return (
-    <div className="tarjeta overflow-hidden">
+    <div className="tarjeta overflow-hidden inf-palmas">
+      <style>{ESTILOS_INFANTIL}</style>
       <style>{ESTILOS}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} combo={racha} progreso={`${i + 1}/${total}`} />
@@ -712,4 +713,32 @@ const ESTILOS = `
   @keyframes cp-latido { 0%, 100% { opacity: .55 } 50% { opacity: 1 } }
   .cp-latido { animation: cp-latido 1.2s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .cp-sacude, .cp-pulso, .cp-llama, .cp-latido { animation: none } .cp-moneda { animation: none; opacity: 1 } }
+`;
+
+const ESTILOS_INFANTIL = `
+/* Estilo infantil (turquesa): fondo suave, cinta de la pregunta de color fuerte, chips amarillos, escena con borde y botones que se hunden. */
+.tarjeta.inf-palmas, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-palmas { background: linear-gradient(160deg, #f0fdfa 0%, #fef9c3 60%, #ccfbf1 100%) !important; border: 2px solid #99f6e4 !important; }
+:root.oscuro .tarjeta.inf-palmas, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-palmas { background: linear-gradient(160deg, #13262a 0%, #262414 60%, #11292b 100%) !important; border-color: #115e59 !important; }
+.inf-palmas .inf-cinta { align-items: center; background: #0f766e; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #115e59; padding: .45rem .7rem; }
+.inf-palmas .inf-cinta h2 { color: #fff; }
+.inf-palmas .inf-cinta > button { background: #fff; color: #0d9488; }
+.inf-palmas > .mb-3.space-y-2 .tabular-nums, .inf-palmas .chip:not(button) { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; font-weight: 900; }
+.inf-palmas > .mb-3.space-y-2 .tabular-nums { padding: .05rem .6rem; }
+.inf-palmas > .mb-3.space-y-2 > div > div:first-child { flex: 1 1 auto; white-space: normal; }
+.inf-palmas > .mb-3.space-y-2 > div > div:first-child .chip { white-space: normal; }
+.inf-palmas .chip:not(button) :is(span, svg) { color: inherit; }
+.inf-palmas :is(button.underline, button.chip, .mb-3.space-y-2 button) { --k: #0d9488; display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .7rem; border: 2px solid var(--k); border-radius: 999px; background: color-mix(in srgb, var(--k) 14%, var(--color-superficie)); color: var(--k); font-weight: 900; text-decoration: none; box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 70%, transparent); transition: transform .1s, box-shadow .1s; }
+.inf-palmas .mb-3.space-y-2 button { padding: 0; justify-content: center; border-radius: .9rem; }
+:root.oscuro .inf-palmas :is(button.underline, button.chip, .mb-3.space-y-2 button) { color: #5eead4; border-color: #5eead4; }
+.inf-palmas :is(button.underline, button.chip, .mb-3.space-y-2 button):hover { transform: translateY(-1px); }
+.inf-palmas :is(button.underline, button.chip, .mb-3.space-y-2 button):active { transform: translateY(2px); box-shadow: none; }
+.inf-palmas .escenario > svg { border: 2px solid #2dd4bf; border-radius: 1.6rem; box-shadow: 0 11px 24px -9px #0f766e; }
+:root.oscuro .inf-palmas .escenario > svg { border-color: #0f766e; box-shadow: 0 11px 24px -9px #115e59; }
+.inf-palmas [role="status"].text-suave, .inf-palmas [role="status"] .text-suave { color: #0f766e; }
+:root.oscuro .inf-palmas [role="status"].text-suave, :root.oscuro .inf-palmas [role="status"] .text-suave { color: #5eead4; }
+@media (max-width: 640px) {
+  .tarjeta.inf-palmas, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-palmas { padding: .5rem !important; border-width: 2px !important; }
+  .inf-palmas .escenario > svg { border-width: 2px; border-radius: 1.25rem; box-shadow: 0 9px 20px -7px #0f766e; }
+  .inf-palmas .inf-cinta { padding: .35rem .5rem; }
+}
 `;

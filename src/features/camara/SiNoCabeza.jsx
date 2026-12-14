@@ -168,7 +168,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     const correcto = esSi === actual.verdadero;
     const marcado = resultado && (resultado.eleccion === k || (!resultado.ok && correcto));
     const tono = !marcado
-      ? 'border-[#ffffffcc] bg-[#ffffffeb] text-[#134e4a]'
+      ? `sn-op ${esSi ? 'sn-si' : 'sn-no'} border-[#ffffffcc] bg-[#ffffffeb] text-[#134e4a]`
       : correcto
         ? 'sn-salta border-emerald-500 bg-emerald-500 text-white'
         : 'sn-sacude border-rose-500 bg-rose-500 text-white';
@@ -213,7 +213,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
           : MENSAJES.cargando);
 
   return (
-    <div className="tarjeta overflow-hidden">
+    <div className="tarjeta sn-tema overflow-hidden">
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} combo={racha} tiempo={tiempo} progreso={`${i + 1}/${total}`} />
 
@@ -237,7 +237,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             )}
 
             {/* La afirmación, grande, arriba del video */}
-            <div key={`a${i}`} className="sn-entra absolute inset-x-[4cqw] top-[3.5cqw] z-10 flex max-h-[48cqh] items-center justify-center overflow-hidden rounded-[3.5cqw] bg-[#ffffffeb] px-[3cqw] py-[2.5cqw] text-center shadow-xl">
+            <div key={`a${i}`} className="sn-entra sn-afirma absolute inset-x-[4cqw] top-[3.5cqw] z-10 flex max-h-[48cqh] items-center justify-center overflow-hidden rounded-[3.5cqw] bg-[#ffffffeb] px-[3cqw] py-[2.5cqw] text-center shadow-xl">
               <h2 className="text-[clamp(1rem,4.6cqw,2.4rem)] leading-snug font-black break-words text-[#134e4a]">{actual.texto}</h2>
               {resultado && (
                 <span
@@ -303,6 +303,21 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         @keyframes sn-salta { 0% { transform: scale(1) } 40% { transform: scale(1.1) } 100% { transform: scale(1) } }
         .sn-salta { animation: sn-salta .45s cubic-bezier(.34,1.56,.64,1) }
         @media (prefers-reduced-motion: reduce) { .sn-entra, .sn-sacude, .sn-salta { animation: none } }
+        /* Tema infantil: degradado suave, consigna en cinta fuerte, escena con borde de 4 px y sombra sólida, respuestas de color que se hunden. */
+        .tarjeta.sn-tema { background: linear-gradient(160deg, #e0f2fe 0%, #f0f9ff 55%, #fef9c3 100%); border: 2px solid #bae6fd; }
+        :root.oscuro .tarjeta.sn-tema { background: linear-gradient(160deg, #13202e 0%, #18202a 60%, #2a2418 100%); border-color: #075985; }
+        .vista-completa .ajuste-caja > .modo-juego > .tarjeta.sn-tema { background: linear-gradient(160deg, #e0f2fe 0%, #f0f9ff 55%, #fef9c3 100%) !important; border: 2px solid #bae6fd !important; }
+        :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.sn-tema { background: linear-gradient(160deg, #13202e 0%, #18202a 60%, #2a2418 100%) !important; border-color: #075985 !important; }
+        .sn-tema .escenario { border: 2px solid #0ea5e9; box-shadow: 0 11px 24px -9px #0369a1; }
+        :root.oscuro .sn-tema .escenario { border-color: #0369a1; box-shadow: 0 11px 24px -9px #0c4a6e; }
+        .sn-tema .sn-op { --k: #ec4899; border-color: var(--k); background: color-mix(in srgb, var(--k) 16%, #ffffff); color: color-mix(in srgb, var(--k) 55%, #0f172a); box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--k) 75%, #000); }
+        .sn-tema .sn-op:not(:disabled):active { transform: translateY(5px); box-shadow: none; }
+        @media (max-width: 640px) { .tarjeta.sn-tema { padding: .5rem; border-width: 2px; } .sn-tema .escenario { border-width: 2px; box-shadow: 0 9px 20px -7px #0369a1; } }
+        .sn-tema .sn-op.sn-si { --k: #16a34a; }
+        .sn-tema .sn-op.sn-no { --k: #e11d48; }
+        .sn-tema .escenario { background: linear-gradient(180deg, #0284c7, #082f49); }
+        .sn-tema .sn-afirma { border: 2px solid #fde047; box-shadow: 0 9px 20px -7px #facc15; }
+        .sn-tema .chip.bg-orange-100 { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; }
       `}</style>
     </div>
   );

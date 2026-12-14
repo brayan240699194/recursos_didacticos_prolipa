@@ -82,19 +82,19 @@ function Ronda({ ronda, ctx }) {
 
 // Tema infantil: azul «gráfico» + amarillo. Hoja cuadriculada clara y barras de colores con borde blanco.
 const ESTILOS = `
-.mj.mj-graficos { background: linear-gradient(160deg, #eff6ff 0%, #fffbeb 60%, #fdf2f8 100%); border: 3px solid #bfdbfe; }
+.mj.mj-graficos { background: linear-gradient(160deg, #eff6ff 0%, #fffbeb 60%, #fdf2f8 100%); border: 2px solid #bfdbfe; }
 :root.oscuro .mj.mj-graficos { background: linear-gradient(160deg, #15233f 0%, #262515 70%, #2a1a2c 100%); border-color: #1d4ed8; }
-.vista-completa .ajuste-caja > .modo-juego > .mj.mj-graficos { background: linear-gradient(160deg, #eff6ff 0%, #fffbeb 60%, #fdf2f8 100%) !important; border: 3px solid #bfdbfe !important; border-radius: 1.5rem; }
+.vista-completa .ajuste-caja > .modo-juego > .mj.mj-graficos { background: linear-gradient(160deg, #eff6ff 0%, #fffbeb 60%, #fdf2f8 100%) !important; border: 2px solid #bfdbfe !important; border-radius: 1.5rem; }
 :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .mj.mj-graficos { background: linear-gradient(160deg, #15233f 0%, #262515 70%, #2a1a2c 100%) !important; border-color: #1d4ed8 !important; }
-.mj-graficos .mj-marcador .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
-.mj.mj-graficos .mj-pregunta { background: #2563eb; color: #fff; border-radius: 1.25rem; box-shadow: 0 4px 0 #1d4ed8; }
+.mj-graficos .mj-marcador .chip { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; font-weight: 900; }
+.mj.mj-graficos .mj-pregunta { background: #2563eb; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #1d4ed8; }
 .mj-graficos .mj-pregunta span { color: #dbeafe; }
 .mj-graficos .mj-pregunta button { background: #fff; color: #2563eb; }
-.mj.mj-graficos .mj-figura { background-color: #fffdf0; background-image: radial-gradient(#fde68a 1.6px, transparent 1.6px); background-size: 20px 20px; border: 4px solid #60a5fa; box-shadow: 0 7px 0 #3b82f6; }
-:root.oscuro .mj.mj-graficos .mj-figura { background-color: #e8e6d6; background-image: radial-gradient(#d6d0a8 1.6px, transparent 1.6px); border-color: #1d4ed8; box-shadow: 0 7px 0 #1e3a8a; }
+.mj.mj-graficos .mj-figura { background-color: #fffdf0; background-image: radial-gradient(#fde68a 1.6px, transparent 1.6px); background-size: 20px 20px; border: 2px solid #60a5fa; box-shadow: 0 11px 24px -9px #3b82f6; }
+:root.oscuro .mj.mj-graficos .mj-figura { background-color: #e8e6d6; background-image: radial-gradient(#d6d0a8 1.6px, transparent 1.6px); border-color: #1d4ed8; box-shadow: 0 11px 24px -9px #1e3a8a; }
 .mj-graficos .mj-txt { fill: #1e3a8a; } :root.oscuro .mj-graficos .mj-txt { fill: #1e3a8a; }
-.vista-completa .ajuste-caja > .modo-juego .mj-graficos .mj-panel, .mj.mj-graficos .mj-panel { background: #fff; border: 3px solid #f9a8d4; border-radius: 1.5rem; box-shadow: 0 5px 0 #ec4899; padding: .75rem; }
-:root.oscuro .mj.mj-graficos .mj-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego .mj-graficos .mj-panel { background: #23262b; border-color: #be185d; box-shadow: 0 5px 0 #831843; }
+.vista-completa .ajuste-caja > .modo-juego .mj-graficos .mj-panel, .mj.mj-graficos .mj-panel { background: #fff; border: 2px solid #f9a8d4; border-radius: 1.5rem; box-shadow: 0 9px 20px -7px #ec4899; padding: .75rem; }
+:root.oscuro .mj.mj-graficos .mj-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego .mj-graficos .mj-panel { background: #23262b; border-color: #be185d; box-shadow: 0 9px 20px -7px #831843; }
 .mj-graficos .mj-estado:not(.mj-rojo) { color: #1d4ed8; } :root.oscuro .mj-graficos .mj-estado:not(.mj-rojo) { color: #93c5fd; }
 .mj-graficos .mj-ayuda-col { display: flex; flex-direction: column; align-items: center; gap: .1rem; line-height: 1.15; }
 .mj-graficos .mj-ayuda-t { font-size: .85em; opacity: .85; }
@@ -103,13 +103,13 @@ const ESTILOS = `
 .mj-graficos .gr-cab { font-size: .8rem; font-weight: 900; color: #64748b; }
 .mj-graficos .gr-dato { background: #fef9c3; border: 2px solid #facc15; border-radius: .75rem; padding: 0 .4rem; color: #713f12; }
 .mj-graficos .gr-n { background: #dbeafe; border-radius: .6rem; color: #1e3a8a; }
-.mj-graficos .mj-mas { border: 3px solid #60a5fa; border-radius: 1rem; background: #dbeafe; color: #1d4ed8; box-shadow: 0 3px 0 #3b82f6; }
+.mj-graficos .mj-mas { border: 2px solid #60a5fa; border-radius: 1rem; background: #dbeafe; color: #1d4ed8; box-shadow: 0 7px 16px -5px #3b82f6; }
 .mj-graficos .mj-mas:active { transform: translateY(2px); box-shadow: none; }
-.mj-graficos .mj-opcion { --k: #2563eb; border-color: var(--k); border-width: 3px; border-radius: 1.25rem; font-weight: 900; background: color-mix(in srgb, var(--k) 12%, var(--mj-tarjeta)); box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 70%, transparent); }
+.mj-graficos .mj-opcion { --k: #2563eb; border-color: var(--k); border-width: 2px; border-radius: 1.25rem; font-weight: 900; background: color-mix(in srgb, var(--k) 12%, var(--mj-tarjeta)); box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, transparent); }
 .mj-graficos .mj-opcion:nth-child(4n+2) { --k: #f59e0b; } .mj-graficos .mj-opcion:nth-child(4n+3) { --k: #22c55e; } .mj-graficos .mj-opcion:nth-child(4n+4) { --k: #ec4899; }
 .mj-graficos .mj-opcion:not(:disabled):hover { background: color-mix(in srgb, var(--k) 24%, var(--mj-tarjeta)); border-color: var(--k); }
 .mj-graficos .mj-opcion:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
-.mj-graficos .mj-opcion.mj-bien { background: #22c55e; border-color: #15803d !important; box-shadow: 0 4px 0 #15803d; color: #fff; }
+.mj-graficos .mj-opcion.mj-bien { background: #15803d; border-color: #15803d !important; box-shadow: 0 8px 18px -6px #15803d; color: #fff; }
 .mj-graficos .mj-opcion.mj-mal { opacity: .45; box-shadow: none; }
 @media (min-height: 521px) {
   .mj-graficos .gr-tabla { gap: .4rem; }
@@ -124,7 +124,7 @@ const ESTILOS = `
 @media (max-width: 640px) {
   .mj.mj-graficos { padding: .5rem; border-width: 2px; }
   .vista-completa .ajuste-caja > .modo-juego > .mj.mj-graficos { border-radius: 0; border-width: 0 !important; }
-  .mj.mj-graficos .mj-figura { padding: 0; border-width: 3px; }
+  .mj.mj-graficos .mj-figura { padding: 0; border-width: 2px; }
   .mj.mj-graficos .mj-panel { padding: .5rem; }
 }
 @media ((min-width: 768px) or (orientation: landscape)) and (max-height: 520px) { .mj-graficos .mj-opcion, .mj-graficos .mj-mas { box-shadow: none; } }

@@ -20,6 +20,7 @@ import { INTENTOS_RONDA, puntosRonda } from '../../dominio/juegos/rondasComun.js
 //   pregunta(ronda) → texto · voz?(ronda) → texto leído en voz alta · lang? ('es-EC')
 //   correcta?(ronda) → valor de la respuesta buena (para marcarla al terminar) · detalle?: datos extra del intento
 //   clase?: clase CSS extra para la tarjeta (un juego puede ponerse su propio tema de colores)
+//   estilos?: texto CSS del tema del juego (se inyecta dentro de la tarjeta; p. ej. `cssRondasInfantil` de marcoInfantil.js)
 //   avance?: [base, porLetra] en ms: cuánto tarda en pasar sola a la siguiente ronda (por defecto 2600 y 40 por letra de la explicación)
 //
 // ctx (lo recibe `Ronda`): resuelta, ok, revelada, intento, aviso, probadas, correcta, tactil,
@@ -196,6 +197,7 @@ export default function MarcoRondas({ juego, onComplete }) {
       <Ronda key={`${partida}-${i}`} ronda={ronda} ctx={ctx} />
 
       <style>{ESTILOS}</style>
+      {juego.estilos && <style>{juego.estilos}</style>}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
 import { mezclar } from '../../dominio/comun/utilidades.js';
 
 // Carrera de preguntas: tu cohete avanza con cada respuesta correcta; el rival avanza solo con el tiempo.
@@ -265,7 +266,8 @@ export default function Race({ actividad, onComplete }) {
   const mostrar = eleccion !== null;
 
   return (
-    <div className="tarjeta">
+    <div className="tarjeta ki-carrera">
+      <style>{cssMarcoInfantil('ki-carrera', PALETAS.naranja)}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} combo={combo} progreso={`${yo}/${total}`} />
       <div className="rc-circuito relative space-y-2 rounded-3xl p-3">
@@ -290,7 +292,7 @@ export default function Race({ actividad, onComplete }) {
         )}
       </div>
 
-      <div className="mt-4 flex items-start gap-3">
+      <div className="ki-consigna mt-4 flex items-start gap-3">
         <BotonEscuchar texto={p.pregunta} lang={actividad.idioma} etiqueta="Escuchar pregunta" />
         <p key={i} className="rc-entra text-xl font-black sm:text-2xl">
           {p.pregunta}
@@ -350,8 +352,8 @@ export default function Race({ actividad, onComplete }) {
 }
 
 const ESTILOS = `
-.rc-circuito { background: linear-gradient(90deg, #ffedd5, #fef3c7 50%, #d1fae5); }
-:root.oscuro .rc-circuito { background: linear-gradient(90deg, #2a1708, #2a2410 50%, #0b2a20); }
+.rc-circuito { background: linear-gradient(90deg, #ffedd5, #fef3c7 50%, #d1fae5); border: 2px solid #fb923c; box-shadow: 0 11px 24px -9px #c2410c; }
+:root.oscuro .rc-circuito { background: linear-gradient(90deg, #2a1708, #2a2410 50%, #0b2a20); border-color: #c2410c; box-shadow: 0 11px 24px -9px #7c2d12; }
 .rc-pista { background: #475569; box-shadow: inset 0 -4px 0 #334155; }
 :root.oscuro .rc-pista { background: #1e293b; box-shadow: inset 0 -4px 0 #0f172a; }
 .rc-marca { background: repeating-linear-gradient(#ffffff55 0 6px, transparent 6px 12px); }

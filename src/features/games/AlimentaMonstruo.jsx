@@ -5,6 +5,7 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
 import { ESCENA_MONSTRUO, acercar, anchoEtiqueta, aperturaBoca, dentroDeBoca, enArco, esToque, lugaresComida, mirada, puntosComida } from '../../dominio/juegos/alimenta.js';
 import TextoSvg from './TextoSvg.jsx';
@@ -62,9 +63,9 @@ const ESTILOS = `
 .alm-flota { transform-box: fill-box; transform-origin: center; animation: alm-flota 1.6s ease-out forwards; animation-delay: var(--r, 0s); opacity: 0 }
 .alm-pop { transform-box: fill-box; transform-origin: center; animation: alm-pop 1.4s ease-out forwards }
 .alm-babas { transform-box: fill-box; transform-origin: 50% 0%; animation: alm-babas 2.4s ease-in-out infinite }
-.globo-zona { --globo-fondo: #ffffff; --globo-borde: #0f766e; --globo-texto: #0f172a; --globo-titulo: #0f766e; }
-:root.oscuro .globo-zona { --globo-fondo: #10233a; --globo-borde: #2dd4bf; --globo-texto: #f8fafc; --globo-titulo: #5eead4; }
-.globo-monstruo { background-color: var(--globo-fondo); border-color: var(--globo-borde); color: var(--globo-texto); }
+.globo-zona { --globo-fondo: #ffffff; --globo-borde: #7c3aed; --globo-texto: #0f172a; --globo-titulo: #7c3aed; }
+:root.oscuro .globo-zona { --globo-fondo: #1e1636; --globo-borde: #a78bfa; --globo-texto: #f8fafc; --globo-titulo: #c4b5fd; }
+.globo-monstruo { background-color: var(--globo-fondo); border-color: var(--globo-borde); color: var(--globo-texto); box-shadow: 0 9px 20px -7px var(--globo-borde); }
 .globo-monstruo-titulo { color: var(--globo-titulo); }
 @media (prefers-reduced-motion: reduce) {
   .alm-respira, .alm-parpadeo, .alm-mastica, .alm-salta, .alm-tiembla, .alm-babas { animation: none }
@@ -489,7 +490,8 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
   const ordenDibujo = Array.from({ length: n }, (_, k) => k).sort((a, b) => (a === encima) - (b === encima));
 
   return (
-    <div className="tarjeta overflow-hidden" key={partida}>
+    <div className="tarjeta overflow-hidden ki-alimenta" key={partida}>
+      <style>{cssMarcoInfantil('ki-alimenta', PALETAS.violeta)}</style>
       <style>{ESTILOS}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />

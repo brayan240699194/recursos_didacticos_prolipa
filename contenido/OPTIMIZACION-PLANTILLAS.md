@@ -73,13 +73,11 @@ Leyenda: ⬜ sin revisar · 🟨 en curso · ✅ listo. «Pantalla completa» = 
 | `dinero` | Dinero y vueltos | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `medidas` | Balanza y medidas | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `geometria` | Figuras y simetría | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
-| `dibuja-figura` | Dibuja y colorea | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
+| `dibuja-figura` | Dibuja la figura | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `recta` | Recta numérica | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `arreglos` | Multiplicación con arreglos | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `graficos` | Gráficos de barras | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `calendario` | Calendario | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
-| `sudoku` | Sudoku mini | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
-| `emociones` | Emociones | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `ingles` | Inglés con imágenes | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 
 ### Explorar y ubicar (8)
@@ -88,9 +86,7 @@ Leyenda: ⬜ sin revisar · 🟨 en curso · ✅ listo. «Pantalla completa» = 
 |---|---|:-:|:-:|:-:|:-:|:-:|---|
 | `mapa` | Mapa del Ecuador | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `mapa-america` | Mapa de América | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
-| `tiempo` | Línea de tiempo | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `ciclos` | Ciclos y procesos | retirada | – | – | – | – | Retirada el 2026-12-14 (la lógica `ciclosLogica.js` se conserva) |
-| `partes` | Partes y funciones | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `planta-partes` | La planta | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `celula-partes` | La célula | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `sistema-solar` | Sistema solar | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
@@ -160,12 +156,11 @@ Leyenda: ⬜ sin revisar · 🟨 en curso · ✅ listo. «Pantalla completa» = 
 | `camara-baldosas` | Cámara: dispara la respuesta | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `senas` | Señas con cámara | no | ⬜ | ⬜ | ⬜ | ⬜ | |
 
-### Robot y simuladores (3)
+### Robot (2)
 
 | Tipo | Nombre | Pant. completa | Portada | PC | Cel. vert. | Cel. horiz. | Notas |
 |---|---|:-:|:-:|:-:|:-:|:-:|---|
 | `robot` | Programa al robot | sí | ⬜ | ⬜ | ⬜ | ⬜ | |
-| `simulador` | Simulador | no | ⬜ | ⬜ | ⬜ | ⬜ | |
 | `respiracion` | Respiración guiada | no | ⬜ | ⬜ | ⬜ | ⬜ | |
 
 ## Estilo infantil (colores para primaria)
@@ -184,12 +179,19 @@ Rediseño visual plantilla por plantilla (colores llamativos ligados al tema del
 | Recta numérica (`recta`) | verde turquesa + amarillo | Flechas al infinito (izquierda solo con negativos); instrucción solo en la cinta |
 | Multiplicación con arreglos (`arreglos`) | naranja + celeste | «4 filas de 3» en columna con la operación; ayuda en columna |
 | Gráficos de barras (`graficos`) | azul + amarillo + rosa | Tabla «Meta / Tu barra» con datos grandes; ayuda en columna |
-| Fracciones (`fracciones`) | ámbar + violeta | Diseño propio: panel a la izquierda y figura a todo el ancho; ayuda en columna («pintadas ÷ total») |
+| Fracciones (`fracciones`) | índigo + violeta, coral y turquesa (moderno) | Diseño propio: panel a la izquierda y figura a todo el ancho; ayuda en columna («pintadas ÷ total») |
 | Calendario (`calendario`) | rojo + amarillo | Escena de hoja de calendario con banda y hueco `?`; ya no repite la pregunta |
 
-Pendiente: las demás plantillas.
+Revisado en arnés (390×780 claro/oscuro y PC, 2026-12-14): rondas, texto, cámara y laberintos sin scroll y jugables (tocar, teclas y arrastrar). Retirados el 2026-12-14: emociones, sudoku mini, línea de tiempo, partes y funciones y simuladores. Karaoke y pronunciación ocupan todo el ancho. Pendiente: celular horizontal (740×360).
 
 ## Hallazgos de la auditoría en celular vertical (390 px, 2026-12-11)
+| Juegos de acción con tarjeta propia: carrera (`race`), carriles, resortera (`catapulta`), pesca, monstruo, zona segura, francotirador | naranja, celeste, verde, turquesa, violeta, rosa, índigo | Comparten `games/marcoInfantil.js` (`cssMarcoInfantil` + `PALETAS`): cinta `ki-consigna`, respuestas `ki-op` de colores, chips amarillos |
+| Preguntas y tarjetas (opción múltiple, cálculo, secuencia, unir, globos, deslizar, lluvia de palabras, sopa de letras) | según el juego | Bloque `ESTILOS` propio con el mismo lenguaje |
+| Kart, beat, fútbol, espacio, sopla, radio, palmas, chat, DJ, oferta, directo, dibujo | según el juego | Bloque `ESTILOS` propio; escena con borde de 4 px y sombra sólida |
+| Apunta con la nariz (`camara-cabeza`) / Sí o no con la cabeza (`camara-sino`) | verde / celeste + amarillo | Respuestas teñidas (izq. rosa, der. celeste; sí verde, no rojo); afirmación con borde amarillo |
+| Juegos de rondas: oraciones, mapas (Ecuador y América), inglés y láminas (planta, célula, sistema solar) | turquesa, verde, celeste, índigo | `cssRondasInfantil` (de `marcoInfantil.js`) en `juego.estilos`: cinta, chips amarillos, respuestas de colores con entrada escalonada, salto al acertar y temblor al fallar. Oraciones: palabras grandes en la escena |
+| Opción múltiple, ordenar palabras, completar la letra, lectura karaoke y pronunciación | índigo, rosa, celeste, verde, violeta | Bloque de estilos propio; `Preguntas` solo lleva clases marcadoras `ki-om-…` (sin efecto fuera de «Opción múltiple») |
+| Cámara con manos (dedos, globos, clasificar, secuencia, escalada, dispara) y laberintos (portales, voz) y «Salta y responde» | según el juego | `cssMarcoInfantil` + animaciones propias; los nodos que mueve el bucle no se animan |
 
 - Bien (escena ≥ 35 % del alto, sin scroll): juegos de `MarcoRondas` (sílabas, palabra, oraciones, reloj, dinero, medidas, geometría, recta, arreglos, gráficos, calendario), memoria, unir, globos, atrapar, mapas, partes, trazar letras.
 - Por revisar (se reducen a < 80 % para caber o quedan con scroll): **Lectura en voz alta** (0,72), **Lengua de señas** (0,78), **Preguntas de opción múltiple** (0,80), **Robot** (escena 17 %), **Sopa de letras**, **Ordenar elementos**.

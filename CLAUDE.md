@@ -60,7 +60,7 @@ features/ · app/ · ui/  →  aplicacion/  →  puertos/  ←  adaptadores/ (Fi
 | `src/aplicacion/` | Casos de uso: `contenido.js` (cargar, publicar, respaldos, sesión), `ia.js`, `salas.js`, `cuentas.js`, `almacenamiento.js` | Todo menos pantallas |
 | `src/app/` | `App.jsx` (rutas), PWA, tema, instalación, `contexto/` (CurriculumContext, ProgressContext) | `aplicacion/`, `dominio/`, `ui/`, `features/` |
 | `src/ui/` | `componentes/` (`MenuPerfil.jsx`: menú del encabezado, compartido por el panel y la app del estudiante), `layout/` (`Riel.jsx`: barra de iconos compartida por el panel y la app del estudiante; `AppShell.jsx`: marco del estudiante), `hooks/` (voz, `useCerrarFuera`), `sonido.js` (Web Audio + vibración) | — |
-| `src/features/` | Pantallas por módulo (admin, home, lesson, games, pareja, camara, reading, robotics, science, signs, spelling, finance, topics, profile) | `aplicacion/`, `dominio/`, `ui/` |
+| `src/features/` | Pantallas por módulo (admin, home, lesson, games, pareja, camara, reading, robotics, signs, spelling, topics, profile) | `aplicacion/`, `dominio/`, `ui/` |
 
 **`tests/arquitectura.test.mjs` hace cumplir estas reglas:** dominio puro, pantallas sin
 `adaptadores/` ni `firebase`, y adaptadores que cumplen su puerto (incluido `adaptadores/api/servidorApi.js` frente a `puertos/cuentas.js`). Si `npm test` falla ahí,
@@ -87,7 +87,7 @@ corrige el import; no relajes la prueba.
      En modo local se usa en su lugar lo guardado en este navegador.
   3. Base `public/curriculo-data.json`.
   - Siempre pasa por `conDemos` (`dominio/contenido/curriculo.js`): migra el catálogo, oculta tipos
-    retirados (`TIPOS_RETIRADOS`: `tildes`, `construir-palabra`, `entrenar-ia`, `linterna`, `emergencias`, `camara-robot`, `caja-fuerte`, `camara-boca`, `camara-mirada`, `senas`, `respiracion`, `sinonimos`, `alfabeto`, `cuerpo-organos`, `esqueleto-huesos`, `ciclos`) y agrega demos y materias que falten.
+    retirados (`TIPOS_RETIRADOS`: `tildes`, `construir-palabra`, `entrenar-ia`, `linterna`, `emergencias`, `camara-robot`, `caja-fuerte`, `camara-boca`, `camara-mirada`, `senas`, `respiracion`, `sinonimos`, `alfabeto`, `cuerpo-organos`, `esqueleto-huesos`, `ciclos`, `emociones`, `sudoku`, `tiempo`, `partes`, `simulador`) y agrega demos y materias que falten.
   - Lo publicado tiene prioridad sobre el JSON base: si alguien edita el JSON, no se verá mientras
     haya contenido publicado.
 - **Visibilidad:** `visible: false` oculta sin borrar, en cascada (grado → unidades → lecciones;
@@ -106,7 +106,7 @@ corrige el import; no relajes la prueba.
 
 ## Cómo se implementa un juego individual (tipo de actividad)
 
-Hay 74 tipos de actividad (se retiraron «Linterna en la oscuridad», «Central de emergencias», «Dirige al robot con cámara», «Decodificador de caja fuerte», «Come la respuesta», «Elige con la mirada», «Lengua de señas», «Respiración guiada», «Sinónimos y antónimos», «Letra y dibujo», «Cuerpo humano», «El esqueleto» y «Ciclos y procesos» (su lógica `ciclosLogica.js` se conserva: la usan `camara-secuencia` y `tiempo`); sus ids están en `TIPOS_RETIRADOS` de `dominio/contenido/curriculo.js`). Cada juego individual es una actividad dentro de una lección.
+Hay 67 tipos de actividad (se retiraron «Linterna en la oscuridad», «Central de emergencias», «Dirige al robot con cámara», «Decodificador de caja fuerte», «Come la respuesta», «Elige con la mirada», «Lengua de señas», «Respiración guiada», «Sinónimos y antónimos», «Letra y dibujo», «Cuerpo humano», «El esqueleto», «Ciclos y procesos» (su lógica `ciclosLogica.js` se conserva: la usa `camara-secuencia`), «Emociones», «Sudoku mini», «Línea de tiempo», «Partes y funciones» y los simuladores (tiendita, fracciones, circuito y ciclo del agua: se borraron `features/science/` y `features/finance/` y sus 8 actividades del currículo base); sus ids están en `TIPOS_RETIRADOS` de `dominio/contenido/curriculo.js`). Cada juego individual es una actividad dentro de una lección.
 **Ejemplo de referencia:** «Oferta relámpago» →
 [ofertaLogica.js](src/dominio/juegos/ofertaLogica.js) + [OfertaRelampago.jsx](src/features/games/OfertaRelampago.jsx)
 + [oferta.test.mjs](tests/oferta.test.mjs).
@@ -204,8 +204,8 @@ Hay 74 tipos de actividad (se retiraron «Linterna en la oscuridad», «Central 
 Si los datos usan `rondas` o `preguntas`, los juegos en pareja ya los aprovechan solos (`recolectarPreguntas`).
 
 ### Atajo: juegos «de rondas» (`MarcoRondas`)
-Los juegos de ejercicios generados (dinero, medidas, reloj de rondas, calendario, mapa, línea de tiempo,
-sinónimos, emociones, inglés, sudoku…) no repiten el ciclo inicio → juego → fin: usan
+Los juegos de ejercicios generados (dinero, medidas, reloj de rondas, calendario, mapa,
+inglés…) no repiten el ciclo inicio → juego → fin: usan
 [MarcoRondas.jsx](src/features/games/MarcoRondas.jsx) con `<MarcoRondas juego={{ icono, titulo, reglas, generar, Ronda, evaluar, pista, explicacion, pregunta, correcta, voz?, lang? }} />`.
 - Da 2 intentos por ronda, pista, explicación, puntos y racha, `FinJuego` y un diseño sin scroll
   (escenario a la izquierda y controles a la derecha; en celular vertical, uno debajo del otro).
@@ -215,6 +215,7 @@ sinónimos, emociones, inglés, sudoku…) no repiten el ciclo inicio → juego 
   `ElReloj`, `Fracciones` y `TrazarLetras` repiten ese diseño con sus prefijos (`rl-`, `fr-`, `tz-`).
 - `Ronda({ ronda, ctx })` dibuja con `EscenaJuego`, `Opciones`, `Paso`, `Comprobar`, `Marcado` y `PistaTeclado`;
   `ctx.responder(valor)` evalúa. Los estilos propios usan el prefijo `mj-`.
+  Los `<style>` del juego van en `juego.estilos` o fuera de `EscenaJuego` (en un fragmento), **nunca como hijos**: al calificar, el panel cambia por el mensaje y sus hijos se desmontan, así que la escena perdía el estilo (pasó en «Armar oraciones»).
   En las `@media` escribe `and (` con espacio (sin él, la regla es inválida).
 - Las escenas de solo texto usan la tarjeta `.mj-card` (llena el recuadro). Dentro de `.modo-juego` el marco `.mj-figura`
   es un contenedor de tamaño: dimensiona letras y emojis con `clamp(mín, N cqmin, máx)`, no con `rem` fijos ni `@media` de alto.
@@ -233,8 +234,8 @@ sinónimos, emociones, inglés, sudoku…) no repiten el ciclo inicio → juego 
   los archivos respetando CRLF (hay centinelas `// @nuevos-tipos|nombres|juegos` en `ActivityRenderer.jsx`).
 
 ### Estilo infantil (colores para primaria)
-Las plantillas se rediseñan **una por una** (a pedido del equipo) con colores llamativos para niños. Ya tienen el tema: «Separar en sílabas», «El ahorcado», «Detective de ortografía», «El reloj», «Simular tienda» (`dinero`), «Medir con regla y balanza» (`medidas`), «Figuras y simetría», «Recta numérica», «Multiplicación con arreglos», «Gráficos de barras», «Calendario» y «Fracciones»; el estado de todas está en `contenido/OPTIMIZACION-PLANTILLAS.md`. No cambies colores de piezas compartidas (`MarcoRondas`, `comun.jsx`) para un solo juego.
-- **Dónde va:** un bloque `ESTILOS` dentro del archivo del juego, con una clase propia. En los de `MarcoRondas` se pasa `juego.clase` (se agrega a la tarjeta `.mj`) y, si hace falta, `juego.avance = [base, porLetra]`. Cada juego usa su paleta (rosa, celeste, violeta, turquesa, verde, índigo, naranja) con el mismo lenguaje: degradado suave de fondo; cinta de la consigna de color fuerte con letra blanca y `box-shadow: 0 4px 0`; chips del marcador amarillos; escena con borde de 4 px y sombra `0 7px 0`; panel blanco con borde de 3 px de otro color; botones con borde de color, fondo teñido (`color-mix`), sombra de 3–4 px y `:active` que los hunde.
+Las plantillas se rediseñan **una por una** (a pedido del equipo) con colores llamativos para niños. Ya tienen el tema: «Separar en sílabas», «El ahorcado», «Detective de ortografía», «El reloj», «Simular tienda» (`dinero`), «Medir con regla y balanza» (`medidas`), «Figuras y simetría», «Recta numérica», «Multiplicación con arreglos», «Gráficos de barras», «Calendario» y «Fracciones»; también los juegos de acción, sensores, apps y cámara de cabeza (preguntas y tarjetas, carreras, resortera, pesca, monstruo, zona segura, francotirador, kart, beat, fútbol, espacio, sopla, radio, palmas, chat, DJ, oferta, directo, dibujo, nariz y sí/no; los de acción comparten `games/marcoInfantil.js`); y además los de rondas (oraciones, mapas, inglés y láminas: `cssRondasInfantil` de `marcoInfantil.js` en `juego.clase` + `juego.estilos`), opción múltiple, ordenar palabras, completar la letra, karaoke y pronunciación (estos dos ocupan todo el ancho también en la vista previa), cámara con manos y laberintos; el estado de todas está en `contenido/OPTIMIZACION-PLANTILLAS.md`. No cambies colores de piezas compartidas (`MarcoRondas`, `comun.jsx`) para un solo juego.
+- **Dónde va:** un bloque `ESTILOS` dentro del archivo del juego, con una clase propia. En los de `MarcoRondas` se pasa `juego.clase` (se agrega a la tarjeta `.mj`), `juego.estilos` (texto CSS que se inyecta en la tarjeta; lo normal es `cssRondasInfantil(clase, PALETAS.x, { figuraClara?, opColores? })`) y, si hace falta, `juego.avance = [base, porLetra]`. Las animaciones de entrada usan `animation-fill-mode: backwards` (con `both` el botón ya no se hunde con `:active`) y no pisan las de acierto/fallo existentes. Cada juego usa su paleta (rosa, celeste, violeta, turquesa, verde, índigo, naranja) con el mismo lenguaje **moderno** (referencia: «Fracciones» y `marcoInfantil.js`): degradado pastel suave de fondo; cinta de la consigna con degradado de dos tonos fuertes (`fuerte` → `fuerte2`) y letra blanca; chips blancos con texto de color; bordes finos de 2 px; sombras **difusas** de color (`0 14px 30px -16px color`), nunca sólidas (`0 4px 0`); respuestas blancas teñidas (cada una con su color) que suben al pasar el mouse y se hunden un poco al tocarlas. **Contraste:** todo fondo con letra blanca debe dar ≥ 4,5:1 (tonos -700: `#0f766e`, `#c2410c`, `#15803d`, `#0369a1`, `#be185d`, `#4f46e5`, `#7c3aed`); correcta = degradado `#059669 → #047857`.
 - **Colores:** las respuestas alternativas pueden ir cada una de un color (`nth-child`), pero las palabras de una misma oración van iguales para que se lea como frase. Correcta = verde sólido, fallada = apagada. En tema oscuro la escena/hoja se queda clara cuando lleva dibujos o fotos (monedas, billetes, figuras) para que se vean bien.
 - **Trampas:** estas reglas no van en capa y ganan a Tailwind. En la vista previa (`.vista-completa .ajuste-caja > .modo-juego > .tarjeta`) otra regla deja la tarjeta transparente: sobrescribe con ese mismo selector y `!important`. Los juegos con tarjeta propia (Detective, El reloj) también necesitan `.modo-juego > .tarjeta.<clase> { height: var(--alto-juego) }` para llenar la pantalla.
 - **Celular (≤ 640 px):** quita marcos (tarjeta con `padding: .5rem`, figura sin padding) para que el contenido use casi todo el ancho.
@@ -350,7 +351,7 @@ export default {
   - **Pantalla completa en celular vertical:** los juegos de rostro (nariz y sí/no) llevan `esc-llena` en su `.escenario`: en vertical
     ocupa todo el alto libre (no 4:3) y el video se recorta con `object-cover`. Un punto dibujado sobre la cara debe pasar por
     `camara/coordenadas.js` (`puntoEnPantalla`: espejo + recorte). «Cofre de las palmas» crece en vertical con un viewBox más alto y
-    «Dibuja y colorea» junta herramientas y grosores en una fila (en celular oculta la ayuda) para agrandar la hoja.
+    «Dibuja la figura» junta herramientas y grosores en una fila (en celular oculta la ayuda) para agrandar la hoja.
   - Con Tailwind 4, `-translate-x-1/2` usa la propiedad CSS `translate`: una animación propia con `translate:` lo pisa (las burbujas se salían);
     incluye el `-50% -50%` en los `@keyframes` o anima con `transform`.
   - «Apunta con la nariz» (`CabezaResponde.jsx`) no usa manos: `camara/useCara.js` corre MediaPipe `FaceDetector`
@@ -394,7 +395,7 @@ export default {
   **Celular en vertical** (ambos juegos, `matchMedia` al empezar): la escena llena la pantalla y no hay cabecera de texto (marcador, pregunta y aviso van dentro); las respuestas se apilan en filas y la mano elige por su altura (`FILAS`). El video de la cámara se ve nítido, con degradados para leer los textos.
   Sin cámara se toca la respuesta o se usan las teclas 1–4. Para probar en el navegador sin cámara real: modo táctil.
   No hay seguimiento de cuerpo entero: se probó con `PoseLandmarker` (modelo de ~6 MB, worker aparte) y se retiró porque el gesto de la mano es más claro para niños. Si se quisiera volver, hay que agregar un worker y el modelo en `scripts/setup-mediapipe.mjs`.
-- **Dibujo:** «Dibuja y colorea», `games/DibujaFigura.jsx` (`dibuja-figura`, sobre `MarcoRondas`): hoja blanca con lápiz, bote de pintura (`rellenar`), borrador, deshacer,
+- **Dibujo:** «Dibuja la figura», `games/DibujaFigura.jsx` (`dibuja-figura`, sobre `MarcoRondas`): hoja blanca con lápiz, bote de pintura (`rellenar`), borrador, deshacer,
   15 colores + «Más colores» (`input type=color`) y 3 grosores. `dibujoLogica.js` reconoce figuras sin IA (cierre, vértices, curvatura, lados y ángulos) usando solo los trazos del lápiz;
   modos dibujar, completar el lado que falta, mixto y libre (consignas del docente, sin calificar, «Guardar dibujo» en PNG). La portada siempre
   ofrece «Dibujo libre» (`InicioJuego` acepta `extra`; `MarcoRondas` acepta `juego.extraInicio`, `empezar` y `sinIntentos`).
@@ -451,7 +452,7 @@ export default {
     (`ejemploDeTipo`) y «Usar» lo agrega a una lección existente o nueva (`agregarActividad`, `crearLeccionCon`).
     `VistaPlantilla` también se abre desde «+ Agregar actividad».
     **Categorías:** `CATEGORIAS` en `ui.jsx` (9, **por forma de jugar**, no por materia: preguntas y tarjetas, ejercicios con rondas, explorar y ubicar,
-    lectura/voz, acción, tipo app, sensores, cámara, robot y simuladores), cada tipo en **una sola**; las usan este catálogo y `SelectorActividad`. Un tipo nuevo
+    lectura/voz, acción, tipo app, sensores, cámara y robot), cada tipo en **una sola**; las usan este catálogo y `SelectorActividad`. Un tipo nuevo
     debe agregarse a una categoría (si no, cae en «Otros»). Se muestran en una fila con desplazamiento horizontal y la lista va **paginada** (`POR_PAGINA` = 12, `paginar`
     de `dominio/comun/utilidades.js`): números en escritorio y «Página N de M» en celular; al buscar o cambiar de categoría vuelve a la página 1.
   - `PanelGrados` y `PanelMaterias`: tabla (cada fila lleva un ícono de lápiz «Editar» al final; toda la fila también abre el panel) + `PanelEdicion` (panel lateral de `compartido.jsx`, con `Estado`,

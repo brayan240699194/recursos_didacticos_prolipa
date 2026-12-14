@@ -6,6 +6,7 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
 import {
   ANCLA,
@@ -469,12 +470,13 @@ export default function Catapulta({ actividad, onComplete }) {
   const pct = Math.round(tiro.fuerza * 100);
 
   return (
-    <div className="tarjeta overflow-hidden" key={partida}>
+    <div className="tarjeta overflow-hidden ki-catapulta" key={partida}>
+      <style>{cssMarcoInfantil('ki-catapulta', PALETAS.verde)}</style>
       <style>{CSS}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />
 
-      <div className="mb-3 flex items-start gap-2">
+      <div className="ki-consigna mb-3 flex items-start gap-2">
         <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
         <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
       </div>
@@ -605,10 +607,10 @@ export default function Catapulta({ actividad, onComplete }) {
 
       {/* Indicadores y controles accesibles: ángulo y fuerza (también con teclado) */}
       <div className="mx-auto mt-3 grid max-w-xl grid-cols-1 gap-2 min-[400px]:grid-cols-2">
-        <div className="flex items-center gap-1.5 rounded-2xl bg-sky-50 p-1.5 ring-1 ring-sky-200 dark:bg-sky-950/40 dark:ring-sky-800">
+        <div className="ki-panel flex items-center gap-1.5 p-1.5">
           <button
             type="button"
-            className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#ffffff] text-sky-800 shadow-sm disabled:opacity-40"
+            className="ki-tecla flex size-12 shrink-0 items-center justify-center rounded-xl disabled:opacity-40"
             onClick={() => ajustar(-PASO_ANGULO * 2, 0)}
             disabled={!listo}
             aria-label="Bajar el ángulo"
@@ -627,7 +629,7 @@ export default function Catapulta({ actividad, onComplete }) {
           </div>
           <button
             type="button"
-            className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#ffffff] text-sky-800 shadow-sm disabled:opacity-40"
+            className="ki-tecla flex size-12 shrink-0 items-center justify-center rounded-xl disabled:opacity-40"
             onClick={() => ajustar(PASO_ANGULO * 2, 0)}
             disabled={!listo}
             aria-label="Subir el ángulo"
@@ -635,10 +637,10 @@ export default function Catapulta({ actividad, onComplete }) {
             <Plus className="size-5" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex items-center gap-1.5 rounded-2xl bg-amber-50 p-1.5 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:ring-amber-800">
+        <div className="ki-panel flex items-center gap-1.5 p-1.5">
           <button
             type="button"
-            className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#ffffff] text-amber-800 shadow-sm disabled:opacity-40"
+            className="ki-tecla flex size-12 shrink-0 items-center justify-center rounded-xl disabled:opacity-40"
             onClick={() => ajustar(0, -PASO_FUERZA * 2)}
             disabled={!listo}
             aria-label="Menos fuerza"
@@ -660,7 +662,7 @@ export default function Catapulta({ actividad, onComplete }) {
           </div>
           <button
             type="button"
-            className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#ffffff] text-amber-800 shadow-sm disabled:opacity-40"
+            className="ki-tecla flex size-12 shrink-0 items-center justify-center rounded-xl disabled:opacity-40"
             onClick={() => ajustar(0, PASO_FUERZA * 2)}
             disabled={!listo}
             aria-label="Más fuerza"

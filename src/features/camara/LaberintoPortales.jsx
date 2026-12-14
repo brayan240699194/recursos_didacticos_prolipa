@@ -3,6 +3,7 @@ import { Compass, Heart } from 'lucide-react';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { FinJuego } from '../games/comun.jsx';
+import { PALETAS, cssMarcoInfantil } from '../games/marcoInfantil.js';
 import ModoCamara, { BotonCambiarModo, Escenario } from './Escenario.jsx';
 import {
   COLORES_PORTAL, PASO_MS, PORTAL_ESPERA_MS, PUNTOS_LLAVE, VIDAS_PORTALES, armarPartidaPortales, configPortales, ordenHacia, pasoConPortales, personajeDe, puntosLaberintoPortales,
@@ -50,6 +51,30 @@ const ESTILOS = `
     .lp-pregunta .lp-nota { min-height: 0 !important; font-size: .75rem !important }
   }
   @media (prefers-reduced-motion: reduce) { .lp-respira, .lp-camina, .lp-baila, .lp-portal, .lp-surge, .lp-latido, .lp-flecha { animation: none } }
+`;
+
+// Estilo infantil (violeta) y animaciones del cuadro de pregunta: solo CSS, no tocan la lógica ni el laberinto.
+// La escena se queda clara también en el modo nocturno (lleva dibujos). En celular vertical la tarjeta va sin borde.
+const ESTILOS_TEMA = `${cssMarcoInfantil('ki-portal', PALETAS.violeta)}
+@media (max-width: 640px) and (orientation: portrait) {
+  .modo-juego > .tarjeta.ki-portal, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-portal { border-width: 0 !important; }
+}
+.ki-portal .lp-fondo { background: linear-gradient(180deg, #ddd6fe 0%, #fbcfe8 55%, #bae6fd 100%); }
+.ki-portal .ki-chip { background: #fff; color: #3730a3; box-shadow: 0 7px 16px -5px #a5b4fc; }
+.ki-portal .lp-pregunta { border: 2px solid #a78bfa; box-shadow: 0 11px 24px -9px #6d28d9, 0 14px 28px #0f172a66; animation: ki-portal-entra .5s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-portal .lp-cab { background: #7c3aed; color: #ffffff; border-radius: 1rem; box-shadow: 0 8px 18px -6px #5b21b6; padding: .35rem .6rem; }
+.ki-portal .lp-texto { animation: ki-portal-baja .45s cubic-bezier(.34,1.56,.64,1) .08s backwards; }
+.ki-portal .lp-opcion:not(.lp-bien):not(.lp-mal) { border-width: 2px; border-color: var(--k); background: color-mix(in srgb, var(--k) 12%, #ffffff); box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, #000); }
+.ki-portal .lp-opcion { --k: #7c3aed; animation: ki-portal-pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-portal .lp-opcion:nth-child(2) { --k: #2563eb; animation-delay: .07s; } .ki-portal .lp-opcion:nth-child(3) { --k: #db2777; animation-delay: .14s; } .ki-portal .lp-opcion:nth-child(4) { --k: #0d9488; animation-delay: .21s; }
+.ki-portal .lp-opcion.lp-bien { border-width: 2px; box-shadow: 0 8px 18px -6px #047857; animation: ki-portal-salto .6s cubic-bezier(.34,1.56,.64,1); }
+.ki-portal .lp-opcion.lp-mal { animation: ki-portal-tiembla .45s ease-in-out; }
+@keyframes ki-portal-entra { from { opacity: 0; transform: scale(.7) translateY(18px); } 70% { opacity: 1; transform: scale(1.03); } to { opacity: 1; transform: none; } }
+@keyframes ki-portal-baja { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes ki-portal-pop { from { opacity: 0; transform: scale(.75) translateY(10px); } 70% { opacity: 1; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes ki-portal-salto { 0% { transform: none; } 30% { transform: translateY(-8px) scale(1.05); } 60% { transform: translateY(0) scale(.98); } 100% { transform: none; } }
+@keyframes ki-portal-tiembla { 0%, 100% { transform: none; } 20% { transform: translateX(-7px) rotate(-1.5deg); } 40% { transform: translateX(6px) rotate(1.5deg); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .ki-portal :is(.lp-pregunta, .lp-texto, .lp-opcion) { animation: none !important; } }
 `;
 
 /** Trazo de todas las paredes de un laberinto (un solo `path`). */
@@ -379,7 +404,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const claseAviso = aviso?.tipo === 'ok' ? 'bg-[#047857]/90' : aviso?.tipo === 'mal' ? 'bg-[#be123c]/90' : 'bg-[#0f172a]/75';
 
   return (
-    <div className="tarjeta overflow-hidden p-1.5!">
+    <div className="tarjeta ki-portal overflow-hidden p-1.5!">
+    <style>{ESTILOS_TEMA}</style>
     <Escenario
       camara={camara}
       onSinCamara={pasarATocar}
@@ -390,7 +416,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       {(c) => {
         cursorRef.current = c;
         return (
-          <div className="absolute inset-0 flex flex-col bg-gradient-to-b from-violet-200 via-indigo-100 to-sky-200">
+          <div className="lp-fondo absolute inset-0 flex flex-col bg-gradient-to-b from-violet-200 via-indigo-100 to-sky-200">
             <Confetti key={confeti} activo={confeti > 0} />
             <h2 className="sr-only">{actividad.titulo || 'Laberinto de portales'}</h2>
 
@@ -402,11 +428,11 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                 ))}
               </span>
               {casillasLlaves.length > 0 && (
-                <span className="rounded-full bg-[#0f172a]/70 px-3 py-1 text-sm font-extrabold tabular-nums" aria-label={`${tomadas.size} de ${casillasLlaves.length} llaves`}>
+                <span className="ki-chip rounded-full bg-[#0f172a]/70 px-3 py-1 text-sm font-extrabold tabular-nums" aria-label={`${tomadas.size} de ${casillasLlaves.length} llaves`}>
                   🔑 {tomadas.size}/{casillasLlaves.length}
                 </span>
               )}
-              <span className="rounded-full bg-[#0f172a]/70 px-3 py-1 text-sm font-extrabold tabular-nums" aria-label={`Laberinto ${idx + 1} de ${n}`}>
+              <span className="ki-chip rounded-full bg-[#0f172a]/70 px-3 py-1 text-sm font-extrabold tabular-nums" aria-label={`Laberinto ${idx + 1} de ${n}`}>
                 {idx + 1}/{n}
               </span>
               <span className={`rounded-full px-3 py-1 text-sm font-extrabold ${caminando ? 'bg-[#047857]' : 'bg-[#0f172a]/70'}`} aria-label={caminando ? 'Caminando' : 'Quieto'}>
@@ -502,7 +528,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                         <div
                           key={k}
                           ref={(el) => { opcionesRef.current[k] = el; }}
-                          className={`lp-opcion relative flex min-h-14 items-center gap-2 overflow-hidden rounded-2xl border-2 px-3 py-2 text-left text-base font-extrabold shadow-sm ${buena ? 'border-[#047857] bg-[#d1fae5] text-[#064e3b]' : mala ? 'border-[#be123c] bg-[#ffe4e6] text-[#9f1239] line-through opacity-80' : 'border-[#7c3aed] bg-[#f5f3ff] text-[#0f172a]'}`}
+                          className={`lp-opcion ${buena ? 'lp-bien' : mala ? 'lp-mal' : ''} relative flex min-h-14 items-center gap-2 overflow-hidden rounded-2xl border-2 px-3 py-2 text-left text-base font-extrabold shadow-sm ${buena ? 'border-[#047857] bg-[#d1fae5] text-[#064e3b]' : mala ? 'border-[#be123c] bg-[#ffe4e6] text-[#9f1239] line-through opacity-80' : 'border-[#7c3aed] bg-[#f5f3ff] text-[#0f172a]'}`}
                         >
                           <span ref={(el) => { barrasRef.current[k] = el; }} className="absolute inset-y-0 left-0 w-0 bg-[#7c3aed]/25" aria-hidden="true" />
                           <span className="relative flex size-7 shrink-0 items-center justify-center rounded-full text-sm text-[#ffffff]" style={{ background: mala ? '#be123c' : buena ? '#047857' : COLOR }} aria-hidden="true">{k + 1}</span>

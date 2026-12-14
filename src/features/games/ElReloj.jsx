@@ -401,40 +401,40 @@ const ESTILOS = `
   .rl-panel > button { min-height: 2.6rem !important; }
 }
 /* Tema infantil: turquesa «tiempo» + naranja sol. Reloj con marco de color, botones tipo juego. */
-.tarjeta.rl { --rl-cara: #fffbeb; --rl-horario: #0369a1; --rl-minutero: #ea580c; background: linear-gradient(160deg, #ecfeff 0%, #fefce8 60%, #fff7ed 100%); border: 3px solid #99f6e4; }
+.tarjeta.rl { --rl-cara: #fffbeb; --rl-horario: #0369a1; --rl-minutero: #ea580c; background: linear-gradient(160deg, #ecfeff 0%, #fefce8 60%, #fff7ed 100%); border: 2px solid #99f6e4; }
 :root.oscuro .tarjeta.rl { background: linear-gradient(160deg, #10282b 0%, #262515 70%, #2a2118 100%); border-color: #0f766e; }
-.vista-completa .ajuste-caja > .modo-juego > .tarjeta.rl { background: linear-gradient(160deg, #ecfeff 0%, #fefce8 60%, #fff7ed 100%) !important; border: 3px solid #99f6e4 !important; border-radius: 1.5rem; }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta.rl { background: linear-gradient(160deg, #ecfeff 0%, #fefce8 60%, #fff7ed 100%) !important; border: 2px solid #99f6e4 !important; border-radius: 1.5rem; }
 :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.rl { background: linear-gradient(160deg, #10282b 0%, #262515 70%, #2a2118 100%) !important; border-color: #0f766e !important; }
-.rl .rl-marcador .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
-.tarjeta.rl .rl-pregunta { background: #0d9488; color: #fff; border-radius: 1.25rem; box-shadow: 0 4px 0 #0f766e; }
+.rl .rl-marcador .chip { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; font-weight: 900; }
+.tarjeta.rl .rl-pregunta { background: #0f766e; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #0f766e; }
 .rl .rl-pregunta span { color: #ccfbf1; }
 .rl .rl-pregunta button { background: #fff; color: #0d9488; }
-.tarjeta.rl .rl-figura { background-color: #fff; background-image: radial-gradient(#99f6e4 1.6px, transparent 1.6px); background-size: 20px 20px; border: 4px solid #2dd4bf; box-shadow: 0 7px 0 #14b8a6; }
-:root.oscuro .tarjeta.rl .rl-figura { background-color: #1a2528; background-image: radial-gradient(#1f4f52 1.6px, transparent 1.6px); border-color: #0f766e; box-shadow: 0 7px 0 #115e59; }
+.tarjeta.rl .rl-figura { background-color: #fff; background-image: radial-gradient(#99f6e4 1.6px, transparent 1.6px); background-size: 20px 20px; border: 2px solid #2dd4bf; box-shadow: 0 11px 24px -9px #14b8a6; }
+:root.oscuro .tarjeta.rl .rl-figura { background-color: #1a2528; background-image: radial-gradient(#1f4f52 1.6px, transparent 1.6px); border-color: #0f766e; box-shadow: 0 11px 24px -9px #115e59; }
 .tarjeta.rl .rl-cara { stroke: #0d9488; stroke-width: 3.6; }
 :root.oscuro .tarjeta.rl .rl-cara { stroke: #2dd4bf; }
 .tarjeta.rl .rl-num { font-size: 10px; }
 .tarjeta.rl .rl-horario { stroke-width: 5.4; } .tarjeta.rl .rl-minutero { stroke-width: 3.4; }
 .rl .rl-centro { fill: #f97316; stroke: #fff; stroke-width: 1.2; }
-.tarjeta.rl .rl-panel, .vista-completa .ajuste-caja > .modo-juego > .rl .rl-panel { background: #fff; border: 3px solid #fdba74; border-radius: 1.5rem; box-shadow: 0 5px 0 #fb923c; padding: .75rem; }
-:root.oscuro .tarjeta.rl .rl-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .rl .rl-panel { background: #23262b; border-color: #9a3412; box-shadow: 0 5px 0 #7c2d12; }
+.tarjeta.rl .rl-panel, .vista-completa .ajuste-caja > .modo-juego > .rl .rl-panel { background: #fff; border: 2px solid #fdba74; border-radius: 1.5rem; box-shadow: 0 9px 20px -7px #fb923c; padding: .75rem; }
+:root.oscuro .tarjeta.rl .rl-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .rl .rl-panel { background: #23262b; border-color: #9a3412; box-shadow: 0 9px 20px -7px #7c2d12; }
 .rl .rl-estado:not(.rl-rojo) { color: #0f766e; }
 :root.oscuro .rl .rl-estado:not(.rl-rojo) { color: #5eead4; }
-.rl .rl-opcion { --k: #0d9488; border-color: var(--k); border-width: 3px; border-radius: 1.25rem; background: color-mix(in srgb, var(--k) 14%, var(--rl-tarjeta)); box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 70%, transparent); }
+.rl .rl-opcion { --k: #0d9488; border-color: var(--k); border-width: 2px; border-radius: 1.25rem; background: color-mix(in srgb, var(--k) 14%, var(--rl-tarjeta)); box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, transparent); }
 .rl .rl-opcion:nth-child(4n+2) { --k: #f97316; } .rl .rl-opcion:nth-child(4n+3) { --k: #8b5cf6; } .rl .rl-opcion:nth-child(4n+4) { --k: #ec4899; }
 .rl .rl-opcion:not(:disabled):hover { transform: translateY(-3px); background: color-mix(in srgb, var(--k) 26%, var(--rl-tarjeta)); border-color: var(--k); }
 .rl .rl-opcion:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
-.rl .rl-opcion.rl-bien { background: #22c55e; border-color: #15803d !important; box-shadow: 0 4px 0 #15803d; color: #fff; }
+.rl .rl-opcion.rl-bien { background: #15803d; border-color: #15803d !important; box-shadow: 0 8px 18px -6px #15803d; color: #fff; }
 .rl .rl-opcion.rl-mal { opacity: .45; box-shadow: none; }
 .rl .rl-digital { font-size: 2.5rem; }
 .rl .rl-estado-poner { min-height: 2.4rem; } .rl .rl-estado-poner:empty { display: none; }
 /* La hora que hay que poner va dentro de la cinta, en una pastilla blanca bien visible */
 .rl .rl-cinta { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .55rem; }
-.rl .rl-cinta .rl-cinta-hora { font-size: 2.1rem; padding: .1rem .65rem; border-radius: .9rem; background: #fff; color: #ea580c; box-shadow: 0 3px 0 #fdba74; }
-.rl .rl-tu { display: flex; align-items: center; justify-content: center; gap: .6rem; padding: .3rem .6rem; border: 3px solid #99f6e4; border-radius: 1rem; background: #f0fdfa; font-weight: 900; color: #0f766e; }
+.rl .rl-cinta .rl-cinta-hora { font-size: 2.1rem; padding: .1rem .65rem; border-radius: .9rem; background: #fff; color: #ea580c; box-shadow: 0 7px 16px -5px #fdba74; }
+.rl .rl-tu { display: flex; align-items: center; justify-content: center; gap: .6rem; padding: .3rem .6rem; border: 2px solid #99f6e4; border-radius: 1rem; background: #f0fdfa; font-weight: 900; color: #0f766e; }
 .rl .rl-tu .rl-digital { font-size: 1.7rem; color: #0f766e; }
 :root.oscuro .rl .rl-tu { background: #10282b; border-color: #0f766e; color: #5eead4; } :root.oscuro .rl .rl-tu .rl-digital { color: #5eead4; }
-.rl .rl-mas { --k: #0d9488; border-width: 3px; border-radius: 1rem; height: 3.2rem; box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 70%, transparent); border-color: var(--k); background: color-mix(in srgb, var(--k) 16%, var(--rl-tarjeta)); }
+.rl .rl-mas { --k: #0d9488; border-width: 2px; border-radius: 1rem; height: 3.2rem; box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, transparent); border-color: var(--k); background: color-mix(in srgb, var(--k) 16%, var(--rl-tarjeta)); }
 /* Hora = azul como la manecilla corta; Minutos = naranja como la larga */
 .rl .rl-controles > :nth-child(1) { --k: var(--rl-horario); } .rl .rl-controles > :nth-child(2) { --k: var(--rl-minutero); }
 .rl .rl-controles .rl-control-t { color: var(--k); font-size: 1.1rem; }
@@ -444,7 +444,7 @@ const ESTILOS = `
 @media (max-width: 640px) {
   .tarjeta.rl { padding: .5rem; border-width: 2px; }
   .vista-completa .ajuste-caja > .modo-juego > .tarjeta.rl { border-radius: 0; border-width: 0 !important; }
-  .tarjeta.rl .rl-figura { padding: 0; border-width: 3px; }
+  .tarjeta.rl .rl-figura { padding: 0; border-width: 2px; }
   .tarjeta.rl .rl-panel { padding: .5rem; }
 }
 @media ((min-width: 768px) or (orientation: landscape)) and (max-height: 520px) { .rl .rl-tu { padding: .1rem .4rem; font-size: .75rem; } .rl .rl-tu .rl-digital { font-size: 1.2rem; } .rl .rl-opcion, .rl .rl-mas { box-shadow: none; } .rl .rl-digital { font-size: 1.3rem; } }

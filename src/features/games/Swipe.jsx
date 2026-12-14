@@ -441,9 +441,9 @@ const ESTILOS = `
 @keyframes swp-traga { 35% { filter: brightness(1.9) } }
 
 /* Mazo y carta */
-.swp-dorso { background: repeating-linear-gradient(45deg, #4338ca 0 10px, #3730a3 10px 20px); border: 3px solid #a5b4fc; box-shadow: 0 6px 18px rgb(0 0 0 / .4); }
+.swp-dorso { background: repeating-linear-gradient(45deg, #4338ca 0 10px, #3730a3 10px 20px); border: 2px solid #a5b4fc; box-shadow: 0 6px 18px rgb(0 0 0 / .4); }
 .swp-arrastre { will-change: transform; }
-.swp-carta { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: clamp(2.8rem, 9cqh, 4rem) clamp(.9rem, 3cqw, 2rem) 2.4rem; text-align: center; border-radius: 1.5rem; background: #ffffff; color: #0f172a; border: 3px solid #e0e7ff; box-shadow: 0 14px 30px rgb(0 0 0 / .45), 0 0 0 3px rgb(129 140 248 / .5); animation: swp-volteo .45s cubic-bezier(.2,.8,.3,1.2) both; backface-visibility: hidden; }
+.swp-carta { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: clamp(2.8rem, 9cqh, 4rem) clamp(.9rem, 3cqw, 2rem) 2.4rem; text-align: center; border-radius: 1.5rem; background: #ffffff; color: #0f172a; border: 2px solid #e0e7ff; box-shadow: 0 14px 30px rgb(0 0 0 / .45), 0 0 0 3px rgb(129 140 248 / .5); animation: swp-volteo .45s cubic-bezier(.2,.8,.3,1.2) both; backface-visibility: hidden; }
 @keyframes swp-volteo { 0% { transform: rotateY(95deg) translateY(10px) scale(.9); opacity: .2 } 100% { transform: none; opacity: 1 } }
 .swp-carta::before { content: ''; position: absolute; inset: -10px; z-index: -1; border-radius: 2rem; opacity: 0; background: radial-gradient(ellipse at 50% 100%, #facc15, #f97316 45%, #dc2626 75%, transparent 80%); filter: blur(10px); }
 .swp-fuego-1::before { opacity: .55; animation: swp-llama .5s ease-in-out infinite alternate; }
@@ -451,7 +451,7 @@ const ESTILOS = `
 .swp-fuego-3::before { opacity: 1; inset: -18px; animation: swp-llama .3s ease-in-out infinite alternate; }
 @keyframes swp-llama { from { transform: scale(1, 1) } to { transform: scale(1.04, 1.09) translateY(-4px) } }
 .swp-con-escudo { border-color: #38bdf8; box-shadow: 0 14px 30px rgb(0 0 0 / .45), 0 0 0 3px #38bdf8, 0 0 18px #0ea5e9; }
-.swp-sello { position: absolute; top: 22%; border-radius: .5rem; border: 4px solid; background: #ffffff; padding: 0 .35em; font-weight: 900; font-size: clamp(.75rem, 3.3cqw, 1.15rem); pointer-events: none; }
+.swp-sello { position: absolute; top: 22%; border-radius: .5rem; border: 2px solid; background: #ffffff; padding: 0 .35em; font-weight: 900; font-size: clamp(.75rem, 3.3cqw, 1.15rem); pointer-events: none; }
 .swp-sello-falso { left: 6%; rotate: -12deg; border-color: #e11d48; color: #be123c; opacity: clamp(0, calc(var(--p, 0) * -1), 1); }
 .swp-sello-verdadero { right: 6%; rotate: 12deg; border-color: #10b981; color: #047857; opacity: clamp(0, var(--p, 0), 1); }
 .swp-reloj { position: absolute; left: 50%; top: 4%; translate: -50% 0; width: clamp(1.9rem, 8cqw, 2.6rem); aspect-ratio: 1; transition: opacity .4s; }
@@ -473,7 +473,7 @@ const ESTILOS = `
 @keyframes swp-res { 0% { opacity: 0; transform: scale(.7) rotate(-3deg) } 60% { opacity: 1; transform: scale(1.04) rotate(1deg) } 100% { transform: none } }
 .swp-pildora { border-radius: 999px; padding: .15em .6em; background: rgb(255 255 255 / .18); }
 .swp-pildora-total { background: #facc15; color: #0f172a; }
-.swp-siguiente { min-height: 3.5rem; border-radius: 1rem; padding: .5rem 1.6rem; background: #ffffff; color: #0f172a; font-weight: 900; font-size: 1.05rem; box-shadow: 0 5px 0 #c7d2fe; transition: transform .15s; }
+.swp-siguiente { min-height: 3.5rem; border-radius: 1rem; padding: .5rem 1.6rem; background: #ffffff; color: #0f172a; font-weight: 900; font-size: 1.05rem; box-shadow: 0 9px 20px -7px #c7d2fe; transition: transform .15s; }
 .swp-siguiente:hover { transform: scale(1.05); }
 .swp-siguiente:active { transform: translateY(3px); box-shadow: none; }
 .swp-auto { display: block; height: 5px; width: 60%; border-radius: 999px; background: rgb(255 255 255 / .9); transform-origin: left; animation: swp-auto ${AUTO_MS}ms linear forwards; }
@@ -501,12 +501,31 @@ const ESTILOS = `
 /* Botones */
 .swp-boton { display: flex; min-height: 3.75rem; align-items: center; justify-content: center; gap: .5rem; border-radius: 1.25rem; color: #ffffff; font-size: 1.2rem; font-weight: 900; transition: transform .12s, opacity .2s; }
 .swp-boton kbd { border-radius: .4rem; background: rgb(255 255 255 / .2); padding: 0 .4rem; font-size: .85rem; font-family: inherit; }
-.swp-boton-falso { background: #be123c; box-shadow: 0 5px 0 #881337, 0 0 16px rgb(244 63 94 / .45); }
-.swp-boton-verdadero { background: #047857; box-shadow: 0 5px 0 #064e3b, 0 0 16px rgb(34 197 94 / .45); }
+.swp-boton-falso { background: #be123c; box-shadow: 0 9px 20px -7px #881337, 0 0 16px rgb(244 63 94 / .45); }
+.swp-boton-verdadero { background: #047857; box-shadow: 0 9px 20px -7px #064e3b, 0 0 16px rgb(34 197 94 / .45); }
 .swp-boton:hover:not(:disabled) { transform: translateY(-2px); }
 .swp-boton:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
 .swp-boton:disabled { opacity: .5; cursor: default; }
 .swp button:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
+
+/* Estilo infantil (rosa): tarjeta suave, arena clara con borde y sombra, chips amarillos y mazo de colores. */
+.tarjeta.swp, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.swp { background: linear-gradient(160deg, #fce7f3 0%, #fef9c3 60%, #fff7ed 100%) !important; border: 2px solid #fbcfe8 !important; }
+:root.oscuro .tarjeta.swp, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.swp { background: linear-gradient(160deg, #3a1a2e 0%, #1e1b3a 60%, #2a2118 100%) !important; border-color: #9d174d !important; }
+.swp .swp-arena { background: radial-gradient(ellipse 22% 12% at 15% 88%, #ffffff 60%, transparent 62%), radial-gradient(ellipse 26% 14% at 86% 80%, #ffffff 60%, transparent 62%), linear-gradient(#f9a8d4, #fce7f3 65%, #fef9c3); border: 2px solid #f472b6; box-shadow: 0 11px 24px -9px #db2777; margin-bottom: 7px; }
+:root.oscuro .swp .swp-arena { background: linear-gradient(#4a1d3a, #2a1830 70%, #1e1b3a); border-color: #be185d; box-shadow: 0 11px 24px -9px #831843; }
+.swp .swp-chip { background: #fff; color: #3730a3; box-shadow: 0 0 0 2px #c7d2fe, 0 7px 16px -5px #a5b4fc; }
+.swp .swp-chip.swp-mult { background: #c2410c; color: #ffffff; box-shadow: 0 0 0 2px #fdba74, 0 7px 16px -5px #c2410c; }
+.swp .swp-chip.swp-escudo-hud { background: #38bdf8; color: #ffffff; box-shadow: 0 0 0 2px #bae6fd, 0 7px 16px -5px #0284c7; }
+.swp .swp-vida { text-shadow: none; color: #e11d48; }
+.swp .swp-vida-off { color: #d6b8c4; }
+.swp .swp-zona-izq { --claro: #be123c; } .swp .swp-zona-der { --claro: #047857; }
+:root.oscuro .swp .swp-zona-izq { --claro: #fda4af; } :root.oscuro .swp .swp-zona-der { --claro: #6ee7b7; }
+.swp .swp-dorso { background: repeating-linear-gradient(45deg, #ec4899 0 10px, #f472b6 10px 20px); border-color: #fbcfe8; box-shadow: 0 9px 20px -7px #be185d; }
+.swp .swp-carta:not(.swp-con-escudo) { border: 2px solid #f472b6; }
+.swp .swp-boton { border: 2px solid rgb(255 255 255 / .55); }
+.swp .swp-boton-falso { background: #f43f5e; box-shadow: 0 9px 20px -7px #be123c; }
+.swp .swp-boton-verdadero { background: #22c55e; box-shadow: 0 9px 20px -7px #15803d; }
+@media (max-width: 640px) { .tarjeta.swp { padding: .5rem; border-width: 2px !important; } .swp .swp-arena { border-width: 2px; } }
 
 @media (prefers-reduced-motion: reduce) {
   .swp-carta, .swp-carta::before, .swp-pista-izq, .swp-pista-der, .swp-sacude, .swp-agotado, .swp-traga { animation: none !important; }

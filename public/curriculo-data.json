@@ -526,30 +526,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "id": "g1-u2-l4",
-              "titulo": "Mis primeras monedas",
-              "icono": "🪙",
-              "modulo": "finanzas",
-              "xp": 20,
-              "monedas": 6,
-              "actividades": [
-                {
-                  "tipo": "simulador",
-                  "simulador": "monedas",
-                  "titulo": "La tiendita",
-                  "instruccion": "Toca las monedas para pagar el precio exacto.",
-                  "config": {
-                    "monedas": [1, 5, 10, 25],
-                    "retos": [
-                      { "producto": "Caramelo", "icono": "🍬", "precio": 5 },
-                      { "producto": "Lápiz", "icono": "✏️", "precio": 10 },
-                      { "producto": "Pan", "icono": "🥖", "precio": 25 }
-                    ]
-                  }
-                }
-              ]
             }
           ]
         },
@@ -2102,29 +2078,6 @@
                   "solucionEjemplo": ["avanzar", "avanzar", "derecha", "avanzar", "avanzar", "luz"]
                 }
               ]
-            },
-            {
-              "id": "g2-u1-l4",
-              "titulo": "Mitades y cuartos",
-              "icono": "🍕",
-              "modulo": "matematica",
-              "xp": 20,
-              "monedas": 5,
-              "actividades": [
-                {
-                  "tipo": "simulador",
-                  "simulador": "fracciones",
-                  "titulo": "Pinta la fracción",
-                  "instruccion": "Toca las partes para pintar la fracción que se pide.",
-                  "config": {
-                    "retos": [
-                      { "numerador": 1, "denominador": 2, "forma": "pizza" },
-                      { "numerador": 1, "denominador": 4, "forma": "pizza" },
-                      { "numerador": 2, "denominador": 4, "forma": "barra" }
-                    ]
-                  }
-                }
-              ]
             }
           ]
         },
@@ -2656,35 +2609,6 @@
                   "pares": [["apple", "🍎"], ["banana", "🍌"], ["grapes", "🍇"], ["orange", "🍊"], ["strawberry", "🍓"]]
                 }
               ]
-            },
-            {
-              "id": "g3-u1-l3",
-              "titulo": "El viaje del agua",
-              "icono": "💧",
-              "modulo": "ciencia",
-              "xp": 25,
-              "monedas": 6,
-              "actividades": [
-                {
-                  "tipo": "simulador",
-                  "simulador": "ciclo-agua",
-                  "titulo": "Simulador: ciclo del agua",
-                  "instruccion": "Toca el sol, las nubes y la lluvia para completar el ciclo.",
-                  "config": {  },
-                  "preguntas": [
-                    {
-                      "pregunta": "¿Qué pasa cuando el sol calienta el agua del mar?",
-                      "opciones": ["Se congela", "Se evapora", "Desaparece para siempre"],
-                      "correcta": 1
-                    },
-                    {
-                      "pregunta": "¿Cómo se llama cuando el agua cae de las nubes?",
-                      "opciones": ["Precipitación", "Evaporación", "Condensación"],
-                      "correcta": 0
-                    }
-                  ]
-                }
-              ]
             }
           ]
         },
@@ -2702,19 +2626,6 @@
               "xp": 25,
               "monedas": 8,
               "actividades": [
-                {
-                  "tipo": "simulador",
-                  "simulador": "monedas",
-                  "titulo": "Paga en la papelería",
-                  "instruccion": "Paga el precio exacto con el menor número de monedas que puedas.",
-                  "config": {
-                    "retos": [
-                      { "producto": "Borrador", "icono": "🧽", "precio": 35 },
-                      { "producto": "Jugo", "icono": "🧃", "precio": 60 },
-                      { "producto": "Cuaderno", "icono": "📓", "precio": 75 }
-                    ]
-                  }
-                },
                 {
                   "tipo": "opcion-multiple",
                   "titulo": "Ahorrar",
@@ -3178,40 +3089,6 @@
               ]
             },
             {
-              "id": "g4-u1-l3",
-              "titulo": "Circuitos eléctricos",
-              "icono": "💡",
-              "modulo": "ciencia",
-              "xp": 25,
-              "monedas": 8,
-              "actividades": [
-                {
-                  "tipo": "simulador",
-                  "simulador": "circuito",
-                  "titulo": "Simulador: enciende el foco",
-                  "instruccion": "Coloca un objeto en el espacio vacío y cierra el interruptor. ¿Cuáles dejan pasar la electricidad?",
-                  "config": {
-                    "materiales": [
-                      { "id": "clip", "nombre": "Clip de metal", "icono": "📎", "conduce": true },
-                      { "id": "madera", "nombre": "Palito de madera", "icono": "🪵", "conduce": false },
-                      { "id": "moneda", "nombre": "Moneda", "icono": "🪙", "conduce": true },
-                      { "id": "plastico", "nombre": "Regla de plástico", "icono": "📏", "conduce": false },
-                      { "id": "llave", "nombre": "Llave", "icono": "🔑", "conduce": true },
-                      { "id": "borrador", "nombre": "Borrador", "icono": "🧽", "conduce": false }
-                    ]
-                  },
-                  "preguntas": [
-                    {
-                      "pregunta": "Los materiales que dejan pasar la electricidad se llaman…",
-                      "opciones": ["Aislantes", "Conductores", "Imanes"],
-                      "correcta": 1
-                    },
-                    { "pregunta": "¿Cuál de estos es un aislante?", "opciones": ["La moneda", "La llave", "El plástico"], "correcta": 2 }
-                  ]
-                }
-              ]
-            },
-            {
               "id": "g4-u1-l4",
               "titulo": "My daily routine",
               "icono": "⏰",
@@ -3276,16 +3153,6 @@
                       "correcta": 1
                     }
                   ]
-                },
-                {
-                  "tipo": "simulador",
-                  "simulador": "monedas",
-                  "titulo": "En el bar escolar",
-                  "instruccion": "Paga el precio exacto.",
-                  "config": {
-                    "monedas": [5, 10, 25, 50, 100],
-                    "retos": [{ "producto": "Helado", "icono": "🍦", "precio": 125 }, { "producto": "Libro", "icono": "📕", "precio": 250 }]
-                  }
                 }
               ]
             },
@@ -3918,29 +3785,6 @@
                     { "texto": "Do you want to play football?", "traduccion": "¿Quieres jugar fútbol?", "pista": "⚽" },
                     { "texto": "I prefer to ride my bike", "traduccion": "Prefiero andar en bicicleta", "pista": "🚲" }
                   ]
-                }
-              ]
-            },
-            {
-              "id": "g5-u1-l4",
-              "titulo": "Fracciones en la cocina",
-              "icono": "🍫",
-              "modulo": "matematica",
-              "xp": 25,
-              "monedas": 6,
-              "actividades": [
-                {
-                  "tipo": "simulador",
-                  "simulador": "fracciones",
-                  "titulo": "Laboratorio de fracciones",
-                  "instruccion": "Pinta exactamente la fracción indicada.",
-                  "config": {
-                    "retos": [
-                      { "numerador": 3, "denominador": 4, "forma": "pizza" },
-                      { "numerador": 2, "denominador": 3, "forma": "barra" },
-                      { "numerador": 5, "denominador": 8, "forma": "pizza" }
-                    ]
-                  }
                 }
               ]
             }
@@ -5452,45 +5296,6 @@
                   "titulo": "Science words",
                   "idioma": "en-US",
                   "pares": [["volcano", "🌋"], ["scientist", "👩‍🔬"], ["earthquake", "🫨"], ["planet", "🪐"]]
-                }
-              ]
-            },
-            {
-              "id": "g7-u1-l5",
-              "titulo": "Circuitos en serie",
-              "icono": "🔋",
-              "modulo": "ciencia",
-              "xp": 30,
-              "monedas": 8,
-              "actividades": [
-                {
-                  "tipo": "simulador",
-                  "simulador": "circuito",
-                  "titulo": "Simulador: conductores y aislantes",
-                  "instruccion": "Prueba todos los objetos. Descubre cuáles cierran el circuito.",
-                  "config": {
-                    "probarTodos": true,
-                    "materiales": [
-                      { "id": "cuchara", "nombre": "Cuchara de metal", "icono": "🥄", "conduce": true },
-                      { "id": "vidrio", "nombre": "Vaso de vidrio", "icono": "🥛", "conduce": false },
-                      { "id": "aluminio", "nombre": "Papel aluminio", "icono": "🧻", "conduce": true },
-                      { "id": "caucho", "nombre": "Liga de caucho", "icono": "➰", "conduce": false },
-                      { "id": "grafito", "nombre": "Mina de lápiz (grafito)", "icono": "✏️", "conduce": true }
-                    ]
-                  },
-                  "preguntas": [
-                    {
-                      "pregunta": "¿Por qué los cables tienen una cubierta de plástico?",
-                      "opciones": ["Para que se vean bonitos", "Porque el plástico es aislante y nos protege", "Para que conduzcan mejor"],
-                      "correcta": 1
-                    },
-                    {
-                      "pregunta": "El grafito del lápiz…",
-                      "opciones": ["Conduce la electricidad", "Es aislante", "Es un imán"],
-                      "correcta": 0,
-                      "explicacion": "¡Sorpresa! El grafito no es metal, pero sí conduce la electricidad."
-                    }
-                  ]
                 }
               ]
             }

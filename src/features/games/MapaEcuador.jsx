@@ -1,7 +1,10 @@
 import { Map as MapaIcono } from 'lucide-react';
 import MarcoRondas, { EscenaJuego, Marcado, Opciones, PistaTeclado } from './MarcoRondas.jsx';
+import { PALETAS, cssRondasInfantil } from './marcoInfantil.js';
 import { COLOR_REGION, INTENTOS_RONDA, MODOS, PROVINCIAS, REGIONES, configDe, evaluarRespuesta, explicacionRonda, generarPartida, pistaRonda, porId } from '../../dominio/juegos/mapaLogica.js';
 import { ALTO_MAPA, ANCHO_MAPA, GEOMETRIA, RECUADRO_GALAPAGOS } from '../../dominio/juegos/mapaGeometria.js';
+
+const TEMA = cssRondasInfantil('mj-mapa', PALETAS.verde, { figuraClara: false });
 
 // Mapa del Ecuador: las 24 provincias con su forma real (siluetas simplificadas en dominio/juegos/mapaGeometria.js; Galápagos en un recuadro).
 // Ubicar provincias, reconocer su región y conocer su capital. El docente elige el modo, el nivel y las rondas.
@@ -72,6 +75,8 @@ export default function MapaEcuador({ actividad, onComplete }) {
   const juego = {
     icono: MapaIcono,
     color: '#15803d',
+    clase: 'mj-mapa',
+    estilos: TEMA,
     titulo: actividad.titulo || 'Mapa del Ecuador',
     instruccion: actividad.instruccion || 'Ubica las provincias, descubre su región y aprende sus capitales.',
     reglas: [`${cfg.rondas} rondas`, `${INTENTOS_RONDA} intentos por ronda`, MODOS[cfg.modo]],

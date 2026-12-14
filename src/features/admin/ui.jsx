@@ -120,21 +120,21 @@ export function EmojiInput({ value, onChange, className = '', placeholder }) {
  */
 const CATEGORIAS = [
   { id: 'preguntas', nombre: 'Preguntas y tarjetas', icono: '❓', tono: 'bg-marca-50 text-marca-700', tipos: ['opcion-multiple', 'desliza', 'unir', 'memoria', 'ordenar', 'ordenar-palabras', 'oraciones', 'completar-letra', 'detective-ortografia', 'silabas', 'patron', 'sopa-letras', 'ahorcado'] },
-  { id: 'ejercicios', nombre: 'Ejercicios con rondas', icono: '🧮', tono: 'bg-emerald-50 text-emerald-700', tipos: ['calculo-rapido', 'fracciones', 'reloj', 'dinero', 'medidas', 'geometria', 'dibuja-figura', 'recta', 'arreglos', 'graficos', 'calendario', 'sudoku', 'emociones', 'ingles'] },
-  { id: 'explorar', nombre: 'Explorar y ubicar', icono: '🗺️', tono: 'bg-amber-50 text-amber-700', tipos: ['mapa', 'mapa-america', 'tiempo', 'partes', 'planta-partes', 'celula-partes', 'sistema-solar'] },
+  { id: 'ejercicios', nombre: 'Ejercicios con rondas', icono: '🧮', tono: 'bg-emerald-50 text-emerald-700', tipos: ['calculo-rapido', 'fracciones', 'reloj', 'dinero', 'medidas', 'geometria', 'dibuja-figura', 'recta', 'arreglos', 'graficos', 'calendario', 'ingles'] },
+  { id: 'explorar', nombre: 'Explorar y ubicar', icono: '🗺️', tono: 'bg-amber-50 text-amber-700', tipos: ['mapa', 'mapa-america', 'planta-partes', 'celula-partes', 'sistema-solar'] },
   { id: 'voz', nombre: 'Lectura, voz y escritura', icono: '🎤', tono: 'bg-teal-50 text-teal-700', tipos: ['lectura-karaoke', 'pronunciacion', 'escucha', 'dictado', 'trazar-letras'] },
   { id: 'accion', nombre: 'Juegos de acción', icono: '🎮', tono: 'bg-orange-50 text-orange-700', tipos: ['salta-responde', 'globos', 'carrera', 'atrapar', 'kart', 'francotirador', 'zona-segura', 'carrera-carriles', 'pesca', 'alimenta', 'catapulta', 'ritmo'] },
   { id: 'apps', nombre: 'Juegos tipo app', icono: '📱', tono: 'bg-indigo-50 text-indigo-700', tipos: ['dj-mezclas', 'oferta-relampago', 'stream-chat', 'chat-misterio'] },
   { id: 'sensores', nombre: 'Con sensores', icono: '📲', tono: 'bg-cyan-50 text-cyan-700', tipos: ['laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa', 'ritmo-palmas', 'voz-laberinto'] },
   { id: 'camara', nombre: 'Con cámara', icono: '📷', tono: 'bg-rose-50 text-rose-700', tipos: ['camara-portales', 'camara-dedos', 'camara-globos', 'camara-clasificar', 'camara-cabeza', 'camara-sino', 'camara-secuencia', 'camara-escalada', 'camara-baldosas'] },
-  { id: 'robot', nombre: 'Robot y simuladores', icono: '🤖', tono: 'bg-violet-50 text-violet-700', tipos: ['robot', 'simulador'] },
+  { id: 'robot', nombre: 'Robot', icono: '🤖', tono: 'bg-violet-50 text-violet-700', tipos: ['robot'] },
 ];
 /** Actividades más usadas por los docentes: se muestran primero. */
 const MAS_USADAS = ['opcion-multiple', 'desliza', 'unir', 'memoria', 'sopa-letras', 'globos', 'ordenar', 'completar-letra'];
 const ICONO_TIPO = {
   'salta-responde': '🧒', 'camara-dedos': '🖐️', 'camara-globos': '🎈', 'camara-cabeza': '👃', 'camara-sino': '🙂', francotirador: '🏹', 'ritmo-palmas': '👏', 'dibuja-figura': '✏️', 'camara-clasificar': '🤏', 'opcion-multiple': '🔘', desliza: '✅', 'completar-letra': '🔤', 'calculo-rapido': '🧮', 'laberinto-sensor': '⚽', 'sopla': '🌬️', 'sintonizador': '📻', 'esquiva-atrapa': '🚀', 'catapulta': '🎯', 'pesca': '🎣', 'alimenta': '👾', 'carrera-carriles': '🏃', 'zona-segura': '🪂', kart: '🏎️', 'dj-mezclas': '🎧', 'oferta-relampago': '🛒', 'stream-chat': '📺', ritmo: '🎵', 'chat-misterio': '💬',
-  'trazar-letras': '✏️', fracciones: '🍕', reloj: '🕒', 'camara-secuencia': '🪜', 'voz-laberinto': '🗣️', 'camara-escalada': '🧗', 'camara-baldosas': '🎯', 'camara-portales': '🌀', 'sudoku': '🔢', 'ingles': '🇬🇧', 'emociones': '😊', 'calendario': '📅', 'partes': '🧩', 'tiempo': '⏳', 'mapa': '🗺️', 'celula-partes': '🔬', 'sistema-solar': '🪐', 'planta-partes': '🌱', 'mapa-america': '🌎', 'oraciones': '🧩', 'ahorcado': '🎈', 'silabas': '✂️', 'graficos': '📊', 'arreglos': '🔢', 'recta': '📍', 'geometria': '🔷', 'medidas': '⚖️', 'dinero': '💵', globos: '🎈', carrera: '🏁', atrapar: '🧺', 'sopa-letras': '🔍', unir: '🔗', memoria: '🃏', ordenar: '↕️', 'ordenar-palabras': '🧱', patron: '🔁',
-  'detective-ortografia': '🕵️', 'lectura-karaoke': '🎤', pronunciacion: '🗣️', escucha: '👂', dictado: '✍️', robot: '🤖', simulador: '🔬',
+  'trazar-letras': '✏️', fracciones: '🍕', reloj: '🕒', 'camara-secuencia': '🪜', 'voz-laberinto': '🗣️', 'camara-escalada': '🧗', 'camara-baldosas': '🎯', 'camara-portales': '🌀', 'ingles': '🇬🇧', 'calendario': '📅', 'mapa': '🗺️', 'celula-partes': '🔬', 'sistema-solar': '🪐', 'planta-partes': '🌱', 'mapa-america': '🌎', 'oraciones': '🧩', 'ahorcado': '🎈', 'silabas': '✂️', 'graficos': '📊', 'arreglos': '🔢', 'recta': '📍', 'geometria': '🔷', 'medidas': '⚖️', 'dinero': '💵', globos: '🎈', carrera: '🏁', atrapar: '🧺', 'sopa-letras': '🔍', unir: '🔗', memoria: '🃏', ordenar: '↕️', 'ordenar-palabras': '🧱', patron: '🔁',
+  'detective-ortografia': '🕵️', 'lectura-karaoke': '🎤', pronunciacion: '🗣️', escucha: '👂', dictado: '✍️', robot: '🤖',
 };
 
 /**

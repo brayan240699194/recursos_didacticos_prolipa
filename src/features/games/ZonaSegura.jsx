@@ -5,6 +5,7 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
 import {
   CENTRO,
@@ -491,14 +492,15 @@ export default function ZonaSegura({ actividad, onComplete }) {
     .map((o, k) => (o == null ? null : `${NOMBRE_ESQUINA[k]}: ${ronda.opciones[o]}${cerrados.includes(k) ? ' (cerrado)' : ''}`))
     .filter(Boolean)
     .join('; ');
-  const botonDir = 'flex size-14 items-center justify-center rounded-2xl bg-violet-600 text-white shadow-[0_4px_0_0_#4c1d95] transition select-none active:translate-y-1 active:shadow-none touch-none [&_*]:pointer-events-none';
+  const botonDir = 'ki-tecla-llena flex size-14 items-center justify-center rounded-2xl select-none touch-none [&_*]:pointer-events-none';
 
   return (
-    <div className="tarjeta overflow-hidden" key={partida}>
+    <div className="tarjeta overflow-hidden ki-zona" key={partida}>
+      <style>{cssMarcoInfantil('ki-zona', PALETAS.rosa)}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />
 
-      <div className="mb-3 flex items-start gap-2">
+      <div className="ki-consigna mb-3 flex items-start gap-2">
         <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
         <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
       </div>
@@ -522,7 +524,7 @@ export default function ZonaSegura({ actividad, onComplete }) {
         <svg
           ref={svg}
           viewBox={`0 0 ${LADO} ${LADO}`}
-          className="block w-full touch-none rounded-3xl shadow-inner ring-4 ring-violet-900/20 select-none [&_*]:pointer-events-none"
+          className="block size-full touch-none rounded-3xl shadow-inner ring-4 ring-violet-900/20 select-none [&_*]:pointer-events-none"
           role="img"
           aria-label={`Isla vista desde arriba con refugios: ${descripcion}. La tormenta se cierra desde el borde.`}
           {...bindMapa()}
@@ -748,7 +750,7 @@ export default function ZonaSegura({ actividad, onComplete }) {
         <BotonCruceta d="u" etiqueta="Arriba" Icono={ArrowUp} botones={botones} className={botonDir} />
         <span />
         <BotonCruceta d="l" etiqueta="Izquierda" Icono={ArrowLeft} botones={botones} className={botonDir} />
-        <span className="flex size-14 items-center justify-center rounded-2xl bg-violet-100 text-violet-800" aria-hidden="true">
+        <span className="ki-panel flex size-14 items-center justify-center rounded-2xl text-[#db2777]" aria-hidden="true">
           <House className="size-6" />
         </span>
         <BotonCruceta d="r" etiqueta="Derecha" Icono={ArrowRight} botones={botones} className={botonDir} />

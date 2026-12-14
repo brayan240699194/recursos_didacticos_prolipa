@@ -17,17 +17,17 @@ import { rondasDetective } from '../../dominio/juegos/detectiveLogica.js';
 
 // Tema infantil: violeta «detective» + amarillo lupa. Las palabras y opciones van en colores para tocarlas con gusto.
 const ESTILOS_DET = `
-.tarjeta.det { background: linear-gradient(160deg, #f5f3ff 0%, #fefce8 60%, #fff7ed 100%); border: 3px solid #ddd6fe; }
+.tarjeta.det { background: linear-gradient(160deg, #f5f3ff 0%, #fefce8 60%, #fff7ed 100%); border: 2px solid #ddd6fe; }
 :root.oscuro .tarjeta.det { background: linear-gradient(160deg, #211b36 0%, #2a2618 70%, #2a2118 100%); border-color: #4c3a8a; }
-.det .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
-.det .det-titulo { background: #7c3aed; color: #fff; border-radius: 1.25rem; padding: .55rem 1rem; box-shadow: 0 4px 0 #5b21b6; font-size: clamp(1.1rem, 2.4vmin + .4rem, 1.7rem); }
-.det .det-marco[data-estado=espera] { background-color: #fff; background-image: radial-gradient(#ddd6fe 1.6px, transparent 1.6px); background-size: 20px 20px; border: 4px solid #a78bfa; box-shadow: 0 7px 0 #8b5cf6; }
-:root.oscuro .det .det-marco[data-estado=espera] { background-color: #23262b; background-image: radial-gradient(#3b2f66 1.6px, transparent 1.6px); border-color: #6d4fd1; box-shadow: 0 7px 0 #4c2fa6; }
-.det .det-marco[data-estado=ok] { background: #dcfce7; border: 4px solid #22c55e; box-shadow: 0 7px 0 #16a34a; }
-.det .det-marco[data-estado=mal] { background: #ffe4e6; border: 4px solid #f43f5e; box-shadow: 0 7px 0 #e11d48; }
+.det .chip { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; font-weight: 900; }
+.det .det-titulo { background: #7c3aed; color: #fff; border-radius: 1.25rem; padding: .55rem 1rem; box-shadow: 0 8px 18px -6px #5b21b6; font-size: clamp(1.1rem, 2.4vmin + .4rem, 1.7rem); }
+.det .det-marco[data-estado=espera] { background-color: #fff; background-image: radial-gradient(#ddd6fe 1.6px, transparent 1.6px); background-size: 20px 20px; border: 2px solid #a78bfa; box-shadow: 0 11px 24px -9px #8b5cf6; }
+:root.oscuro .det .det-marco[data-estado=espera] { background-color: #23262b; background-image: radial-gradient(#3b2f66 1.6px, transparent 1.6px); border-color: #6d4fd1; box-shadow: 0 11px 24px -9px #4c2fa6; }
+.det .det-marco[data-estado=ok] { background: #dcfce7; border: 2px solid #22c55e; box-shadow: 0 11px 24px -9px #16a34a; }
+.det .det-marco[data-estado=mal] { background: #ffe4e6; border: 2px solid #f43f5e; box-shadow: 0 11px 24px -9px #e11d48; }
 :root.oscuro .det .det-marco[data-estado=ok] { background: #12301f; } :root.oscuro .det .det-marco[data-estado=mal] { background: #3a1620; }
 .det .det-marco p { font-size: clamp(1.6rem, 3.6vmin + .5rem, 2.8rem); }
-.det .det-pal, .det .det-op:not(:disabled) { --k: #7c3aed; border-color: var(--k); background: color-mix(in srgb, var(--k) 14%, var(--color-superficie)); box-shadow: 0 3px 0 color-mix(in srgb, var(--k) 70%, transparent); }
+.det .det-pal, .det .det-op:not(:disabled) { --k: #7c3aed; border-color: var(--k); background: color-mix(in srgb, var(--k) 14%, var(--color-superficie)); box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 70%, transparent); }
 .det .det-pal { font-size: clamp(1.5rem, 3.4vmin + .4rem, 2.6rem); }
 /* Las palabras de la oración van todas del mismo color para que se lea como una frase; los colores son solo para las opciones. */
 .det .det-op:nth-child(5n+2) { --k: #f97316; } .det .det-op:nth-child(5n+3) { --k: #0ea5e9; }
@@ -40,14 +40,14 @@ const ESTILOS_DET = `
 /* Pantalla completa: la tarjeta toma todo el alto libre y el recuadro de la oración se estira */
 .modo-juego > .tarjeta.det { --alto-juego: calc(100dvh - 7.5rem); height: var(--alto-juego); min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .ajuste-caja > .modo-juego > .tarjeta.det { height: 100% !important; min-height: 0 !important; justify-content: flex-start !important; }
-.vista-completa .ajuste-caja > .modo-juego > .tarjeta.det { background: linear-gradient(160deg, #f5f3ff 0%, #fefce8 60%, #fff7ed 100%) !important; border: 3px solid #ddd6fe !important; border-radius: 1.5rem; }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta.det { background: linear-gradient(160deg, #f5f3ff 0%, #fefce8 60%, #fff7ed 100%) !important; border: 2px solid #ddd6fe !important; border-radius: 1.5rem; }
 :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.det { background: linear-gradient(160deg, #211b36 0%, #2a2618 70%, #2a2118 100%) !important; border-color: #4c3a8a !important; }
 .det .det-marco { flex: 1 1 auto; min-height: 0; justify-content: center; align-content: center; overflow: auto; }
 .det .det-titulo { flex-shrink: 0; }
 @media (max-width: 640px) {
   .tarjeta.det { padding: .5rem; border-width: 2px; }
   .vista-completa .ajuste-caja > .modo-juego > .tarjeta.det { border-radius: 0; border-width: 0 !important; }
-  .det .det-marco { padding: 1rem .5rem; border-width: 3px; gap: 1rem; }
+  .det .det-marco { padding: 1rem .5rem; border-width: 2px; gap: 1rem; }
   .det .det-marco > div:first-child { column-gap: .4rem; row-gap: 1rem; }
   .det .det-marco > p { gap: .5rem .5rem; }
   .det .det-pal { font-size: clamp(1.4rem, 6.8vw, 2.2rem); padding: .45rem .65rem; border-radius: .9rem; }

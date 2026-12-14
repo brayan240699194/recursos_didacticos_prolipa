@@ -274,11 +274,11 @@ export default function WordSearch({ actividad, onComplete }) {
   const ultimaCeldas = encontradas.find((f) => f.palabra === ultima)?.celdas || [];
 
   return (
-    <div className="tarjeta">
+    <div className="tarjeta ki-sopa">
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} combo={racha} progreso={`${encontradas.length}/${total} palabras`} />
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm font-bold">
-        <span className="chip bg-sky-100 text-sky-800 tabular-nums" aria-label={`Tiempo: ${segundos} segundos`}>
+        <span className="chip sp-chip tabular-nums" aria-label={`Tiempo: ${segundos} segundos`}>
           <Timer className="size-4" aria-hidden="true" /> {reloj(segundos)}
         </span>
         {racha > 1 && (
@@ -292,7 +292,7 @@ export default function WordSearch({ actividad, onComplete }) {
             type="button"
             onClick={pedirPista}
             disabled={pistas.length >= maxPistas || !pendientesSinPista.length}
-            className={`flex min-h-12 items-center gap-1.5 rounded-xl bg-amber-100 px-3 font-extrabold text-amber-900 transition hover:bg-amber-200 disabled:opacity-40 ${sugerirPista ? 'sp-sugerir' : ''}`}
+            className={`sp-btn-pista flex min-h-12 items-center gap-1.5 rounded-xl px-3 font-extrabold transition disabled:opacity-40 ${sugerirPista ? 'sp-sugerir' : ''}`}
           >
             <Lightbulb className="size-5" aria-hidden="true" /> Pista ({maxPistas - pistas.length})
           </button>
@@ -335,8 +335,8 @@ export default function WordSearch({ actividad, onComplete }) {
           </div>
           {chispa && <Chispas key={chispa.id} x={chispa.x} y={chispa.y} texto={chispa.texto} color="#f59e0b" />}
         </div>
-        <div>
-          <p className="etiqueta mb-2">Busca estas palabras</p>
+        <div className="sp-panel">
+          <p className="sp-cinta etiqueta mb-2">Busca estas palabras</p>
           <ul className="flex flex-wrap gap-2 md:flex-col">
             {sopa.ubicaciones.map(({ palabra }) => {
               const f = encontradas.find((e) => e.palabra === palabra);
@@ -344,7 +344,7 @@ export default function WordSearch({ actividad, onComplete }) {
               return (
                 <li
                   key={palabra}
-                  className={`flex items-center gap-2 rounded-xl px-3 py-2 font-black ${f ? `line-through decoration-2 ${palabra === ultima ? 'animate-pop' : ''}` : 'bg-slate-50'}`}
+                  className={`sp-palabra flex items-center gap-2 rounded-xl px-3 py-2 font-black ${f ? `line-through decoration-2 ${palabra === ultima ? 'animate-pop' : ''}` : 'bg-slate-50'}`}
                   style={f ? { background: f.color, color: '#1d2330' } : undefined}
                 >
                   {f && <Check className="size-4 text-[#047857]" aria-hidden="true" />}
@@ -379,6 +379,26 @@ export default function WordSearch({ actividad, onComplete }) {
 }
 
 const ESTILOS = `
+/* Estilo infantil (celeste): fondo suave, chips amarillos, sopa enmarcada y lista de palabras de colores. */
+.tarjeta.ki-sopa, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-sopa { background: linear-gradient(160deg, #e0f2fe 0%, #fef9c3 60%, #fff7ed 100%) !important; border: 2px solid #bae6fd !important; }
+:root.oscuro .tarjeta.ki-sopa, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-sopa { background: linear-gradient(160deg, #172033 0%, #1e1b3a 60%, #2a2118 100%) !important; border-color: #1e4f7a !important; }
+.ki-sopa > .space-y-2 > div > span.tabular-nums, .ki-sopa .sp-chip { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; padding: .1rem .7rem; font-weight: 900; }
+.ki-sopa .sp-grid { background: #7dd3fc; border: 2px solid #38bdf8; border-radius: 1.5rem; box-shadow: 0 11px 24px -9px #0ea5e9; }
+:root.oscuro .ki-sopa .sp-grid { background: #0c4a6e; border-color: #0369a1; box-shadow: 0 11px 24px -9px #075985; }
+.ki-sopa .sp-grid > span:not([aria-selected="true"]) { color: #0c4a6e; box-shadow: 0 2px 0 #38bdf8; }
+:root.oscuro .ki-sopa .sp-grid > span:not([aria-selected="true"]) { background-color: #f0f9ff; }
+.ki-sopa .sp-grid > span[aria-selected="true"] { background: #b45309; color: #ffffff; }
+.ki-sopa .sp-panel { background: #ffffff; border: 2px solid #c7d2fe; border-radius: 1.5rem; box-shadow: 0 9px 20px -7px #c7d2fe; padding: .75rem; align-self: start; }
+:root.oscuro .ki-sopa .sp-panel { background: #23262b; border-color: #a16207; box-shadow: 0 9px 20px -7px #713f12; }
+.ki-sopa .sp-cinta { background: #0369a1; color: #ffffff; border-radius: 1rem; padding: .3rem .7rem; box-shadow: 0 8px 18px -6px #075985; width: fit-content; }
+.ki-sopa .sp-palabra:not([style]) { --k: #ef4444; border: 2px solid var(--k); background: color-mix(in srgb, var(--k) 14%, #ffffff); color: #1e293b; box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 65%, transparent); }
+:root.oscuro .ki-sopa .sp-palabra:not([style]) { background: color-mix(in srgb, var(--k) 22%, #23262b); color: #f1f5f9; }
+.ki-sopa .sp-palabra:nth-child(6n+2) { --k: #f97316; } .ki-sopa .sp-palabra:nth-child(6n+3) { --k: #eab308; } .ki-sopa .sp-palabra:nth-child(6n+4) { --k: #22c55e; }
+.ki-sopa .sp-palabra:nth-child(6n+5) { --k: #3b82f6; } .ki-sopa .sp-palabra:nth-child(6n+6) { --k: #a855f7; }
+.ki-sopa .sp-palabra[style] { border: 2px solid #15803d; }
+.ki-sopa .sp-btn-pista { background: #fde047; color: #713f12; border: 2px solid #facc15; box-shadow: 0 8px 18px -6px #ca8a04; }
+.ki-sopa .sp-btn-pista:not(:disabled):active { transform: translateY(3px); box-shadow: none; }
+@media (max-width: 640px) { .tarjeta.ki-sopa { padding: .5rem; border-width: 2px !important; } .ki-sopa .sp-grid { border-width: 2px; padding: .3rem; } .ki-sopa .sp-panel { padding: .5rem; } }
 .sp-verde { color: #047857; }
 .sp-rojo { color: #b91c1c; }
 :root.oscuro .sp-verde { color: #6ee7b7; }

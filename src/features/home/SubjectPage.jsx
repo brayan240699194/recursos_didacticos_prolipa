@@ -8,7 +8,7 @@ import { IconoActividad, IconoMateria, tinte } from '../../ui/componentes/Iconos
 import Boton from '../../ui/componentes/Boton.jsx';
 import { NOMBRES_TIPO } from '../lesson/ActivityRenderer.jsx';
 
-const nombreTipo = (a) => (a.tipo === 'simulador' && a.simulador === 'monedas' ? 'Simulador de dinero' : NOMBRES_TIPO[a.tipo] || a.tipo);
+const nombreTipo = (a) => NOMBRES_TIPO[a.tipo] || a.tipo;
 
 function FilaLeccion({ leccion, numero, materia, actual, pendiente, avisar }) {
   const { estaDesbloqueada } = useCurriculum();
@@ -54,7 +54,7 @@ function FilaLeccion({ leccion, numero, materia, actual, pendiente, avisar }) {
               className="flex size-7 items-center justify-center rounded-lg"
               style={{ background: tinte(materia.color, 0.1), color: materia.color }}
             >
-              <IconoActividad tipo={a.tipo === 'simulador' && a.simulador === 'monedas' ? 'monedas' : a.tipo} className="size-4" />
+              <IconoActividad tipo={a.tipo} className="size-4" />
               <span className="sr-only">{nombreTipo(a)}</span>
             </li>
           ))}
@@ -193,7 +193,7 @@ export default function SubjectPage() {
                 const contenido = (
                   <>
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-xl" style={{ background: tinte(materia.color), color: materia.color }}>
-                      {abierta ? <IconoActividad tipo={a.tipo === 'simulador' && a.simulador === 'monedas' ? 'monedas' : a.tipo} className="size-5" /> : <Lock className="size-5" />}
+                      {abierta ? <IconoActividad tipo={a.tipo} className="size-5" /> : <Lock className="size-5" />}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-black">{a.titulo || leccion.titulo}</span>

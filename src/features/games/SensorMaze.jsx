@@ -442,7 +442,8 @@ export default function SensorMaze({ actividad, onComplete }) {
     return oculto || k == null ? '❓' : ronda.opciones[k];
   };
   return (
-    <div className="tarjeta overflow-hidden" key={partida}>
+    <div className="tarjeta overflow-hidden inf-futbol" key={partida}>
+      <style>{ESTILOS_INFANTIL}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha}>
         <span className="chip bg-emerald-100 text-emerald-800 tabular-nums" aria-label={`${aciertos} goles`}>
@@ -486,7 +487,7 @@ export default function SensorMaze({ actividad, onComplete }) {
         )}
       </Marcador>
 
-      <div className="mb-3 flex items-start gap-2">
+      <div className="inf-cinta mb-3 flex items-start gap-2">
         <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
         <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
       </div>
@@ -649,3 +650,31 @@ function pentagono(cx, cy, r) {
     })
     .join(' ');
 }
+
+const ESTILOS_INFANTIL = `
+/* Estilo infantil (verde): fondo suave, cinta de la pregunta de color fuerte, chips amarillos, escena con borde y botones que se hunden. */
+.tarjeta.inf-futbol, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-futbol { background: linear-gradient(160deg, #f0fdf4 0%, #fef9c3 60%, #dcfce7 100%) !important; border: 2px solid #bbf7d0 !important; }
+:root.oscuro .tarjeta.inf-futbol, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-futbol { background: linear-gradient(160deg, #14251b 0%, #262414 60%, #132a1c 100%) !important; border-color: #166534 !important; }
+.inf-futbol .inf-cinta { align-items: center; background: #15803d; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #166534; padding: .45rem .7rem; }
+.inf-futbol .inf-cinta h2 { color: #fff; }
+.inf-futbol .inf-cinta > button { background: #fff; color: #16a34a; }
+.inf-futbol > .mb-3.space-y-2 .tabular-nums, .inf-futbol .chip:not(button) { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; font-weight: 900; }
+.inf-futbol > .mb-3.space-y-2 .tabular-nums { padding: .05rem .6rem; }
+.inf-futbol > .mb-3.space-y-2 > div > div:first-child { flex: 1 1 auto; white-space: normal; }
+.inf-futbol > .mb-3.space-y-2 > div > div:first-child .chip { white-space: normal; }
+.inf-futbol .chip:not(button) :is(span, svg) { color: inherit; }
+.inf-futbol :is(button.underline, button.chip, .mb-3.space-y-2 button) { --k: #16a34a; display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .7rem; border: 2px solid var(--k); border-radius: 999px; background: color-mix(in srgb, var(--k) 14%, var(--color-superficie)); color: var(--k); font-weight: 900; text-decoration: none; box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 70%, transparent); transition: transform .1s, box-shadow .1s; }
+.inf-futbol .mb-3.space-y-2 button { padding: 0; justify-content: center; border-radius: .9rem; }
+:root.oscuro .inf-futbol :is(button.underline, button.chip, .mb-3.space-y-2 button) { color: #86efac; border-color: #86efac; }
+.inf-futbol :is(button.underline, button.chip, .mb-3.space-y-2 button):hover { transform: translateY(-1px); }
+.inf-futbol :is(button.underline, button.chip, .mb-3.space-y-2 button):active { transform: translateY(2px); box-shadow: none; }
+.inf-futbol .escenario { border: 2px solid #4ade80; border-radius: 1.6rem; box-shadow: 0 11px 24px -9px #15803d; }
+:root.oscuro .inf-futbol .escenario { border-color: #15803d; box-shadow: 0 11px 24px -9px #166534; }
+.inf-futbol [role="status"].text-suave, .inf-futbol [role="status"] .text-suave { color: #15803d; }
+:root.oscuro .inf-futbol [role="status"].text-suave, :root.oscuro .inf-futbol [role="status"] .text-suave { color: #86efac; }
+@media (max-width: 640px) {
+  .tarjeta.inf-futbol, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-futbol { padding: .5rem !important; border-width: 2px !important; }
+  .inf-futbol .escenario { border-width: 2px; border-radius: 1.25rem; box-shadow: 0 9px 20px -7px #15803d; }
+  .inf-futbol .inf-cinta { padding: .35rem .5rem; }
+}
+`;

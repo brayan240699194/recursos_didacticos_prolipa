@@ -1,6 +1,9 @@
 import { Languages } from 'lucide-react';
 import MarcoRondas, { EscenaJuego, Opciones, PistaTeclado } from './MarcoRondas.jsx';
+import { PALETAS, cssRondasInfantil } from './marcoInfantil.js';
 import { INTENTOS_RONDA, MODOS, configDe, evaluarRespuesta, explicacionRonda, generarPartida, pistaRonda } from '../../dominio/juegos/inglesLogica.js';
+
+const TEMA = cssRondasInfantil('mj-ingles', PALETAS.indigo, { figuraClara: false });
 
 // Inglés con imágenes: tocar el dibujo de una palabra, decir cómo se escribe en inglés y su significado.
 // La palabra se lee en voz alta en inglés. El docente elige el tema o escribe sus palabras con un emoji.
@@ -35,6 +38,8 @@ export default function InglesImagenes({ actividad, onComplete }) {
   const juego = {
     icono: Languages,
     color: '#2563eb',
+    clase: 'mj-ingles',
+    estilos: TEMA,
     titulo: actividad.titulo || 'Inglés con imágenes',
     instruccion: actividad.instruccion || 'Aprende palabras en inglés con dibujos.',
     reglas: [`${cfg.rondas} rondas`, `${INTENTOS_RONDA} intentos por ronda`, MODOS[cfg.modo]],

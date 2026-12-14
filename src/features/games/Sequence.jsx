@@ -229,12 +229,12 @@ export default function Sequence({ actividad, onComplete }) {
     <div className="tarjeta sec">
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={Math.max(0, vidas)} maxVidas={INTENTOS} combo={tramo} progreso={`${fijas.length}/${n} fijas`} />
-      <div className="mb-3">
-        <p className="etiqueta text-sky-700">Ordena la secuencia</p>
+      <div className="sec-cinta mb-3">
+        <p className="etiqueta">Ordena la secuencia</p>
         {actividad.titulo && <h2 className="mt-0.5 text-xl leading-tight font-black sm:text-2xl">{actividad.titulo}</h2>}
       </div>
       {/* La lista es el «escenario»: en pantallas horizontales va a la izquierda y el resto a la derecha. */}
-      <div className="escenario [--ratio:1.5]">
+      <div className="escenario sec-lista [--ratio:1.5]">
       {actividad.inicio && (
         <p className="mb-2 flex items-center gap-1.5 text-sm font-black text-sky-700">
           <ArrowUp className="size-4" aria-hidden="true" /> {actividad.inicio}
@@ -251,7 +251,7 @@ export default function Sequence({ actividad, onComplete }) {
             <li
               key={it.k}
               className={`flex items-center gap-2 rounded-2xl border-2 p-1.5 pr-2 transition-[box-shadow,border-color] ${arrastrando ? 'relative z-10 shadow-elevada ring-4 ring-sky-200' : ''} ${
-                fija ? 'border-emerald-500 bg-emerald-50' : mal ? 'border-rose-400 bg-white' : resultado?.mostrado ? 'border-sky-400 bg-sky-50' : hueco === idx ? 'border-dashed border-sky-500 bg-sky-50' : 'border-borde bg-white'
+                fija ? 'border-emerald-500 bg-emerald-50' : mal ? 'border-rose-400 bg-white' : resultado?.mostrado ? 'border-sky-400 bg-sky-50' : hueco === idx ? 'border-dashed border-sky-500 bg-sky-50' : 'sec-libre'
               } ${revelar}`}
               style={arrastrando ? { transform: `translateY(${arrastre.dy}px) scale(1.03) rotate(-0.6deg)` } : { animationDelay: `${idx * PASO_REVELA}ms` }}
             >
@@ -265,7 +265,7 @@ export default function Sequence({ actividad, onComplete }) {
                   }
                 }}
                 disabled={bloqueada}
-                className={`relative flex size-12 shrink-0 touch-none items-center justify-center gap-0.5 rounded-xl text-base font-black ${
+                className={`sec-num relative flex size-12 shrink-0 touch-none items-center justify-center gap-0.5 rounded-xl text-base font-black ${
                   fija ? 'bg-[#047857] text-[#ffffff]' : bloqueada ? 'bg-sky-100 text-sky-800' : 'cursor-grab bg-sky-100 text-sky-800 hover:bg-sky-200 active:cursor-grabbing'
                 }`}
                 aria-label={bloqueada ? `Posición ${idx + 1}: ${it.texto}${fija ? ', correcta' : ''}` : `Posición ${idx + 1}: ${it.texto}. Arrastra o usa flechas arriba y abajo para moverla`}
@@ -317,7 +317,7 @@ export default function Sequence({ actividad, onComplete }) {
         </Retroalimentacion>
       ) : (
         <>
-          <Boton tamano="lg" className="mt-5 w-full" onClick={comprobar}>
+          <Boton tamano="lg" className="sec-comprobar mt-5 w-full" onClick={comprobar}>
             Comprobar
           </Boton>
           {!tactil && (
@@ -334,6 +334,27 @@ export default function Sequence({ actividad, onComplete }) {
 }
 
 const ESTILOS = `
+/* Estilo infantil (violeta): fondo suave, cinta de consigna, chips amarillos, lista enmarcada y tarjetas de colores. */
+.tarjeta.sec, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.sec { background: linear-gradient(160deg, #ede9fe 0%, #fef9c3 60%, #fff7ed 100%) !important; border: 2px solid #ddd6fe !important; }
+:root.oscuro .tarjeta.sec, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.sec { background: linear-gradient(160deg, #221b3d 0%, #1e1b3a 60%, #2a2118 100%) !important; border-color: #5b21b6 !important; }
+.sec > .space-y-2 > div > span.tabular-nums { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; padding: .1rem .7rem; font-weight: 900; }
+.sec .sec-cinta { background: #7c3aed; color: #fff; border-radius: 1.25rem; padding: .5rem .9rem; box-shadow: 0 8px 18px -6px #5b21b6; }
+.sec .sec-cinta .etiqueta { color: #ddd6fe; }
+.sec .sec-lista { background: #ffffff; border: 2px solid #a78bfa; border-radius: 1.5rem; box-shadow: 0 11px 24px -9px #7c3aed; padding: .6rem; margin-bottom: 7px; }
+:root.oscuro .sec .sec-lista { background: #23262b; border-color: #6d28d9; box-shadow: 0 11px 24px -9px #4c1d95; }
+.sec .sec-lista .text-sky-700 { color: #6d28d9; }
+:root.oscuro .sec .sec-lista .text-sky-700 { color: #c4b5fd; }
+.sec li.sec-libre { --k: #ef4444; border-width: 2px; border-color: var(--k); background: color-mix(in srgb, var(--k) 12%, #ffffff); box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 65%, transparent); }
+:root.oscuro .sec li.sec-libre { background: color-mix(in srgb, var(--k) 20%, #23262b); }
+.sec li:nth-child(6n+2) { --k: #f97316; } .sec li:nth-child(6n+3) { --k: #eab308; } .sec li:nth-child(6n+4) { --k: #14b8a6; }
+.sec li:nth-child(6n+5) { --k: #3b82f6; } .sec li:nth-child(6n+6) { --k: #a855f7; }
+.sec li.sec-libre .sec-num { background: var(--k); color: #ffffff; box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 70%, #000); }
+.sec li.sec-libre .sec-num:active { transform: translateY(2px); box-shadow: none; }
+.sec li.border-emerald-500 { background: #15803d; border-color: #15803d; border-width: 2px; color: #ffffff; box-shadow: 0 7px 16px -5px #15803d; }
+.sec li.border-emerald-500 .text-emerald-700 { color: #ffffff; }
+.sec .sec-comprobar { box-shadow: 0 9px 20px -7px #1e40af; }
+.sec .sec-comprobar:active { transform: translateY(3px); box-shadow: none; }
+@media (max-width: 640px) { .tarjeta.sec { padding: .5rem; border-width: 2px !important; } .sec .sec-lista { padding: .35rem; border-width: 2px; } }
 @keyframes sec-ok { 0% { transform: scale(1) } 40% { transform: scale(1.04); box-shadow: 0 0 0 6px rgb(16 185 129 / .3) } 100% { transform: scale(1) } }
 .sec-ok { animation: sec-ok .45s ease-out backwards }
 @keyframes sec-mal { 0%, 100% { transform: translateX(0) } 25%, 75% { transform: translateX(-6px) } 50% { transform: translateX(6px) } }

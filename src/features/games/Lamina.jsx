@@ -1,4 +1,5 @@
 import MarcoRondas, { EscenaJuego, Marcado, Opciones, PistaTeclado } from './MarcoRondas.jsx';
+import { PALETAS, cssRondasInfantil } from './marcoInfantil.js';
 import { INTENTOS_RONDA } from '../../dominio/juegos/laminaLogica.js';
 
 // Pantalla común de las láminas (planta, sistema solar, esqueleto, célula…). Cada lámina da su lógica (`crearLamina`)
@@ -91,12 +92,19 @@ function Ronda({ ronda, ctx, lamina }) {
   );
 }
 
+// Paleta infantil de cada lámina (por su color): célula violeta, planta verde, sistema solar naranja.
+// El sistema solar se dibuja sobre una franja de espacio: el recuadro toma ese mismo color para que no quede un marco blanco.
+const ESPACIO = '.mj.mj-lam-so .mj-figura, :root.oscuro .mj.mj-lam-so .mj-figura { background: #0b1120; --mj-lienzo: #0b1120; }';
+const PALETA_LAMINA = { '#7c3aed': 'violeta', '#15803d': 'verde', '#c2410c': 'naranja' };
+
 /** `lamina` = { ...crearLamina(def), dibujo, prefijo, etiqueta, icono, color, titulo, instruccion } */
 export default function JuegoLamina({ lamina, actividad, onComplete }) {
   const cfg = lamina.configDe(actividad);
   const juego = {
     icono: lamina.icono,
     color: lamina.color,
+    clase: `mj-lam-${lamina.prefijo}`,
+    estilos: cssRondasInfantil(`mj-lam-${lamina.prefijo}`, PALETAS[PALETA_LAMINA[lamina.color] || 'indigo']) + (lamina.prefijo === 'so' ? ESPACIO : ''),
     titulo: actividad.titulo || lamina.titulo,
     instruccion: actividad.instruccion || lamina.instruccion,
     reglas: [`${cfg.rondas} rondas`, `${INTENTOS_RONDA} intentos por ronda`, lamina.MODOS[cfg.modo]],

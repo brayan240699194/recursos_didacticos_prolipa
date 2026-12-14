@@ -4,6 +4,7 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, Marcador, useCuentaRegresiva } from '../games/comun.jsx';
+import { cssMarcoInfantil, PALETAS } from '../games/marcoInfantil.js';
 import ModoCamara, { BotonCambiarModo, Escenario } from './Escenario.jsx';
 import { puntosAcierto } from '../../dominio/camara/puntuacion.js';
 
@@ -179,7 +180,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const C = 2 * Math.PI * R;
 
   return (
-    <div className="tarjeta overflow-hidden">
+    <div className="tarjeta ki-dedos overflow-hidden">
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} combo={racha} tiempo={tiempo} progreso={`${i + 1}/${total}`} />
 
@@ -194,7 +195,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       </div>
 
       <div key={`p${i}`} className="cd-entra mb-3">
-        <div key={sacude} className={`flex items-center gap-2 rounded-2xl bg-amber-50 p-3 ${sacude ? 'cd-sacude' : ''}`}>
+        <div key={sacude} className={`ki-consigna flex items-center gap-2 rounded-2xl bg-amber-50 p-3 ${sacude ? 'cd-sacude' : ''}`}>
           <BotonEscuchar texto={reto.pregunta} etiqueta="Escuchar el reto" />
           <h2 className="flex-1 text-center text-2xl leading-snug font-black text-amber-950 sm:text-3xl">{reto.pregunta}</h2>
         </div>
@@ -206,7 +207,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             cursorRef.current = c;
             return (
               <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-                <div key={sacude} className={`relative flex aspect-square w-[38%] items-center justify-center ${sacude && !ok ? 'cd-sacude' : ''} ${ok ? 'cd-salta' : ''}`}>
+                <div key={sacude} className={`cd-disco relative flex aspect-square w-[38%] items-center justify-center ${sacude && !ok ? 'cd-sacude' : ''} ${ok ? 'cd-salta' : ''}`}>
                   <svg viewBox="0 0 100 100" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
                     <circle cx="50" cy="50" r={R} fill="#ffffff" fillOpacity="0.85" stroke="#cbd5e1" strokeWidth="7" />
                     <circle
@@ -252,9 +253,9 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                   type="button"
                   disabled={ok || pausa}
                   onClick={() => elegir(n)}
-                  className={`min-h-14 rounded-2xl border-2 text-[length:clamp(1.5rem,14cqmin,5rem)] font-black tabular-nums transition active:translate-y-1 active:shadow-none disabled:opacity-60 sm:min-h-16 ${
+                  className={`ki-op cd-num min-h-14 rounded-2xl border-2 text-[length:clamp(1.5rem,14cqmin,5rem)] font-black tabular-nums disabled:opacity-60 sm:min-h-16 ${
                     bien
-                      ? 'cd-salta border-emerald-600 bg-emerald-500 text-white shadow-[0_4px_0_0_#047857]'
+                      ? 'ki-ok cd-salta border-emerald-600 bg-emerald-500 text-white shadow-[0_4px_0_0_#047857]'
                       : 'border-amber-300 bg-amber-50 text-amber-950 shadow-[0_4px_0_0_#d97706] hover:bg-amber-100'
                   }`}
                   aria-label={`${n}`}
@@ -277,15 +278,29 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       </p>
 
       <style>{`
-        @keyframes cd-entra { from { opacity: 0; transform: translateY(-8px) scale(.97) } to { opacity: 1; transform: none } }
-        .cd-entra { animation: cd-entra .35s ease-out both }
-        @keyframes cd-sacude { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-8px) } 45% { transform: translateX(7px) } 70% { transform: translateX(-4px) } }
+        @keyframes cd-entra { from { opacity: 0; transform: translateY(-14px) scale(.94) } 70% { opacity: 1; transform: translateY(2px) scale(1.02) } to { opacity: 1; transform: none } }
+        .cd-entra { animation: cd-entra .5s cubic-bezier(.34,1.56,.64,1) backwards }
+        @keyframes cd-sacude { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-9px) rotate(-1.5deg) } 45% { transform: translateX(8px) rotate(1.5deg) } 70% { transform: translateX(-4px) } 85% { transform: translateX(2px) } }
         .cd-sacude { animation: cd-sacude .45s ease-in-out }
-        @keyframes cd-salta { 0% { transform: scale(1) } 40% { transform: scale(1.15) } 100% { transform: scale(1) } }
-        .cd-salta { animation: cd-salta .45s cubic-bezier(.34,1.56,.64,1) }
+        @keyframes cd-salta { 0% { transform: scale(1) } 35% { transform: scale(1.18) rotate(-3deg) translateY(-6px) } 65% { transform: scale(.96) rotate(2deg) } 100% { transform: scale(1) } }
+        .cd-salta { animation: cd-salta .6s cubic-bezier(.34,1.56,.64,1) }
         @keyframes cd-mano { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-14deg) } 75% { transform: rotate(14deg) } }
         .cd-mano { animation: cd-mano 1.4s ease-in-out infinite }
-        @media (prefers-reduced-motion: reduce) { .cd-entra, .cd-sacude, .cd-salta, .cd-mano { animation: none } }
+        @keyframes cd-pop { from { opacity: 0; transform: scale(.6) translateY(14px) } 70% { opacity: 1; transform: scale(1.06) } to { opacity: 1; transform: none } }
+        /* Estilo infantil (naranja): tarjeta, consigna en cinta, chips amarillos y números de colores que se hunden al tocarlos. */
+        ${cssMarcoInfantil('ki-dedos', PALETAS.naranja)}
+        .ki-dedos .escenario > .bg-gradient-to-br { background: radial-gradient(circle at 50% 45%, #fff7ed 0%, #fed7aa 58%, #fdba74 100%); }
+        .ki-dedos .cd-disco { filter: drop-shadow(0 6px 0 rgba(194, 65, 12, .45)); }
+        .tarjeta.ki-dedos > div > button.chip { background: var(--color-superficie); color: var(--color-tinta); box-shadow: inset 0 0 0 2px #fdba74, 0 7px 16px -5px #fdba74; }
+        .tarjeta.ki-dedos > div > button.chip.bg-amber-100 { background: #fff; color: #3730a3; box-shadow: inset 0 0 0 2px #c7d2fe, 0 7px 16px -5px #a5b4fc; }
+        .ki-dedos .cd-num { font-weight: 900; animation: cd-pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+        .ki-dedos .cd-num:nth-child(2) { animation-delay: .03s } .ki-dedos .cd-num:nth-child(3) { animation-delay: .06s }
+        .ki-dedos .cd-num:nth-child(4) { animation-delay: .09s } .ki-dedos .cd-num:nth-child(5) { animation-delay: .12s }
+        .ki-dedos .cd-num:nth-child(6) { animation-delay: .15s } .ki-dedos .cd-num:nth-child(7) { animation-delay: .18s }
+        .ki-dedos .cd-num:nth-child(8) { animation-delay: .21s } .ki-dedos .cd-num:nth-child(9) { animation-delay: .24s }
+        .ki-dedos .cd-num:nth-child(10) { animation-delay: .27s } .ki-dedos .cd-num:nth-child(11) { animation-delay: .3s }
+        .ki-dedos .cd-num.cd-salta { animation: cd-salta .6s cubic-bezier(.34,1.56,.64,1); }
+        @media (prefers-reduced-motion: reduce) { .cd-entra, .cd-sacude, .cd-salta, .cd-mano, .ki-dedos .cd-num, .ki-dedos .cd-num.cd-salta { animation: none } }
       `}</style>
     </div>
   );

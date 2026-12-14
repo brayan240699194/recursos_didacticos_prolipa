@@ -102,29 +102,29 @@ function RondaGeo({ ronda, ctx }) {
 
 // Tema infantil: naranja «figuras» + violeta. Las figuras ya son de colores fuertes sobre una hoja clara.
 const ESTILOS = `
-.mj.mj-geo { --mj-off: #ede9fe; background: linear-gradient(160deg, #fff7ed 0%, #fefce8 55%, #faf5ff 100%); border: 3px solid #fed7aa; }
+.mj.mj-geo { --mj-off: #ede9fe; background: linear-gradient(160deg, #fff7ed 0%, #fefce8 55%, #faf5ff 100%); border: 2px solid #fed7aa; }
 :root.oscuro .mj.mj-geo { --mj-off: #ddd6fe; background: linear-gradient(160deg, #2a2018 0%, #262515 55%, #231c33 100%); border-color: #9a3412; }
-.vista-completa .ajuste-caja > .modo-juego > .mj.mj-geo { background: linear-gradient(160deg, #fff7ed 0%, #fefce8 55%, #faf5ff 100%) !important; border: 3px solid #fed7aa !important; border-radius: 1.5rem; }
+.vista-completa .ajuste-caja > .modo-juego > .mj.mj-geo { background: linear-gradient(160deg, #fff7ed 0%, #fefce8 55%, #faf5ff 100%) !important; border: 2px solid #fed7aa !important; border-radius: 1.5rem; }
 :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .mj.mj-geo { background: linear-gradient(160deg, #2a2018 0%, #262515 55%, #231c33 100%) !important; border-color: #9a3412 !important; }
-.mj-geo .mj-marcador .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
-.mj.mj-geo .mj-pregunta { background: #ea580c; color: #fff; border-radius: 1.25rem; box-shadow: 0 4px 0 #c2410c; }
+.mj-geo .mj-marcador .chip { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; font-weight: 900; }
+.mj.mj-geo .mj-pregunta { background: #c2410c; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #c2410c; }
 .mj-geo .mj-pregunta span { color: #ffedd5; }
 .mj-geo .mj-pregunta button { background: #fff; color: #ea580c; }
-.mj.mj-geo .mj-figura { background-color: #fff; background-image: radial-gradient(#fed7aa 1.6px, transparent 1.6px); background-size: 20px 20px; border: 4px solid #fb923c; box-shadow: 0 7px 0 #f97316; }
-:root.oscuro .mj.mj-geo .mj-figura { background-color: #f4efe8; background-image: radial-gradient(#e5d3bf 1.6px, transparent 1.6px); border-color: #c2410c; box-shadow: 0 7px 0 #7c2d12; }
-.vista-completa .ajuste-caja > .modo-juego .mj-geo .mj-panel, .mj.mj-geo .mj-panel { background: #fff; border: 3px solid #c4b5fd; border-radius: 1.5rem; box-shadow: 0 5px 0 #a78bfa; padding: .75rem; }
-:root.oscuro .mj.mj-geo .mj-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego .mj-geo .mj-panel { background: #23262b; border-color: #6d28d9; box-shadow: 0 5px 0 #4c1d95; }
+.mj.mj-geo .mj-figura { background-color: #fff; background-image: radial-gradient(#fed7aa 1.6px, transparent 1.6px); background-size: 20px 20px; border: 2px solid #fb923c; box-shadow: 0 11px 24px -9px #f97316; }
+:root.oscuro .mj.mj-geo .mj-figura { background-color: #f4efe8; background-image: radial-gradient(#e5d3bf 1.6px, transparent 1.6px); border-color: #c2410c; box-shadow: 0 11px 24px -9px #7c2d12; }
+.vista-completa .ajuste-caja > .modo-juego .mj-geo .mj-panel, .mj.mj-geo .mj-panel { background: #fff; border: 2px solid #c4b5fd; border-radius: 1.5rem; box-shadow: 0 9px 20px -7px #a78bfa; padding: .75rem; }
+:root.oscuro .mj.mj-geo .mj-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego .mj-geo .mj-panel { background: #23262b; border-color: #6d28d9; box-shadow: 0 9px 20px -7px #4c1d95; }
 .mj-geo .mj-estado:not(.mj-rojo) { color: #c2410c; } :root.oscuro .mj-geo .mj-estado:not(.mj-rojo) { color: #fdba74; }
-.mj-geo .mj-opcion { --k: #7c3aed; border-color: var(--k); border-width: 3px; border-radius: 1.25rem; background: color-mix(in srgb, var(--k) 12%, var(--mj-tarjeta)); box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 70%, transparent); }
+.mj-geo .mj-opcion { --k: #7c3aed; border-color: var(--k); border-width: 2px; border-radius: 1.25rem; background: color-mix(in srgb, var(--k) 12%, var(--mj-tarjeta)); box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, transparent); }
 .mj-geo .mj-opcion:nth-child(4n+2) { --k: #f97316; } .mj-geo .mj-opcion:nth-child(4n+3) { --k: #0ea5e9; } .mj-geo .mj-opcion:nth-child(4n+4) { --k: #22c55e; }
 .mj-geo .mj-opcion:not(:disabled):hover { background: color-mix(in srgb, var(--k) 24%, var(--mj-tarjeta)); border-color: var(--k); }
 .mj-geo .mj-opcion:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
-.mj-geo .mj-opcion.mj-bien { background: #22c55e; border-color: #15803d !important; box-shadow: 0 4px 0 #15803d; color: #fff; }
+.mj-geo .mj-opcion.mj-bien { background: #15803d; border-color: #15803d !important; box-shadow: 0 8px 18px -6px #15803d; color: #fff; }
 .mj-geo .mj-opcion.mj-mal { opacity: .45; box-shadow: none; }
 @media (max-width: 640px) {
   .mj.mj-geo { padding: .5rem; border-width: 2px; }
   .vista-completa .ajuste-caja > .modo-juego > .mj.mj-geo { border-radius: 0; border-width: 0 !important; }
-  .mj.mj-geo .mj-figura { padding: 0; border-width: 3px; }
+  .mj.mj-geo .mj-figura { padding: 0; border-width: 2px; }
   .mj.mj-geo .mj-panel { padding: .5rem; }
 }
 @media ((min-width: 768px) or (orientation: landscape)) and (max-height: 520px) { .mj-geo .mj-opcion { box-shadow: none; } }

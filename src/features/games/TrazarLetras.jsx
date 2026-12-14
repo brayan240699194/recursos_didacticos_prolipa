@@ -450,28 +450,28 @@ const ESTILOS = `
 /* Tema infantil: cuaderno de caligrafía. Azul rey (cinta y guía) + amarillo lápiz (marco del papel) + tinta roja. */
 .tz { --tz-borde: #facc15; --tz-verde: #047857; --tz-rojo: #b91c1c; }
 :root.oscuro .tz { --tz-verde: #6ee7b7; --tz-rojo: #fca5a5; }
-.tarjeta.tz { background: linear-gradient(160deg, #eff6ff 0%, #f0f9ff 50%, #fefce8 100%); border: 3px solid #bfdbfe; }
+.tarjeta.tz { background: linear-gradient(160deg, #eff6ff 0%, #f0f9ff 50%, #fefce8 100%); border: 2px solid #bfdbfe; }
 :root.oscuro .tarjeta.tz { background: linear-gradient(160deg, #14213d 0%, #172036 55%, #2a2610 100%); border-color: #1d4ed8; }
-.vista-completa .ajuste-caja > .modo-juego > .tarjeta.tz { background: linear-gradient(160deg, #eff6ff 0%, #f0f9ff 50%, #fefce8 100%) !important; border: 3px solid #bfdbfe !important; border-radius: 1.5rem; }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta.tz { background: linear-gradient(160deg, #eff6ff 0%, #f0f9ff 50%, #fefce8 100%) !important; border: 2px solid #bfdbfe !important; border-radius: 1.5rem; }
 :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.tz { background: linear-gradient(160deg, #14213d 0%, #172036 55%, #2a2610 100%) !important; border-color: #1d4ed8 !important; }
 /* El papel siempre es claro (también en tema oscuro) para que la guía y la tinta se vean bien. */
-.tz-lienzo { background: #ffffff; border: 4px solid var(--tz-borde); border-radius: 1.5rem; box-shadow: 0 7px 0 #eab308; width: min(100cqw, calc(100cqh * var(--ratio, 1))); aspect-ratio: var(--ratio, 1); max-height: 100%; }
+.tz-lienzo { background: #ffffff; border: 2px solid var(--tz-borde); border-radius: 1.5rem; box-shadow: 0 11px 24px -9px #eab308; width: min(100cqw, calc(100cqh * var(--ratio, 1))); aspect-ratio: var(--ratio, 1); max-height: 100%; }
 .tz .escenario { container-type: size; display: flex; align-items: center; justify-content: center; }
 .tz-marcador { margin-bottom: -.25rem; } .tz-marcador > div { margin-bottom: 0 !important; }
-.tz-marcador .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
-.tz-pregunta { background: #2563eb; color: #fff; border-radius: 1.25rem; box-shadow: 0 4px 0 #1d4ed8; }
+.tz-marcador .chip { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; font-weight: 900; }
+.tz-pregunta { background: #2563eb; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #1d4ed8; }
 .tz-pregunta button { background: #fff; color: #2563eb; }
 .tz-intento { background: #fde047; color: #713f12; border-radius: 9999px; padding: .1rem .6rem; }
-.tz-panel { display: flex; flex-direction: column; gap: .5rem; background: #fff; border: 3px solid #93c5fd; border-radius: 1.5rem; box-shadow: 0 5px 0 #3b82f6; padding: .75rem; }
-:root.oscuro .tz-panel { background: #202329; border-color: #1d4ed8; box-shadow: 0 5px 0 #1e3a8a; }
-.vista-completa .ajuste-caja > .modo-juego .tz-panel { background: #fff; border: 3px solid #93c5fd; border-radius: 1.5rem; box-shadow: 0 5px 0 #3b82f6; padding: .75rem; }
-:root.oscuro .vista-completa .ajuste-caja > .modo-juego .tz-panel { background: #202329; border-color: #1d4ed8; box-shadow: 0 5px 0 #1e3a8a; }
+.tz-panel { display: flex; flex-direction: column; gap: .5rem; background: #fff; border: 2px solid #93c5fd; border-radius: 1.5rem; box-shadow: 0 9px 20px -7px #3b82f6; padding: .75rem; }
+:root.oscuro .tz-panel { background: #202329; border-color: #1d4ed8; box-shadow: 0 9px 20px -7px #1e3a8a; }
+.vista-completa .ajuste-caja > .modo-juego .tz-panel { background: #fff; border: 2px solid #93c5fd; border-radius: 1.5rem; box-shadow: 0 9px 20px -7px #3b82f6; padding: .75rem; }
+:root.oscuro .vista-completa .ajuste-caja > .modo-juego .tz-panel { background: #202329; border-color: #1d4ed8; box-shadow: 0 9px 20px -7px #1e3a8a; }
 .tz-estado { display: flex; align-items: center; justify-content: center; min-height: 2.5rem; text-align: center; font-size: 1rem; line-height: 1.2; }
 .tz-estado:not(.tz-verde):not(.tz-rojo) { color: #1d4ed8; } :root.oscuro .tz-estado:not(.tz-verde):not(.tz-rojo) { color: #93c5fd; }
 .tz-botones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .tz-botones > :first-child { grid-column: 1 / -1; }
 .tz-botones button { border-radius: 1.1rem; }
-.tz-botones button:not(.tz-comprobar) { --k: #2563eb; border: 3px solid var(--k); background: color-mix(in srgb, var(--k) 10%, #fff); color: #1e3a8a; box-shadow: 0 3px 0 color-mix(in srgb, var(--k) 70%, transparent); }
+.tz-botones button:not(.tz-comprobar) { --k: #2563eb; border: 2px solid var(--k); background: color-mix(in srgb, var(--k) 10%, #fff); color: #1e3a8a; box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 70%, transparent); }
 :root.oscuro .tz-botones button:not(.tz-comprobar) { background: color-mix(in srgb, var(--k) 22%, #1c1f26); color: #dbeafe; }
 .tz-botones button:not(.tz-comprobar):nth-child(3) { --k: #f59e0b; } .tz-botones button:not(.tz-comprobar):nth-child(4) { --k: #8b5cf6; }
 .tz-botones button:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
@@ -491,7 +491,7 @@ const ESTILOS = `
 @media (max-width: 640px) {
   .tarjeta.tz { padding: .5rem; border-width: 2px; }
   .vista-completa .ajuste-caja > .modo-juego > .tarjeta.tz { border-radius: 0; border-width: 0 !important; }
-  .tz-lienzo { border-width: 3px; box-shadow: 0 5px 0 #eab308; border-radius: 1.1rem; }
+  .tz-lienzo { border-width: 2px; box-shadow: 0 9px 20px -7px #eab308; border-radius: 1.1rem; }
   .tz-pregunta { padding-block: .25rem; } .tz-pregunta p { font-size: 1.05rem; line-height: 1.15; }
   .tz-estado { min-height: 0; font-size: .9rem; }
   .tz-botones button { min-height: 2.9rem !important; }

@@ -13,6 +13,32 @@ import TutorAyuda, { SelectorTutor, useTutorActivo } from './Tutor.jsx';
 // Color de la insignia de cada opción (tonos 600: no se invierten en modo oscuro; texto blanco ≥ 4.5:1).
 const COLORES = ['bg-violet-600', 'bg-blue-600', 'bg-pink-600', 'bg-slate-600'];
 
+// Estilo infantil de «Opción múltiple» (índigo + amarillo): cinta de la pregunta, respuestas de colores que se hunden.
+const ESTILOS_OM = `
+.tarjeta.ki-om, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-om { background: linear-gradient(160deg, #e0e7ff 0%, #fef9c3 60%, #eef2ff 100%) !important; border: 2px solid #a5b4fc !important; }
+:root.oscuro .tarjeta.ki-om, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-om { background: linear-gradient(160deg, #161a3a 0%, #211d36 60%, #14162a 100%) !important; border-color: #3730a3 !important; }
+.ki-om span.tabular-nums.font-extrabold { background: #fff; color: #3730a3; box-shadow: inset 0 0 0 2px #c7d2fe; border-radius: 999px; padding: .05rem .6rem; font-weight: 900; }
+.ki-om .chip { background: #fff; color: #3730a3; box-shadow: inset 0 0 0 2px #c7d2fe; font-weight: 900; }
+.ki-om .ki-om-preg { align-items: center; background: #4f46e5; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #3730a3; padding: .6rem .8rem; }
+.ki-om .ki-om-preg p { color: #fff; }
+.ki-om .ki-om-preg button { background: #fff; color: #4f46e5; border-color: transparent; }
+.ki-om .ki-om-op { --k: #ef4444; border: 2px solid var(--k); background: color-mix(in srgb, var(--k) 14%, var(--color-superficie)); color: var(--color-tinta); font-weight: 800; box-shadow: 0 9px 20px -7px color-mix(in srgb, var(--k) 75%, #000); transition: transform .12s, box-shadow .12s, opacity .2s; }
+.ki-om .ki-om-op:nth-child(4n+2) { --k: #3b82f6; } .ki-om .ki-om-op:nth-child(4n+3) { --k: #22c55e; } .ki-om .ki-om-op:nth-child(4n+4) { --k: #f59e0b; }
+.ki-om .ki-om-op > span:first-child { background: var(--k); box-shadow: 0 2px 0 color-mix(in srgb, var(--k) 70%, #000); }
+.ki-om .ki-om-op:not(:disabled):hover { transform: translateY(-3px); background: color-mix(in srgb, var(--k) 24%, var(--color-superficie)); }
+.ki-om .ki-om-op:not(:disabled):active { transform: translateY(4px); box-shadow: none; }
+.ki-om .ki-om-op.ki-ok { --k: #16a34a; background: #15803d; border-color: #15803d; color: #fff; box-shadow: 0 9px 20px -7px #15803d; opacity: 1; }
+.ki-om .ki-om-op.ki-mal { --k: #e11d48; background: #ffe4e6; border-color: #e11d48; color: #881337; }
+:root.oscuro .ki-om .ki-om-op.ki-mal { background: #4c0519; color: #fecdd3; }
+.ki-om .ki-om-op.ki-apagada { opacity: .4; box-shadow: none; }
+@keyframes om-pop { from { opacity: 0; transform: scale(.8) translateY(12px); } 70% { opacity: 1; transform: scale(1.04); } }
+@keyframes om-baja { from { opacity: 0; transform: translateY(-14px) scale(.97); } }
+.ki-om .ki-om-op.arc-entra:not(.ki-ok, .ki-mal) { animation: om-pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-om .ki-om-preg.arc-entra { animation: om-baja .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+@media (max-width: 640px) { .modo-juego > .tarjeta.ki-om { padding: .5rem; border-width: 2px !important; } }
+@media (prefers-reduced-motion: reduce) { .ki-om .ki-om-op.arc-entra, .ki-om .ki-om-preg.arc-entra { animation: none; } }
+`;
+
 /**
  * Preguntas de opción múltiple con retroalimentación inmediata, puntos, racha y (opcional) vidas.
  * Se usa sola (tipo "opcion-multiple") o embebida en lectura, escucha y simuladores.
@@ -142,7 +168,7 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
       {tutor && <SelectorTutor activo={conTutor} onChange={setConTutor} />}
       {conTutor && <TutorAyuda pregunta={p} eleccion={eleccion} verificado={verificado} lang={lang} />}
 
-      <div key={`p-${i}`} className="arc-entra mb-4 flex items-start gap-2">
+      <div key={`p-${i}`} className="ki-om-preg arc-entra mb-4 flex items-start gap-2">
         <BotonEscuchar texto={`${p.pregunta}. ${p.opciones.join('. ')}`} lang={lang} etiqueta="Escuchar pregunta" />
         <p className="text-xl leading-snug font-bold sm:text-2xl">
           <span className="sr-only">
@@ -154,10 +180,11 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
 
       <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label={`Opciones: ${p.pregunta}`}>
         {p.opciones.map((op, k) => {
-          let estilo = 'border-borde bg-superficie hover:border-marca-400 hover:bg-marca-50 active:scale-[.98]';
-          if (verificado && k === p.correcta) estilo = `border-emerald-500 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-300 ${eleccion === k ? 'arc-acierto' : ''}`;
-          else if (verificado && eleccion === k) estilo = 'arc-tiembla border-rose-500 bg-rose-50 text-rose-900';
-          else if (verificado) estilo = 'border-borde bg-superficie opacity-60';
+          // `ki-…`: marcas para el tema infantil (solo tienen estilo dentro de `.ki-om`, la tarjeta de «Opción múltiple»).
+          let estilo = 'ki-om-op border-borde bg-superficie hover:border-marca-400 hover:bg-marca-50 active:scale-[.98]';
+          if (verificado && k === p.correcta) estilo = `ki-om-op ki-ok border-emerald-500 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-300 ${eleccion === k ? 'arc-acierto' : ''}`;
+          else if (verificado && eleccion === k) estilo = 'ki-om-op ki-mal arc-tiembla border-rose-500 bg-rose-50 text-rose-900';
+          else if (verificado) estilo = 'ki-om-op ki-apagada border-borde bg-superficie opacity-60';
           return (
             <button
               key={`${i}-${k}`}
@@ -261,7 +288,8 @@ function PreguntasArcade({ actividad, onComplete }) {
     );
 
   return (
-    <div className="tarjeta">
+    <div className="tarjeta ki-om">
+      <style>{ESTILOS_OM}</style>
       <Preguntas
         tutor={actividad.tutor !== false}
         key={partida}

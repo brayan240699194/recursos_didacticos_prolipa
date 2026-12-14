@@ -4,6 +4,7 @@ import Confetti from '../../ui/componentes/Confetti.jsx';
 import { useSpeechRecognition } from '../../ui/hooks/useSpeechRecognition.js';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
 import {
   ESTILOS_RESPUESTA, NOMBRE_ORDEN, ORDENES_MAX, PUNTOS_LLAVE, VIDAS_VOZ, aplicarOrden, armarPartida, configVoz, decirRespuesta, destinoDePista, ordenesDe, personajeDe, puntosLaberinto, respuestaDeVoz, siguienteOrden,
 } from '../../dominio/juegos/vozLaberintoLogica.js';
@@ -60,6 +61,37 @@ const ESTILOS = `
     .vl-pregunta .vl-nota { min-height: 0 !important; font-size: .75rem !important }
   }
   @media (prefers-reduced-motion: reduce) { .vl-respira, .vl-camina, .vl-golpe, .vl-baila, .vl-meta, .vl-escucha { animation: none } }
+`;
+
+// Estilo infantil (rosa) y animaciones: solo CSS, no tocan la lógica ni el laberinto. Cada palabra de la cruceta va de un
+// color (arriba, izquierda, derecha, abajo, en el orden de BOTONES) y se hunde al tocarla. En celular vertical la tarjeta va sin borde.
+const ESTILOS_TEMA = `${cssMarcoInfantil('ki-voz', PALETAS.rosa)}
+@media (max-width: 640px) and (orientation: portrait) {
+  .modo-juego > .tarjeta.ki-voz, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-voz { border-width: 0 !important; }
+}
+.ki-voz .escenario { background: linear-gradient(180deg, #fbcfe8 0%, #fef9c3 55%, #fce7f3 100%); }
+.ki-voz .ki-chip { background: #fff; color: #3730a3; box-shadow: 0 7px 16px -5px #a5b4fc; }
+.ki-voz .vl-dir { --k: #db2777; background: var(--k) !important; border: 2px solid color-mix(in srgb, var(--k) 65%, #000); transition: transform .12s, box-shadow .12s; animation: ki-voz-pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-voz .vl-dir:not(.ring-4) { box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 60%, #000); }
+.ki-voz .vl-dir:nth-child(2) { --k: #2563eb; animation-delay: .06s; } .ki-voz .vl-dir:nth-child(3) { --k: #16a34a; animation-delay: .12s; } .ki-voz .vl-dir:nth-child(4) { --k: #c2410c; animation-delay: .18s; }
+.ki-voz .vl-dir:active { transform: translateY(4px); box-shadow: none; }
+.ki-voz .vl-pistab { background: #fde047; color: #713f12; border: 2px solid #facc15; box-shadow: 0 7px 16px -5px #ca8a04; transition: transform .12s, box-shadow .12s; }
+.ki-voz .vl-pistab:active { transform: translateY(3px); box-shadow: none; }
+.ki-voz .vl-pregunta { border: 2px solid #f472b6; box-shadow: 0 11px 24px -9px #be185d, 0 14px 28px #0f172a66; animation: ki-voz-entra .5s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-voz .vl-cab { background: #be185d; color: #ffffff; border-radius: 1rem; box-shadow: 0 8px 18px -6px #9d174d; padding: .35rem .6rem; }
+.ki-voz .vl-texto { animation: ki-voz-baja .45s cubic-bezier(.34,1.56,.64,1) .08s backwards; }
+.ki-voz .vl-opcion:not(.vl-bien):not(.vl-mal) { border-width: 2px; border-color: var(--k); background: color-mix(in srgb, var(--k) 12%, #ffffff); box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, #000); }
+.ki-voz .vl-opcion { --k: #db2777; animation: ki-voz-pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-voz .vl-opcion:nth-child(2) { --k: #2563eb; animation-delay: .07s; } .ki-voz .vl-opcion:nth-child(3) { --k: #7c3aed; animation-delay: .14s; } .ki-voz .vl-opcion:nth-child(4) { --k: #0d9488; animation-delay: .21s; }
+.ki-voz .vl-opcion:not(:disabled):active { transform: translateY(4px); box-shadow: none; }
+.ki-voz .vl-opcion.vl-bien { border-width: 2px; box-shadow: 0 8px 18px -6px #047857; animation: ki-voz-salto .6s cubic-bezier(.34,1.56,.64,1); }
+.ki-voz .vl-opcion.vl-mal { animation: ki-voz-tiembla .45s ease-in-out; }
+@keyframes ki-voz-entra { from { opacity: 0; transform: scale(.7) translateY(18px); } 70% { opacity: 1; transform: scale(1.03); } to { opacity: 1; transform: none; } }
+@keyframes ki-voz-baja { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes ki-voz-pop { from { opacity: 0; transform: scale(.75) translateY(10px); } 70% { opacity: 1; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes ki-voz-salto { 0% { transform: none; } 30% { transform: translateY(-8px) scale(1.05); } 60% { transform: translateY(0) scale(.98); } 100% { transform: none; } }
+@keyframes ki-voz-tiembla { 0%, 100% { transform: none; } 20% { transform: translateX(-7px) rotate(-1.5deg); } 40% { transform: translateX(6px) rotate(1.5deg); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .ki-voz :is(.vl-dir, .vl-pregunta, .vl-texto, .vl-opcion) { animation: none !important; } }
 `;
 
 /** Trazo de todas las paredes de un laberinto (un solo `path`). */
@@ -405,7 +437,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
   const puertaAbierta = tomadas.size >= casillasLlaves.length;
   const preguntaActual = pregunta ? preguntas[pregunta.k] : null;
   const chipLlaves = casillasLlaves.length > 0 && (
-    <span className="flex items-center gap-1 rounded-full bg-[#0f172a]/70 px-3 py-1 text-sm font-extrabold tabular-nums text-[#ffffff]" aria-label={`${tomadas.size} de ${casillasLlaves.length} llaves`}>
+    <span className="ki-chip flex items-center gap-1 rounded-full bg-[#0f172a]/70 px-3 py-1 text-sm font-extrabold tabular-nums text-[#ffffff]" aria-label={`${tomadas.size} de ${casillasLlaves.length} llaves`}>
       🔑 {tomadas.size}/{casillasLlaves.length}
     </span>
   );
@@ -436,7 +468,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
               {voz.escuchando ? <Mic className="size-7" aria-hidden="true" /> : <MicOff className="size-7" aria-hidden="true" />}
             </button>
           )}
-          <button type="button" onClick={pedirPista} className="chip min-h-11 shrink-0 bg-amber-100 text-amber-900 hover:bg-amber-200">
+          <button type="button" onClick={pedirPista} className="vl-pistab chip min-h-11 shrink-0 bg-amber-100 text-amber-900 hover:bg-amber-200">
             <Lightbulb className="size-4" aria-hidden="true" /> Pista
           </button>
         </div>
@@ -447,7 +479,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
               key={orden}
               type="button"
               onClick={() => encolar([orden])}
-              className={`${celda} flex h-[2.9rem] [@media(max-height:520px)]:h-[2.15rem] w-[4.6rem] flex-col items-center justify-center rounded-2xl px-0.5 text-[0.78rem] leading-none font-black text-[#ffffff] shadow-md transition-transform active:scale-95 ${vertical ? 'h-[3.3rem]!' : ''} ${pista === orden ? 'ring-4 ring-[#fde047] ring-offset-2' : ''}`}
+              className={`vl-dir ${celda} flex h-[2.9rem] [@media(max-height:520px)]:h-[2.15rem] w-[4.6rem] flex-col items-center justify-center rounded-2xl px-0.5 text-[0.78rem] leading-none font-black text-[#ffffff] shadow-md transition-transform active:scale-95 ${vertical ? 'h-[3.3rem]!' : ''} ${pista === orden ? 'ring-4 ring-[#fde047] ring-offset-2' : ''}`}
               style={{ background: COLOR }}
             >
               <Icono className="size-5" aria-hidden="true" />
@@ -460,7 +492,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
   );
 
   return (
-    <div className={`tarjeta overflow-hidden ${vertical ? 'p-1.5!' : ''}`}>
+    <div className={`tarjeta ki-voz overflow-hidden ${vertical ? 'p-1.5!' : ''}`}>
       <Confetti key={confeti} activo={confeti > 0} />
       {!vertical && (
         <>
@@ -485,7 +517,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
                 </span>
                 {chipLlaves}
                 <span className="flex-1" />
-                <span className="rounded-full bg-[#0f172a]/70 px-3 py-1 text-sm font-extrabold tabular-nums" aria-label={`Laberinto ${idx + 1} de ${n}`}>
+                <span className="ki-chip rounded-full bg-[#0f172a]/70 px-3 py-1 text-sm font-extrabold tabular-nums" aria-label={`Laberinto ${idx + 1} de ${n}`}>
                   {idx + 1}/{n}
                 </span>
               </div>
@@ -551,7 +583,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
                           type="button"
                           disabled={mala || pregunta.ok}
                           onClick={() => responder(k)}
-                          className={`vl-opcion flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left text-base font-extrabold shadow-sm transition-transform active:scale-[.98] ${buena ? 'border-[#047857] bg-[#d1fae5] text-[#064e3b]' : mala ? 'border-[#be123c] bg-[#ffe4e6] text-[#9f1239] line-through opacity-80' : 'border-[#0f766e] bg-[#f0fdfa] text-[#0f172a]'}`}
+                          className={`vl-opcion ${buena ? 'vl-bien' : mala ? 'vl-mal' : ''} flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left text-base font-extrabold shadow-sm transition-transform active:scale-[.98] ${buena ? 'border-[#047857] bg-[#d1fae5] text-[#064e3b]' : mala ? 'border-[#be123c] bg-[#ffe4e6] text-[#9f1239] line-through opacity-80' : 'border-[#0f766e] bg-[#f0fdfa] text-[#0f172a]'}`}
                         >
                           <span className="vl-num flex size-7 shrink-0 items-center justify-center rounded-full text-sm text-[#ffffff]" style={{ background: mala ? '#be123c' : buena ? '#047857' : COLOR }} aria-hidden="true">{ESTILOS_RESPUESTA[cfgVoz.respuestas].rotulo(k)}</span>
                           <span className="min-w-0 flex-1 break-words">{op}</span>
@@ -569,6 +601,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
         </div>
       </div>
       <style>{ESTILOS}</style>
+      <style>{ESTILOS_TEMA}</style>
     </div>
   );
 }

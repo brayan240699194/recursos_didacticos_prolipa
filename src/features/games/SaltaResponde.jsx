@@ -3,6 +3,7 @@ import { ArrowBigUp, ChevronLeft, ChevronRight, Keyboard } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from './comun.jsx';
+import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
 import {
   LETRAS, VIDAS_PLATAFORMAS, cajaFicha, cajaPuerta, crearJugador, cuerpo, generarNivel, paso,
   puntosPlataformas, rondasDe, segundosDe, solapa, teclaAAccion, textoFicha,
@@ -33,6 +34,27 @@ const ESTILOS = `
 .pp-ficha { animation: pp-flota 1.6s ease-in-out infinite; }
 .pp-brilla { animation: pp-brilla 1.1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .pp-ficha, .pp-brilla { animation: none; } }
+`;
+
+// Estilo infantil (naranja) y animaciones: solo CSS, no tocan la lógica ni el mundo SVG (el niño lo mueve el bucle).
+// La escena conserva su borde de 2 px (sin cambiar de tamaño) y suma el anillo de color de afuera.
+const ESTILOS_TEMA = `${cssMarcoInfantil('ki-salta', PALETAS.naranja)}
+.ki-salta .escenario { border-color: #fdba74; }
+.ki-salta .pp-consigna { animation: ki-salta-baja .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-salta .pp-op { --k: #2563eb; animation: ki-salta-pop .42s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-salta .pp-op:nth-child(2) { --k: #db2777; animation-delay: .06s; } .ki-salta .pp-op:nth-child(3) { --k: #16a34a; animation-delay: .12s; } .ki-salta .pp-op:nth-child(4) { --k: #d97706; animation-delay: .18s; }
+.ki-salta .pp-op:not(.pp-bien):not(.pp-mal) { border-width: 2px; border-color: var(--k); background: color-mix(in srgb, var(--k) 10%, var(--color-superficie)); box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 65%, transparent); }
+.ki-salta .pp-op.pp-bien { border-width: 2px; animation: ki-salta-salto .6s cubic-bezier(.34,1.56,.64,1); }
+.ki-salta .pp-op.pp-mal { animation: ki-salta-tiembla .45s ease-in-out; }
+.ki-salta .pp-mover { background: color-mix(in srgb, #ea580c 14%, var(--color-superficie)); color: #c2410c; border: 2px solid #ea580c; box-shadow: 0 8px 18px -6px #9a3412; transition: transform .1s, box-shadow .1s; }
+:root.oscuro .ki-salta .pp-mover { color: color-mix(in srgb, #ea580c 45%, #fff); }
+.ki-salta .pp-saltar { background: #c2410c; color: #ffffff; border: 2px solid #9a3412; box-shadow: 0 9px 20px -7px #9a3412; transition: transform .1s, box-shadow .1s; }
+.ki-salta :is(.pp-mover, .pp-saltar):active { transform: translateY(4px); box-shadow: none; }
+@keyframes ki-salta-baja { from { opacity: 0; transform: translateY(-12px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes ki-salta-pop { from { opacity: 0; transform: scale(.8) translateY(8px); } 70% { opacity: 1; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes ki-salta-salto { 0% { transform: none; } 30% { transform: translateY(-7px) scale(1.05); } 60% { transform: translateY(0) scale(.98); } 100% { transform: none; } }
+@keyframes ki-salta-tiembla { 0%, 100% { transform: none; } 20% { transform: translateX(-7px) rotate(-1.5deg); } 40% { transform: translateX(6px) rotate(1.5deg); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .ki-salta :is(.pp-consigna, .pp-op) { animation: none !important; } }
 `;
 
 export default function SaltaResponde({ actividad, onComplete }) {
@@ -317,11 +339,12 @@ export default function SaltaResponde({ actividad, onComplete }) {
   const colorAviso = aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave';
 
   return (
-    <div className="tarjeta">
+    <div className="tarjeta ki-salta">
       <style>{ESTILOS}</style>
+      <style>{ESTILOS_TEMA}</style>
       <Marcador puntos={puntos} vidas={vidas} maxVidas={VIDAS_PLATAFORMAS} combo={racha} tiempo={fr} progreso={`${i + 1}/${rondas.length}`} />
 
-      <div className={`flex items-start gap-2 ${vertical ? 'mb-2' : 'mb-3'}`}>
+      <div key={`c${i}`} className={`ki-consigna pp-consigna flex items-start gap-2 ${vertical ? 'mb-2' : 'mb-3'}`}>
         <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
         <h2 className={`leading-snug font-black ${vertical ? 'text-base' : 'text-lg sm:text-xl'}`}>{ronda.pregunta}</h2>
       </div>
@@ -396,12 +419,12 @@ export default function SaltaResponde({ actividad, onComplete }) {
         </svg>
       </div>
 
-      <ul className={`${vertical ? (hayLargas ? 'mt-2 grid grid-cols-2 gap-1.5' : 'sr-only') : 'mt-3 grid gap-2 sm:grid-cols-2'}`} aria-label="Respuestas">
+      <ul key={`r${i}`} className={`${vertical ? (hayLargas ? 'mt-2 grid grid-cols-2 gap-1.5' : 'sr-only') : 'mt-3 grid gap-2 sm:grid-cols-2'}`} aria-label="Respuestas">
         {ronda.opciones.map((o, k) => {
           const tomada = tomadas.includes(k);
           const buena = tomada && k === ronda.correcta;
           return (
-            <li key={k} className={`flex items-center gap-2 rounded-xl border-2 px-2 ${vertical ? 'py-1 text-xs' : 'py-1.5 text-sm'} font-bold ${buena ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : tomada ? 'border-borde text-suave line-through opacity-60' : 'border-borde'}`}>
+            <li key={k} className={`pp-op ${buena ? 'pp-bien' : tomada ? 'pp-mal' : ''} flex items-center gap-2 rounded-xl border-2 px-2 ${vertical ? 'py-1 text-xs' : 'py-1.5 text-sm'} font-bold ${buena ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : tomada ? 'border-borde text-suave line-through opacity-60' : 'border-borde'}`}>
               <span className="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-black text-[#ffffff]" style={{ background: COLORES[k] }}>{LETRAS[k]}</span>
               <span className="min-w-0">{o}</span>
               {buena && <span aria-hidden="true">✓</span>}
@@ -414,9 +437,9 @@ export default function SaltaResponde({ actividad, onComplete }) {
 
       {/* Izquierda a la izquierda, derecha a la derecha y saltar al centro: los tres llenan el ancho */}
       <div className="mt-1 grid grid-cols-[1fr_1.5fr_1fr] gap-2 select-none">
-        <button type="button" aria-label="Mover a la izquierda" className={`flex w-full touch-none items-center justify-center rounded-2xl bg-slate-200 text-tinta active:bg-slate-300 ${vertical ? 'h-[4.5rem]' : 'h-16'}`} {...sostener('izq')}><ChevronLeft className="size-9" aria-hidden="true" /></button>
-        <button type="button" aria-label="Saltar" className={`flex w-full touch-none items-center justify-center gap-1 rounded-2xl bg-marca-600 px-2 text-base font-black text-[#ffffff] active:bg-marca-700 ${vertical ? 'h-[4.5rem]' : 'h-16'}`} {...sostener('salto')}><ArrowBigUp className="size-7" aria-hidden="true" /> Saltar</button>
-        <button type="button" aria-label="Mover a la derecha" className={`flex w-full touch-none items-center justify-center rounded-2xl bg-slate-200 text-tinta active:bg-slate-300 ${vertical ? 'h-[4.5rem]' : 'h-16'}`} {...sostener('der')}><ChevronRight className="size-9" aria-hidden="true" /></button>
+        <button type="button" aria-label="Mover a la izquierda" className={`pp-mover flex w-full touch-none items-center justify-center rounded-2xl bg-slate-200 text-tinta active:bg-slate-300 ${vertical ? 'h-[4.5rem]' : 'h-16'}`} {...sostener('izq')}><ChevronLeft className="size-9" aria-hidden="true" /></button>
+        <button type="button" aria-label="Saltar" className={`pp-saltar flex w-full touch-none items-center justify-center gap-1 rounded-2xl bg-marca-600 px-2 text-base font-black text-[#ffffff] active:bg-marca-700 ${vertical ? 'h-[4.5rem]' : 'h-16'}`} {...sostener('salto')}><ArrowBigUp className="size-7" aria-hidden="true" /> Saltar</button>
+        <button type="button" aria-label="Mover a la derecha" className={`pp-mover flex w-full touch-none items-center justify-center rounded-2xl bg-slate-200 text-tinta active:bg-slate-300 ${vertical ? 'h-[4.5rem]' : 'h-16'}`} {...sostener('der')}><ChevronRight className="size-9" aria-hidden="true" /></button>
       </div>
       <p className="mt-2 hidden items-center justify-center gap-1.5 text-xs font-bold text-suave sm:flex">
         <Keyboard className="size-4" aria-hidden="true" /> A / D o flechas para moverte · W, ↑ o espacio para saltar

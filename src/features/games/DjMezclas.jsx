@@ -778,7 +778,8 @@ export default function DjMezclas({ actividad, onComplete }) {
   const girando = !sinMov; // en pausa se congela con animation-play-state
 
   return (
-    <div className="tarjeta overflow-hidden" key={partida}>
+    <div className="tarjeta djm-tema overflow-hidden" key={partida}>
+      <style>{ESTILOS}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} combo={racha} progreso={`${i + 1}/${rondas.length}`} />
 
@@ -933,7 +934,7 @@ export default function DjMezclas({ actividad, onComplete }) {
                   aria-label={`${LETRAS[k]}: ${c.texto}${fuera ? ' (descartada)' : ''}`}
                   className={`djm-carta relative w-full max-w-[150px] rounded-2xl p-1.5 text-center outline-offset-2 ${bloqueada ? '' : 'cursor-grab touch-none active:cursor-grabbing'} [&_*]:pointer-events-none ${
                     elegida ? 'bg-[#ffffff2e] ring-3 ring-[#f0abfc]' : 'bg-[#ffffff12]'
-                  } ${revelar ? 'ring-3 ring-[#fde047]' : ''} ${arrastrando === k ? 'shadow-2xl' : ''}`}
+                  } ${revelar ? 'djm-revelar ring-3 ring-[#fde047]' : ''} ${arrastrando === k ? 'shadow-2xl' : ''}`}
                 >
                   <span key={rebote?.k === k ? rebote.id : 0} className={`block ${rebote?.k === k ? 'djm-rebote' : ''}`}>
                     <span className={`relative block overflow-hidden rounded-xl shadow-lg transition ${fuera ? 'opacity-35 grayscale' : ''} ${enVinilo ? 'opacity-40' : ''}`}>
@@ -1038,3 +1039,22 @@ export default function DjMezclas({ actividad, onComplete }) {
     </div>
   );
 }
+
+// Tema infantil (naranja): tarjeta con degradado cálido, la «app» de música en colores vivos con borde y sombra sólida,
+// y discos con borde de color que se hunden al tocarlos.
+const ESTILOS = `
+.tarjeta.djm-tema { background: linear-gradient(160deg, #ffedd5 0%, #fdf4ff 55%, #fef9c3 100%); border: 2px solid #fed7aa; }
+:root.oscuro .tarjeta.djm-tema { background: linear-gradient(160deg, #2a1d14 0%, #221a2e 60%, #2a2418 100%); border-color: #9a3412; }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta.djm-tema { background: linear-gradient(160deg, #ffedd5 0%, #fdf4ff 55%, #fef9c3 100%) !important; border: 2px solid #fed7aa !important; }
+:root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.djm-tema { background: linear-gradient(160deg, #2a1d14 0%, #221a2e 60%, #2a2418 100%) !important; border-color: #9a3412 !important; }
+.djm-tema .djm-app { background: radial-gradient(120% 90% at 0% 0%, #7c3aed 0%, transparent 60%), radial-gradient(90% 80% at 100% 100%, #db2777 0%, transparent 65%), #4c1d95; border: 2px solid #fb923c; box-shadow: 0 11px 24px -9px #c2410c; }
+:root.oscuro .djm-tema .djm-app { border-color: #c2410c; box-shadow: 0 11px 24px -9px #7c2d12; }
+.djm-tema .djm-reproductor { background: #ffffff1f; border-width: 2px; box-shadow: 0 9px 20px -7px #2e1065; }
+.djm-tema .djm-carta { --k: #f97316; background: color-mix(in srgb, var(--k) 30%, #2e1065); border: 2px solid var(--k); box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 60%, #000); transition: transform .08s, box-shadow .08s; }
+.djm-tema li:nth-child(4n+2) .djm-carta { --k: #22c55e; } .djm-tema li:nth-child(4n+3) .djm-carta { --k: #38bdf8; } .djm-tema li:nth-child(4n+4) .djm-carta { --k: #facc15; }
+.djm-tema .djm-carta:active { transform: translateY(4px); box-shadow: none; }
+.djm-tema .djm-carta[aria-pressed="true"] { background: color-mix(in srgb, var(--k) 55%, #2e1065); box-shadow: 0 0 0 4px #fde047, 0 8px 18px -6px color-mix(in srgb, var(--k) 60%, #000); }
+.djm-tema .djm-carta.djm-revelar { background: #22c55e; border-color: #15803d; box-shadow: 0 0 0 4px #fde047, 0 8px 18px -6px #15803d; }
+.djm-tema .djm-titular { color: #fde047; }
+@media (max-width: 640px) { .tarjeta.djm-tema { padding: .5rem; border-width: 2px; } .djm-tema .djm-app { border-width: 2px; } }
+`;

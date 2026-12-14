@@ -4,6 +4,7 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, Marcador } from '../games/comun.jsx';
+import { cssMarcoInfantil, PALETAS } from '../games/marcoInfantil.js';
 import ModoCamara, { BotonCambiarModo, Escenario } from './Escenario.jsx';
 import { aciertosNetos, puntosAcierto, rapidezDe } from '../../dominio/camara/puntuacion.js';
 import { mezclar } from '../../dominio/comun/utilidades.js';
@@ -196,7 +197,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const instruccion = actividad.instruccion || 'Agarra cada objeto y suéltalo en su caja.';
 
   return (
-    <div className="tarjeta overflow-hidden">
+    <div className="tarjeta ki-clasificar overflow-hidden">
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} combo={racha} progreso={`${colocados}/${n}`} />
 
@@ -213,7 +214,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         <BotonCambiarModo onConfirmar={volver} />
       </div>
 
-      <div className="mb-3 flex items-center gap-2">
+      <div className="ki-consigna cp-entra mb-3 flex items-center gap-2">
         <BotonEscuchar texto={instruccion} etiqueta="Escuchar instrucciones" />
         <h2 className="flex-1 text-lg leading-snug font-black sm:text-xl">{instruccion}</h2>
       </div>
@@ -236,14 +237,14 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                 return (
                   <div
                     key={b.id}
-                    className="pointer-events-none absolute"
+                    className="cp-caja-entra pointer-events-none absolute"
                     style={{ left: `${(b.x - 0.45 / cats.length) * 100}%`, top: '4%', width: `${(0.9 / cats.length) * 100}%`, height: '40%' }}
                   >
                     {/* La clave cambia con cada efecto (vuelve a animar). Debe ser distinta de la de Chispas: dos hermanos
                         con la misma clave hacían que React dejara copias viejas de la caja apiladas debajo. */}
                     <div
                       key={`caja-${fx?.id ?? 0}`}
-                      className={`flex size-full flex-col items-center justify-center overflow-hidden rounded-2xl border-4 border-dashed p-1 text-center font-black text-[#1e293b] transition-[background-color,transform] duration-150 ${
+                      className={`cp-caja flex size-full flex-col items-center justify-center overflow-hidden rounded-2xl border-4 border-dashed p-1 text-center font-black text-[#1e293b] transition-[background-color,transform] duration-150 ${
                         fx ? (fx.ok ? 'cp-bien' : 'cp-mal') : ''
                       } ${activa ? 'scale-105' : ''}`}
                       style={{
@@ -287,7 +288,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                   >
                     <div
                       key={rebota?.id === e.id ? rebota.n : 'q'}
-                      className={`flex min-h-[clamp(3rem,calc(8*var(--u)),5rem)] items-center gap-[calc(1*var(--u))] rounded-xl border-2 bg-[#ffffff] px-[calc(2*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.95rem,calc(3*var(--u)),1.7rem)] leading-tight font-extrabold text-[#1e293b] shadow-lg transition-transform ${
+                      className={`cp-tarjeta flex min-h-[clamp(3rem,calc(8*var(--u)),5rem)] items-center gap-[calc(1*var(--u))] rounded-xl border-2 bg-[#ffffff] px-[calc(2*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.95rem,calc(3*var(--u)),1.7rem)] leading-tight font-extrabold text-[#1e293b] shadow-lg transition-transform ${
                         enMano ? 'scale-110 rotate-[-3deg] border-emerald-500 shadow-2xl ring-4 ring-emerald-400' : 'border-[#cbd5e1]'
                       } ${rebota?.id === e.id ? 'cp-sacude' : ''}`}
                     >
@@ -324,8 +325,22 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         .cp-mal { animation: cp-mal .45s ease-in-out }
         .cp-sacude { animation: cp-mal .45s ease-in-out }
         @keyframes cp-cae { from { transform: translateY(-14px) scale(.4); opacity: 0 } to { transform: none; opacity: 1 } }
-        .cp-cae { display: inline-block; animation: cp-cae .35s ease-out both }
-        @media (prefers-reduced-motion: reduce) { .cp-bien, .cp-mal, .cp-sacude, .cp-cae { animation: none } }
+        .cp-cae { display: inline-block; animation: cp-cae .45s cubic-bezier(.34,1.56,.64,1) backwards }
+        @keyframes cp-entra { from { opacity: 0; transform: translateY(-14px) scale(.94) } 70% { opacity: 1; transform: translateY(2px) scale(1.02) } to { opacity: 1; transform: none } }
+        .cp-entra { animation: cp-entra .5s cubic-bezier(.34,1.56,.64,1) backwards }
+        @keyframes cp-pop { from { opacity: 0; transform: scale(.6) translateY(14px) } 70% { opacity: 1; transform: scale(1.06) } to { opacity: 1; transform: none } }
+        .cp-caja-entra { animation: cp-pop .5s cubic-bezier(.34,1.56,.64,1) backwards }
+        .cp-caja-entra + .cp-caja-entra { animation-delay: .08s } .cp-caja-entra + .cp-caja-entra + .cp-caja-entra { animation-delay: .16s } .cp-caja-entra + .cp-caja-entra + .cp-caja-entra + .cp-caja-entra { animation-delay: .24s }
+        /* Estilo infantil (violeta): tarjeta, consigna en cinta, chips amarillos, escena lila y tarjetas de colores con sombra sólida. */
+        ${cssMarcoInfantil('ki-clasificar', PALETAS.violeta)}
+        .ki-clasificar .escenario > .bg-gradient-to-br { background: linear-gradient(160deg, #ede9fe 0%, #fae8ff 55%, #fef9c3 100%); }
+        .tarjeta.ki-clasificar > div > button.chip { background: var(--color-superficie); color: var(--color-tinta); box-shadow: inset 0 0 0 2px #c4b5fd, 0 7px 16px -5px #c4b5fd; }
+        .tarjeta.ki-clasificar > div > button.chip.bg-amber-100 { background: #fff; color: #3730a3; box-shadow: inset 0 0 0 2px #c7d2fe, 0 7px 16px -5px #a5b4fc; }
+        .ki-clasificar .cp-caja { border-radius: 1.3rem; }
+        .ki-clasificar .cp-tarjeta { border-radius: .9rem; animation: cp-pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+        .ki-clasificar .cp-tarjeta:not(.ring-4) { border: 2px solid #a78bfa; box-shadow: 0 9px 20px -7px #7c3aed; }
+        .ki-clasificar .cp-tarjeta.cp-sacude { animation: cp-mal .45s ease-in-out; }
+        @media (prefers-reduced-motion: reduce) { .cp-bien, .cp-mal, .cp-sacude, .cp-cae, .cp-entra, .cp-caja-entra, .ki-clasificar .cp-tarjeta, .ki-clasificar .cp-tarjeta.cp-sacude { animation: none } }
       `}</style>
     </div>
   );

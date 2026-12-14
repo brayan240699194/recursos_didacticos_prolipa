@@ -14,12 +14,8 @@ import { problemasSilabas } from './silabasLogica.js';
 import { problemasAhorcado } from './ahorcadoLogica.js';
 import { problemasOraciones } from './oracionesLogica.js';
 import { problemasMapa } from './mapaLogica.js';
-import { problemasTiempo } from './tiempoLogica.js';
-import { problemasPartes } from './partesLogica.js';
 import { problemasCalendario } from './calendarioLogica.js';
-import { problemasEmociones } from './emocionesLogica.js';
 import { problemasIngles } from './inglesLogica.js';
-import { problemasSudoku } from './sudokuLogica.js';
 import { problemasSecuenciaPinza } from './secuenciaPinzaLogica.js';
 import { problemasMapaAmerica } from './mapaAmericaLogica.js';
 import { problemasPlanta } from './laminas/planta.js';
@@ -51,12 +47,8 @@ export const PROBLEMAS_POR_TIPO = {
   oraciones: problemasOraciones,
   mapa: problemasMapa,
   'mapa-america': problemasMapaAmerica,
-  tiempo: problemasTiempo,
-  partes: problemasPartes,
   calendario: problemasCalendario,
-  emociones: problemasEmociones,
   ingles: problemasIngles,
-  sudoku: problemasSudoku,
   "camara-secuencia": problemasSecuenciaPinza,
   'planta-partes': problemasPlanta,
   'sistema-solar': problemasSolar,

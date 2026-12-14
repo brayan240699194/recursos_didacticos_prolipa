@@ -207,10 +207,10 @@ export default function WordRain({ actividad, onComplete }) {
     );
 
   return (
-    <div className="tarjeta">
+    <div className="tarjeta ki-lluvia">
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} combo={combo} progreso={`${atrapadas}/${meta}`} />
-      <div className="mb-3 flex items-center gap-2 rounded-2xl bg-slate-50 p-2">
+      <div className="lv-cinta mb-3 flex items-center gap-2 rounded-2xl p-2">
         <BotonEscuchar texto={actividad.objetivo} />
         <p className="flex-1 font-black">
           <Target className="mr-1 inline size-4 text-sky-700" aria-hidden="true" />
@@ -221,10 +221,6 @@ export default function WordRain({ actividad, onComplete }) {
             <Flame className="size-4" aria-hidden="true" /> {combo}
           </span>
         )}
-      </div>
-      {/* Barra de meta */}
-      <div className="mb-2 h-2.5 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
-        <div className="h-full rounded-full bg-sky-600 transition-[width] duration-300" style={{ width: `${Math.min(1, atrapadas / meta) * 100}%` }} />
       </div>
       <div className="escenario [--ratio:0.8] [--reservado:17rem]">
         <div
@@ -246,6 +242,7 @@ export default function WordRain({ actividad, onComplete }) {
               className={`lv-gota juego-mov absolute top-0 flex min-h-12 items-center rounded-2xl border-2 px-4 py-2.5 text-lg font-black shadow-md transition-[opacity,scale] sm:text-xl ${it.estado === 'atrapada' ? 'lv-atrapada' : it.estado === 'error' ? 'lv-error' : ''}`}
               style={{
                 left: `${it.x}%`,
+                '--k': COLORES_GOTA[it.id % COLORES_GOTA.length],
                 '--dur': `${it.dur}s`,
                 animation: `caer ${it.dur}s linear forwards`,
                 animationPlayState: it.estado === 'cayendo' ? 'running' : 'paused',
@@ -288,7 +285,26 @@ export default function WordRain({ actividad, onComplete }) {
   );
 }
 
+// Color de cada tarjeta que cae (estilo infantil).
+const COLORES_GOTA = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#a855f7'];
+
 const ESTILOS = `
+/* Estilo infantil (verde): fondo suave, cinta del objetivo, chips amarillos, cielo enmarcado y gotas de colores. */
+.tarjeta.ki-lluvia, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-lluvia { background: linear-gradient(160deg, #dcfce7 0%, #fef9c3 60%, #fff7ed 100%) !important; border: 2px solid #bbf7d0 !important; }
+:root.oscuro .tarjeta.ki-lluvia, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-lluvia { background: linear-gradient(160deg, #10291f 0%, #1e1b3a 60%, #2a2118 100%) !important; border-color: #166534 !important; }
+.ki-lluvia > .space-y-2 > div > span.tabular-nums { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; padding: .1rem .7rem; font-weight: 900; }
+.ki-lluvia .lv-cinta { background: #15803d; color: #ffffff; box-shadow: 0 8px 18px -6px #166534; }
+.ki-lluvia .lv-cinta button { background: #ffffff; color: #16a34a; }
+.ki-lluvia .lv-cinta svg.text-sky-700 { color: #fde047; }
+.ki-lluvia .lv-zona { border: 2px solid #4ade80; box-shadow: 0 11px 24px -9px #16a34a; background: radial-gradient(ellipse 20% 10% at 20% 30%, #ffffff 60%, transparent 62%), radial-gradient(ellipse 24% 12% at 78% 45%, #ffffff 60%, transparent 62%), linear-gradient(#7dd3fc, #e0f2fe 60%, #dcfce7); }
+:root.oscuro .ki-lluvia .lv-zona { border-color: #15803d; box-shadow: 0 11px 24px -9px #14532d; }
+.ki-lluvia .escenario { padding-bottom: 7px; }
+.ki-lluvia .lv-gota:not(.lv-atrapada, .lv-error) { border-width: 2px; border-color: var(--k); background: color-mix(in srgb, var(--k) 16%, #ffffff); color: #1e293b; box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, transparent); }
+:root.oscuro .ki-lluvia .lv-gota:not(.lv-atrapada, .lv-error) { background: color-mix(in srgb, var(--k) 24%, #23262b); color: #f1f5f9; }
+.ki-lluvia .lv-gota:not(:disabled):active { scale: .95; box-shadow: none; }
+.ki-lluvia .lv-gota.lv-atrapada { background: #15803d; color: #ffffff; border-color: #15803d; }
+.ki-lluvia .lv-tecla { background: color-mix(in srgb, var(--k) 65%, #000); color: #ffffff; }
+@media (max-width: 640px) { .tarjeta.ki-lluvia { padding: .5rem; border-width: 2px !important; } .ki-lluvia .lv-zona { border-width: 2px; } }
 .lv-zona { background: linear-gradient(#c7d2fe, #e0f2fe 55%, #ecfdf5); }
 :root.oscuro .lv-zona { background: linear-gradient(#111a3a, #14254a 60%, #12302a); }
 .lv-nube { background: #ffffffcc; box-shadow: 18px 8px 0 -2px #ffffffcc, -16px 10px 0 -4px #ffffffcc; }

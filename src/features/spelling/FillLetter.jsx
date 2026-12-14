@@ -15,6 +15,31 @@ import { OBJETIVO_RAPIDEZ, mediaSegundos, puntosAcierto, teclaAOpcion, vidasDe }
 // Modo arcade: 3 vidas (`vidas` opcional), puntos por rapidez y racha. Teclado: 1-9 o la propia letra.
 
 /** Opción que corresponde a la tecla: la letra exacta (b, v, ll…) o su número. */
+
+// Estilo infantil de «Completar la letra» (celeste + amarillo): palabra en una hoja blanca y fichas de letra de colores.
+const ESTILOS_LETRA = `
+.tarjeta.ki-letra, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-letra { background: linear-gradient(160deg, #e0f2fe 0%, #fef9c3 60%, #f0f9ff 100%) !important; border: 2px solid #7dd3fc !important; }
+:root.oscuro .tarjeta.ki-letra, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-letra { background: linear-gradient(160deg, #102234 0%, #1e1b3a 60%, #141c26 100%) !important; border-color: #0369a1 !important; }
+.ki-letra span.tabular-nums.font-extrabold { background: #fff; color: #3730a3; box-shadow: inset 0 0 0 2px #c7d2fe; border-radius: 999px; padding: .05rem .6rem; font-weight: 900; }
+.ki-letra .chip { background: #fff; color: #3730a3; box-shadow: inset 0 0 0 2px #c7d2fe; font-weight: 900; }
+.ki-letra .ki-fl-panel { background: #fff; border: 2px solid #38bdf8; box-shadow: 0 11px 24px -9px #0369a1; color: #0c4a6e; }
+.ki-letra .ki-fl-panel.ki-ok { border-color: #22c55e; box-shadow: 0 11px 24px -9px #15803d; background: #f0fdf4; }
+.ki-letra .ki-fl-panel.ki-mal { border-color: #fb7185; box-shadow: 0 11px 24px -9px #be123c; background: #fff1f2; }
+:root.oscuro .ki-letra .ki-fl-panel { background: #eef6fb; }
+.ki-letra .ki-fl-hueco { border: 3px dashed #f59e0b; border-bottom-width: 5px; background: #fef9c3; color: #b45309; }
+.ki-letra .ki-fl-op { --k: #ef4444; border: 2px solid var(--k); background: color-mix(in srgb, var(--k) 14%, var(--color-superficie)); color: color-mix(in srgb, var(--k) 60%, var(--color-tinta)); box-shadow: 0 9px 20px -7px color-mix(in srgb, var(--k) 75%, #000); }
+.ki-letra .ki-fl-op:nth-child(6n+2) { --k: #3b82f6; } .ki-letra .ki-fl-op:nth-child(6n+3) { --k: #22c55e; } .ki-letra .ki-fl-op:nth-child(6n+4) { --k: #f59e0b; } .ki-letra .ki-fl-op:nth-child(6n+5) { --k: #a855f7; } .ki-letra .ki-fl-op:nth-child(6n+6) { --k: #06b6d4; }
+:root.oscuro .ki-letra .ki-fl-op { color: color-mix(in srgb, var(--k) 45%, #fff); }
+.ki-letra .ki-fl-op:not(:disabled):active { transform: translateY(4px); box-shadow: none; }
+.ki-letra .ki-fl-op.ki-ok { background: #15803d; border-color: #15803d; color: #fff; box-shadow: 0 9px 20px -7px #15803d; }
+.ki-letra .ki-fl-op.ki-mal { background: #ffe4e6; border-color: #e11d48; color: #881337; }
+.ki-letra .ki-fl-op.ki-apagada { opacity: .35; box-shadow: none; }
+@keyframes fl-pop { from { opacity: 0; transform: scale(.6) rotate(-8deg); } 70% { opacity: 1; transform: scale(1.08) rotate(2deg); } }
+.ki-letra .ki-fl-op.arc-entra:not(.ki-ok, .ki-mal) { animation: fl-pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+@media (max-width: 640px) { .modo-juego > .tarjeta.ki-letra { padding: .5rem; border-width: 2px !important; } }
+@media (prefers-reduced-motion: reduce) { .ki-letra .ki-fl-op.arc-entra { animation: none; } }
+`;
+
 function opcionDeTecla(tecla, opciones) {
   const t = String(tecla).toLowerCase();
   const exacta = opciones.findIndex((o) => o.toLowerCase() === t);
@@ -158,15 +183,16 @@ export default function FillLetter({ actividad, onComplete }) {
     );
 
   return (
-    <div className="tarjeta">
+    <div className="tarjeta ki-letra">
       <EstilosArcade />
+      <style>{ESTILOS_LETRA}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={conVidas ? vidas : null} maxVidas={maxVidas || 3} combo={racha} progreso={`${i + 1}/${items.length}`} />
       <BarraBonus duracion={OBJETIVO_RAPIDEZ} reinicio={i} activo={!eleccion} reducido={reducido} />
 
       <div
         key={`i-${i}`}
-        className={`arc-entra relative flex flex-col items-center gap-3 rounded-3xl border-2 px-4 py-8 transition-colors ${
+        className={`ki-fl-panel ${!eleccion ? '' : ok ? 'ki-ok' : 'ki-mal'} arc-entra relative flex flex-col items-center gap-3 rounded-3xl border-2 px-4 py-8 transition-colors ${
           !eleccion ? 'border-borde bg-slate-50' : ok ? 'border-emerald-300 bg-emerald-50' : 'border-rose-300 bg-rose-50'
         }`}
       >
@@ -186,7 +212,7 @@ export default function FillLetter({ actividad, onComplete }) {
               {k < partes.length - 1 && (
                 <span
                   key={eleccion ? 'lleno' : 'vacio'}
-                  className={`mx-1 inline-flex min-w-[1.3em] justify-center rounded-xl border-b-4 px-1.5 ${
+                  className={`ki-fl-hueco mx-1 inline-flex min-w-[1.3em] justify-center rounded-xl border-b-4 px-1.5 ${
                     !eleccion
                       ? 'border-marca-400 bg-marca-50 text-marca-600 motion-safe:animate-pulse'
                       : ok
@@ -215,7 +241,7 @@ export default function FillLetter({ actividad, onComplete }) {
               onClick={() => elegir(op)}
               disabled={Boolean(eleccion)}
               aria-keyshortcuts={`${op.length === 1 ? `${op} ` : ''}${k + 1}`}
-              className={`arc-boton arc-entra relative min-h-16 min-w-20 rounded-2xl border-2 border-b-4 px-6 py-3 text-3xl font-black transition ${
+              className={`ki-fl-op ${esCorrecta ? 'ki-ok' : esMala ? 'ki-mal' : eleccion ? 'ki-apagada' : ''} arc-boton arc-entra relative min-h-16 min-w-20 rounded-2xl border-2 border-b-4 px-6 py-3 text-3xl font-black transition ${
                 esCorrecta
                   ? 'arc-acierto border-emerald-500 bg-emerald-50 text-emerald-800'
                   : esMala

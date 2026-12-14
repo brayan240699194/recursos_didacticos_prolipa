@@ -5,6 +5,7 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
 import { ESCENA, anzueloY, crearPeces, pezEnAnzuelo, posicionPez, puntosPesca, suave } from '../../dominio/juegos/pesca.js';
 import TextoSvg from './TextoSvg.jsx';
@@ -359,12 +360,13 @@ export default function Pesca({ actividad, onComplete }) {
 
   const visibles = peces.map((_, k) => k).filter((k) => !fuera.includes(k));
   return (
-    <div className="tarjeta overflow-hidden" key={partida}>
+    <div className="tarjeta overflow-hidden ki-pesca" key={partida}>
+      <style>{cssMarcoInfantil('ki-pesca', PALETAS.turquesa)}</style>
       <style>{ESTILOS}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />
 
-      <div className="mb-3 flex items-start gap-2">
+      <div className="ki-consigna mb-3 flex items-start gap-2">
         <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
         <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
       </div>

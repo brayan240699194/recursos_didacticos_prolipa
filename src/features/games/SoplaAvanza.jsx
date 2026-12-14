@@ -504,11 +504,12 @@ export default function SoplaAvanza({ actividad, onComplete }) {
         : 'Mantén Espacio (o →) para soplar.';
 
   return (
-    <div className="tarjeta overflow-hidden">
+    <div className="tarjeta overflow-hidden inf-sopla">
+      <style>{ESTILOS_INFANTIL}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />
 
-      <div className="mb-3 flex items-start gap-2">
+      <div className="inf-cinta mb-3 flex items-start gap-2">
         <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
         <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
       </div>
@@ -754,3 +755,31 @@ export default function SoplaAvanza({ actividad, onComplete }) {
     </div>
   );
 }
+
+const ESTILOS_INFANTIL = `
+/* Estilo infantil (celeste): fondo suave, cinta de la pregunta de color fuerte, chips amarillos, escena con borde y botones que se hunden. */
+.tarjeta.inf-sopla, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-sopla { background: linear-gradient(160deg, #e0f2fe 0%, #f0f9ff 60%, #ecfeff 100%) !important; border: 2px solid #bae6fd !important; }
+:root.oscuro .tarjeta.inf-sopla, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-sopla { background: linear-gradient(160deg, #132433 0%, #16222e 60%, #11282e 100%) !important; border-color: #075985 !important; }
+.inf-sopla .inf-cinta { align-items: center; background: #0369a1; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #075985; padding: .45rem .7rem; }
+.inf-sopla .inf-cinta h2 { color: #fff; }
+.inf-sopla .inf-cinta > button { background: #fff; color: #0284c7; }
+.inf-sopla > .mb-3.space-y-2 .tabular-nums, .inf-sopla .chip:not(button) { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; font-weight: 900; }
+.inf-sopla > .mb-3.space-y-2 .tabular-nums { padding: .05rem .6rem; }
+.inf-sopla > .mb-3.space-y-2 > div > div:first-child { flex: 1 1 auto; white-space: normal; }
+.inf-sopla > .mb-3.space-y-2 > div > div:first-child .chip { white-space: normal; }
+.inf-sopla .chip:not(button) :is(span, svg) { color: inherit; }
+.inf-sopla :is(button.underline, button.chip, .mb-3.space-y-2 button) { --k: #0284c7; display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .7rem; border: 2px solid var(--k); border-radius: 999px; background: color-mix(in srgb, var(--k) 14%, var(--color-superficie)); color: var(--k); font-weight: 900; text-decoration: none; box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 70%, transparent); transition: transform .1s, box-shadow .1s; }
+.inf-sopla .mb-3.space-y-2 button { padding: 0; justify-content: center; border-radius: .9rem; }
+:root.oscuro .inf-sopla :is(button.underline, button.chip, .mb-3.space-y-2 button) { color: #7dd3fc; border-color: #7dd3fc; }
+.inf-sopla :is(button.underline, button.chip, .mb-3.space-y-2 button):hover { transform: translateY(-1px); }
+.inf-sopla :is(button.underline, button.chip, .mb-3.space-y-2 button):active { transform: translateY(2px); box-shadow: none; }
+.inf-sopla .escenario { border: 2px solid #38bdf8; border-radius: 1.6rem; box-shadow: 0 11px 24px -9px #0369a1; }
+:root.oscuro .inf-sopla .escenario { border-color: #0369a1; box-shadow: 0 11px 24px -9px #075985; }
+.inf-sopla [role="status"].text-suave, .inf-sopla [role="status"] .text-suave { color: #0284c7; }
+:root.oscuro .inf-sopla [role="status"].text-suave, :root.oscuro .inf-sopla [role="status"] .text-suave { color: #7dd3fc; }
+@media (max-width: 640px) {
+  .tarjeta.inf-sopla, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-sopla { padding: .5rem !important; border-width: 2px !important; }
+  .inf-sopla .escenario { border-width: 2px; border-radius: 1.25rem; box-shadow: 0 9px 20px -7px #0369a1; }
+  .inf-sopla .inf-cinta { padding: .35rem .5rem; }
+}
+`;

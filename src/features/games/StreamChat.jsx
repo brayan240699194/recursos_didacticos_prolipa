@@ -373,11 +373,12 @@ export default function StreamChat({ actividad, onComplete }) {
     );
 
   return (
-    <div className="tarjeta overflow-hidden" key={partida}>
+    <div className="tarjeta stc-tema overflow-hidden" key={partida}>
+      <style>{ESTILOS}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} tiempo={fraccion} />
 
-      <div className="rounded-3xl bg-[#0b0e15] p-2 text-[#e6e9f2] ring-1 ring-[#22d3ee]/20 sm:p-3 md:grid md:grid-cols-[1.15fr_1fr] md:gap-3">
+      <div className="stc-app rounded-3xl bg-[#0b0e15] p-2 text-[#e6e9f2] ring-1 ring-[#22d3ee]/20 sm:p-3 md:grid md:grid-cols-[1.15fr_1fr] md:gap-3">
         {/* ---------- Reproductor ---------- */}
         <div>
           <div key={`s-${sacudir}`} className={`relative overflow-hidden rounded-2xl md:mx-auto md:max-w-[max(20rem,calc((100dvh-24rem)*1.78))] ${sacudir ? 'stc-sacudir' : ''}`}>
@@ -408,7 +409,7 @@ export default function StreamChat({ actividad, onComplete }) {
           </div>
 
           {/* Pregunta del streamer */}
-          <div className="mt-2 rounded-2xl bg-[#151a26] p-3 ring-1 ring-[#ffffff]/10">
+          <div className="stc-pregunta mt-2 rounded-2xl bg-[#151a26] p-3 ring-1 ring-[#ffffff]/10">
             {/* Reacción del streamer (al acertar o fallar); al empezar la ronda solo se ve la pregunta */}
             {linea.texto && (
               <p key={linea.id} className="stc-linea mb-1.5 flex items-center gap-2 text-sm font-bold text-[#a5f3fc]">
@@ -683,3 +684,21 @@ function Escena({ hablando, expresion }) {
     </svg>
   );
 }
+
+// Tema infantil (índigo): tarjeta con degradado suave, la transmisión con borde de 4 px y sombra sólida,
+// la pregunta en cinta fuerte y los mensajes como globitos que se hunden al tocarlos.
+const ESTILOS = `
+.tarjeta.stc-tema { background: linear-gradient(160deg, #e0e7ff 0%, #f0f9ff 55%, #fef9c3 100%); border: 2px solid #c7d2fe; }
+:root.oscuro .tarjeta.stc-tema { background: linear-gradient(160deg, #181a33 0%, #18202a 60%, #2a2418 100%); border-color: #3730a3; }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta.stc-tema { background: linear-gradient(160deg, #e0e7ff 0%, #f0f9ff 55%, #fef9c3 100%) !important; border: 2px solid #c7d2fe !important; }
+:root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.stc-tema { background: linear-gradient(160deg, #181a33 0%, #18202a 60%, #2a2418 100%) !important; border-color: #3730a3 !important; }
+.stc-tema .stc-app { background: #1e1b4b; border: 2px solid #6366f1; box-shadow: 0 11px 24px -9px #4338ca; }
+:root.oscuro .stc-tema .stc-app { border-color: #4338ca; box-shadow: 0 11px 24px -9px #312e81; }
+.stc-tema .stc-pregunta { background: #4f46e5; box-shadow: 0 8px 18px -6px #3730a3; --tw-ring-shadow: 0 0 #0000; }
+.stc-tema .stc-pregunta button { background: #fff; color: #4f46e5; }
+.stc-tema .stc-chat { background: #262262; border: 2px solid #818cf8; }
+.stc-tema .stc-chat > button > .stc-entra:not(.stc-falso) { margin-block: 2px; background: #ffffff12; border: 2px solid #ffffff1f; }
+.stc-tema .stc-chat > button:not([aria-disabled]):hover > .stc-entra { border-color: #fde047; background: #ffffff1f; }
+.stc-tema .stc-chat > button:not([aria-disabled]):active > .stc-entra { transform: translateY(2px); }
+@media (max-width: 640px) { .tarjeta.stc-tema { padding: .5rem; border-width: 2px; } .stc-tema .stc-app { border-width: 2px; } }
+`;

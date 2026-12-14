@@ -242,19 +242,19 @@ export default function MentalMath({ actividad, onComplete }) {
       {/* Barra de meta */}
       <div className="mb-3 flex items-center gap-2" aria-label={`Meta: ${Math.min(aciertos, meta)} de ${meta}`}>
         <Target className={`size-5 shrink-0 ${aciertos >= meta ? 'text-amber-600' : 'text-violet-700'}`} aria-hidden="true" />
-        <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-200">
+        <div className="mmt-meta h-3 flex-1 overflow-hidden rounded-full bg-slate-200">
           <div
             className={`h-full rounded-full transition-[width] duration-300 ${aciertos >= meta ? 'bg-[#f59e0b]' : 'bg-[#7c3aed]'}`}
             style={{ width: `${progresoMeta * 100}%` }}
           />
         </div>
-        <span className="text-sm font-black tabular-nums">
+        <span className="mmt-chip text-sm font-black tabular-nums">
           {aciertos}/{meta}
         </span>
       </div>
 
       <div
-        className={`escenario escenario-lleno [--ratio:1.15] relative flex flex-col items-center justify-center gap-3 rounded-3xl bg-linear-to-br from-[#6d28d9] to-[#4338ca] px-4 py-7 text-[#ffffff] transition ${feedback === 'error' ? 'animate-temblor' : ''} ${feedback === 'ok' ? 'mmt-ok' : ''}`}
+        className={`mmt-pizarra escenario escenario-lleno [--ratio:1.15] relative flex flex-col items-center justify-center gap-3 rounded-3xl bg-linear-to-br from-[#6d28d9] to-[#4338ca] px-4 py-7 text-[#ffffff] transition ${feedback === 'error' ? 'animate-temblor' : ''} ${feedback === 'ok' ? 'mmt-ok' : ''}`}
       >
         {urgente && <span className="mmt-urgente pointer-events-none absolute inset-0 rounded-3xl" aria-hidden="true" />}
         {combo > 2 && (
@@ -286,7 +286,7 @@ export default function MentalMath({ actividad, onComplete }) {
             type="button"
             onClick={() => tecla(t)}
             aria-label={t === '⌫' ? 'Borrar' : t === '−' ? 'Cambiar signo' : t}
-            className="flex h-14 items-center justify-center rounded-2xl bg-white text-2xl font-black shadow-[0_4px_0_0_var(--color-borde)] ring-1 ring-borde transition select-none hover:bg-violet-50 active:translate-y-1 active:shadow-none"
+            className="mmt-tecla flex h-14 items-center justify-center rounded-2xl text-2xl font-black transition select-none"
           >
             {t === '⌫' ? <Delete className="size-6" /> : t}
           </button>
@@ -294,7 +294,7 @@ export default function MentalMath({ actividad, onComplete }) {
         <button
           type="button"
           onClick={() => tecla('ok')}
-          className="col-span-3 h-14 rounded-2xl bg-[#047857] text-xl font-black text-[#ffffff] shadow-[0_4px_0_0_#064e3b] transition select-none active:translate-y-1 active:shadow-none"
+          className="mmt-comprobar col-span-3 h-14 rounded-2xl bg-[#047857] text-xl font-black text-[#ffffff] shadow-[0_4px_0_0_#064e3b] transition select-none active:translate-y-1 active:shadow-none"
         >
           Comprobar
         </button>
@@ -311,6 +311,22 @@ export default function MentalMath({ actividad, onComplete }) {
 }
 
 const ESTILOS = `
+/* Estilo infantil (naranja): fondo suave, chips amarillos, pizarra enmarcada y teclado de colores que se hunde. */
+.tarjeta.mmt, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.mmt { background: linear-gradient(160deg, #ffedd5 0%, #fef9c3 60%, #fdf2f8 100%) !important; border: 2px solid #fed7aa !important; }
+:root.oscuro .tarjeta.mmt, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.mmt { background: linear-gradient(160deg, #2e1d10 0%, #1e1b3a 60%, #2a2118 100%) !important; border-color: #9a3412 !important; }
+.mmt > .space-y-2 > div > span.tabular-nums, .mmt .mmt-chip { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; padding: .1rem .7rem; font-weight: 900; }
+.mmt .mmt-meta { background: #ffffff; border: 2px solid #fdba74; }
+:root.oscuro .mmt .mmt-meta { background: #23262b; border-color: #9a3412; }
+.mmt .mmt-meta > div { background: linear-gradient(90deg, #fb923c, #f97316) !important; }
+.mmt .mmt-pizarra { background: linear-gradient(160deg, #f97316, #ea580c) !important; border: 2px solid #fdba74; box-shadow: 0 11px 24px -9px #c2410c; margin-bottom: 7px; }
+:root.oscuro .mmt .mmt-pizarra { background: linear-gradient(160deg, #c2410c, #9a3412) !important; border-color: #ea580c; box-shadow: 0 11px 24px -9px #7c2d12; }
+.mmt .mmt-tecla { --k: #ef4444; border: 2px solid var(--k); background: color-mix(in srgb, var(--k) 14%, #ffffff); color: #1e293b; box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, transparent); --tw-ring-shadow: 0 0 #0000; }
+:root.oscuro .mmt .mmt-tecla { background: color-mix(in srgb, var(--k) 22%, #23262b); color: #f1f5f9; }
+.mmt .mmt-tecla:nth-child(6n+2) { --k: #f97316; } .mmt .mmt-tecla:nth-child(6n+3) { --k: #eab308; } .mmt .mmt-tecla:nth-child(6n+4) { --k: #22c55e; }
+.mmt .mmt-tecla:nth-child(6n+5) { --k: #3b82f6; } .mmt .mmt-tecla:nth-child(6n+6) { --k: #a855f7; }
+.mmt .mmt-tecla:active { transform: translateY(3px); box-shadow: none; }
+.mmt .mmt-comprobar { background: #22c55e; box-shadow: 0 9px 20px -7px #15803d; border: 2px solid #86efac; }
+@media (max-width: 640px) { .tarjeta.mmt { padding: .5rem; border-width: 2px !important; } .mmt .mmt-pizarra { border-width: 2px; } }
 @keyframes mmt-entra { from { opacity: 0; transform: translateY(10px) scale(.9) } to { opacity: 1; transform: none } }
 .mmt-entra { animation: mmt-entra .22s ease-out }
 @keyframes mmt-ok { 0% { transform: scale(1) } 40% { transform: scale(1.03) } 100% { transform: scale(1) } }

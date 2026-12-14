@@ -18,7 +18,7 @@ import {
   rellenar,
 } from '../../dominio/juegos/dibujoLogica.js';
 
-// «Dibuja y colorea»: una hoja en blanco para dibujar y colorear con el dedo o el mouse.
+// «Dibuja la figura»: una hoja en blanco para dibujar y colorear con el dedo o el mouse.
 // - dibujar: «Dibuja un triángulo» → el reconocedor geométrico (dominio/juegos/dibujoLogica.js) dice qué figura es.
 // - completar: falta un lado (o un cuarto del círculo) → se dibuja de un punto naranja al otro.
 // - libre: consignas del docente («Dibuja tu familia»), sin validación; se puede guardar como PNG.
@@ -110,7 +110,7 @@ function Herramienta({ activa, onClick, etiqueta, children, deshabilitada = fals
       aria-pressed={activa === undefined ? undefined : activa}
       aria-label={etiqueta}
       title={etiqueta}
-      className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] leading-none font-extrabold transition active:scale-95 disabled:opacity-40 ${activa ? 'bg-[#7c3aed] text-[#ffffff] shadow' : 'bg-slate-100 text-tinta'}`}
+      className={`df-herr flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] leading-none font-extrabold transition disabled:opacity-40 ${activa ? 'df-activa bg-[#7c3aed] text-[#ffffff] shadow' : 'bg-slate-100 text-tinta'}`}
     >
       {children}
       <span className="max-[380px]:hidden">{etiqueta}</span>
@@ -335,7 +335,7 @@ function Ronda({ ronda, ctx }) {
         )}
 
         {/* Barra de herramientas */}
-        <div className="flex flex-col gap-2 rounded-2xl border border-borde bg-superficie p-2">
+        <div className="df-barra flex flex-col gap-2 rounded-2xl border border-borde bg-superficie p-2">
           <div className="df-herramientas flex gap-1.5">
             <Herramienta activa={herramienta === 'lapiz'} onClick={() => setHerramienta('lapiz')} etiqueta="Lápiz">
               <Pencil className="size-5" aria-hidden="true" />
@@ -363,7 +363,7 @@ function Ronda({ ronda, ctx }) {
                   aria-label={`Grosor ${nombre.toLowerCase()}`}
                   title={nombre}
                   onClick={() => setGrosor(px)}
-                  className={`flex h-10 min-w-0 flex-1 items-center justify-center rounded-xl transition ${grosor === px ? 'bg-[#ede9fe] ring-2 ring-[#7c3aed]' : 'bg-slate-100'}`}
+                  className={`df-grosor flex h-10 min-w-0 flex-1 items-center justify-center rounded-xl transition ${grosor === px ? 'bg-[#ede9fe] ring-2 ring-[#7c3aed]' : 'bg-slate-100'}`}
                 >
                   <span className="rounded-full" style={{ width: px / 2 + 3, height: px / 2 + 3, background: herramienta === 'borrador' ? '#94a3b8' : color }} />
                 </button>
@@ -423,6 +423,34 @@ function Ronda({ ronda, ctx }) {
 }
 
 const ESTILOS = `
+/* Tema infantil (rosa): hoja blanca con marco de color, consigna en cinta fuerte y herramientas que se hunden al tocarlas. */
+.mj.mj-dibujo { background: linear-gradient(160deg, #fce7f3 0%, #fdf4ff 55%, #fef9c3 100%); border: 2px solid #fbcfe8; }
+:root.oscuro .mj.mj-dibujo { background: linear-gradient(160deg, #2a1726 0%, #221a2e 60%, #2a2418 100%); border-color: #831843; }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta.mj-dibujo { background: linear-gradient(160deg, #fce7f3 0%, #fdf4ff 55%, #fef9c3 100%) !important; border: 2px solid #fbcfe8 !important; }
+:root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.mj-dibujo { background: linear-gradient(160deg, #2a1726 0%, #221a2e 60%, #2a2418 100%) !important; border-color: #831843 !important; }
+.mj-dibujo .mj-marcador .chip { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; font-weight: 900; }
+.mj.mj-dibujo .mj-pregunta { background: #be185d; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #9d174d; }
+.mj-dibujo .mj-pregunta span { color: #fce7f3; }
+.mj-dibujo .mj-pregunta button { background: #fff; color: #db2777; }
+.mj-dibujo .df-hoja { border: 2px solid #f472b6 !important; box-shadow: 0 11px 24px -9px #db2777; }
+:root.oscuro .mj-dibujo .df-hoja { border-color: #be185d !important; box-shadow: 0 11px 24px -9px #831843; }
+.mj.mj-dibujo .mj-panel { background: #fff; border: 2px solid #a78bfa; border-radius: 1.5rem; box-shadow: 0 9px 20px -7px #7c3aed; padding: .6rem; }
+:root.oscuro .mj.mj-dibujo .mj-panel { background: #23262b; border-color: #5b21b6; box-shadow: 0 9px 20px -7px #4c1d95; }
+.mj-dibujo .df-barra { border: 0; background: transparent; padding: 0; }
+.mj-dibujo .df-herr { --k: #ec4899; border: 2px solid var(--k); background: color-mix(in srgb, var(--k) 14%, var(--mj-tarjeta)); color: color-mix(in srgb, var(--k) 70%, var(--mj-tinta)); box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 75%, transparent); }
+.mj-dibujo .df-herr:nth-child(2) { --k: #f97316; } .mj-dibujo .df-herr:nth-child(3) { --k: #0ea5e9; }
+.mj-dibujo .df-herr:nth-child(4) { --k: #8b5cf6; } .mj-dibujo .df-herr:nth-child(5) { --k: #ef4444; }
+.mj-dibujo .df-herr.df-activa { background: var(--k); color: #fff; }
+.mj-dibujo .df-herr:not(:disabled):active { transform: translateY(3px); box-shadow: none; }
+.mj-dibujo .df-grosor { border: 2px solid #c4b5fd; box-shadow: 0 7px 16px -5px #a78bfa; }
+.mj-dibujo .df-grosor:active { transform: translateY(3px); box-shadow: none; }
+.mj-dibujo .mj-estado:not(.mj-rojo) { color: #be185d; }
+:root.oscuro .mj-dibujo .mj-estado:not(.mj-rojo) { color: #f9a8d4; }
+@media (max-width: 640px) {
+  .mj.mj-dibujo { padding: .5rem; border-width: 2px; }
+  .mj.mj-dibujo .mj-panel { padding: .45rem; }
+  .mj-dibujo .df-hoja { border-width: 2px !important; }
+}
 /* Panel angosto (celular en horizontal): los grosores bajan a su propia fila. */
 @media (orientation: landscape) and (max-height: 520px) { .df-herramientas { flex-wrap: wrap; } .df-herramientas > .df-grosores { flex-basis: 100%; } .df-herramientas > span[aria-hidden] { display: none; } }
 .df-traza { stroke-dasharray: 1; stroke-dashoffset: 1; animation: df-traza .9s ease-out forwards, df-suave 1.2s 2.4s ease forwards; }
@@ -441,8 +469,9 @@ export default function DibujaFigura({ actividad, onComplete }) {
   const libre = cfg.modo === 'libre';
   const juego = {
     icono: libre ? Palette : Shapes,
-    color: '#7c3aed',
-    titulo: actividad.titulo || (libre ? 'Dibujo libre' : 'Dibuja y colorea'),
+    color: '#db2777',
+    clase: 'mj-dibujo',
+    titulo: actividad.titulo || (libre ? 'Dibujo libre' : 'Dibuja la figura'),
     instruccion: actividad.instruccion || (libre ? 'Dibuja y colorea lo que te piden.' : 'Dibuja las figuras con el dedo o el mouse, y coloréalas.'),
     reglas: libre
       ? [`${cfg.consignas.length} ${cfg.consignas.length === 1 ? 'dibujo' : 'dibujos'}`, 'Colorea a tu gusto', 'Guarda tu dibujo']

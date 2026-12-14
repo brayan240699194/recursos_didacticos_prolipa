@@ -4,6 +4,7 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { FinJuego, Marcador } from '../games/comun.jsx';
+import { PALETAS, cssMarcoInfantil } from '../games/marcoInfantil.js';
 import ErrorCamara from './ErrorCamara.jsx';
 import ModoCamara, { BotonCambiarModo } from './Escenario.jsx';
 import { useHandTracking } from '../signs/useHandTracking.js';
@@ -29,6 +30,29 @@ const PERDIDO_MS = 700; // sin ver la mano tanto tiempo: se avisa
 // Celular en vertical: la escena llena la pantalla (sin cabecera de texto) y las respuestas se apilan en filas.
 const MQ_VERTICAL = '(max-width: 640px) and (orientation: portrait)';
 const FILAS = { arriba: 0.31, abajo: 0.91 }; // zona de las respuestas, como fracción del alto de la escena
+
+// Estilo infantil (verde) y animaciones: solo CSS, no tocan la lógica. El escalador y la mano los mueve el juego: no se animan aquí.
+// En celular vertical la escena llena la pantalla: la tarjeta va sin borde para no quitarle espacio.
+const ESTILOS_TEMA = `${cssMarcoInfantil('ki-esc', PALETAS.verde)}
+@media (max-width: 640px) and (orientation: portrait) {
+  .modo-juego > .tarjeta.ki-esc, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-esc { border-width: 0 !important; }
+}
+.ki-esc .ki-chip { background: #fff; color: #3730a3; box-shadow: 0 7px 16px -5px #a5b4fc; }
+.ki-esc .esc-preg { background: #15803d; color: #ffffff; border: calc(.5*var(--u)) solid #4ade80; box-shadow: 0 calc(1*var(--u)) 0 #166534, 0 calc(1.5*var(--u)) calc(3*var(--u)) #0f172a55; animation: ki-esc-baja .5s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-esc .ki-consigna.esc-baja { animation: ki-esc-baja .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-esc .esc-roca { animation: ki-esc-pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-esc .esc-roca:nth-child(2) { animation-delay: .07s; } .ki-esc .esc-roca:nth-child(3) { animation-delay: .14s; } .ki-esc .esc-roca:nth-child(4) { animation-delay: .21s; }
+.ki-esc .esc-roca:not(:disabled):active { transform: translateY(calc(.6*var(--u))); }
+.ki-esc .esc-roca.esc-bien { animation: ki-esc-salto .6s cubic-bezier(.34,1.56,.64,1); }
+.ki-esc .esc-roca.esc-mal { animation: ki-esc-tiembla .45s ease-in-out; }
+.ki-esc .esc-bandera { transform-origin: 20% 100%; animation: ki-esc-ondea 1.6s ease-in-out infinite; }
+@keyframes ki-esc-pop { from { opacity: 0; transform: scale(.7) translateY(12px); } 70% { opacity: 1; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes ki-esc-baja { from { opacity: 0; transform: translateY(-14px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes ki-esc-salto { 0% { transform: none; } 30% { transform: translateY(-12px) scale(1.08) rotate(-2deg); } 60% { transform: translateY(0) scale(.97) rotate(1deg); } 100% { transform: none; } }
+@keyframes ki-esc-tiembla { 0%, 100% { transform: none; } 20% { transform: translateX(-8px) rotate(-2deg); } 40% { transform: translateX(7px) rotate(2deg); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@keyframes ki-esc-ondea { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-8deg) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .ki-esc :is(.esc-preg, .esc-baja, .esc-roca, .esc-bandera) { animation: none !important; } }
+`;
 
 function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }) {
   const partida = useMemo(() => armarPartida(actividad), [actividad]);
@@ -260,7 +284,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   );
 
   return (
-    <div className={`tarjeta overflow-hidden ${vertical ? 'p-1.5!' : ''}`}>
+    <div className={`tarjeta ki-esc overflow-hidden ${vertical ? 'p-1.5!' : ''}`}>
       <Confetti key={confeti} activo={confeti > 0} />
       {vertical ? (
         <h2 className="sr-only">{ronda.pregunta}</h2>
@@ -276,7 +300,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             <BotonCambiarModo onConfirmar={volver} />
           </div>
 
-          <div className="mb-3 flex items-center gap-2">
+          <div key={`c${idx}`} className="ki-consigna esc-baja mb-3 flex items-center gap-2">
             <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
             <h2 className="flex-1 text-lg leading-snug font-black sm:text-xl">{ronda.pregunta}</h2>
           </div>
@@ -315,7 +339,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                 </span>
                 {racha > 1 && <span className="rounded-full bg-[#f59e0b] px-[calc(2*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.7rem,calc(3.2*var(--u)),1rem)] font-extrabold text-[#1e293b]">×{racha}</span>}
                 <span className="flex-1" />
-                <span className="rounded-full bg-[#0f172a]/70 px-[calc(2.5*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.75rem,calc(3.6*var(--u)),1.1rem)] font-extrabold tabular-nums" aria-label={`Tramo ${altura} de ${n}`}>
+                <span className="ki-chip rounded-full bg-[#0f172a]/70 px-[calc(2.5*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.75rem,calc(3.6*var(--u)),1.1rem)] font-extrabold tabular-nums" aria-label={`Tramo ${altura} de ${n}`}>
                   <Mountain className="mr-[calc(0.8*var(--u))] inline size-[1.1em]" aria-hidden="true" />{altura}/{n}
                 </span>
                 <BotonCambiarModo onConfirmar={volver} compacto />
@@ -328,7 +352,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
               {Array.from({ length: n + 1 }, (_, k) => (
                 <span key={k} className="absolute left-1/2 size-[calc(1.8*var(--u))] -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[#ffffff] bg-[#0f766e]" style={{ bottom: `${(k / n) * 100}%`, opacity: k <= altura ? 1 : 0.55 }} />
               ))}
-              <span className="absolute -top-[calc(1*var(--u))] left-1/2 -translate-x-1/2 text-[length:clamp(1.4rem,calc(6*var(--u)),3rem)] leading-none drop-shadow">🚩</span>
+              <span className="esc-bandera absolute -top-[calc(1*var(--u))] left-1/2 -translate-x-1/2 text-[length:clamp(1.4rem,calc(6*var(--u)),3rem)] leading-none drop-shadow">🚩</span>
               <span
                 key={resbalon}
                 className={`absolute left-1/2 -translate-x-1/2 translate-y-1/2 text-[length:clamp(1.8rem,calc(8*var(--u)),4.2rem)] leading-none drop-shadow transition-[bottom] duration-700 ease-out ${resbalon ? 'esc-resbala' : ''}`}
@@ -340,7 +364,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
 
             {/* la pregunta, grande: se lee desde el fondo del salón */}
             <div
-              className={`absolute flex items-center justify-center gap-[calc(1.5*var(--u))] rounded-[calc(2.5*var(--u))] bg-[#ffffff]/92 px-[calc(2*var(--u))] text-center font-black text-[#1e293b] shadow-lg ${vertical ? 'top-[10%] left-[3%] h-[19%] w-[84%]' : 'top-[3%] left-[3%] h-[18%] w-[76%]'}`}
+              key={`p${idx}`}
+              className={`esc-preg absolute flex items-center justify-center gap-[calc(1.5*var(--u))] rounded-[calc(2.5*var(--u))] bg-[#ffffff]/92 px-[calc(2*var(--u))] text-center font-black text-[#1e293b] shadow-lg ${vertical ? 'top-[10%] left-[3%] h-[19%] w-[84%]' : 'top-[3%] left-[3%] h-[18%] w-[76%]'}`}
             >
               {vertical && (
                 <span className="pointer-events-auto shrink-0">
@@ -364,12 +389,12 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                 const largo = o.length;
                 return (
                   <button
-                    key={k}
+                    key={`${idx}-${k}`}
                     type="button"
                     disabled={descartada || acertada != null}
                     onClick={() => responder(k)}
                     aria-label={`Respuesta ${k + 1}: ${o}${descartada ? ' (descartada)' : ''}`}
-                    className={`relative flex min-w-0 flex-1 ${vertical ? 'flex-row justify-start gap-[calc(2.5*var(--u))] px-[calc(2.5*var(--u))] text-left' : 'flex-col justify-center text-center'} items-center rounded-[calc(3*var(--u))] border-[calc(0.6*var(--u))] p-[calc(1*var(--u))] font-black text-[#ffffff] shadow-xl transition-[transform,opacity,box-shadow] duration-150 ${
+                    className={`esc-roca ${ok ? 'esc-bien' : ''} ${descartada ? 'esc-mal' : ''} relative flex min-w-0 flex-1 ${vertical ? 'flex-row justify-start gap-[calc(2.5*var(--u))] px-[calc(2.5*var(--u))] text-left' : 'flex-col justify-center text-center'} items-center rounded-[calc(3*var(--u))] border-[calc(0.6*var(--u))] p-[calc(1*var(--u))] font-black text-[#ffffff] shadow-xl transition-[transform,opacity,box-shadow] duration-150 ${
                       ok ? 'border-[#4ade80] ring-[calc(0.8*var(--u))] ring-[#4ade80]' : lista ? 'scale-[1.03] border-[#fde047] ring-[calc(1*var(--u))] ring-[#fde047] brightness-125' : activa ? 'scale-[1.01] border-[#fde047] ring-[calc(0.5*var(--u))] ring-[#fde047]/70' : 'border-[#fcd34d]/70'
                     } ${descartada ? 'scale-95 opacity-40' : ''}`}
                     style={{ background: `${ok ? '#15803d' : ROCAS[k % ROCAS.length]}e0` }}
@@ -434,6 +459,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       )}
       <p className="sr-only">{instruccion}</p>
 
+      <style>{ESTILOS_TEMA}</style>
       <style>{`
         @keyframes esc-resbala { 0% { transform: translate(-50%, 50%) rotate(0) } 25% { transform: translate(-50%, 50%) rotate(-18deg) } 55% { transform: translate(-50%, 50%) rotate(14deg) } 100% { transform: translate(-50%, 50%) rotate(0) } }
         .esc-resbala { animation: esc-resbala .5s ease-in-out }

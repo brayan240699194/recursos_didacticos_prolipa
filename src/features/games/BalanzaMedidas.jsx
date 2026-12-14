@@ -76,30 +76,30 @@ function Ronda({ ronda, ctx }) {
 
 // Tema infantil: índigo «regla y balanza» + amarillo. Reglas y pesas grandes y de colores fuertes.
 const ESTILOS = `
-.mj.mj-medidas { background: linear-gradient(160deg, #eef2ff 0%, #fffbeb 60%, #f0f9ff 100%); border: 3px solid #c7d2fe; }
+.mj.mj-medidas { background: linear-gradient(160deg, #eef2ff 0%, #fffbeb 60%, #f0f9ff 100%); border: 2px solid #c7d2fe; }
 :root.oscuro .mj.mj-medidas { background: linear-gradient(160deg, #1b1f3a 0%, #262515 70%, #172a33 100%); border-color: #4338ca; }
-.vista-completa .ajuste-caja > .modo-juego > .mj.mj-medidas { background: linear-gradient(160deg, #eef2ff 0%, #fffbeb 60%, #f0f9ff 100%) !important; border: 3px solid #c7d2fe !important; border-radius: 1.5rem; }
+.vista-completa .ajuste-caja > .modo-juego > .mj.mj-medidas { background: linear-gradient(160deg, #eef2ff 0%, #fffbeb 60%, #f0f9ff 100%) !important; border: 2px solid #c7d2fe !important; border-radius: 1.5rem; }
 :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .mj.mj-medidas { background: linear-gradient(160deg, #1b1f3a 0%, #262515 70%, #172a33 100%) !important; border-color: #4338ca !important; }
-.mj-medidas .mj-marcador .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
-.mj.mj-medidas .mj-pregunta { background: #4f46e5; color: #fff; border-radius: 1.25rem; box-shadow: 0 4px 0 #3730a3; }
+.mj-medidas .mj-marcador .chip { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; font-weight: 900; }
+.mj.mj-medidas .mj-pregunta { background: #4f46e5; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #3730a3; }
 .mj-medidas .mj-pregunta span { color: #e0e7ff; }
 .mj-medidas .mj-pregunta button { background: #fff; color: #4f46e5; }
-.mj.mj-medidas .mj-figura { background-color: #fffdf0; background-image: radial-gradient(#fde68a 1.6px, transparent 1.6px); background-size: 20px 20px; border: 4px solid #fbbf24; box-shadow: 0 7px 0 #f59e0b; }
-:root.oscuro .mj.mj-medidas .mj-figura { background-color: #e8e6d6; background-image: radial-gradient(#d6d0a8 1.6px, transparent 1.6px); border-color: #d97706; box-shadow: 0 7px 0 #92400e; }
+.mj.mj-medidas .mj-figura { background-color: #fffdf0; background-image: radial-gradient(#fde68a 1.6px, transparent 1.6px); background-size: 20px 20px; border: 2px solid #fbbf24; box-shadow: 0 11px 24px -9px #f59e0b; }
+:root.oscuro .mj.mj-medidas .mj-figura { background-color: #e8e6d6; background-image: radial-gradient(#d6d0a8 1.6px, transparent 1.6px); border-color: #d97706; box-shadow: 0 11px 24px -9px #92400e; }
 .mj-medidas .mj-txt { fill: #1e1b4b; } :root.oscuro .mj-medidas .mj-txt { fill: #1e1b4b; }
-.vista-completa .ajuste-caja > .modo-juego .mj-medidas .mj-panel, .mj.mj-medidas .mj-panel { background: #fff; border: 3px solid #7dd3fc; border-radius: 1.5rem; box-shadow: 0 5px 0 #38bdf8; padding: .75rem; }
-:root.oscuro .mj.mj-medidas .mj-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego .mj-medidas .mj-panel { background: #23262b; border-color: #0e7490; box-shadow: 0 5px 0 #155e75; }
+.vista-completa .ajuste-caja > .modo-juego .mj-medidas .mj-panel, .mj.mj-medidas .mj-panel { background: #fff; border: 2px solid #7dd3fc; border-radius: 1.5rem; box-shadow: 0 9px 20px -7px #38bdf8; padding: .75rem; }
+:root.oscuro .mj.mj-medidas .mj-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego .mj-medidas .mj-panel { background: #23262b; border-color: #0e7490; box-shadow: 0 9px 20px -7px #155e75; }
 .mj-medidas .mj-estado:not(.mj-rojo) { color: #4338ca; } :root.oscuro .mj-medidas .mj-estado:not(.mj-rojo) { color: #a5b4fc; }
-.mj-medidas .mj-opcion { --k: #4f46e5; border-color: var(--k); border-width: 3px; border-radius: 1.25rem; background: color-mix(in srgb, var(--k) 12%, var(--mj-tarjeta)); box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 70%, transparent); }
+.mj-medidas .mj-opcion { --k: #4f46e5; border-color: var(--k); border-width: 2px; border-radius: 1.25rem; background: color-mix(in srgb, var(--k) 12%, var(--mj-tarjeta)); box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, transparent); }
 .mj-medidas .mj-opcion:nth-child(4n+2) { --k: #f59e0b; } .mj-medidas .mj-opcion:nth-child(4n+3) { --k: #0ea5e9; } .mj-medidas .mj-opcion:nth-child(4n+4) { --k: #ec4899; }
 .mj-medidas .mj-opcion:not(:disabled):hover { background: color-mix(in srgb, var(--k) 24%, var(--mj-tarjeta)); border-color: var(--k); }
 .mj-medidas .mj-opcion:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
-.mj-medidas .mj-opcion.mj-bien { background: #22c55e; border-color: #15803d !important; box-shadow: 0 4px 0 #15803d; color: #fff; }
+.mj-medidas .mj-opcion.mj-bien { background: #15803d; border-color: #15803d !important; box-shadow: 0 8px 18px -6px #15803d; color: #fff; }
 .mj-medidas .mj-opcion.mj-mal { opacity: .45; box-shadow: none; }
 @media (max-width: 640px) {
   .mj.mj-medidas { padding: .5rem; border-width: 2px; }
   .vista-completa .ajuste-caja > .modo-juego > .mj.mj-medidas { border-radius: 0; border-width: 0 !important; }
-  .mj.mj-medidas .mj-figura { padding: 0; border-width: 3px; }
+  .mj.mj-medidas .mj-figura { padding: 0; border-width: 2px; }
   .mj.mj-medidas .mj-panel { padding: .5rem; }
 }
 @media ((min-width: 768px) or (orientation: landscape)) and (max-height: 520px) { .mj-medidas .mj-opcion { box-shadow: none; } }

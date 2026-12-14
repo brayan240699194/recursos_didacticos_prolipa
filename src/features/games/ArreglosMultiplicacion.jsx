@@ -73,31 +73,31 @@ const ESTILOS = `
 .mj-arreglos .mj-ayuda-t { font-size: .85em; opacity: .85; }
 .mj-arreglos .mj-ayuda-op { font-size: 1.5em; font-weight: 900; padding: 0 .75rem; border-radius: .75rem; background: #ffedd5; }
 :root.oscuro .mj-arreglos .mj-ayuda-op { background: #4a2a12; }
-.mj.mj-arreglos { background: linear-gradient(160deg, #fff7ed 0%, #fffbeb 60%, #f0f9ff 100%); border: 3px solid #fed7aa; }
+.mj.mj-arreglos { background: linear-gradient(160deg, #fff7ed 0%, #fffbeb 60%, #f0f9ff 100%); border: 2px solid #fed7aa; }
 :root.oscuro .mj.mj-arreglos { background: linear-gradient(160deg, #35210f 0%, #262515 70%, #172a33 100%); border-color: #c2410c; }
-.vista-completa .ajuste-caja > .modo-juego > .mj.mj-arreglos { background: linear-gradient(160deg, #fff7ed 0%, #fffbeb 60%, #f0f9ff 100%) !important; border: 3px solid #fed7aa !important; border-radius: 1.5rem; }
+.vista-completa .ajuste-caja > .modo-juego > .mj.mj-arreglos { background: linear-gradient(160deg, #fff7ed 0%, #fffbeb 60%, #f0f9ff 100%) !important; border: 2px solid #fed7aa !important; border-radius: 1.5rem; }
 :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .mj.mj-arreglos { background: linear-gradient(160deg, #35210f 0%, #262515 70%, #172a33 100%) !important; border-color: #c2410c !important; }
-.mj-arreglos .mj-marcador .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
-.mj.mj-arreglos .mj-pregunta { background: #ea580c; color: #fff; border-radius: 1.25rem; box-shadow: 0 4px 0 #c2410c; }
+.mj-arreglos .mj-marcador .chip { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; font-weight: 900; }
+.mj.mj-arreglos .mj-pregunta { background: #c2410c; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #c2410c; }
 .mj-arreglos .mj-pregunta span { color: #ffedd5; }
 .mj-arreglos .mj-pregunta button { background: #fff; color: #ea580c; }
-.mj.mj-arreglos .mj-figura { background-color: #fffdf0; background-image: linear-gradient(#fde68a66 1px, transparent 1px), linear-gradient(90deg, #fde68a66 1px, transparent 1px); background-size: 20px 20px; border: 4px solid #fb923c; box-shadow: 0 7px 0 #f97316; }
-:root.oscuro .mj.mj-arreglos .mj-figura { background-color: #e8e6d6; background-image: linear-gradient(#d6d0a866 1px, transparent 1px), linear-gradient(90deg, #d6d0a866 1px, transparent 1px); border-color: #c2410c; box-shadow: 0 7px 0 #7c2d12; }
-.vista-completa .ajuste-caja > .modo-juego .mj-arreglos .mj-panel, .mj.mj-arreglos .mj-panel { background: #fff; border: 3px solid #7dd3fc; border-radius: 1.5rem; box-shadow: 0 5px 0 #38bdf8; padding: .75rem; }
-:root.oscuro .mj.mj-arreglos .mj-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego .mj-arreglos .mj-panel { background: #23262b; border-color: #0e7490; box-shadow: 0 5px 0 #155e75; }
+.mj.mj-arreglos .mj-figura { background-color: #fffdf0; background-image: linear-gradient(#fde68a66 1px, transparent 1px), linear-gradient(90deg, #fde68a66 1px, transparent 1px); background-size: 20px 20px; border: 2px solid #fb923c; box-shadow: 0 11px 24px -9px #f97316; }
+:root.oscuro .mj.mj-arreglos .mj-figura { background-color: #e8e6d6; background-image: linear-gradient(#d6d0a866 1px, transparent 1px), linear-gradient(90deg, #d6d0a866 1px, transparent 1px); border-color: #c2410c; box-shadow: 0 11px 24px -9px #7c2d12; }
+.vista-completa .ajuste-caja > .modo-juego .mj-arreglos .mj-panel, .mj.mj-arreglos .mj-panel { background: #fff; border: 2px solid #7dd3fc; border-radius: 1.5rem; box-shadow: 0 9px 20px -7px #38bdf8; padding: .75rem; }
+:root.oscuro .mj.mj-arreglos .mj-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego .mj-arreglos .mj-panel { background: #23262b; border-color: #0e7490; box-shadow: 0 9px 20px -7px #155e75; }
 .mj-arreglos .mj-estado:not(.mj-rojo) { color: #c2410c; } :root.oscuro .mj-arreglos .mj-estado:not(.mj-rojo) { color: #fdba74; }
-.mj-arreglos .mj-opcion { --k: #ea580c; border-color: var(--k); border-width: 3px; border-radius: 1.25rem; font-weight: 900; background: color-mix(in srgb, var(--k) 12%, var(--mj-tarjeta)); box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 70%, transparent); }
+.mj-arreglos .mj-opcion { --k: #ea580c; border-color: var(--k); border-width: 2px; border-radius: 1.25rem; font-weight: 900; background: color-mix(in srgb, var(--k) 12%, var(--mj-tarjeta)); box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, transparent); }
 .mj-arreglos .mj-opcion:nth-child(4n+2) { --k: #0ea5e9; } .mj-arreglos .mj-opcion:nth-child(4n+3) { --k: #22c55e; } .mj-arreglos .mj-opcion:nth-child(4n+4) { --k: #a855f7; }
 .mj-arreglos .mj-opcion:not(:disabled):hover { background: color-mix(in srgb, var(--k) 24%, var(--mj-tarjeta)); border-color: var(--k); }
 .mj-arreglos .mj-opcion:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
-.mj-arreglos .mj-opcion.mj-bien { background: #22c55e; border-color: #15803d !important; box-shadow: 0 4px 0 #15803d; color: #fff; }
+.mj-arreglos .mj-opcion.mj-bien { background: #15803d; border-color: #15803d !important; box-shadow: 0 8px 18px -6px #15803d; color: #fff; }
 .mj-arreglos .mj-opcion.mj-mal { opacity: .45; box-shadow: none; }
-.mj-arreglos .mj-paso button { border: 3px solid #fb923c; border-radius: 1rem; background: #ffedd5; color: #9a3412; font-weight: 900; box-shadow: 0 3px 0 #f97316; }
+.mj-arreglos .mj-paso button { border: 2px solid #fb923c; border-radius: 1rem; background: #ffedd5; color: #9a3412; font-weight: 900; box-shadow: 0 7px 16px -5px #f97316; }
 .mj-arreglos .mj-paso button:active { transform: translateY(2px); box-shadow: none; }
 @media (max-width: 640px) {
   .mj.mj-arreglos { padding: .5rem; border-width: 2px; }
   .vista-completa .ajuste-caja > .modo-juego > .mj.mj-arreglos { border-radius: 0; border-width: 0 !important; }
-  .mj.mj-arreglos .mj-figura { padding: 0; border-width: 3px; }
+  .mj.mj-arreglos .mj-figura { padding: 0; border-width: 2px; }
   .mj.mj-arreglos .mj-panel { padding: .5rem; }
 }
 @media ((min-width: 768px) or (orientation: landscape)) and (max-height: 520px) { .mj-arreglos .mj-opcion { box-shadow: none; } }

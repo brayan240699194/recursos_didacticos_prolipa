@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { Eraser, MessageSquareText } from 'lucide-react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import MarcoRondas, { Comprobar, EscenaJuego, Opciones, PistaTeclado } from './MarcoRondas.jsx';
+import { PALETAS, cssRondasInfantil } from './marcoInfantil.js';
 import { INTENTOS_RONDA, MODOS, configDe, evaluarRespuesta, explicacionRonda, generarPartida, pistaRonda } from '../../dominio/juegos/oracionesLogica.js';
+
+const TEMA = cssRondasInfantil('mj-oraciones', PALETAS.turquesa);
 
 // Armar oraciones: ordenar palabras para formar una oración y elegir sus signos (punto, ¿ ? o ¡ !).
 // El docente puede escribir sus oraciones con sus signos: «El gato duerme.», «¿Dónde vive el cóndor?».
@@ -18,11 +21,22 @@ const ESTILOS = `
 @media (max-height: 700px) { .or-frase { min-height: 4.2rem; padding: .3rem; gap: .3rem; } .or-chip { padding: .25rem .5rem; font-size: .95rem; } .or-pool { gap: .3rem; } .or-final { font-size: 1.2rem; } }
 .or-pool { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
 @media ((min-width: 768px) or (orientation: landscape)) and (max-height: 520px) { .or-frase { min-height: 4rem; padding: .3rem; } .or-chip { padding: .2rem .5rem; font-size: .95rem; border-radius: .6rem; } .or-final { font-size: 1.05rem; } }
-.or-pool .or-chip { min-height: 3rem; padding: .55rem 1.05rem; font-size: 1.45rem; border-radius: 1rem; border-color: var(--mj-acento); background: color-mix(in srgb, var(--mj-acento) 12%, var(--mj-tarjeta)); box-shadow: 0 3px 0 var(--mj-acento); }
+.or-pool .or-chip { min-height: 3rem; padding: .55rem 1.05rem; font-size: 1.45rem; border-radius: 1rem; border-color: var(--mj-acento); background: color-mix(in srgb, var(--mj-acento) 12%, var(--mj-tarjeta)); box-shadow: 0 7px 16px -5px var(--mj-acento); }
 .or-pool .or-chip:not(:disabled):active { transform: translateY(2px); box-shadow: 0 1px 0 var(--mj-acento); }
 .or-pool .or-chip:disabled { box-shadow: none; }
 @media (max-height: 700px) { .or-pool .or-chip { min-height: 2.75rem; padding: .4rem .85rem; font-size: 1.3rem; } }
 @media ((min-width: 768px) or (orientation: landscape)) and (max-height: 520px) { .or-pool .or-chip { min-height: 2.5rem; padding: .3rem .7rem; font-size: 1.15rem; } }
+.modo-juego .mj-figura .or-frase { gap: clamp(.35rem, 2.5cqmin, 1rem); min-height: 100%; }
+.modo-juego .mj-figura .or-frase .or-chip { font-size: clamp(1.15rem, 10cqmin, 2.8rem); padding: .25em .65em; border-width: 2px; border-radius: .8em; background: #fff; color: #134e4a; border-color: var(--mj-acento); box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--mj-acento) 70%, #000); }
+.modo-juego .mj-figura .or-final { font-size: clamp(1.5rem, 14cqmin, 3.8rem); line-height: 1.15; padding-inline: 1rem; color: #134e4a; }
+.modo-juego .mj-figura .or-vacio { font-size: clamp(1rem, 6cqmin, 1.6rem); border: 3px dashed color-mix(in srgb, var(--mj-acento) 55%, transparent); border-radius: 1rem; padding: .5em 1em; }
+:root.oscuro .modo-juego .mj-figura .or-frase .or-chip { background: #f0fdfa; }
+@keyframes or-pon { from { opacity: 0; transform: scale(.5) translateY(-16px); } 70% { opacity: 1; transform: scale(1.1); } }
+@keyframes or-sale { from { opacity: 0; transform: scale(.85); } }
+.or-puesta { animation: or-pon .38s cubic-bezier(.34,1.56,.64,1) backwards; }
+.or-final { animation: mj-pop .5s ease-out; }
+.or-pool .or-chip { animation: or-sale .3s ease-out backwards; }
+@media (prefers-reduced-motion: reduce) { .or-puesta, .or-final, .or-pool .or-chip { animation: none; } }
 `;
 
 function Ronda({ ronda, ctx }) {
@@ -33,7 +47,6 @@ function Ronda({ ronda, ctx }) {
         escena={<p className="or-frase or-final">{ctx.resuelta ? ronda.final : `▢ ${ronda.palabras.join(' ')} ▢`}</p>}>
         <Opciones ctx={ctx} texto items={['Termina con punto ( . )', 'Es pregunta ( ¿ ? )', 'Es exclamación ( ¡ ! )'].map((t, k) => ({ contenido: t, aria: `Opción ${k + 1}: ${t}` }))} columnas={1} />
         <PistaTeclado ctx={ctx}>Teclas 1 a 3</PistaTeclado>
-        <style>{ESTILOS}</style>
       </EscenaJuego>
     );
   }
@@ -52,7 +65,6 @@ function Ronda({ ronda, ctx }) {
       </div>
       <Comprobar onClick={() => ctx.responder(puestas)} deshabilitado={elegidas.length === 0} />
       <Boton tamano="sm" variante="secundario" onClick={() => setElegidas([])} disabled={!elegidas.length} className="min-h-12! w-full"><Eraser className="size-5" aria-hidden="true" /> Borrar</Boton>
-      <style>{ESTILOS}</style>
     </EscenaJuego>
   );
 }
@@ -62,6 +74,8 @@ export default function ArmarOraciones({ actividad, onComplete }) {
   const juego = {
     icono: MessageSquareText,
     color: '#0d9488',
+    clase: 'mj-oraciones',
+    estilos: TEMA + ESTILOS, // en la tarjeta: los hijos del panel no se montan al calificar
     titulo: actividad.titulo || 'Armar oraciones',
     instruccion: actividad.instruccion || 'Ordena las palabras y elige los signos de cada oración.',
     reglas: [`${cfg.rondas} rondas`, `${INTENTOS_RONDA} intentos por ronda`, MODOS[cfg.modo]],

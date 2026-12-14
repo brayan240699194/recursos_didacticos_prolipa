@@ -4,6 +4,7 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from './comun.jsx';
+import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
 import { puntosAcierto } from '../../dominio/camara/puntuacion.js';
 import {
   ALTO_DIANA,
@@ -368,12 +369,13 @@ function Partida({ rondas, onComplete, onRepetir }) {
   const fondoId = `${uid}-escena`;
 
   return (
-    <div className="tarjeta overflow-hidden">
+    <div className="tarjeta overflow-hidden ki-franco">
+      <style>{cssMarcoInfantil('ki-franco', PALETAS.indigo)}</style>
       <style>{ESTILOS}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} combo={racha} tiempo={tiempo} progreso={`${i + 1}/${total}`} />
 
-      <div className="mb-2 flex items-center gap-2 rounded-2xl bg-lime-50 p-2.5">
+      <div className="ki-consigna mb-2 flex items-center gap-2">
         <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
         <h2 className="flex-1 text-center text-xl leading-snug font-black text-lime-950 sm:text-2xl">{ronda.pregunta}</h2>
         {racha > 1 && (
@@ -387,7 +389,7 @@ function Partida({ rondas, onComplete, onRepetir }) {
         <svg
           ref={svg}
           viewBox={`0 0 ${W} ${H}`}
-          className="block w-full cursor-none touch-none rounded-3xl shadow-inner ring-4 ring-[#365314]/30 select-none"
+          className="block size-full cursor-none touch-none rounded-3xl shadow-inner ring-4 ring-[#365314]/30 select-none"
           role="img"
           aria-label={`Campo de tiro. Carteles: ${ronda.opciones.map((o) => o.texto).join(', ')}.`}
           onPointerDown={(ev) => {
@@ -522,7 +524,7 @@ function Partida({ rondas, onComplete, onRepetir }) {
       <p role="status" aria-live="assertive" className={`mt-2 min-h-7 text-center text-base font-black ${aviso?.tipo === 'ok' ? 'text-emerald-700' : aviso?.tipo === 'mal' ? 'text-rose-700' : 'text-suave'}`}>
         {mensaje}
       </p>
-      <p className="flex items-center justify-center gap-1.5 text-xs font-bold text-suave">
+      <p className="flex items-center justify-center gap-1.5 text-xs font-bold text-suave pointer-coarse:hidden">
         <Keyboard className="size-4" aria-hidden="true" /> Flechas o WASD para apuntar · Espacio para disparar
       </p>
     </div>

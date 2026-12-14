@@ -4,6 +4,7 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, Marcador } from '../games/comun.jsx';
+import { PALETAS, cssMarcoInfantil } from '../games/marcoInfantil.js';
 import ModoCamara, { BotonCambiarModo, Escenario } from './Escenario.jsx';
 import { aciertosNetos, puntosAcierto, rapidezDe } from '../../dominio/camara/puntuacion.js';
 import { ALTO_RANURAS, VIDAS_SECUENCIA, configDe, evaluarColocacion, generarPartida, posCartaInicial, posRanura, ranuraBajo, tarjetaCercana, textoPista } from '../../dominio/juegos/secuenciaPinzaLogica.js';
@@ -19,6 +20,20 @@ import { ALTO_RANURAS, VIDAS_SECUENCIA, configDe, evaluarColocacion, generarPart
 
 const SEG_REFERENCIA = 8;
 const COLOR = '#16a34a';
+
+// Estilo infantil (turquesa) y animaciones: solo CSS, no tocan la lógica. Las fichas que arrastra el bucle se mueven
+// por su contenedor (left/top); aquí solo se anima la ficha de adentro.
+const ESTILOS_TEMA = `${cssMarcoInfantil('ki-sec', PALETAS.turquesa)}
+@keyframes ki-sec-pop { from { opacity: 0; transform: scale(.6) rotate(-6deg); } 70% { opacity: 1; transform: scale(1.06) rotate(1deg); } to { opacity: 1; transform: none; } }
+@keyframes ki-sec-salto { 0% { transform: none; } 30% { transform: translateY(-10px) scale(1.1); } 60% { transform: translateY(0) scale(.96); } 100% { transform: none; } }
+@keyframes ki-sec-baja { from { opacity: 0; transform: translateY(-10px) scale(.97); } to { opacity: 1; transform: none; } }
+.ki-sec .ki-consigna { animation: ki-sec-baja .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-sec .sq-ficha { border-width: 2px; border-radius: 1rem; box-shadow: 0 9px 20px -7px #0f766e, 0 8px 14px #0f172a33; animation: ki-sec-pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-sec .sq-ficha:not(.ring-4) { border-color: #2dd4bf; }
+.ki-sec .sq-ficha.sq-mal { animation: sq-mal .45s ease-in-out; }
+.ki-sec .sq-bien { animation: ki-sec-salto .55s cubic-bezier(.34,1.56,.64,1); }
+@media (prefers-reduced-motion: reduce) { .ki-sec .ki-consigna, .ki-sec .sq-ficha, .ki-sec .sq-ficha.sq-mal, .ki-sec .sq-bien { animation: none; } }
+`;
 
 function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }) {
   const cfg = useMemo(() => configDe(actividad), [actividad]);
@@ -160,7 +175,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const instruccion = actividad.instruccion || `Ordena las etapas: ${nombre}.`;
 
   return (
-    <div className="tarjeta overflow-hidden">
+    <div className="tarjeta overflow-hidden ki-sec">
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} combo={racha} progreso={`${colocadasN}/${n}`} />
 
@@ -177,7 +192,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         <BotonCambiarModo onConfirmar={volver} />
       </div>
 
-      <div className="mb-3 flex items-center gap-2">
+      <div className="ki-consigna mb-3 flex items-center gap-2">
         <BotonEscuchar texto={instruccion} etiqueta="Escuchar instrucciones" />
         <h2 className="flex-1 text-lg leading-snug font-black sm:text-xl">{instruccion}</h2>
       </div>
@@ -232,7 +247,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                     className={`pointer-events-none absolute w-max ${enMano ? 'z-20' : 'z-10'}`} style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: 'translate(-50%,-50%)', maxWidth: `${Math.min(40, 92 / (n <= 3 ? n : Math.ceil(n / 2)))}%` }}>
                     <div
                       key={rebota?.id === rango ? rebota.n : 'q'}
-                      className={`flex min-h-[clamp(3rem,calc(8*var(--u)),5rem)] items-center gap-[calc(1*var(--u))] rounded-xl border-2 bg-[#ffffff] px-[calc(2*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.85rem,calc(2.8*var(--u)),1.6rem)] leading-tight font-extrabold text-[#1e293b] shadow-lg transition-transform ${enMano ? 'scale-110 rotate-[-3deg] border-emerald-500 shadow-2xl ring-4 ring-emerald-400' : 'border-[#cbd5e1]'} ${rebota?.id === rango ? 'sq-mal' : ''}`}
+                      className={`sq-ficha flex min-h-[clamp(3rem,calc(8*var(--u)),5rem)] items-center gap-[calc(1*var(--u))] rounded-xl border-2 bg-[#ffffff] px-[calc(2*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.85rem,calc(2.8*var(--u)),1.6rem)] leading-tight font-extrabold text-[#1e293b] shadow-lg transition-transform ${enMano ? 'scale-110 rotate-[-3deg] border-emerald-500 shadow-2xl ring-4 ring-emerald-400' : 'border-[#cbd5e1]'} ${rebota?.id === rango ? 'sq-mal' : ''}`}
                     >
                       <span aria-hidden="true">{e[0]}</span>
                       <span>{e[1]}</span>
@@ -251,6 +266,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       </p>
       <p className="sr-only">Etapas por ordenar: {etapas.filter((_, i) => !colocadas.has(i)).map((e) => e[1]).join(', ') || 'ninguna'}.</p>
 
+      <style>{ESTILOS_TEMA}</style>
       <style>{`
         @keyframes sq-bien { 0% { transform: scale(1) } 40% { transform: scale(1.08) } 100% { transform: scale(1) } }
         .sq-bien { animation: sq-bien .4s cubic-bezier(.34,1.56,.64,1) }

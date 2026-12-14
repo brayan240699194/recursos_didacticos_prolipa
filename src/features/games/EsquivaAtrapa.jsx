@@ -503,7 +503,8 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
     estado === 'preparar' ? '¡Prepárate! Ya caen los meteoros…' : 'Atrapa la respuesta correcta y esquiva las demás.';
 
   return (
-    <div className="tarjeta overflow-hidden" key={partida}>
+    <div className="tarjeta overflow-hidden inf-espacio" key={partida}>
+      <style>{ESTILOS_INFANTIL}</style>
       <style>{CSS}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha}>
@@ -545,7 +546,7 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
         )}
       </Marcador>
 
-      <div className="mb-3 flex items-start gap-2">
+      <div className="inf-cinta mb-3 flex items-start gap-2">
         <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
         <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
       </div>
@@ -687,3 +688,31 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
     </div>
   );
 }
+
+const ESTILOS_INFANTIL = `
+/* Estilo infantil (índigo): fondo suave, cinta de la pregunta de color fuerte, chips amarillos, escena con borde y botones que se hunden. */
+.tarjeta.inf-espacio, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-espacio { background: linear-gradient(160deg, #eef2ff 0%, #e0f2fe 60%, #ede9fe 100%) !important; border: 2px solid #c7d2fe !important; }
+:root.oscuro .tarjeta.inf-espacio, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-espacio { background: linear-gradient(160deg, #1b1d36 0%, #15253a 60%, #211b3a 100%) !important; border-color: #3730a3 !important; }
+.inf-espacio .inf-cinta { align-items: center; background: #4f46e5; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #3730a3; padding: .45rem .7rem; }
+.inf-espacio .inf-cinta h2 { color: #fff; }
+.inf-espacio .inf-cinta > button { background: #fff; color: #4f46e5; }
+.inf-espacio > .mb-3.space-y-2 .tabular-nums, .inf-espacio .chip:not(button) { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; font-weight: 900; }
+.inf-espacio > .mb-3.space-y-2 .tabular-nums { padding: .05rem .6rem; }
+.inf-espacio > .mb-3.space-y-2 > div > div:first-child { flex: 1 1 auto; white-space: normal; }
+.inf-espacio > .mb-3.space-y-2 > div > div:first-child .chip { white-space: normal; }
+.inf-espacio .chip:not(button) :is(span, svg) { color: inherit; }
+.inf-espacio :is(button.underline, button.chip, .mb-3.space-y-2 button) { --k: #4f46e5; display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .7rem; border: 2px solid var(--k); border-radius: 999px; background: color-mix(in srgb, var(--k) 14%, var(--color-superficie)); color: var(--k); font-weight: 900; text-decoration: none; box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 70%, transparent); transition: transform .1s, box-shadow .1s; }
+.inf-espacio .mb-3.space-y-2 button { padding: 0; justify-content: center; border-radius: .9rem; }
+:root.oscuro .inf-espacio :is(button.underline, button.chip, .mb-3.space-y-2 button) { color: #a5b4fc; border-color: #a5b4fc; }
+.inf-espacio :is(button.underline, button.chip, .mb-3.space-y-2 button):hover { transform: translateY(-1px); }
+.inf-espacio :is(button.underline, button.chip, .mb-3.space-y-2 button):active { transform: translateY(2px); box-shadow: none; }
+.inf-espacio .escenario { border: 2px solid #818cf8; border-radius: 1.6rem; box-shadow: 0 11px 24px -9px #4338ca; }
+:root.oscuro .inf-espacio .escenario { border-color: #4338ca; box-shadow: 0 11px 24px -9px #3730a3; }
+.inf-espacio [role="status"].text-suave, .inf-espacio [role="status"] .text-suave { color: #4338ca; }
+:root.oscuro .inf-espacio [role="status"].text-suave, :root.oscuro .inf-espacio [role="status"] .text-suave { color: #a5b4fc; }
+@media (max-width: 640px) {
+  .tarjeta.inf-espacio, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-espacio { padding: .5rem !important; border-width: 2px !important; }
+  .inf-espacio .escenario { border-width: 2px; border-radius: 1.25rem; box-shadow: 0 9px 20px -7px #4338ca; }
+  .inf-espacio .inf-cinta { padding: .35rem .5rem; }
+}
+`;

@@ -16,7 +16,6 @@ const TIPOS = {
   'opcion-multiple': lazy(() => import('./activities/MultipleChoice.jsx')),
   'ordenar-palabras': lazy(() => import('./activities/WordOrder.jsx')),
   robot: lazy(() => import('../robotics/LogicGame.jsx')),
-  simulador: lazy(() => import('../science/Simulator.jsx')),
   patron: lazy(() => import('./activities/Pattern.jsx')),
   memoria: lazy(() => import('./activities/Memory.jsx')),
   dictado: lazy(() => import('../spelling/Dictation.jsx')),
@@ -67,12 +66,8 @@ const TIPOS = {
   'oraciones': lazy(() => import('../games/ArmarOraciones.jsx')),
   'mapa': lazy(() => import('../games/MapaEcuador.jsx')),
   'mapa-america': lazy(() => import('../games/MapaAmerica.jsx')),
-  'tiempo': lazy(() => import('../games/LineaTiempo.jsx')),
-  'partes': lazy(() => import('../games/PartesFunciones.jsx')),
   'calendario': lazy(() => import('../games/Calendario.jsx')),
-  'emociones': lazy(() => import('../games/Emociones.jsx')),
   'ingles': lazy(() => import('../games/InglesImagenes.jsx')),
-  'sudoku': lazy(() => import('../games/SudokuMini.jsx')),
   'camara-secuencia': lazy(() => import('../games/../camara/OrdenarSecuenciaPinza.jsx')),
   'camara-escalada': lazy(() => import('../camara/EscaladaConocimiento.jsx')),
   'camara-baldosas': lazy(() => import('../camara/BaldosasGigantes.jsx')),
@@ -97,7 +92,6 @@ export const NOMBRES_TIPO = {
   'opcion-multiple': 'Preguntas',
   'ordenar-palabras': 'Ordenar palabras',
   robot: 'Programa al robot',
-  simulador: 'Simulador',
   patron: 'Patrones',
   memoria: 'Memoria',
   dictado: 'Dictado',
@@ -143,12 +137,8 @@ export const NOMBRES_TIPO = {
   'oraciones': 'Armar oraciones',
   'mapa': 'Mapa del Ecuador',
   'mapa-america': 'Mapa de América',
-  'tiempo': 'Línea de tiempo',
-  'partes': 'Partes y funciones',
   'calendario': 'Calendario',
-  'emociones': 'Emociones',
   'ingles': 'Inglés con imágenes',
-  'sudoku': 'Sudoku mini',
   'camara-secuencia': 'Cámara: ordena la secuencia con la pinza',
   'camara-escalada': 'Cámara: escalada del conocimiento',
   'camara-baldosas': 'Cámara: dispara la respuesta',
@@ -159,7 +149,7 @@ export const NOMBRES_TIPO = {
   'salta-responde': 'Salta y responde',
   'camara-sino': 'Cámara: sí o no con la cabeza',
   'ritmo-palmas': 'Cofre de las palmas',
-  'dibuja-figura': 'Dibuja y colorea',
+  'dibuja-figura': 'Dibuja la figura',
   'voz-laberinto': 'Voz: laberinto de voz',
   francotirador: 'Francotirador de respuestas',
   'camara-portales': 'Cámara: laberinto de portales',
@@ -184,12 +174,8 @@ const JUEGOS = new Set([
   'oraciones',
   'mapa',
   'mapa-america',
-  'tiempo',
-  'partes',
   'calendario',
-  'emociones',
   'ingles',
-  'sudoku',
   'camara-secuencia',
   'camara-escalada',
   'camara-baldosas',
@@ -207,8 +193,8 @@ const JUEGOS = new Set([
   // @nuevos-juegos
 ]);
 export const esJuego = (tipo) => JUEGOS.has(tipo);
-/** Como `esJuego`, pero con la actividad entera: los simuladores (tiendita, circuito, ciclo del agua, fracciones) también es un juego a pantalla completa. */
-export const esJuegoDe = (act) => JUEGOS.has(act?.tipo) || act?.tipo === 'simulador';
+/** Como `esJuego`, pero con la actividad entera. */
+export const esJuegoDe = (act) => JUEGOS.has(act?.tipo);
 
 export default function ActivityRenderer({ actividad, onComplete, ajustar = false }) {
   const marco = useRef(null);

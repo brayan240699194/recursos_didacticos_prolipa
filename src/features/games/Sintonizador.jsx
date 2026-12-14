@@ -450,11 +450,12 @@ export default function Sintonizador({ actividad, onComplete }) {
   const puedeConfirmar = estado === 'jugar' && sintonia >= 0 && !yaProbada;
 
   return (
-    <div className="tarjeta overflow-hidden">
+    <div className="tarjeta overflow-hidden inf-radio">
+      <style>{ESTILOS_INFANTIL}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />
 
-      <div className="mb-3 flex items-start gap-2">
+      <div className="inf-cinta mb-3 flex items-start gap-2">
         <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
         <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
       </div>
@@ -651,3 +652,31 @@ export default function Sintonizador({ actividad, onComplete }) {
     </div>
   );
 }
+
+const ESTILOS_INFANTIL = `
+/* Estilo infantil (rosa): fondo suave, cinta de la pregunta de color fuerte, chips amarillos, escena con borde y botones que se hunden. */
+.tarjeta.inf-radio, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-radio { background: linear-gradient(160deg, #fdf2f8 0%, #fef9c3 60%, #fce7f3 100%) !important; border: 2px solid #fbcfe8 !important; }
+:root.oscuro .tarjeta.inf-radio, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-radio { background: linear-gradient(160deg, #2c1825 0%, #2a2418 60%, #2e1a26 100%) !important; border-color: #831843 !important; }
+.inf-radio .inf-cinta { align-items: center; background: #be185d; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #9d174d; padding: .45rem .7rem; }
+.inf-radio .inf-cinta h2 { color: #fff; }
+.inf-radio .inf-cinta > button { background: #fff; color: #db2777; }
+.inf-radio > .mb-3.space-y-2 .tabular-nums, .inf-radio .chip:not(button) { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; font-weight: 900; }
+.inf-radio > .mb-3.space-y-2 .tabular-nums { padding: .05rem .6rem; }
+.inf-radio > .mb-3.space-y-2 > div > div:first-child { flex: 1 1 auto; white-space: normal; }
+.inf-radio > .mb-3.space-y-2 > div > div:first-child .chip { white-space: normal; }
+.inf-radio .chip:not(button) :is(span, svg) { color: inherit; }
+.inf-radio :is(button.underline, button.chip, .mb-3.space-y-2 button) { --k: #db2777; display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .7rem; border: 2px solid var(--k); border-radius: 999px; background: color-mix(in srgb, var(--k) 14%, var(--color-superficie)); color: var(--k); font-weight: 900; text-decoration: none; box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 70%, transparent); transition: transform .1s, box-shadow .1s; }
+.inf-radio .mb-3.space-y-2 button { padding: 0; justify-content: center; border-radius: .9rem; }
+:root.oscuro .inf-radio :is(button.underline, button.chip, .mb-3.space-y-2 button) { color: #f9a8d4; border-color: #f9a8d4; }
+.inf-radio :is(button.underline, button.chip, .mb-3.space-y-2 button):hover { transform: translateY(-1px); }
+.inf-radio :is(button.underline, button.chip, .mb-3.space-y-2 button):active { transform: translateY(2px); box-shadow: none; }
+.inf-radio .escenario { border: 2px solid #f472b6; border-radius: 1.6rem; box-shadow: 0 11px 24px -9px #be185d; }
+:root.oscuro .inf-radio .escenario { border-color: #be185d; box-shadow: 0 11px 24px -9px #831843; }
+.inf-radio [role="status"].text-suave, .inf-radio [role="status"] .text-suave { color: #be185d; }
+:root.oscuro .inf-radio [role="status"].text-suave, :root.oscuro .inf-radio [role="status"] .text-suave { color: #f9a8d4; }
+@media (max-width: 640px) {
+  .tarjeta.inf-radio, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-radio { padding: .5rem !important; border-width: 2px !important; }
+  .inf-radio .escenario { border-width: 2px; border-radius: 1.25rem; box-shadow: 0 9px 20px -7px #be185d; }
+  .inf-radio .inf-cinta { padding: .35rem .5rem; }
+}
+`;

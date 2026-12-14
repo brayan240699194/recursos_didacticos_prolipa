@@ -184,7 +184,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     const esCorrecta = ronda.correcta === lado;
     const marcada = resultado && (resultado.lado === lado || (!resultado.ok && esCorrecta));
     const tono = !marcada
-      ? 'border-[#ffffffcc] bg-[#ffffffeb] text-[#1e1b4b]'
+      ? `cb-op cb-${lado} border-[#ffffffcc] bg-[#ffffffeb] text-[#1e1b4b]`
       : esCorrecta
         ? 'cb-salta border-emerald-500 bg-emerald-500 text-white'
         : 'cb-sacude border-rose-500 bg-rose-500 text-white';
@@ -221,7 +221,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
           : MENSAJES.cargando);
 
   return (
-    <div className="tarjeta overflow-hidden">
+    <div className="tarjeta cb-tema overflow-hidden">
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} combo={racha} tiempo={tiempo} progreso={`${i + 1}/${total}`} />
 
@@ -235,7 +235,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         <BotonCambiarModo onConfirmar={volver} />
       </div>
 
-      <div key={`p${i}`} className="cb-entra mb-3 flex items-center gap-2 rounded-2xl bg-violet-50 p-3">
+      <div key={`p${i}`} className="cb-entra cb-preg mb-3 flex items-center gap-2 rounded-2xl bg-violet-50 p-3">
         <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
         <h2 className="flex-1 text-center text-2xl leading-snug font-black text-violet-950 sm:text-3xl">{ronda.pregunta}</h2>
       </div>
@@ -314,6 +314,22 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         @keyframes cb-salta { 0% { transform: scale(1) } 40% { transform: scale(1.12) } 100% { transform: scale(1) } }
         .cb-salta { animation: cb-salta .45s cubic-bezier(.34,1.56,.64,1) }
         @media (prefers-reduced-motion: reduce) { .cb-entra, .cb-sacude, .cb-salta { animation: none } }
+        /* Tema infantil: degradado suave, consigna en cinta fuerte, escena con borde de 4 px y sombra sólida, respuestas de color que se hunden. */
+        .tarjeta.cb-tema { background: linear-gradient(160deg, #dcfce7 0%, #f0fdf4 55%, #fef9c3 100%); border: 2px solid #bbf7d0; }
+        :root.oscuro .tarjeta.cb-tema { background: linear-gradient(160deg, #13241a 0%, #18202a 60%, #2a2418 100%); border-color: #166534; }
+        .vista-completa .ajuste-caja > .modo-juego > .tarjeta.cb-tema { background: linear-gradient(160deg, #dcfce7 0%, #f0fdf4 55%, #fef9c3 100%) !important; border: 2px solid #bbf7d0 !important; }
+        :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.cb-tema { background: linear-gradient(160deg, #13241a 0%, #18202a 60%, #2a2418 100%) !important; border-color: #166534 !important; }
+        .cb-tema .escenario { border: 2px solid #22c55e; box-shadow: 0 11px 24px -9px #15803d; }
+        :root.oscuro .cb-tema .escenario { border-color: #15803d; box-shadow: 0 11px 24px -9px #14532d; }
+        .cb-tema .cb-op { --k: #ec4899; border-color: var(--k); background: color-mix(in srgb, var(--k) 16%, #ffffff); color: color-mix(in srgb, var(--k) 55%, #0f172a); box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--k) 75%, #000); }
+        .cb-tema .cb-op:not(:disabled):active { transform: translateY(5px); box-shadow: none; }
+        @media (max-width: 640px) { .tarjeta.cb-tema { padding: .5rem; border-width: 2px; } .cb-tema .escenario { border-width: 2px; box-shadow: 0 9px 20px -7px #15803d; } }
+        .cb-tema .cb-preg { background: #16a34a; box-shadow: 0 8px 18px -6px #166534; }
+        .cb-tema .cb-preg h2 { color: #fff; }
+        .cb-tema .cb-preg button { background: #fff; color: #16a34a; }
+        .cb-tema .cb-op.cb-der { --k: #0ea5e9; }
+        .cb-tema .escenario { background: linear-gradient(180deg, #15803d, #052e16); }
+        .cb-tema .chip.bg-orange-100 { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; }
       `}</style>
     </div>
   );

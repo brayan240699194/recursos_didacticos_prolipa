@@ -4,6 +4,7 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { Chispas, FinJuego, Marcador } from '../games/comun.jsx';
+import { cssMarcoInfantil, PALETAS } from '../games/marcoInfantil.js';
 import ModoCamara, { BotonCambiarModo, Escenario } from './Escenario.jsx';
 import { aciertosNetos, puntosAcierto, rapidezDe } from '../../dominio/camara/puntuacion.js';
 import { mezclar } from '../../dominio/comun/utilidades.js';
@@ -195,7 +196,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   }
 
   return (
-    <div className="tarjeta overflow-hidden">
+    <div className="tarjeta ki-globos overflow-hidden">
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} combo={racha} progreso={`Ronda ${r + 1}/${rondas.length}`} />
 
@@ -213,7 +214,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       </div>
 
       <div key={`c${r}`} className="gc-entra mb-3">
-        <div key={sacude} className={`flex items-center gap-2 rounded-2xl bg-amber-50 p-3 ${sacude ? 'gc-sacude' : ''}`}>
+        <div key={sacude} className={`ki-consigna flex items-center gap-2 rounded-2xl bg-amber-50 p-3 ${sacude ? 'gc-sacude' : ''}`}>
           <BotonEscuchar texto={rondas[r].consigna} etiqueta="Escuchar la consigna" />
           <h2 className="flex-1 text-center text-xl leading-snug font-black text-amber-950 sm:text-2xl">
             <PartyPopper className="mr-1 inline size-6 align-[-4px] text-rose-600" aria-hidden="true" />
@@ -248,7 +249,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                   >
                     <div className="gc-globo relative" style={{ animationDelay: `${-(g.id % 4) * 0.4}s` }}>
                       <div
-                        className="flex aspect-[0.85] w-full items-center justify-center rounded-[50%_50%_50%_50%/60%_60%_40%_40%] px-1.5 text-center text-sm leading-tight font-black break-words text-[#ffffff] shadow-lg sm:text-xl"
+                        className="gc-cuerpo flex aspect-[0.85] w-full items-center justify-center rounded-[50%_50%_50%_50%/60%_60%_40%_40%] px-1.5 text-center text-sm leading-tight font-black break-words text-[#ffffff] shadow-lg sm:text-xl"
                         style={{
                           background: `radial-gradient(circle at 30% 25%, rgba(255,255,255,.45), rgba(255,255,255,0) 32%), ${g.color}`,
                           textShadow: '0 1px 2px rgba(0,0,0,.45)',
@@ -289,20 +290,30 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       <p className="sr-only">Globos en pantalla: {globos.filter((g) => g.vivo).map((g) => g.t).join(', ')}.</p>
 
       <style>{`
-        @keyframes gc-entra { from { opacity: 0; transform: translateY(-8px) scale(.97) } to { opacity: 1; transform: none } }
-        .gc-entra { animation: gc-entra .35s ease-out both }
-        @keyframes gc-sacude { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-8px) } 45% { transform: translateX(7px) } 70% { transform: translateX(-4px) } }
+        @keyframes gc-entra { from { opacity: 0; transform: translateY(-14px) scale(.94) } 70% { opacity: 1; transform: translateY(2px) scale(1.02) } to { opacity: 1; transform: none } }
+        .gc-entra { animation: gc-entra .5s cubic-bezier(.34,1.56,.64,1) backwards }
+        @keyframes gc-sacude { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-9px) rotate(-1.5deg) } 45% { transform: translateX(8px) rotate(1.5deg) } 70% { transform: translateX(-4px) } 85% { transform: translateX(2px) } }
         .gc-sacude { animation: gc-sacude .45s ease-in-out }
         @keyframes gc-globo { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
         .gc-globo { transform-origin: 50% 100%; animation: gc-globo 2.4s ease-in-out infinite }
         @keyframes gc-nube { 0%,100% { transform: translateX(0) } 50% { transform: translateX(14px) } }
         .gc-nube { animation: gc-nube 8s ease-in-out infinite }
-        @keyframes gc-pum { from { transform: translate(-50%,-50%) scale(.4); opacity: 1 } to { transform: translate(-50%,-50%) scale(1.5); opacity: 0 } }
+        /* El centrado lo da la propiedad «translate» de Tailwind (-translate-x/y-1/2): aquí solo se escala con transform. */
+        @keyframes gc-pum { from { transform: scale(.4); opacity: 1 } to { transform: scale(1.6); opacity: 0 } }
         .gc-pum { animation: gc-pum .5s ease-out forwards }
-        @keyframes gc-x { 0% { transform: translate(-50%,-50%) scale(.3); opacity: 0 } 30% { transform: translate(-50%,-50%) scale(1.2); opacity: 1 } 100% { transform: translate(-50%,-80%) scale(1); opacity: 0 } }
+        @keyframes gc-x { 0% { transform: scale(.3); opacity: 0 } 30% { transform: scale(1.25); opacity: 1 } 100% { transform: translateY(-40%) scale(1); opacity: 0 } }
         .gc-x { animation: gc-x .85s ease-out forwards }
+        @keyframes gc-infla { from { opacity: 0; transform: scale(.2) } 60% { opacity: 1; transform: scale(1.12, .94) } 80% { transform: scale(.96, 1.04) } to { opacity: 1; transform: none } }
+        /* Estilo infantil (celeste): tarjeta, consigna en cinta, chips amarillos, cielo brillante y globos con brillo y borde blanco. */
+        ${cssMarcoInfantil('ki-globos', PALETAS.celeste)}
+        .ki-globos .ki-consigna h2 svg { color: #fde047; }
+        .ki-globos .escenario > .bg-gradient-to-br { background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 38%, #e0f2fe 78%, #bbf7d0 100%); }
+        .tarjeta.ki-globos > div > button.chip { background: var(--color-superficie); color: var(--color-tinta); box-shadow: inset 0 0 0 2px #7dd3fc, 0 7px 16px -5px #7dd3fc; }
+        .tarjeta.ki-globos > div > button.chip.bg-amber-100 { background: #fff; color: #3730a3; box-shadow: inset 0 0 0 2px #c7d2fe, 0 7px 16px -5px #a5b4fc; }
+        .ki-globos .gc-cuerpo { box-shadow: 0 0 0 3px rgba(255, 255, 255, .8), inset 0 -8px 0 rgba(0, 0, 0, .14), 0 10px 22px -8px rgba(15, 23, 42, .2); animation: gc-infla .55s cubic-bezier(.34,1.56,.64,1) backwards; }
+        .ki-globos .gc-pum { border-width: 6px; }
         @media (prefers-reduced-motion: reduce) {
-          .gc-entra, .gc-sacude, .gc-globo, .gc-nube, .gc-pum { animation: none }
+          .gc-entra, .gc-sacude, .gc-globo, .gc-nube, .gc-pum, .gc-x, .ki-globos .gc-cuerpo { animation: none }
           .gc-pum { opacity: 0 }
         }
       `}</style>

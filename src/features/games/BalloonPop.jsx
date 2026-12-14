@@ -284,10 +284,10 @@ export default function BalloonPop({ actividad, onComplete }) {
   const urgente = etapa === 'jugar' && (tiempo ?? 1) < 0.25;
 
   return (
-    <div className="tarjeta overflow-hidden" key={partida}>
+    <div className="tarjeta ki-globo overflow-hidden" key={partida}>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} combo={racha} tiempo={etapa === 'jugar' ? tiempo : resultado === 'tiempo' ? 0 : tiempo} progreso={`${i + 1}/${preguntas.length}`} />
-      <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3">
+      <div className="gl-cinta flex items-center gap-3 rounded-2xl p-3">
         <BotonEscuchar texto={p.pregunta} lang={actividad.idioma} etiqueta="Escuchar pregunta" />
         <p className="flex-1 text-lg font-black sm:text-xl">{p.pregunta}</p>
         {racha > 1 && (
@@ -333,7 +333,7 @@ export default function BalloonPop({ actividad, onComplete }) {
       </p>
 
       {etapa === 'resuelta' && (resultado === 'tiempo' || p.explicacion) && (
-        <div className="gl-entra mx-auto mt-2 max-w-lg rounded-2xl border-2 border-amber-300 bg-amber-50 p-3 text-center">
+        <div className="gl-entra gl-explica mx-auto mt-2 max-w-lg rounded-2xl p-3 text-center">
           {p.explicacion && <p className="font-bold text-amber-900">💡 {p.explicacion}</p>}
           <AvanceAuto ref={botonSeguir} ultima={i + 1 >= preguntas.length} ms={msAvance(p.explicacion)} onAvanzar={avanzar} className="mt-2" />
         </div>
@@ -351,6 +351,19 @@ export default function BalloonPop({ actividad, onComplete }) {
 }
 
 const ESTILOS = `
+/* Estilo infantil (índigo): fondo suave, cinta de la pregunta, chips amarillos y cielo enmarcado. */
+.tarjeta.ki-globo, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-globo { background: linear-gradient(160deg, #e0e7ff 0%, #fef9c3 60%, #fdf2f8 100%) !important; border: 2px solid #c7d2fe !important; }
+:root.oscuro .tarjeta.ki-globo, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-globo { background: linear-gradient(160deg, #1c1f45 0%, #1e1b3a 60%, #2a2118 100%) !important; border-color: #3730a3 !important; }
+.ki-globo > .space-y-2 > div > span.tabular-nums { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; padding: .1rem .7rem; font-weight: 900; }
+.ki-globo .gl-cinta { background: #4f46e5; color: #ffffff; box-shadow: 0 8px 18px -6px #3730a3; }
+.ki-globo .gl-cinta button { background: #ffffff; color: #4f46e5; }
+.ki-globo .gl-cielo { border: 2px solid #818cf8; box-shadow: 0 11px 24px -9px #4f46e5; margin-bottom: 7px; }
+.ki-globo .gl-cielo.gl-urgente { box-shadow: 0 11px 24px -9px #4f46e5, inset 0 0 0 4px #f43f5e88; }
+:root.oscuro .ki-globo .gl-cielo { border-color: #4338ca; box-shadow: 0 11px 24px -9px #312e81; }
+.ki-globo .gl-explica { background: #ffffff; border: 2px solid #fde047; box-shadow: 0 9px 20px -7px #facc15; }
+:root.oscuro .ki-globo .gl-explica { background: #23262b; border-color: #a16207; box-shadow: 0 9px 20px -7px #713f12; }
+:root.oscuro .ki-globo .gl-explica .text-amber-900 { color: #fde68a; }
+@media (max-width: 640px) { .tarjeta.ki-globo { padding: .5rem; border-width: 2px !important; } .ki-globo .gl-cielo { border-width: 2px; } }
 .gl-cielo { background: linear-gradient(#7dd3fc, #e0f2fe 65%, #f0f9ff); }
 :root.oscuro .gl-cielo { background: linear-gradient(#0b1430, #1d2b55 70%, #2a3a6a); }
 .gl-sol { background: radial-gradient(circle, #fde047 55%, #fde04700 72%); }

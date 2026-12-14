@@ -245,11 +245,11 @@ export default function ConnectPairs({ actividad, onComplete }) {
     );
 
   return (
-    <div className="tarjeta">
+    <div className="tarjeta ki-unir">
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} combo={racha} progreso={`${unidos.length}/${total}`} />
       <div className="mb-3 flex items-center gap-2">
-        <p className={`flex-1 rounded-xl px-3 py-2 text-center text-sm font-extrabold ${seleccion != null ? 'bg-marca-50 text-marca-700' : 'bg-slate-100 text-suave'}`} aria-live="polite">
+        <p className={`cp-consigna flex-1 rounded-xl px-3 py-2 text-center text-sm font-extrabold ${seleccion != null ? 'cp-elige' : ''}`} aria-live="polite">
           {seleccion != null ? '👉 Ahora toca su pareja en la otra columna' : 'Arrastra la línea, o toca un elemento y luego su pareja'}
         </p>
         {racha > 1 && (
@@ -283,7 +283,7 @@ export default function ConnectPairs({ actividad, onComplete }) {
                   aria-pressed={seleccion === k}
                   aria-label={`${tactil ? '' : `${n + 1}: `}${t}${hecho ? ' (unida)' : ''}`}
                   className={`${tarjeta} ${!tactil && !hecho ? 'pl-8' : ''} touch-none ${[...t].length <= 3 ? 'text-3xl' : 'text-lg'} ${hecho ? `cp-hecho ${k === nuevo ? 'cp-pop' : ''}` : seleccion === k ? 'cp-sel' : errorLinea?.a === k ? 'animate-temblor border-rose-400 bg-rose-50' : 'border-borde bg-white hover:border-marca-300'}`}
-                  style={hecho ? { borderColor: color } : undefined}
+                  style={hecho ? { borderColor: color } : { '--k': color }}
                 >
                   {!hecho && tecla(n + 1)}
                   {hecho && <Check className="size-5 shrink-0" style={{ color }} aria-hidden="true" />}
@@ -338,6 +338,23 @@ export default function ConnectPairs({ actividad, onComplete }) {
 }
 
 const ESTILOS = `
+/* Estilo infantil (turquesa): fondo suave, consigna en cinta, chips amarillos y tarjetas de colores que se hunden. */
+.tarjeta.ki-unir, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-unir { background: linear-gradient(160deg, #ccfbf1 0%, #fef9c3 60%, #fff7ed 100%) !important; border: 2px solid #99f6e4 !important; }
+:root.oscuro .tarjeta.ki-unir, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-unir { background: linear-gradient(160deg, #0f2a2a 0%, #1e1b3a 60%, #2a2118 100%) !important; border-color: #115e59 !important; }
+.ki-unir > .space-y-2 > div > span.tabular-nums { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; padding: .1rem .7rem; font-weight: 900; }
+.ki-unir .cp-consigna { background: #0f766e; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #115e59; }
+.ki-unir .cp-consigna.cp-elige { background: #f59e0b; box-shadow: 0 8px 18px -6px #b45309; }
+.ki-unir .cp-tarjeta:not(.cp-hecho, .cp-sel, .animate-temblor) { --k: #ef4444; border-width: 2px; border-color: var(--k); background: color-mix(in srgb, var(--k) 14%, #ffffff); color: #1e293b; box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, transparent); }
+:root.oscuro .ki-unir .cp-tarjeta:not(.cp-hecho, .cp-sel, .animate-temblor) { background: color-mix(in srgb, var(--k) 22%, #23262b); color: #f1f5f9; }
+/* La columna izquierda toma el color de su punto; la derecha va neutra (turquesa) para no delatar la pareja. */
+.ki-unir [data-derecha].cp-tarjeta { --k: #14b8a6; }
+.ki-unir .cp-tarjeta:not(.cp-hecho):active { transform: translateY(3px); box-shadow: none; }
+.ki-unir .cp-sel { border-width: 2px; border-color: #facc15; background: #fef9c3; color: #713f12; box-shadow: 0 0 0 4px #fde04788, 0 8px 18px -6px #ca8a04; }
+.ki-unir .cp-hecho { border-width: 2px; background: #15803d; color: #ffffff; box-shadow: 0 8px 18px -6px #15803d; }
+.ki-unir .cp-hecho svg { color: #ffffff !important; }
+:root.oscuro .ki-unir .cp-hecho { background: #15803d; color: #ffffff; }
+.ki-unir .cp-tecla { background: #ffffff; color: #0f766e; box-shadow: 0 2px 0 #99f6e4; }
+@media (max-width: 640px) { .tarjeta.ki-unir { padding: .5rem; border-width: 2px !important; } }
 .cp-verde { color: #047857; }
 .cp-rojo { color: #b91c1c; }
 :root.oscuro .cp-verde { color: #6ee7b7; }

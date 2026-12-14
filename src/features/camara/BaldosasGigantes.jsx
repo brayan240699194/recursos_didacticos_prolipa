@@ -4,6 +4,7 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { FinJuego, Marcador } from '../games/comun.jsx';
+import { PALETAS, cssMarcoInfantil } from '../games/marcoInfantil.js';
 import ErrorCamara from './ErrorCamara.jsx';
 import ModoCamara, { BotonCambiarModo } from './Escenario.jsx';
 import { useHandTracking } from '../signs/useHandTracking.js';
@@ -37,6 +38,23 @@ const FILAS = { arriba: 0.3, abajo: 0.82 }; // zona de las dianas, como fracció
 // El lanzador (flecha) está abajo, al centro: de su punta sale el disparo. Fracción del alto donde queda su centro.
 const ORIGEN_Y = { vertical: 0.885, ancho: 0.925 };
 const ANGULO_MAX = 75; // hasta dónde puede girar la flecha (grados a cada lado)
+// Estilo infantil (índigo) y animaciones: solo CSS, no tocan la lógica. La mira, el lanzador y la flecha disparada los mueve
+// el juego: no se animan aquí. Las dianas entran solo con escala (su centro no cambia: el disparo apunta a él).
+const ESTILOS_TEMA = `${cssMarcoInfantil('ki-dis', PALETAS.indigo)}
+@media (max-width: 640px) and (orientation: portrait) {
+  .modo-juego > .tarjeta.ki-dis, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-dis { border-width: 0 !important; }
+}
+.ki-dis .ki-chip { background: #fff; color: #3730a3; box-shadow: 0 7px 16px -5px #a5b4fc; }
+.ki-dis .dis-preg { background: #4f46e5; color: #ffffff; box-shadow: 0 calc(1*var(--u)) 0 #3730a3, 0 calc(1.5*var(--u)) calc(3*var(--u)) #0f172a55; animation: ki-dis-baja .5s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-dis .ki-consigna.dis-baja { animation: ki-dis-baja .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-dis .dis-diana { animation: ki-dis-pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-dis .dis-diana:nth-child(2) { animation-delay: .07s; } .ki-dis .dis-diana:nth-child(3) { animation-delay: .14s; } .ki-dis .dis-diana:nth-child(4) { animation-delay: .21s; }
+.ki-dis .dis-diana.dis-bien { animation: ki-dis-salto .6s cubic-bezier(.34,1.56,.64,1); }
+@keyframes ki-dis-pop { from { opacity: 0; transform: scale(.55); } 70% { opacity: 1; transform: scale(1.05); } to { opacity: 1; transform: none; } }
+@keyframes ki-dis-baja { from { opacity: 0; transform: translateY(-14px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes ki-dis-salto { 0% { transform: none; } 30% { transform: translateY(-12px) scale(1.08) rotate(-2deg); } 60% { transform: translateY(0) scale(.97) rotate(1deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ki-dis :is(.dis-preg, .dis-baja, .dis-diana) { animation: none !important; } }
+`;
 const anguloHacia = (dx, dy) => Math.max(-ANGULO_MAX, Math.min(ANGULO_MAX, (Math.atan2(dx, -dy) * 180) / Math.PI)); // dy hacia arriba es negativo
 
 /** Flecha apuntando hacia arriba (se gira con CSS). */
@@ -337,7 +355,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   );
 
   return (
-    <div className={`tarjeta overflow-hidden ${vertical ? 'p-1.5!' : ''}`}>
+    <div className={`tarjeta ki-dis overflow-hidden ${vertical ? 'p-1.5!' : ''}`}>
       <Confetti key={confeti} activo={confeti > 0} />
       {vertical ? (
         <h2 className="sr-only">{ronda.pregunta}</h2>
@@ -367,7 +385,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             <BotonCambiarModo onConfirmar={volver} />
           </div>
 
-          <div className="mb-3 flex items-center gap-2">
+          <div key={`c${idx}`} className="ki-consigna dis-baja mb-3 flex items-center gap-2">
             <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
             <h2 className="flex-1 text-lg leading-snug font-black sm:text-xl">{ronda.pregunta}</h2>
           </div>
@@ -410,7 +428,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                   </>
                 )}
                 <span className="flex-1" />
-                <span className="rounded-full bg-[#0f172a]/70 px-[calc(2.5*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.75rem,calc(3.6*var(--u)),1.1rem)] font-extrabold tabular-nums" aria-label={`Pregunta ${Math.min(idx + 1, n)} de ${n}`}>
+                <span className="ki-chip rounded-full bg-[#0f172a]/70 px-[calc(2.5*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.75rem,calc(3.6*var(--u)),1.1rem)] font-extrabold tabular-nums" aria-label={`Pregunta ${Math.min(idx + 1, n)} de ${n}`}>
                   {Math.min(idx + 1, n)}/{n}
                 </span>
                 <BotonCambiarModo onConfirmar={volver} compacto />
@@ -419,7 +437,8 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
 
             {/* la pregunta, grande: se lee desde el fondo del salón */}
             <div
-              className={`absolute flex items-center justify-center gap-[calc(1.5*var(--u))] rounded-[calc(2.5*var(--u))] border-[calc(0.7*var(--u))] bg-[#ffffff]/92 px-[calc(2*var(--u))] text-center font-black text-[#1e293b] shadow-lg ${vertical ? 'top-[10%] left-[3%] h-[18%] w-[94%]' : 'pointer-events-none top-[3%] left-[3%] h-[19%] w-[94%]'}`}
+              key={`p${idx}`}
+              className={`dis-preg absolute flex items-center justify-center gap-[calc(1.5*var(--u))] rounded-[calc(2.5*var(--u))] border-[calc(0.7*var(--u))] bg-[#ffffff]/92 px-[calc(2*var(--u))] text-center font-black text-[#1e293b] shadow-lg ${vertical ? 'top-[10%] left-[3%] h-[18%] w-[94%]' : 'pointer-events-none top-[3%] left-[3%] h-[19%] w-[94%]'}`}
               style={{ borderColor: equipos > 1 ? colorEquipo : 'transparent' }}
             >
               {vertical && (
@@ -445,13 +464,13 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                 const largo = o.length;
                 return (
                   <button
-                    key={k}
+                    key={`${idx}-${k}`}
                     type="button"
                     disabled={descartada || acertada != null}
                     ref={(el) => { if (el) botones.current[k] = el; else delete botones.current[k]; }}
                     onClick={() => disparar(k)}
                     aria-label={`Blanco ${k + 1}: ${o}${descartada ? ' (descartada)' : ''}`}
-                    className={`relative flex min-w-0 flex-1 items-center overflow-hidden rounded-[calc(2.5*var(--u))] border-b-[calc(1.6*var(--u))] p-[calc(1*var(--u))] font-black text-[#ffffff] shadow-xl transition-[transform,opacity,filter] duration-150 ${vertical ? 'flex-row justify-start gap-[calc(2.5*var(--u))] px-[calc(2.5*var(--u))] text-left' : 'flex-col justify-center text-center'} ${bala?.k === k && (descartada || mal) ? 'bal-sacude' : ''} ${lista ? 'scale-[1.04] brightness-125' : activa ? 'scale-[1.015]' : ''} ${descartada ? 'opacity-35 grayscale' : ''}`}
+                    className={`dis-diana ${ok ? 'dis-bien' : ''} relative flex min-w-0 flex-1 items-center overflow-hidden rounded-[calc(2.5*var(--u))] border-b-[calc(1.6*var(--u))] p-[calc(1*var(--u))] font-black text-[#ffffff] shadow-xl transition-[transform,opacity,filter] duration-150 ${vertical ? 'flex-row justify-start gap-[calc(2.5*var(--u))] px-[calc(2.5*var(--u))] text-left' : 'flex-col justify-center text-center'} ${bala?.k === k && (descartada || mal) ? 'bal-sacude' : ''} ${lista ? 'scale-[1.04] brightness-125' : activa ? 'scale-[1.015]' : ''} ${descartada ? 'opacity-35 grayscale' : ''}`}
                     style={{
                       background: `${ok ? '#15803d' : mal ? '#b91c1c' : BALDOSAS[k % BALDOSAS.length]}${vertical ? 'ee' : ''}`,
                       borderBottomColor: ok ? '#14532d' : mal ? '#7f1d1d' : '#00000055',
@@ -548,6 +567,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         {camara && estado === 'error' && <ErrorCamara error={error} onReintentar={() => iniciar()} onTocar={pasarATocar} />}
       </div>
 
+      <style>{ESTILOS_TEMA}</style>
       <style>{`
         @keyframes bal-vuelo { 0% { transform: translate(-50%, -50%) rotate(var(--ang)) scale(1.1); opacity: 1 } 90% { opacity: 1 } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--ang)) scale(.55); opacity: 0 } }
         .bal-bala { animation: bal-vuelo ${DISPARO_MS}ms ease-in forwards }

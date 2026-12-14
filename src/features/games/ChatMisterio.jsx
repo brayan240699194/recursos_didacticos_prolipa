@@ -639,4 +639,25 @@ const ESTILOS = `
   .chm-late { animation: chm-late .6s ease-in-out infinite }
   @keyframes chm-parpadea { to { opacity: .55 } }
   @media (prefers-reduced-motion: reduce) { .chm-entra, .chm-sale, .chm-sticker, .chm-animo, .chm-dot, .chm-tiembla, .chm-late, .chm-reloj-urgente { animation: none } }
+  /* Tema infantil (violeta): bordes gruesos de color, sombras sólidas y botones que se hunden. */
+  .tarjeta.chm-tarjeta { background: linear-gradient(160deg, #ede9fe 0%, #fdf4ff 55%, #fef9c3 100%); border: 2px solid #ddd6fe; }
+  :root.oscuro .tarjeta.chm-tarjeta { background: linear-gradient(160deg, #1d1833 0%, #221a2e 60%, #2a2418 100%); border-color: #4c1d95; }
+  .vista-completa .ajuste-caja > .modo-juego > .tarjeta.chm-tarjeta { background: linear-gradient(160deg, #ede9fe 0%, #fdf4ff 55%, #fef9c3 100%) !important; border: 2px solid #ddd6fe !important; }
+  :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.chm-tarjeta { background: linear-gradient(160deg, #1d1833 0%, #221a2e 60%, #2a2418 100%) !important; border-color: #4c1d95 !important; }
+  .chm { --chm-marco: #7c3aed; }
+  :root.oscuro .chm { --chm-marco: #5b21b6; }
+  .chm-marco { box-shadow: 0 11px 24px -9px #5b21b6; }
+  :root.oscuro .chm-marco { box-shadow: 0 11px 24px -9px #2e1065; }
+  .chm-perfil { background: #ffffff !important; border: 2px solid #f472b6; box-shadow: 0 11px 24px -9px #db2777; }
+  :root.oscuro .chm-perfil { background: #23262b !important; border-color: #9d174d; box-shadow: 0 11px 24px -9px #831843; }
+  .chm-lado .chip { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; font-weight: 900; }
+  .chm-ajena { border: 2px solid #ddd6fe; box-shadow: 0 7px 16px -5px #c4b5fd !important; }
+  :root.oscuro .chm-ajena { border-color: #3b2a63; box-shadow: 0 7px 16px -5px #2e1065 !important; }
+  .chm-propia { border: 2px solid #6d28d9; box-shadow: 0 7px 16px -5px #5b21b6 !important; }
+  .chm-sistema { border: 2px solid #facc15; }
+  .chm-rapida { border: 2px solid var(--chm-s); font-weight: 900; }
+  .chm-reloj { border: 2px solid #c4b5fd; height: .9rem; }
+  :root.oscuro .chm-reloj { border-color: #4c1d95; }
+  .chm-reloj-fino { border: 0; height: .3rem; }
+  @media (max-width: 640px) { .tarjeta.chm-tarjeta { border-width: 2px; } }
 `;

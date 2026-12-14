@@ -20,6 +20,39 @@ import Encabezado from '../lesson/activities/Encabezado.jsx';
 
 const MAX_INTENTOS = 3;
 
+
+// Estilo infantil de «Pronunciación» (violeta + amarillo). Ocupa todo el ancho también en la vista previa del docente.
+const ESTILOS_PRON = `
+.tarjeta.ki-pron { background: linear-gradient(160deg, #ede9fe 0%, #fef9c3 60%, #f5f3ff 100%); border: 2px solid #c4b5fd; }
+:root.oscuro .tarjeta.ki-pron { background: linear-gradient(160deg, #1e1636 0%, #261d33 60%, #18142a 100%); border-color: #5b21b6; }
+.vista-completa .marco-texto > .tarjeta.ki-pron { max-width: none; }
+.ki-pron > .mb-6 .etiqueta { color: #7c3aed; }
+.ki-pron > .mb-6 > div { background: #7c3aed; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #5b21b6; animation: pr-baja .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-pron > .mb-6 > div p { color: #fff; font-weight: 800; font-size: 1.1rem; }
+.ki-pron > .mb-6 > div button { background: #fff; color: #7c3aed; }
+.ki-pron .ki-pr-frase { background: #fff; border: 2px solid #a78bfa; box-shadow: 0 11px 24px -9px #6d28d9; color: #1e1b4b; padding: clamp(1rem, 3vw, 2.5rem); animation: pr-pop .5s cubic-bezier(.34,1.56,.64,1) backwards; }
+:root.oscuro .ki-pron .ki-pr-frase { background: #f5f3ff; border-color: #6d28d9; box-shadow: 0 11px 24px -9px #4c1d95; }
+.ki-pron .ki-pr-frase > p:first-child[aria-hidden] { font-size: clamp(3rem, 7vw, 5.5rem); animation: pr-flota 3s ease-in-out infinite; }
+.ki-pron .ki-pr-frase > p[lang] { font-size: clamp(1.9rem, 4.5vw, 3.6rem); }
+.ki-pron .ki-pr-frase > p:last-child:not([lang]) { color: #6d28d9; font-weight: 800; }
+.ki-pron .ki-pr-ctrl > button { --k: #0ea5e9; min-height: 3.25rem; padding-inline: 1.4rem; border: 2px solid var(--k); border-radius: 1.2rem; background: color-mix(in srgb, var(--k) 14%, var(--color-superficie)); color: var(--color-tinta); font-weight: 900; box-shadow: 0 9px 20px -7px color-mix(in srgb, var(--k) 75%, #000); }
+.ki-pron .ki-pr-ctrl > button:nth-child(2) { --k: #22c55e; }
+.ki-pron .ki-pr-ctrl > button:not(:disabled):active { transform: translateY(4px); box-shadow: none; }
+.ki-pron .ki-pr-mic { background: linear-gradient(160deg, #a855f7, #db2777); border-color: #86198f; box-shadow: 0 0 0 8px color-mix(in srgb, #a855f7 22%, transparent); animation: pr-halo 2.2s ease-in-out infinite; }
+.ki-pron .ki-pr-mic:not(:disabled):hover { filter: brightness(1.08); }
+.ki-pron .ki-pr-mic.ki-grabando { background: #f43f5e; border-color: #be123c; animation: pr-graba 1s ease-in-out infinite; }
+.ki-pron .ki-pr-sinmic { background: #fef9c3; border: 2px solid #facc15; box-shadow: 0 8px 18px -6px #ca8a04; }
+.ki-pron .ki-pr-res { background: var(--color-superficie); border: 2px solid #fde047; box-shadow: 0 9px 20px -7px #facc15; animation: pr-pop .5s cubic-bezier(.34,1.56,.64,1) backwards; }
+:root.oscuro .ki-pron .ki-pr-res { border-color: #a16207; box-shadow: 0 9px 20px -7px #713f12; }
+@keyframes pr-pop { from { opacity: 0; transform: scale(.85) translateY(12px); } 70% { opacity: 1; transform: scale(1.02); } }
+@keyframes pr-baja { from { opacity: 0; transform: translateY(-12px); } }
+@keyframes pr-flota { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
+@keyframes pr-halo { 0%, 100% { box-shadow: 0 0 0 6px color-mix(in srgb, #a855f7 25%, transparent); } 50% { box-shadow: 0 0 0 16px color-mix(in srgb, #a855f7 8%, transparent); } }
+@keyframes pr-graba { 0%, 100% { box-shadow: 0 0 0 6px #f43f5e55; } 50% { box-shadow: 0 0 0 20px #f43f5e11; } }
+@media (max-width: 640px) { .tarjeta.ki-pron { padding: .75rem; } }
+@media (prefers-reduced-motion: reduce) { .ki-pron :is(.ki-pr-frase, .ki-pr-mic, .ki-pr-res, .mb-6 > div), .ki-pron .ki-pr-frase > p { animation: none; } }
+`;
+
 function mensajePara(puntaje, umbral) {
   if (puntaje >= 0.95) return { emoji: '🤩', texto: '¡Pronunciación excelente!' };
   if (puntaje >= umbral) return { emoji: '😄', texto: '¡Muy bien! Se te entendió perfecto.' };
@@ -116,14 +149,15 @@ export default function SpeechPractice({ actividad, onComplete }) {
   const estrellas = evaluacion ? (evaluacion.puntaje >= 0.95 ? 3 : evaluacion.puntaje >= umbral ? 2 : evaluacion.puntaje > 0.3 ? 1 : 0) : 0;
 
   return (
-    <div className="tarjeta">
+    <div className="tarjeta ki-pron">
+      <style>{ESTILOS_PRON}</style>
       <Encabezado
         tipo={`🎤 Práctica oral · ${lang.startsWith('en') ? 'Inglés' : 'Español'} · ${i + 1}/${frases.length}`}
         instruccion={actividad.instruccion || 'Escucha y repite en voz alta.'}
       />
 
       {/* Frase objetivo */}
-      <div className="rounded-3xl bg-linear-to-br from-marca-50 to-sky-50 p-5 text-center">
+      <div key={`f-${i}`} className="ki-pr-frase rounded-3xl bg-linear-to-br from-marca-50 to-sky-50 p-5 text-center">
         {frase.pista && <p className="mb-2 text-5xl" aria-hidden="true">{frase.pista}</p>}
         <p className="flex flex-wrap justify-center gap-2 text-3xl font-extrabold sm:text-4xl" lang={lang}>
           {visibles.map((p, k) => {
@@ -144,7 +178,7 @@ export default function SpeechPractice({ actividad, onComplete }) {
       </div>
 
       {/* Controles */}
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+      <div className="ki-pr-ctrl mt-5 flex flex-wrap items-center justify-center gap-3">
         <Boton variante="secundario" onClick={() => escucharModelo(false)} disabled={!tts.soportado}>
           🔊 Escuchar
         </Boton>
@@ -160,7 +194,7 @@ export default function SpeechPractice({ actividad, onComplete }) {
             onClick={rec.escuchando ? rec.detener : hablar}
             disabled={puedeAvanzar && superado}
             aria-label={rec.escuchando ? 'Dejar de grabar' : 'Hablar ahora'}
-            className={`flex size-28 items-center justify-center rounded-full border-b-8 text-5xl text-white transition active:translate-y-1 active:border-b-4 disabled:opacity-40 ${
+            className={`ki-pr-mic ${rec.escuchando ? 'ki-grabando' : ''} flex size-28 items-center justify-center rounded-full border-b-8 text-5xl text-white transition active:translate-y-1 active:border-b-4 disabled:opacity-40 ${
               rec.escuchando ? 'animate-latido border-rose-700 bg-rose-500' : 'border-marca-800 bg-marca-600 hover:bg-marca-500'
             }`}
           >
@@ -173,7 +207,7 @@ export default function SpeechPractice({ actividad, onComplete }) {
           {rec.error && rec.error.codigo === 'no-speech' && <p className="text-amber-700">{rec.error.mensaje}</p>}
         </div>
       ) : (
-        <div className="mt-6 rounded-2xl bg-amber-50 p-4 text-center">
+        <div className="ki-pr-sinmic mt-6 rounded-2xl bg-amber-50 p-4 text-center">
           <p className="font-semibold text-amber-900">
             {rec.error?.mensaje || (!rec.soportado ? 'Este navegador no puede escuchar tu voz (prueba con Chrome, Edge o Safari).' : 'Modo sin micrófono.')}
           </p>
@@ -186,7 +220,7 @@ export default function SpeechPractice({ actividad, onComplete }) {
 
       {/* Resultado */}
       {evaluacion && !evaluacion.manual && (
-        <div className="mt-5 animate-entrar rounded-2xl bg-slate-50 p-4 text-center" aria-live="polite">
+        <div className="ki-pr-res mt-5 animate-entrar rounded-2xl bg-slate-50 p-4 text-center" aria-live="polite">
           <p className="text-4xl" aria-hidden="true">{msg.emoji}</p>
           <p className="text-lg font-bold">{msg.texto}</p>
           <Estrellas cantidad={estrellas} />

@@ -242,7 +242,7 @@ export default function Fracciones({ actividad, onComplete }) {
         icono={Pizza}
         titulo={actividad.titulo || 'Fracciones'}
         instruccion={actividad.instruccion || 'Mira las figuras: lee, pinta y compara fracciones.'}
-        color="#ea580c"
+        color="#6366f1"
         reglas={[`${cfg.rondas} rondas`, `${INTENTOS_RONDA} intentos por ronda`, MODOS[cfg.modo]]}
         onJugar={() => setFase('juego')}
       />
@@ -393,37 +393,36 @@ export default function Fracciones({ actividad, onComplete }) {
 }
 
 const ESTILOS = `
-/* Tema infantil: ámbar «pizza» + celeste/violeta. */
-.tarjeta.fr { background: linear-gradient(160deg, #fffbeb 0%, #fff7ed 55%, #f5f3ff 100%); border: 3px solid #fde68a; }
-:root.oscuro .tarjeta.fr { background: linear-gradient(160deg, #35290f 0%, #2d2016 60%, #241d3a 100%); border-color: #b45309; }
-.vista-completa .ajuste-caja > .modo-juego > .tarjeta.fr { background: linear-gradient(160deg, #fffbeb 0%, #fff7ed 55%, #f5f3ff 100%) !important; border: 3px solid #fde68a !important; border-radius: 1.5rem; }
-:root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.fr { background: linear-gradient(160deg, #35290f 0%, #2d2016 60%, #241d3a 100%) !important; border-color: #b45309 !important; }
-.fr-marcador .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
-.fr .fr-pregunta { background: #d97706; color: #fff; border-radius: 1.25rem; box-shadow: 0 4px 0 #b45309; }
-.fr .fr-pregunta span { color: #fef3c7; } .fr .fr-pregunta button { background: #fff; color: #d97706; }
-.fr .fr-figura { background-color: #fffdf0; background-image: radial-gradient(#fde68a 1.6px, transparent 1.6px); background-size: 20px 20px; border: 4px solid #fbbf24; box-shadow: 0 7px 0 #f59e0b; }
-:root.oscuro .fr .fr-figura { background-color: #e8e6d6; background-image: radial-gradient(#d6d0a8 1.6px, transparent 1.6px); border-color: #d97706; box-shadow: 0 7px 0 #92400e; }
-.fr .fr-panel { background: #fff; border: 3px solid #c4b5fd; border-radius: 1.5rem; box-shadow: 0 5px 0 #8b5cf6; padding: .75rem; }
-:root.oscuro .fr .fr-panel { background: #23262b; border-color: #6d28d9; box-shadow: 0 5px 0 #4c1d95; }
-.fr .fr-estado:not(.fr-rojo) { color: #b45309; } :root.oscuro .fr .fr-estado:not(.fr-rojo) { color: #fcd34d; }
-.fr-ayuda { display: flex; flex-direction: column; align-items: center; gap: .15rem; line-height: 1.15; font-weight: 900; }
-.fr-ayuda-op { font-size: 1.15em; padding: 0 .75rem; border-radius: .75rem; background: #fef3c7; color: #92400e; }
-:root.oscuro .fr-ayuda-op { background: #4a3512; color: #fcd34d; }
-.fr .fr-opcion, .fr .fr-carta { --k: #d97706; border-color: var(--k); border-width: 3px; border-radius: 1.25rem; background: color-mix(in srgb, var(--k) 12%, var(--fr-tarjeta)); box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 70%, transparent); }
-.fr .fr-opcion:nth-child(4n+2), .fr .fr-carta:nth-child(4n+2) { --k: #8b5cf6; } .fr .fr-opcion:nth-child(4n+3) { --k: #0ea5e9; } .fr .fr-opcion:nth-child(4n+4) { --k: #ec4899; }
-.fr .fr-opcion:not(:disabled):hover, .fr .fr-carta:not(:disabled):hover { background: color-mix(in srgb, var(--k) 24%, var(--fr-tarjeta)); border-color: var(--k); }
-.fr .fr-opcion:not(:disabled):active, .fr .fr-carta:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
-.fr .fr-opcion.fr-bien, .fr .fr-carta.fr-bien { background: #22c55e; border-color: #15803d !important; box-shadow: 0 4px 0 #15803d; color: #fff; }
-.fr .fr-opcion.fr-mal, .fr .fr-carta.fr-mal { opacity: .45; box-shadow: none; }
-.fr .fr-objetivo { border: 3px solid #fcd34d; background: #fffbeb; border-radius: 1.25rem; }
-:root.oscuro .fr .fr-objetivo { background: #3a2f12; border-color: #b45309; }
-.fr-pizza .fr-on { fill: #f97316; } .fr-barra .fr-on { fill: #14b8a6; }
-.fr-pizza .fr-off, .fr-barra .fr-off { fill: #fef3c7; }
-.fr .fr-fig { --fr-linea: #92400e; }
+/* Tema moderno para niños: índigo y violeta con acentos coral (pizza) y turquesa (barra); degradados suaves y sombras difusas. */
+.tarjeta.fr, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.fr { background: linear-gradient(150deg, #eef2ff 0%, #fdf4ff 50%, #ecfeff 100%) !important; border: 2px solid #c7d2fe !important; border-radius: 1.75rem; }
+:root.oscuro .tarjeta.fr, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.fr { background: linear-gradient(150deg, #151a33 0%, #1f1733 55%, #0d2129 100%) !important; border-color: #3730a3 !important; }
+.fr-marcador .chip { background: #fff; color: #4338ca; border: 2px solid #c7d2fe; font-weight: 900; box-shadow: 0 4px 12px -6px #6366f1; }
+:root.oscuro .fr-marcador .chip { background: #1e1b4b; color: #c7d2fe; border-color: #4338ca; }
+.fr .fr-pregunta { background: linear-gradient(100deg, #4f46e5 0%, #7c3aed 60%, #a21caf 100%); color: #fff; border-radius: 1.25rem; box-shadow: 0 10px 24px -12px #6366f1; }
+.fr .fr-pregunta span { color: #e0e7ff; } .fr .fr-pregunta button { background: #ffffffe6; color: #6366f1; }
+.fr .fr-figura { background-color: #fff; background-image: radial-gradient(#e0e7ff 1.4px, transparent 1.4px); background-size: 22px 22px; border: 2px solid #e0e7ff; border-radius: 1.75rem; box-shadow: 0 18px 40px -20px #4f46e5; }
+:root.oscuro .fr .fr-figura { background-color: #f1f5f9; background-image: radial-gradient(#cbd5e1 1.4px, transparent 1.4px); border-color: #4f46e5; box-shadow: 0 18px 40px -18px #000; }
+.fr .fr-panel { background: #ffffffd9; border: 2px solid #e9d5ff; border-radius: 1.75rem; box-shadow: 0 18px 40px -22px #7c3aed; padding: .75rem; backdrop-filter: blur(6px); }
+:root.oscuro .fr .fr-panel { background: #1c1a2ecc; border-color: #5b21b6; box-shadow: 0 18px 40px -20px #000; }
+.fr .fr-estado:not(.fr-rojo) { color: #4f46e5; } :root.oscuro .fr .fr-estado:not(.fr-rojo) { color: #a5b4fc; }
+.fr-ayuda { display: flex; flex-direction: column; align-items: center; gap: .2rem; line-height: 1.15; font-weight: 900; }
+.fr-ayuda-op { font-size: 1.15em; padding: .05rem .8rem; border-radius: 999px; background: linear-gradient(90deg, #ede9fe, #fce7f3); color: #6d28d9; }
+:root.oscuro .fr-ayuda-op { background: linear-gradient(90deg, #2e1065, #500724); color: #e9d5ff; }
+.fr .fr-opcion, .fr .fr-carta { --k: #6366f1; border: 2px solid color-mix(in srgb, var(--k) 45%, transparent); border-radius: 1.25rem; background: linear-gradient(160deg, color-mix(in srgb, var(--k) 10%, var(--fr-tarjeta)), var(--fr-tarjeta)); color: color-mix(in srgb, var(--k) 55%, var(--color-tinta)); box-shadow: 0 8px 18px -12px var(--k); transition: transform .15s, box-shadow .15s, border-color .15s; }
+:root.oscuro .fr .fr-opcion, :root.oscuro .fr .fr-carta { color: color-mix(in srgb, var(--k) 40%, #fff); }
+.fr .fr-opcion:nth-child(4n+2), .fr .fr-carta:nth-child(4n+2) { --k: #ec4899; } .fr .fr-opcion:nth-child(4n+3) { --k: #06b6d4; } .fr .fr-opcion:nth-child(4n+4) { --k: #f59e0b; }
+.fr .fr-opcion:not(:disabled):hover, .fr .fr-carta:not(:disabled):hover { transform: translateY(-3px); border-color: var(--k); box-shadow: 0 14px 24px -12px var(--k); }
+.fr .fr-opcion:not(:disabled):active, .fr .fr-carta:not(:disabled):active { transform: translateY(1px) scale(.98); box-shadow: 0 4px 10px -8px var(--k); }
+.fr .fr-opcion.fr-bien, .fr .fr-carta.fr-bien { background: linear-gradient(150deg, #059669, #047857); border-color: #10b981 !important; box-shadow: 0 12px 26px -12px #10b981; color: #fff; }
+.fr .fr-opcion.fr-mal, .fr .fr-carta.fr-mal { opacity: .4; box-shadow: none; }
+.fr .fr-tecla { background: var(--k, #6366f1); }
+.fr .fr-objetivo { border: 2px solid #c7d2fe; background: linear-gradient(150deg, #eef2ff, #fdf4ff); border-radius: 1.25rem; color: #312e81; }
+:root.oscuro .fr .fr-objetivo { background: linear-gradient(150deg, #1e1b4b, #2e1065); border-color: #4338ca; color: #e0e7ff; }
+.fr .fr-fig { --fr-linea: #4338ca; }
 @media (max-width: 640px) {
   .tarjeta.fr { padding: .5rem; border-width: 2px; }
   .vista-completa .ajuste-caja > .modo-juego > .tarjeta.fr { border-radius: 0; border-width: 0 !important; }
-  .fr .fr-figura { padding: 0; border-width: 3px; }
+  .fr .fr-figura { padding: 0; border-width: 2px; }
   .fr .fr-panel { padding: .4rem; gap: .35rem; }
   /* Celular: todo más compacto para que la figura tenga lugar y no se amontone con la consigna. */
   .fr .fr-pregunta { padding-block: .3rem; }
@@ -443,17 +442,17 @@ const ESTILOS = `
   .fr .fr-botones button { min-height: 2.8rem !important; }
   .modo-juego .fr > .fr-escena > .fr-lado { min-height: 7rem; }
 }
-.fr { --fr-lienzo: #fff7ed; --fr-borde: #fdba74; --fr-pregunta: #fff7ed; --fr-off: #fff1dc; --fr-linea: #c2410c; --fr-verde: #047857; --fr-rojo: #b91c1c; --fr-tarjeta: #ffffff; --fr-explica: #fef3c7; }
-:root.oscuro .fr { --fr-lienzo: #231a14; --fr-borde: #7c4a25; --fr-pregunta: #2d2016; --fr-off: #3a2a1c; --fr-linea: #fb923c; --fr-verde: #6ee7b7; --fr-rojo: #fca5a5; --fr-tarjeta: #2a2018; --fr-explica: #3a2f12; }
+.fr { --fr-lienzo: #ffffff; --fr-borde: #c7d2fe; --fr-pregunta: #eef2ff; --fr-off: #f1f5f9; --fr-linea: #4338ca; --fr-verde: #047857; --fr-rojo: #b91c1c; --fr-tarjeta: #ffffff; --fr-explica: #ede9fe; }
+:root.oscuro .fr { --fr-lienzo: #f1f5f9; --fr-borde: #4338ca; --fr-pregunta: #1e1b4b; --fr-off: #e2e8f0; --fr-linea: #4338ca; --fr-verde: #6ee7b7; --fr-rojo: #fca5a5; --fr-tarjeta: #1c1a2e; --fr-explica: #2e1065; }
 .fr-pregunta { background: var(--fr-pregunta); }
 .fr-verde { color: var(--fr-verde); }
 .fr-rojo { color: var(--fr-rojo); }
 .fr-explica { background: var(--fr-explica); }
-.fr button:focus-visible, .fr .fr-parte:focus-visible { outline: 3px solid #ea580c; outline-offset: 2px; }
+.fr button:focus-visible, .fr .fr-parte:focus-visible { outline: 3px solid #8b5cf6; outline-offset: 2px; }
 
 /* Figuras */
 .fr-fig { display: block; width: 100%; height: auto; overflow: visible; }
-.fr-pizza .fr-on { fill: #f59e0b; } .fr-barra .fr-on { fill: #14b8a6; }
+.fr-pizza .fr-on { fill: #fb7185; } .fr-barra .fr-on { fill: #2dd4bf; }
 .fr-off { fill: var(--fr-off); }
 .fr-pizza path, .fr-barra rect:not(.fr-borde) { stroke: var(--fr-linea); stroke-width: 1.1; stroke-linejoin: round; }
 .fr-borde { fill: none; stroke: var(--fr-linea); stroke-width: 1.6; }
@@ -475,7 +474,7 @@ const ESTILOS = `
 .fr-carta { position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: .6rem; border: 2px solid var(--fr-borde); border-radius: 1.25rem; background: var(--fr-tarjeta); color: inherit; transition: transform .12s, border-color .12s; }
 .fr-carta-barra { flex-direction: row; justify-content: space-between; gap: 1rem; }
 .fr-carta-barra .fr-fig { flex: 1; }
-.fr-carta:not(:disabled):hover { transform: translateY(-2px); border-color: #ea580c; }
+.fr-carta:not(:disabled):hover { transform: translateY(-2px); border-color: #8b5cf6; }
 .fr-carta:disabled { cursor: default; }
 
 /* Opciones */
@@ -483,7 +482,7 @@ const ESTILOS = `
 .fr-estado { display: flex; align-items: center; justify-content: center; min-height: 3rem; text-align: center; font-size: 1rem; line-height: 1.2; }
 .fr-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .fr-opcion { position: relative; display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 4.6rem; padding: .35rem; border: 2px solid var(--fr-borde); border-radius: 1rem; background: var(--fr-tarjeta); color: inherit; font-weight: 900; transition: transform .12s, border-color .12s; }
-.fr-opcion:not(:disabled):hover { transform: translateY(-2px); border-color: #ea580c; }
+.fr-opcion:not(:disabled):hover { transform: translateY(-2px); border-color: #8b5cf6; }
 .fr-iguales { min-height: 3rem; font-size: 1.05rem; }
 .fr-bien { border-color: #10b981 !important; box-shadow: 0 0 0 3px #10b98155; }
 .fr-mal { opacity: .55; border-color: #f43f5e; text-decoration: line-through; }
@@ -492,36 +491,38 @@ const ESTILOS = `
 .fr-botones { display: grid; grid-template-columns: 1fr; gap: .5rem; }
 .fr-pista { display: none; }
 
-/* Disposición. Por defecto (celular en vertical): escenario arriba y opciones debajo.
-   «Ancho» (768 px o más, o celular en horizontal): escenario a la izquierda y panel a la derecha.
-   «Bajo» (poco alto): más compacto. --reservado = alto que ocupa el resto de la pantalla. */
-.fr-escena { --reservado: 31.5rem; display: flex; flex-direction: column; gap: .5rem; margin-top: .5rem; }
-.fr-lado { min-width: 0; flex: 1; }
-.fr-escena .escenario { max-width: max(9rem, min(var(--max, 36rem), calc((100dvh - var(--reservado)) * var(--ratio, 1)))); }
+/* Disposición. La tarjeta mide el alto de la pantalla (.modo-juego): arriba el marcador y la pregunta; debajo la escena,
+   que toma todo el alto que sobra. Celular en vertical: la figura arriba (todo el espacio libre) y el panel debajo.
+   Pantallas anchas o celular en horizontal: la figura a la izquierda y el panel a la derecha, los dos del mismo alto.
+   Sin altos reservados fijos: la figura (SVG) se escala sola dentro de su caja, así nunca se desborda. */
+.modo-juego .fr .fr-escena { display: flex; flex-direction: column; gap: .6rem; margin-top: .5rem; min-height: 0; min-width: 0; }
+.modo-juego .fr > .fr-escena { flex: 1; }
+.modo-juego .fr .fr-lado { flex: 1 1 0; display: flex; align-items: stretch; min-height: 0; min-width: 0; }
+.modo-juego .fr .fr-lado > .escenario { flex: 1; width: 100%; height: auto; max-width: none; max-height: none; aspect-ratio: auto; margin: 0; min-width: 0; min-height: 0; }
+.fr .escenario > .fr-figura, .fr .escenario > .fr-comparar { width: 100%; height: 100%; }
+.fr .fr-figura { display: flex; align-items: center; justify-content: center; min-height: 0; padding: .5rem; }
+.fr .fr-figura > .fr-fig { width: 100%; height: 100%; }
+.fr .fr-comparar { display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); }
+.fr .fr-comparar.fr-lado-a-lado { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fr .fr-carta { min-width: 0; min-height: 0; overflow: hidden; }
+.fr .fr-carta > .fr-fig { flex: 1 1 0; min-height: 0; min-width: 0; width: 100%; height: 100%; }
+.fr .fr-carta-barra > .fr-fig { height: 100%; }
+.fr .fr-carta > .fr-frac { flex-shrink: 0; }
+.modo-juego .fr .fr-panel { flex-shrink: 0; min-width: 0; }
 @media (min-width: 768px), (orientation: landscape) and (max-height: 520px) {
-  .fr-escena { --reservado: 17.5rem; flex-direction: row; align-items: center; gap: 1rem; }
-  .fr-panel { width: 17rem; flex-shrink: 0; }
+  .modo-juego .fr .fr-escena { flex-direction: row; align-items: stretch; justify-content: stretch; gap: clamp(.75rem, 2vw, 1.5rem); }
+  .modo-juego .fr .fr-panel { width: clamp(15rem, 30%, 26rem); justify-content: center; }
 }
 @media (min-width: 768px) and (min-height: 521px) {
-  /* Pantallas anchas: dos columnas en toda la tarjeta. El dibujo a la izquierda con todo el alto libre
-     (--alto-libre, de useEscenarioLibre) y a la derecha el marcador, la pregunta y las respuestas. */
-  .fr:has(> .fr-escena) { display: grid; grid-template-columns: minmax(17rem, 26rem) minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 1.5rem; }
-  .fr:has(> .fr-escena) > * { grid-column: 1; min-width: 0; }
-  .fr > .fr-escena { display: contents; }
-  .fr > .fr-escena > .fr-lado { grid-column: 2; grid-row: 1 / span 8; align-self: start; }
-  .fr > .fr-escena > .fr-panel { width: auto; grid-row: 3 / span 6; align-self: stretch; justify-content: center; margin-top: .5rem; }
-  /* El dibujo (o las dos figuras) ocupa todo el ancho y el alto libre; la figura se centra y escala dentro. */
-  .modo-juego .fr > .fr-escena > .fr-lado { height: calc(var(--alto-libre, calc(100dvh - 12rem)) - 1rem); }
-  .modo-juego .fr > .fr-escena > .fr-lado .escenario { width: 100%; height: 100%; max-width: none; aspect-ratio: auto; margin: 0; }
-  .fr .escenario > .fr-figura, .fr .escenario > .fr-comparar { height: 100%; }
-  .fr .fr-figura { display: flex; align-items: center; justify-content: center; }
-  .fr .fr-figura > .fr-fig { height: 100%; width: 100%; }
-  .fr .fr-comparar { align-content: center; }
-  .fr-estado { min-height: 4rem; font-size: 1.1rem; }
+  .modo-juego .fr .fr-panel { padding: 1rem !important; gap: .75rem; }
+  .fr-estado { min-height: 4rem; font-size: 1.15rem; }
+  .modo-juego .fr .fr-opcion { min-height: clamp(4.6rem, 12vh, 6.5rem); }
+  .fr-opciones .fr-frac { font-size: clamp(2.1rem, 4vh, 2.8rem); }
+  .fr-objetivo .fr-frac { font-size: 2.4rem; }
+  .fr-iguales { min-height: 3.5rem; font-size: 1.2rem; }
   .fr-pista { display: flex; }
 }
 @media ((min-width: 768px) or (orientation: landscape)) and (max-height: 520px) {
-  .fr-escena { --reservado: 15rem; }
   .fr-pregunta { padding-block: .1rem; }
   .fr-objetivo .fr-frac { font-size: 1.3rem; }
   .fr-carta { padding: .35rem; gap: .15rem; }
@@ -530,14 +531,15 @@ const ESTILOS = `
   .fr-estado { min-height: 1.25rem; font-size: .85rem; }
   .fr-panel { gap: .35rem; }
   .fr-opcion { min-height: 3rem; }
-  .fr-opciones { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; }
+  .fr-opciones { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
+  .fr-opcion { min-height: 2.6rem; }
   .fr-opciones .fr-tecla { display: none; }
   .fr-opciones .fr-frac { font-size: 1.25rem; min-width: 0; }
   .fr-iguales { min-height: 2.5rem; }
   .fr-frac { font-size: 1.4rem; }
   .fr-objetivo { padding: .25rem; gap: .6rem; }
-  .fr-botones { grid-template-columns: 1.4fr 1fr; }
-  .fr-botones button { min-height: 2.75rem !important; }
+  .fr-botones { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+  .fr-botones button { min-height: 2.6rem !important; min-width: 0; }
 }
 @keyframes fr-pop { 0% { transform: scale(1) } 40% { transform: scale(1.06) } 100% { transform: scale(1) } }
 @keyframes fr-entra { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }

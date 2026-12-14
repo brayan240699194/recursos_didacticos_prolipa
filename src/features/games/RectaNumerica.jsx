@@ -77,30 +77,30 @@ function Ronda({ ronda, ctx, nivel }) {
 const ESTILOS = `
 .mj-recta rect[role="button"] { outline: none; }
 .mj-recta rect[role="button"]:focus-visible { fill: rgba(13, 148, 136, .18); }
-.mj.mj-recta { background: linear-gradient(160deg, #ecfdf5 0%, #fffbeb 60%, #f0f9ff 100%); border: 3px solid #99f6e4; }
+.mj.mj-recta { background: linear-gradient(160deg, #ecfdf5 0%, #fffbeb 60%, #f0f9ff 100%); border: 2px solid #99f6e4; }
 :root.oscuro .mj.mj-recta { background: linear-gradient(160deg, #13302c 0%, #262515 70%, #172a33 100%); border-color: #0f766e; }
-.vista-completa .ajuste-caja > .modo-juego > .mj.mj-recta { background: linear-gradient(160deg, #ecfdf5 0%, #fffbeb 60%, #f0f9ff 100%) !important; border: 3px solid #99f6e4 !important; border-radius: 1.5rem; }
+.vista-completa .ajuste-caja > .modo-juego > .mj.mj-recta { background: linear-gradient(160deg, #ecfdf5 0%, #fffbeb 60%, #f0f9ff 100%) !important; border: 2px solid #99f6e4 !important; border-radius: 1.5rem; }
 :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .mj.mj-recta { background: linear-gradient(160deg, #13302c 0%, #262515 70%, #172a33 100%) !important; border-color: #0f766e !important; }
-.mj-recta .mj-marcador .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
-.mj.mj-recta .mj-pregunta { background: #0d9488; color: #fff; border-radius: 1.25rem; box-shadow: 0 4px 0 #0f766e; }
+.mj-recta .mj-marcador .chip { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; font-weight: 900; }
+.mj.mj-recta .mj-pregunta { background: #0f766e; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #0f766e; }
 .mj-recta .mj-pregunta span { color: #ccfbf1; }
 .mj-recta .mj-pregunta button { background: #fff; color: #0d9488; }
-.mj.mj-recta .mj-figura { background-color: #fffdf0; background-image: radial-gradient(#fde68a 1.6px, transparent 1.6px); background-size: 20px 20px; border: 4px solid #2dd4bf; box-shadow: 0 7px 0 #14b8a6; }
-:root.oscuro .mj.mj-recta .mj-figura { background-color: #e8e6d6; background-image: radial-gradient(#d6d0a8 1.6px, transparent 1.6px); border-color: #0d9488; box-shadow: 0 7px 0 #115e59; }
+.mj.mj-recta .mj-figura { background-color: #fffdf0; background-image: radial-gradient(#fde68a 1.6px, transparent 1.6px); background-size: 20px 20px; border: 2px solid #2dd4bf; box-shadow: 0 11px 24px -9px #14b8a6; }
+:root.oscuro .mj.mj-recta .mj-figura { background-color: #e8e6d6; background-image: radial-gradient(#d6d0a8 1.6px, transparent 1.6px); border-color: #0d9488; box-shadow: 0 11px 24px -9px #115e59; }
 .mj-recta .mj-txt { fill: #134e4a; } :root.oscuro .mj-recta .mj-txt { fill: #134e4a; }
-.vista-completa .ajuste-caja > .modo-juego .mj-recta .mj-panel, .mj.mj-recta .mj-panel { background: #fff; border: 3px solid #f9a8d4; border-radius: 1.5rem; box-shadow: 0 5px 0 #ec4899; padding: .75rem; }
-:root.oscuro .mj.mj-recta .mj-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego .mj-recta .mj-panel { background: #23262b; border-color: #be185d; box-shadow: 0 5px 0 #831843; }
+.vista-completa .ajuste-caja > .modo-juego .mj-recta .mj-panel, .mj.mj-recta .mj-panel { background: #fff; border: 2px solid #f9a8d4; border-radius: 1.5rem; box-shadow: 0 9px 20px -7px #ec4899; padding: .75rem; }
+:root.oscuro .mj.mj-recta .mj-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego .mj-recta .mj-panel { background: #23262b; border-color: #be185d; box-shadow: 0 9px 20px -7px #831843; }
 .mj-recta .mj-estado:not(.mj-rojo) { color: #0f766e; } :root.oscuro .mj-recta .mj-estado:not(.mj-rojo) { color: #5eead4; }
-.mj-recta .mj-opcion { --k: #0d9488; border-color: var(--k); border-width: 3px; border-radius: 1.25rem; background: color-mix(in srgb, var(--k) 12%, var(--mj-tarjeta)); box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 70%, transparent); }
+.mj-recta .mj-opcion { --k: #0d9488; border-color: var(--k); border-width: 2px; border-radius: 1.25rem; background: color-mix(in srgb, var(--k) 12%, var(--mj-tarjeta)); box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, transparent); }
 .mj-recta .mj-opcion:nth-child(4n+2) { --k: #f59e0b; } .mj-recta .mj-opcion:nth-child(4n+3) { --k: #0ea5e9; } .mj-recta .mj-opcion:nth-child(4n+4) { --k: #ec4899; }
 .mj-recta .mj-opcion:not(:disabled):hover { background: color-mix(in srgb, var(--k) 24%, var(--mj-tarjeta)); border-color: var(--k); }
 .mj-recta .mj-opcion:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
-.mj-recta .mj-opcion.mj-bien { background: #22c55e; border-color: #15803d !important; box-shadow: 0 4px 0 #15803d; color: #fff; }
+.mj-recta .mj-opcion.mj-bien { background: #15803d; border-color: #15803d !important; box-shadow: 0 8px 18px -6px #15803d; color: #fff; }
 .mj-recta .mj-opcion.mj-mal { opacity: .45; box-shadow: none; }
 @media (max-width: 640px) {
   .mj.mj-recta { padding: .5rem; border-width: 2px; }
   .vista-completa .ajuste-caja > .modo-juego > .mj.mj-recta { border-radius: 0; border-width: 0 !important; }
-  .mj.mj-recta .mj-figura { padding: 0; border-width: 3px; }
+  .mj.mj-recta .mj-figura { padding: 0; border-width: 2px; }
   .mj.mj-recta .mj-panel { padding: .5rem; }
 }
 @media ((min-width: 768px) or (orientation: landscape)) and (max-height: 520px) { .mj-recta .mj-opcion { box-shadow: none; } }

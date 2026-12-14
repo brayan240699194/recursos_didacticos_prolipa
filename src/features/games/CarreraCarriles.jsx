@@ -5,6 +5,7 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
 import { CARRILES, ESCENA_RUNNER, VEL_BASE, VEL_MAX, VEL_MIN, direccionDeslizamiento, moverCarril, nuevaVelocidad, proyectar, puntosPortal, repartirCarriles } from '../../dominio/juegos/runner.js';
 import TextoSvg from './TextoSvg.jsx';
@@ -433,11 +434,12 @@ export default function CarreraCarriles({ actividad, onComplete }) {
   const pctVel = Math.round(((velVista - VEL_MIN) / (VEL_MAX - VEL_MIN)) * 100);
 
   return (
-    <div className="tarjeta overflow-hidden" key={partida}>
+    <div className="tarjeta overflow-hidden ki-carriles" key={partida}>
+      <style>{cssMarcoInfantil('ki-carriles', PALETAS.celeste)}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />
 
-      <div className="mb-3 flex items-start gap-2">
+      <div className="ki-consigna mb-3 flex items-start gap-2">
         <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
         <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
       </div>
@@ -643,7 +645,7 @@ export default function CarreraCarriles({ actividad, onComplete }) {
           type="button"
           onClick={() => cambiarCarril(-1)}
           disabled={carril === 0 || estado === 'pausa'}
-          className="flex size-14 items-center justify-center rounded-2xl bg-violet-600 text-white shadow-[0_4px_0_0_#4c1d95] transition active:translate-y-1 active:shadow-none disabled:opacity-40"
+          className="ki-tecla-llena flex size-14 items-center justify-center rounded-2xl disabled:opacity-40"
           aria-label="Carril de la izquierda"
         >
           <ChevronLeft className="size-8" aria-hidden="true" />
@@ -656,7 +658,7 @@ export default function CarreraCarriles({ actividad, onComplete }) {
           type="button"
           onClick={() => cambiarCarril(1)}
           disabled={carril === CARRILES - 1 || estado === 'pausa'}
-          className="flex size-14 items-center justify-center rounded-2xl bg-violet-600 text-white shadow-[0_4px_0_0_#4c1d95] transition active:translate-y-1 active:shadow-none disabled:opacity-40"
+          className="ki-tecla-llena flex size-14 items-center justify-center rounded-2xl disabled:opacity-40"
           aria-label="Carril de la derecha"
         >
           <ChevronRight className="size-8" aria-hidden="true" />

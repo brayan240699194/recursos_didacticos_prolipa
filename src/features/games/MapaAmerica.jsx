@@ -1,7 +1,10 @@
 import { Globe2 } from 'lucide-react';
 import MarcoRondas, { EscenaJuego, Marcado, Opciones, PistaTeclado } from './MarcoRondas.jsx';
+import { PALETAS, cssRondasInfantil } from './marcoInfantil.js';
 import { COLOR_SUBREGION, INTENTOS_RONDA, MODOS, PAISES, SUBREGIONES, configDe, evaluarRespuesta, explicacionRonda, generarPartida, pistaRonda, porId } from '../../dominio/juegos/mapaAmericaLogica.js';
 import { ALTO_AMERICA, ANCHO_AMERICA, GEOMETRIA_AMERICA } from '../../dominio/juegos/mapaAmericaGeometria.js';
+
+const TEMA = cssRondasInfantil('mj-america', PALETAS.celeste, { figuraClara: false });
 
 // Mapa de América: los 35 países con su forma real (siluetas simplificadas en dominio/juegos/mapaAmericaGeometria.js).
 // Ubicar países, reconocer su subregión y conocer su capital. El docente elige el modo, el nivel y las rondas.
@@ -71,6 +74,8 @@ export default function MapaAmerica({ actividad, onComplete }) {
   const juego = {
     icono: Globe2,
     color: '#0f766e',
+    clase: 'mj-america',
+    estilos: TEMA,
     titulo: actividad.titulo || 'Mapa de América',
     instruccion: actividad.instruccion || 'Ubica los países de América, descubre en qué parte están y aprende sus capitales.',
     reglas: [`${cfg.rondas} rondas`, `${INTENTOS_RONDA} intentos por ronda`, MODOS[cfg.modo]],

@@ -1,6 +1,6 @@
 import {
   BookOpen, BookOpenText, Bot, Brain, FlaskConical, Hand, HeartHandshake, Languages, Leaf, PiggyBank,
-  Puzzle, ShieldCheck, SpellCheck, Mic, Headphones, ListChecks, Shapes, Blocks, Microscope,
+  Puzzle, ShieldCheck, SpellCheck, Mic, Headphones, ListChecks, Shapes, Blocks,
   Layers, Coins, GraduationCap, PartyPopper, CloudRain, Grid3x3, Cable, Rocket, Hand as Mano, ListOrdered, Calculator, Sigma, Landmark,
 } from 'lucide-react';
 import distintivo from '../../assets/prolipa-distintivo.png';
@@ -33,7 +33,6 @@ const POR_ACTIVIDAD = {
   'opcion-multiple': ListChecks,
   'ordenar-palabras': Blocks,
   robot: Bot,
-  simulador: Microscope,
   patron: Shapes,
   memoria: Layers,
   dictado: SpellCheck,

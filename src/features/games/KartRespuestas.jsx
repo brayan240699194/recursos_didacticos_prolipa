@@ -826,11 +826,12 @@ export default function KartRespuestas({ actividad, onComplete }) {
   const pctVel = Math.round(((velVista - VEL_MIN) / (VEL_MAX - VEL_MIN)) * 100);
 
   return (
-    <div className="tarjeta overflow-hidden" key={partida}>
+    <div className="tarjeta overflow-hidden inf-kart" key={partida}>
+      <style>{ESTILOS_INFANTIL}</style>
       <Confetti key={confeti} activo={confeti > 0} />
       <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />
 
-      <div className="mb-3 flex items-start gap-2">
+      <div className="inf-cinta mb-3 flex items-start gap-2">
         <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
         <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
       </div>
@@ -1025,3 +1026,31 @@ export default function KartRespuestas({ actividad, onComplete }) {
     </div>
   );
 }
+
+const ESTILOS_INFANTIL = `
+/* Estilo infantil (naranja): fondo suave, cinta de la pregunta de color fuerte, chips amarillos, escena con borde y botones que se hunden. */
+.tarjeta.inf-kart, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-kart { background: linear-gradient(160deg, #fff7ed 0%, #fef9c3 60%, #ffedd5 100%) !important; border: 2px solid #fed7aa !important; }
+:root.oscuro .tarjeta.inf-kart, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-kart { background: linear-gradient(160deg, #2a1d14 0%, #2a2418 60%, #2b1a12 100%) !important; border-color: #7c2d12 !important; }
+.inf-kart .inf-cinta { align-items: center; background: #c2410c; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #9a3412; padding: .45rem .7rem; }
+.inf-kart .inf-cinta h2 { color: #fff; }
+.inf-kart .inf-cinta > button { background: #fff; color: #ea580c; }
+.inf-kart > .mb-3.space-y-2 .tabular-nums, .inf-kart .chip:not(button) { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; font-weight: 900; }
+.inf-kart > .mb-3.space-y-2 .tabular-nums { padding: .05rem .6rem; }
+.inf-kart > .mb-3.space-y-2 > div > div:first-child { flex: 1 1 auto; white-space: normal; }
+.inf-kart > .mb-3.space-y-2 > div > div:first-child .chip { white-space: normal; }
+.inf-kart .chip:not(button) :is(span, svg) { color: inherit; }
+.inf-kart :is(button.underline, button.chip, .mb-3.space-y-2 button) { --k: #ea580c; display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .7rem; border: 2px solid var(--k); border-radius: 999px; background: color-mix(in srgb, var(--k) 14%, var(--color-superficie)); color: var(--k); font-weight: 900; text-decoration: none; box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 70%, transparent); transition: transform .1s, box-shadow .1s; }
+.inf-kart .mb-3.space-y-2 button { padding: 0; justify-content: center; border-radius: .9rem; }
+:root.oscuro .inf-kart :is(button.underline, button.chip, .mb-3.space-y-2 button) { color: #fdba74; border-color: #fdba74; }
+.inf-kart :is(button.underline, button.chip, .mb-3.space-y-2 button):hover { transform: translateY(-1px); }
+.inf-kart :is(button.underline, button.chip, .mb-3.space-y-2 button):active { transform: translateY(2px); box-shadow: none; }
+.inf-kart .escenario { border: 2px solid #fb923c; border-radius: 1.6rem; box-shadow: 0 11px 24px -9px #c2410c; }
+:root.oscuro .inf-kart .escenario { border-color: #c2410c; box-shadow: 0 11px 24px -9px #7c2d12; }
+.inf-kart [role="status"].text-suave, .inf-kart [role="status"] .text-suave { color: #c2410c; }
+:root.oscuro .inf-kart [role="status"].text-suave, :root.oscuro .inf-kart [role="status"] .text-suave { color: #fdba74; }
+@media (max-width: 640px) {
+  .tarjeta.inf-kart, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-kart { padding: .5rem !important; border-width: 2px !important; }
+  .inf-kart .escenario { border-width: 2px; border-radius: 1.25rem; box-shadow: 0 9px 20px -7px #c2410c; }
+  .inf-kart .inf-cinta { padding: .35rem .5rem; }
+}
+`;

@@ -21,6 +21,35 @@ import { mezclar } from '../../../dominio/comun/utilidades.js';
  * palabras que ya están en su lugar. `aciertos` como siempre: 1 al primer intento, 0.5 después
  * (0 si se acaban las vidas), de `total` 1.
  */
+
+// Estilo infantil de «Ordenar palabras» (rosa + amarillo). Las palabras van del mismo color para que se lean como frase.
+const ESTILOS_ORDENAR = `
+.tarjeta.ki-ordenar, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-ordenar { background: linear-gradient(160deg, #fce7f3 0%, #fef9c3 60%, #fdf2f8 100%) !important; border: 2px solid #f9a8d4 !important; }
+:root.oscuro .tarjeta.ki-ordenar, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-ordenar { background: linear-gradient(160deg, #2a1322 0%, #2a1f1a 60%, #1f1520 100%) !important; border-color: #9d174d !important; }
+.ki-ordenar span.tabular-nums.font-extrabold { background: #fff; color: #3730a3; box-shadow: inset 0 0 0 2px #c7d2fe; border-radius: 999px; padding: .05rem .6rem; font-weight: 900; }
+.ki-ordenar .chip { background: #fff; color: #3730a3; box-shadow: inset 0 0 0 2px #c7d2fe; font-weight: 900; }
+.ki-ordenar .ki-wo-cons { background: #be185d; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #9d174d; padding: .55rem .8rem; text-align: center; font-weight: 900; font-size: 1.15rem; animation: wo-baja .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-ordenar .ki-wo-zona { border: 4px dashed #f472b6; background: var(--color-superficie); border-radius: 1.5rem; box-shadow: 0 10px 22px -8px #f9a8d4; min-height: 6.5rem; }
+:root.oscuro .ki-ordenar .ki-wo-zona { border-color: #be185d; box-shadow: 0 10px 22px -8px #831843; }
+.ki-ordenar .ki-wo-zona.ki-ok { border: 2px solid #22c55e; background: #dcfce7; box-shadow: 0 10px 22px -8px #15803d; }
+.ki-ordenar .ki-wo-zona.ki-mal { border-style: solid; border-color: #fb7185; }
+:root.oscuro .ki-ordenar .ki-wo-zona.ki-ok { background: #052e16; }
+.ki-ordenar :is(.ki-wo-ficha, .ki-wo-banco) { border: 2px solid #db2777; border-radius: 1rem; font-weight: 900; font-size: 1.3rem; color: var(--color-tinta); box-shadow: 0 8px 18px -6px #9d174d; }
+.ki-ordenar .ki-wo-banco:not(.ki-usada) { background: color-mix(in srgb, #db2777 14%, var(--color-superficie)); animation: wo-pop .4s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ki-ordenar .ki-wo-banco:nth-child(2) { animation-delay: .05s; } .ki-ordenar .ki-wo-banco:nth-child(3) { animation-delay: .1s; } .ki-ordenar .ki-wo-banco:nth-child(4) { animation-delay: .15s; } .ki-ordenar .ki-wo-banco:nth-child(n+5) { animation-delay: .2s; }
+.ki-ordenar .ki-wo-banco:not(:disabled):active { transform: translateY(4px); box-shadow: none; }
+.ki-ordenar .ki-wo-banco.ki-usada { border: 3px dashed #f9a8d4; background: transparent; box-shadow: none; }
+.ki-ordenar .ki-wo-ficha { background: #fff; }
+:root.oscuro .ki-ordenar .ki-wo-ficha { background: #3b1830; }
+.ki-ordenar .ki-wo-ficha.ki-ok { background: #15803d; border-color: #15803d; color: #fff; box-shadow: 0 8px 18px -6px #15803d; }
+.ki-ordenar .ki-wo-ficha.ki-mal { background: #ffe4e6; border-color: #e11d48; color: #881337; box-shadow: 0 8px 18px -6px #be123c; }
+:root.oscuro .ki-ordenar .ki-wo-ficha.ki-mal { background: #4c0519; color: #fecdd3; }
+@keyframes wo-pop { from { opacity: 0; transform: scale(.8) translateY(10px); } 70% { opacity: 1; transform: scale(1.05); } }
+@keyframes wo-baja { from { opacity: 0; transform: translateY(-12px) scale(.97); } }
+@media (max-width: 640px) { .modo-juego > .tarjeta.ki-ordenar { padding: .5rem; border-width: 2px !important; } .ki-ordenar :is(.ki-wo-ficha, .ki-wo-banco) { font-size: 1.15rem; } }
+@media (prefers-reduced-motion: reduce) { .ki-ordenar :is(.ki-wo-cons, .ki-wo-banco) { animation: none; } }
+`;
+
 export default function WordOrder({ actividad, onComplete }) {
   const palabras = useMemo(() => {
     const base = actividad.frase.split(/\s+/).map((texto, id) => ({ id, texto }));
@@ -215,12 +244,13 @@ export default function WordOrder({ actividad, onComplete }) {
   const completa = elegidas.length === palabras.length;
 
   return (
-    <div className="tarjeta" key={partida}>
+    <div className="tarjeta ki-ordenar" key={partida}>
       <EstilosArcade />
+      <style>{ESTILOS_ORDENAR}</style>
       <Confetti activo={resultado === 'ok'} />
       <Marcador puntos={puntos} vidas={conVidas ? vidas : null} maxVidas={maxVidas || 3} progreso={`${elegidas.length}/${palabras.length}`} />
 
-      {actividad.instruccion && <p className="mb-3 font-semibold text-suave">{actividad.instruccion}</p>}
+      {actividad.instruccion && <p className="ki-wo-cons mb-3 font-semibold text-suave">{actividad.instruccion}</p>}
       {actividad.traduccion && (
         <p className="mb-4 flex flex-wrap items-center gap-2 text-lg">
           <span className="chip bg-marca-100 text-marca-700">Significa</span> «{actividad.traduccion}»
@@ -230,7 +260,7 @@ export default function WordOrder({ actividad, onComplete }) {
 
       <div
         ref={zonaRef}
-        className={`relative flex min-h-24 flex-wrap items-center gap-2 rounded-2xl border-2 p-3 transition-colors ${
+        className={`ki-wo-zona relative flex min-h-24 flex-wrap items-center gap-2 rounded-2xl border-2 p-3 transition-colors ${resultado === 'ok' ? 'ki-ok' : resultado === 'error' ? 'ki-mal' : ''} ${
           resultado === 'ok'
             ? 'arc-acierto border-emerald-400 bg-emerald-50'
             : resultado === 'error'
@@ -256,7 +286,7 @@ export default function WordOrder({ actividad, onComplete }) {
               onClick={() => tocarFrase(id)}
               onKeyDown={(ev) => moverConTeclado(ev, id)}
               aria-label={`${textoDe(id)}, posición ${k + 1}${marca === true ? ', en su lugar' : marca === false ? ', fuera de lugar' : ''}. Toca para quitar; flechas para mover`}
-              className={`arc-boton animate-pop min-h-12 rounded-xl border-2 border-b-4 px-4 py-2 text-lg font-semibold transition select-none disabled:cursor-default ${bloqueado ? '' : 'touch-none cursor-grab active:cursor-grabbing'} ${
+              className={`ki-wo-ficha ${resultado === 'ok' || marca === true ? 'ki-ok' : marca === false ? 'ki-mal' : ''} arc-boton animate-pop min-h-12 rounded-xl border-2 border-b-4 px-4 py-2 text-lg font-semibold transition select-none disabled:cursor-default ${bloqueado ? '' : 'touch-none cursor-grab active:cursor-grabbing'} ${
                 resultado === 'ok'
                   ? 'border-emerald-500 bg-emerald-100 text-emerald-900'
                   : marca === true
@@ -291,7 +321,7 @@ export default function WordOrder({ actividad, onComplete }) {
               {...(usada ? {} : bind(p.id, 'banco'))}
               onClick={() => tocarBanco(p.id)}
               aria-label={usada ? `${p.texto} (ya usada)` : p.texto}
-              className={`arc-boton min-h-12 rounded-xl border-2 border-b-4 px-4 py-2 text-lg font-semibold transition select-none ${
+              className={`ki-wo-banco ${usada ? 'ki-usada' : ''} arc-boton min-h-12 rounded-xl border-2 border-b-4 px-4 py-2 text-lg font-semibold transition select-none ${
                 usada
                   ? 'border-slate-200 bg-slate-200 text-transparent'
                   : `border-borde bg-superficie hover:-translate-y-0.5 hover:border-marca-400 ${bloqueado ? '' : 'touch-none cursor-grab active:cursor-grabbing'}`

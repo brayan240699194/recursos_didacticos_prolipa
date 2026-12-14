@@ -77,28 +77,28 @@ function Ronda({ ronda, ctx }) {
 
 // Tema infantil del juego: rosa «tijera» + amarillo sol + celeste, con bordes gruesos y sombras tipo botón.
 const ESTILOS = `
-.mj.mj-silabas { background: linear-gradient(160deg, #fff7ed 0%, #fdf2f8 55%, #eff6ff 100%); border: 3px solid #fbcfe8; }
+.mj.mj-silabas { background: linear-gradient(160deg, #fff7ed 0%, #fdf2f8 55%, #eff6ff 100%); border: 2px solid #fbcfe8; }
 :root.oscuro .mj.mj-silabas { background: linear-gradient(160deg, #2b1f24 0%, #271d2e 55%, #1b2331 100%); border-color: #6b2c4d; }
-.mj-silabas .mj-marcador .chip { background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; }
-.mj.mj-silabas .mj-pregunta { background: #db2777; color: #fff; border-radius: 1.25rem; box-shadow: 0 4px 0 #9d174d; }
+.mj-silabas .mj-marcador .chip { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; font-weight: 900; }
+.mj.mj-silabas .mj-pregunta { background: #be185d; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #9d174d; }
 .mj-silabas .mj-pregunta span { color: #fce7f3; }
 .mj-silabas .mj-pregunta button { background: #fff; color: #db2777; }
-.mj.mj-silabas .mj-figura { background-color: #fff; background-image: radial-gradient(#fbcfe8 1.6px, transparent 1.6px); background-size: 20px 20px; border: 4px solid #f9a8d4; box-shadow: 0 7px 0 #f472b6; }
-:root.oscuro .mj.mj-silabas .mj-figura { background-color: #23262b; background-image: radial-gradient(#4a2a3c 1.6px, transparent 1.6px); border-color: #be185d; box-shadow: 0 7px 0 #831843; }
+.mj.mj-silabas .mj-figura { background-color: #fff; background-image: radial-gradient(#fbcfe8 1.6px, transparent 1.6px); background-size: 20px 20px; border: 2px solid #f9a8d4; box-shadow: 0 11px 24px -9px #f472b6; }
+:root.oscuro .mj.mj-silabas .mj-figura { background-color: #23262b; background-image: radial-gradient(#4a2a3c 1.6px, transparent 1.6px); border-color: #be185d; box-shadow: 0 11px 24px -9px #831843; }
 .mj-silabas .mj-txt { fill: #1d4ed8; paint-order: stroke; stroke: #dbeafe; stroke-width: .6px; }
 :root.oscuro .mj-silabas .mj-txt { fill: #93c5fd; stroke: none; }
-.vista-completa .ajuste-caja > .modo-juego .mj-silabas .mj-panel, .mj.mj-silabas .mj-panel { background: #fff; border: 3px solid #7dd3fc; border-radius: 1.5rem; box-shadow: 0 5px 0 #38bdf8; padding: .75rem; }
-:root.oscuro .mj.mj-silabas .mj-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego .mj-silabas .mj-panel { background: #23262b; border-color: #0e7490; box-shadow: 0 5px 0 #155e75; }
+.vista-completa .ajuste-caja > .modo-juego .mj-silabas .mj-panel, .mj.mj-silabas .mj-panel { background: #fff; border: 2px solid #7dd3fc; border-radius: 1.5rem; box-shadow: 0 9px 20px -7px #38bdf8; padding: .75rem; }
+:root.oscuro .mj.mj-silabas .mj-panel, :root.oscuro .vista-completa .ajuste-caja > .modo-juego .mj-silabas .mj-panel { background: #23262b; border-color: #0e7490; box-shadow: 0 9px 20px -7px #155e75; }
 .mj-silabas .mj-estado:not(.mj-rojo) { color: #be185d; }
 :root.oscuro .mj-silabas .mj-estado:not(.mj-rojo) { color: #f9a8d4; }
 .mj-silabas .mj-panel > button:first-of-type { font-size: 1.3rem; }
 @media (max-width: 640px) {
   /* Celular: menos marcos para que la palabra use casi todo el ancho */
   .mj.mj-silabas { padding: .5rem; border-width: 2px; }
-  .mj.mj-silabas .mj-figura { padding: 0; border-width: 3px; border-radius: 1.25rem; }
+  .mj.mj-silabas .mj-figura { padding: 0; border-width: 2px; border-radius: 1.25rem; }
   .mj.mj-silabas .mj-panel { padding: .5rem; }
 }
-.mj-silabas .mj-opcion { border-width: 3px; border-radius: 1.25rem; box-shadow: 0 4px 0 #f9a8d4; }
+.mj-silabas .mj-opcion { border-width: 2px; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #f9a8d4; }
 .mj-silabas .mj-opcion:not(:disabled):hover { border-color: #db2777; background: #fdf2f8; }
 `;
 

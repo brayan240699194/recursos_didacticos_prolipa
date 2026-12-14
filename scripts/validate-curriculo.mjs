@@ -24,7 +24,6 @@ try {
 }
 
 const MODULOS = (data.materias || []).map((m) => m.id);
-const SIMULADORES = ['circuito', 'ciclo-agua', 'fracciones', 'monedas'];
 const BLOQUES = ['avanzar', 'izquierda', 'derecha', 'luz', 'repetir'];
 const ids = new Set();
 const idUnico = (id, donde) => {
@@ -163,29 +162,6 @@ function validarActividad(a, donde) {
       if (a.optimo && n < a.optimo) aviso(donde, `la solución usa ${n} bloques, menos que "optimo" (${a.optimo})`);
       break;
     }
-    case 'simulador':
-      if (!SIMULADORES.includes(a.simulador)) err(donde, `simulador desconocido "${a.simulador}" (usa: ${SIMULADORES.join(', ')})`);
-      if (a.simulador === 'fracciones')
-        (a.config?.retos || []).forEach((r, i) => {
-          if (!(r.numerador > 0 && r.numerador <= r.denominador && r.denominador <= 12))
-            err(`${donde} › reto ${i + 1}`, 'fracción inválida (numerador ≤ denominador ≤ 12)');
-        });
-      if (a.simulador === 'circuito' && !a.config?.materiales?.some((m) => m.conduce))
-        err(donde, 'el circuito necesita al menos un material que conduzca');
-      if (a.simulador === 'monedas') {
-        const monedas = a.config?.monedas || [1, 5, 10, 25, 50, 100];
-        if (!a.config?.retos?.length) err(donde, 'el simulador de monedas necesita "retos"');
-        (a.config?.retos || []).forEach((r, i) => {
-          if (!Number.isInteger(r.precio) || r.precio <= 0) err(`${donde} › reto ${i + 1}`, '"precio" va en centavos enteros (ej. 75 = $0,75)');
-          // ¿se puede pagar exacto con esas monedas? (las monedas se pueden repetir)
-          const posible = Array(r.precio + 1).fill(false);
-          posible[0] = true;
-          for (let v = 1; v <= r.precio; v++) posible[v] = monedas.some((m) => m <= v && posible[v - m]);
-          if (!posible[r.precio]) err(`${donde} › reto ${i + 1}`, `no se puede pagar ${r.precio}¢ exacto con las monedas ${monedas.join(', ')}`);
-        });
-      }
-      if (a.preguntas) validarPreguntas(a.preguntas, donde);
-      break;
     case 'patron':
       if (!a.retos?.length) err(donde, 'necesita "retos"');
       (a.retos || []).forEach((r, i) => {

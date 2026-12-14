@@ -415,7 +415,7 @@ export default function OfertaRelampago({ actividad, onComplete }) {
                             type="button"
                             onClick={() => anadir(pos)}
                             disabled={inactivo || etapa !== 'oferta'}
-                            className="mt-2 flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-[#5b21b6] px-2 text-sm leading-tight font-extrabold text-[#ffffff] shadow-[0_3px_0_0_#3b0764] transition select-none hover:bg-[#6d28d9] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none"
+                            className="ofr-anadir mt-2 flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-[#5b21b6] px-2 text-sm leading-tight font-extrabold text-[#ffffff] shadow-[0_3px_0_0_#3b0764] transition select-none hover:bg-[#6d28d9] active:translate-y-[2px] active:shadow-none disabled:pointer-events-none"
                             aria-label={`Añadir al carrito: ${prod.nombre}${agotado ? ' (agotado)' : devuelto ? ' (devuelto)' : `, quedan ${stock}`}`}
                           >
                             <ShoppingCart className="size-4 shrink-0" aria-hidden="true" /> Añadir al carrito
@@ -589,6 +589,27 @@ const ESTILOS = `
   .ofr-tienda > .ofr-pie { grid-column: 1; grid-row: 5; align-self: end; border-top: 0; }
   .ofr-img { height: 4.5rem !important; }
 }
+/* Tema infantil (turquesa): degradado suave, tienda con borde de 4 px y sombra sólida, consigna en cinta fuerte,
+   y cada producto con su color (borde, sombra y botón que se hunde). */
+.tarjeta.ofr { background: linear-gradient(160deg, #ccfbf1 0%, #f0fdfa 55%, #fef9c3 100%); border: 2px solid #99f6e4; }
+:root.oscuro .tarjeta.ofr { background: linear-gradient(160deg, #10241f 0%, #18202a 60%, #2a2418 100%); border-color: #115e59; }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta.ofr { background: linear-gradient(160deg, #ccfbf1 0%, #f0fdfa 55%, #fef9c3 100%) !important; border: 2px solid #99f6e4 !important; }
+:root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ofr { background: linear-gradient(160deg, #10241f 0%, #18202a 60%, #2a2418 100%) !important; border-color: #115e59 !important; }
+.ofr .ofr-tienda { border: 2px solid #14b8a6; box-shadow: 0 11px 24px -9px #0f766e; }
+:root.oscuro .ofr .ofr-tienda { border-color: #0f766e; box-shadow: 0 11px 24px -9px #134e4a; }
+.ofr .ofr-pregunta { background: #0f766e; border: 0; color: #fff; box-shadow: 0 8px 18px -6px #115e59; }
+.ofr .ofr-pregunta .ofr-suave { color: #ccfbf1; }
+.ofr .ofr-pregunta button { background: #fff; color: #0d9488; }
+.ofr li { --k: #ec4899; }
+.ofr li:nth-child(4n+2) { --k: #f97316; } .ofr li:nth-child(4n+3) { --k: #8b5cf6; } .ofr li:nth-child(4n+4) { --k: #0ea5e9; }
+.ofr li > .ofr-card { border: 2px solid var(--k); box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, transparent); }
+.ofr li > .ofr-card.ofr-metido { box-shadow: 0 0 0 4px #fde047, 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, transparent); }
+.ofr li .ofr-img { background: color-mix(in srgb, var(--k) 14%, var(--ofr-tarjeta)); }
+.ofr li .ofr-anadir { background: var(--k); border: 2px solid color-mix(in srgb, var(--k) 70%, #000); box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 65%, #000); font-weight: 900; }
+.ofr li .ofr-anadir:not(:disabled):hover { filter: brightness(1.08); background: var(--k); }
+.ofr li .ofr-anadir:not(:disabled):active { transform: translateY(4px); box-shadow: none; }
+.ofr .mj-marcador .chip, .ofr > div > div > .chip { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; font-weight: 900; }
+@media (max-width: 640px) { .tarjeta.ofr { padding: .5rem; border-width: 2px; } .ofr .ofr-tienda { border-width: 2px; } }
 @media (prefers-reduced-motion: reduce) {
   .ofr-vuelo, .ofr-rebote, .ofr-urgente, .ofr-tiembla, .ofr-misterio, .ofr-entra, .ofr-recibo { animation: none }
 }

@@ -15,6 +15,31 @@ import { Preguntas } from '../lesson/activities/MultipleChoice.jsx';
 //     palabra por palabra y mide cuánto del texto se leyó correctamente.
 const META_LECTURA = 0.6;
 
+
+// Estilo infantil del karaoke (verde + amarillo): libro con borde de color, palabra actual que salta y botones con relieve.
+const ESTILOS_KARAOKE = `
+.tarjeta.ki-karaoke { background: linear-gradient(160deg, #dcfce7 0%, #fef9c3 60%, #f0fdf4 100%); border: 2px solid #86efac; }
+.vista-completa .marco-texto > .tarjeta.ki-karaoke { max-width: none; }
+.ki-karaoke > .mb-6 .etiqueta { color: #16a34a; }
+.ki-karaoke > .mb-6 > div { background: #16a34a; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #166534; }
+.ki-karaoke > .mb-6 > div p { color: #fff; font-weight: 800; }
+.ki-karaoke > .mb-6 > div button { background: #fff; color: #16a34a; }
+.ki-karaoke .ki-kr-libro { font-size: clamp(1.5rem, 2.6vw, 2.6rem); line-height: 1.7; }
+:root.oscuro .tarjeta.ki-karaoke { background: linear-gradient(160deg, #0f2416 0%, #1f2a14 60%, #121e15 100%); border-color: #166534; }
+.ki-karaoke .ki-kr-imagen { animation: kr-flota 3s ease-in-out infinite; }
+.ki-karaoke .ki-kr-libro { background: #fffdf0; color: #1f2937; border: 2px solid #4ade80; box-shadow: 0 11px 24px -9px #15803d; }
+:root.oscuro .ki-karaoke .ki-kr-libro { background: #f3f1e2; border-color: #15803d; box-shadow: 0 11px 24px -9px #14532d; }
+.ki-karaoke .ki-kr-libro button { color: inherit; }
+.ki-karaoke .ki-kr-actual { animation: kr-salta .35s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 7px 16px -5px #ca8a04; }
+.ki-karaoke .ki-kr-botones > button { --k: #0ea5e9; border: 2px solid var(--k); border-radius: 1.2rem; box-shadow: 0 9px 20px -7px color-mix(in srgb, var(--k) 75%, #000); font-weight: 900; }
+.ki-karaoke .ki-kr-botones > button:nth-child(2) { --k: #a855f7; } .ki-karaoke .ki-kr-botones > button:nth-child(3) { --k: #16a34a; }
+.ki-karaoke .ki-kr-botones > button:not(:disabled):active { transform: translateY(4px); box-shadow: none; }
+@keyframes kr-salta { 0% { transform: scale(1) translateY(0); } 50% { transform: scale(1.15) translateY(-4px); } 100% { transform: scale(1.05); } }
+@keyframes kr-flota { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
+@media (max-width: 640px) { .tarjeta.ki-karaoke { padding: .75rem; } .ki-karaoke .ki-kr-libro { padding: .9rem; } }
+@media (prefers-reduced-motion: reduce) { .ki-karaoke :is(.ki-kr-imagen, .ki-kr-actual) { animation: none; } }
+`;
+
 export default function KaraokeReader({ actividad, onComplete }) {
   const lang = actividad.idioma || 'es-EC';
   const visibles = useMemo(() => palabrasVisibles(actividad.texto), [actividad.texto]);
@@ -188,10 +213,11 @@ export default function KaraokeReader({ actividad, onComplete }) {
     );
 
   return (
-    <div className="tarjeta">
+    <div className="tarjeta ki-karaoke">
+      <style>{ESTILOS_KARAOKE}</style>
       <Encabezado tipo="📖 Karaoke de lectura" titulo={actividad.titulo} instruccion="Escucha el cuento, síguelo con el marcador y luego léelo tú en voz alta." />
       {actividad.imagen && (
-        <p className="mb-4 text-center text-6xl" aria-hidden="true">
+        <p className="ki-kr-imagen mb-4 text-center text-6xl" aria-hidden="true">
           {actividad.imagen}
         </p>
       )}
@@ -205,7 +231,7 @@ export default function KaraokeReader({ actividad, onComplete }) {
         </label>
       </div>
 
-      <p className="max-h-[50vh] overflow-y-auto rounded-3xl bg-amber-50 p-5 text-2xl leading-relaxed sm:text-3xl sm:leading-relaxed" lang={lang}>
+      <p className="ki-kr-libro max-h-[50vh] overflow-y-auto rounded-3xl bg-amber-50 p-5 text-2xl leading-relaxed sm:text-3xl sm:leading-relaxed" lang={lang}>
         {visibles.map((p, k) => {
           const est = estados[k];
           const activoModo = modo === 'escuchar' || modo === 'leer' || modo === 'guiar';
@@ -226,7 +252,7 @@ export default function KaraokeReader({ actividad, onComplete }) {
                 title="Toca para escuchar desde aquí"
                 disabled={modo === 'leer' || !tts.soportado}
                 onClick={() => escuchar(k)}
-                className={`rounded-lg px-1 text-left align-baseline transition-colors ${clase} ${resaltado ? 'scale-105 bg-yellow-300 font-bold text-tinta shadow' : ''}`}
+                className={`rounded-lg px-1 text-left align-baseline transition-colors ${clase} ${resaltado ? 'ki-kr-actual scale-105 bg-yellow-300 font-bold text-tinta shadow' : ''}`}
               >
                 {p}
               </button>{' '}
@@ -244,7 +270,7 @@ export default function KaraokeReader({ actividad, onComplete }) {
         </p>
       )}
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
+      <div className="ki-kr-botones mt-5 grid gap-3 sm:grid-cols-3">
         <Boton variante="secundario" tamano="lg" onClick={modo === 'escuchar' ? parar : () => escuchar(0)} disabled={!tts.soportado || modo === 'leer' || modo === 'guiar'}>
           {modo === 'escuchar' ? '⏹️ Detener' : '🔊 Escuchar'}
         </Boton>
