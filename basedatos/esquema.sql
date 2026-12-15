@@ -9,7 +9,7 @@
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS reportes_juego, importaciones, intentos_acceso, progresos, curso_materias, curso_usuarios, cursos, usuarios, instituciones, roles,
+DROP TABLE IF EXISTS voz_audios, reportes_juego, importaciones, intentos_acceso, progresos, curso_materias, curso_usuarios, cursos, usuarios, instituciones, roles,
   juego_opciones, juego_elementos, juego_temas, juegos, tipos_juego,
   opciones, preguntas, tipos_pregunta, temas, libros, series, materias, grados;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -259,6 +259,18 @@ CREATE TABLE IF NOT EXISTS reportes_juego (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Límite de intentos de inicio de sesión (servidor/limite.js). clave = 'u:<usuario>' o 'ip:<ip>'.
+-- Voz natural: audios generados una sola vez con la voz neuronal y reutilizados por todos.
+-- huella = SHA-256 de «voz|tono|texto» (ver src/dominio/voz/vozNatural.js); caracteres sirve para
+-- no pasar del límite gratuito mensual del servicio de voz.
+CREATE TABLE IF NOT EXISTS voz_audios (
+  huella      CHAR(64)          NOT NULL PRIMARY KEY,
+  voz         VARCHAR(60)       NOT NULL,
+  caracteres  INT UNSIGNED      NOT NULL DEFAULT 0,
+  audio       MEDIUMBLOB        NOT NULL,
+  creado      TIMESTAMP         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY ix_va_creado (creado)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE intentos_acceso (
   clave            VARCHAR(80) NOT NULL PRIMARY KEY,
   fallos           SMALLINT UNSIGNED NOT NULL DEFAULT 0,

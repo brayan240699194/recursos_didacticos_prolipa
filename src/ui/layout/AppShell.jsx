@@ -160,9 +160,10 @@ export default function AppShell() {
       <div className="barra-franja pointer-events-auto absolute inset-x-0 top-0 bg-fondo px-3 pt-3 pb-2 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-fondo after:to-transparent after:content-[''] sm:px-6 lg:px-8">
       <header className="barra-marca rounded-2xl">
         <div className="barra-fila flex h-16 w-full items-center gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
-          <Link to="/" className="barra-logo mr-1 hidden shrink-0 items-center gap-2.5 sm:flex" aria-label="Inicio">
+          {/* En escritorio (≥ lg) el logo ya está en el menú lateral (Riel): aquí solo en tablet. */}
+          <Link to="/" className="barra-logo mr-1 hidden shrink-0 items-center gap-2.5 sm:flex lg:hidden" aria-label="Inicio">
             <Logo compacto />
-            <span className="hidden leading-tight xl:block">
+            <span className="hidden leading-tight md:block">
               <span className="block text-sm font-extrabold">Recursos didácticos</span>
               <span className="block text-xs text-suave">{grado.nombre}</span>
             </span>

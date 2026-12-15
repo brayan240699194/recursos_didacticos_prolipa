@@ -13,11 +13,13 @@ import { METODOS_CONTENIDO } from '../src/puertos/contenido.js';
 import { FUNCIONES_SALAS } from '../src/puertos/salas.js';
 import { FUNCION_IA } from '../src/puertos/ia.js';
 import { FUNCIONES_CUENTAS } from '../src/puertos/cuentas.js';
+import { FUNCIONES_VOZ } from '../src/puertos/voz.js';
 import { contenidoFirestore } from '../src/adaptadores/firebase/contenidoFirestore.js';
 import { contenidoLocal } from '../src/adaptadores/local/contenidoLocal.js';
 import * as salas from '../src/adaptadores/firebase/salas.js';
 import * as gemini from '../src/adaptadores/ia/gemini.js';
 import * as servidorApi from '../src/adaptadores/api/servidorApi.js';
+import * as vozApi from '../src/adaptadores/api/vozApi.js';
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
 const archivos = (dir) =>
@@ -78,6 +80,10 @@ test('los adaptadores de contenido cumplen el puerto', () => {
 test('el adaptador de salas y el de IA cumplen sus puertos', () => {
   for (const f of FUNCIONES_SALAS) assert.equal(typeof salas[f], 'function', `salas.${f}`);
   assert.equal(typeof gemini[FUNCION_IA], 'function');
+});
+
+test('el adaptador de voz natural cumple su puerto', () => {
+  for (const f of FUNCIONES_VOZ) assert.equal(typeof vozApi[f], 'function', `vozApi.${f}`);
 });
 
 test('el adaptador de cuentas (API propia) cumple su puerto', () => {

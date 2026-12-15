@@ -11,6 +11,8 @@ import { LIMITE_FILAS, filaDeReporte, leerFiltros, validarIntento } from './repo
 import {
   agruparOpciones, gradoValido, leerCantidad, materiaConFormato, mezclar, preguntaDeFilas,
 } from './banco.js';
+import { configVoz as configVozPorDefecto, huellaDe, sintetizarAzure } from './voz.js';
+import { claveVoz, esHuellaVoz, inicioDeMes, partesDeClave } from '../src/dominio/voz/vozNatural.js';
 
 export const MAX_PROGRESO_BYTES = 500 * 1024;
 const MARGEN_FUTURO_MS = 24 * 60 * 60 * 1000; // un reloj adelantado más de un día no se acepta
@@ -25,6 +27,10 @@ export const MENSAJES = {
   interno: 'Ocurrió un error en el servidor. Intenta de nuevo.',
   configuracion: 'El servidor no está configurado todavía.',
   soloDocentes: 'Esta sección es solo para docentes.',
+  vozSinConfigurar: 'La voz natural no está configurada.',
+  vozTexto: 'Ese texto no se puede leer con la voz natural.',
+  vozLimite: 'Se alcanzó el límite mensual de la voz natural.',
+  vozServicio: 'El servicio de voz no respondió.',
   cursoAjeno: 'Ese curso no está entre los tuyos.',
   materiasCurso: 'La lista de asignaturas no es válida.',
 };
@@ -81,7 +87,10 @@ export function validarMateriasCurso(cuerpo) {
 
 const textoCampo = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
-export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatorio = Math.random, firmarFirebase = crearTokenFirebase } = {}) {
+export function crearApi({
+  bd = bdPorDefecto, ahora = () => Date.now(), aleatorio = Math.random, firmarFirebase = crearTokenFirebase,
+  configVoz = configVozPorDefecto, sintetizar = sintetizarAzure,
+} = {}) {
   const { consultar, transaccion } = bd;
 
   /** Usuario de la sesión o null. */
@@ -481,6 +490,49 @@ export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatori
     }, { 'Cache-Control': 'public, max-age=300' });
   }
 
+  /** Respuesta con el audio MP3 (el nombre es la huella del texto: nunca cambia, se guarda para siempre). */
+  const audioMp3 = (audio, huella) => respuesta(200, audio, {
+    'Content-Type': 'audio/mpeg',
+    'Cache-Control': 'public, max-age=31536000, immutable',
+    'X-Voz-Huella': huella,
+  });
+
+  /**
+   * /voz — voz natural (ver dominio/voz/vozNatural.js).
+   *   GET  ?h=<huella>              → el audio guardado (sin sesión) o 404.
+   *   POST { texto, lang, tono }    → con sesión: lo genera una sola vez con Azure, lo guarda y lo devuelve.
+   * Sin configuración, sobre el límite del mes o si Azure falla: 503 y la app usa la voz del navegador.
+   */
+  async function voz(metodo, consulta, cuerpo, cabeceras) {
+    if (metodo === 'GET') {
+      const h = String(consulta.h || '');
+      if (!esHuellaVoz(h)) return error(404, MENSAJES.noExiste, SIN_CACHE);
+      const [fila] = await consultar('SELECT audio FROM voz_audios WHERE huella = ? LIMIT 1', [h]);
+      return fila ? audioMp3(Buffer.from(fila.audio), h) : error(404, MENSAJES.noExiste, SIN_CACHE);
+    }
+    if (metodo !== 'POST') return metodoNoPermitido(['GET', 'POST']);
+    if (!sesionDe(cabeceras)) return error(401, MENSAJES.sesion, SIN_CACHE);
+    const clave = claveVoz(cuerpo?.texto, String(cuerpo?.lang || 'es-EC'), String(cuerpo?.tono || 'normal'));
+    if (!clave) return error(400, MENSAJES.vozTexto, SIN_CACHE);
+    const h = huellaDe(clave);
+    const [existe] = await consultar('SELECT audio FROM voz_audios WHERE huella = ? LIMIT 1', [h]);
+    if (existe) return audioMp3(Buffer.from(existe.audio), h);
+    const cfg = configVoz();
+    if (!cfg) return error(503, MENSAJES.vozSinConfigurar, SIN_CACHE);
+    const { voz: nombreVoz, texto } = partesDeClave(clave);
+    const [uso] = await consultar('SELECT COALESCE(SUM(caracteres), 0) AS total FROM voz_audios WHERE creado >= ?', [inicioDeMes(ahora())]);
+    if (Number(uso?.total || 0) + texto.length > cfg.limiteMes) return error(503, MENSAJES.vozLimite, SIN_CACHE);
+    let audio;
+    try {
+      audio = await sintetizar(cfg, clave);
+    } catch (e) {
+      console.error('[api] voz:', e?.estado || e?.message);
+      return error(503, MENSAJES.vozServicio, SIN_CACHE);
+    }
+    await consultar('INSERT IGNORE INTO voz_audios (huella, voz, caracteres, audio) VALUES (?, ?, ?, ?)', [h, nombreVoz, texto.length, audio]);
+    return audioMp3(audio, h);
+  }
+
   const RUTAS = {
     '/salud': ({ metodo }) => salud(metodo),
     '/sesion': ({ metodo, cuerpo, cabeceras, ip }) => sesion(metodo, cuerpo, cabeceras, ip),
@@ -490,6 +542,7 @@ export function crearApi({ bd = bdPorDefecto, ahora = () => Date.now(), aleatori
     '/panel-firebase': ({ metodo, cabeceras }) => panelFirebase(metodo, cabeceras),
     '/reportes': ({ metodo, cuerpo, cabeceras, consulta }) => reportes(metodo, cuerpo, cabeceras, consulta),
     '/banco': ({ metodo, consulta }) => banco(metodo, consulta),
+    '/voz': ({ metodo, consulta, cuerpo, cabeceras }) => voz(metodo, consulta, cuerpo, cabeceras),
     '/banco-materias': ({ metodo, consulta }) => bancoMaterias(metodo, consulta),
   };
 

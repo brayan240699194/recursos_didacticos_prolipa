@@ -359,7 +359,7 @@ export default function Profile() {
             />
             <Interruptor icono={Type} etiqueta="Tamaño de letra grande" descripcion="Aumenta el texto de toda la app" valor={progreso.ajustes.letraGrande} onCambio={(v) => cambiarAjuste({ letraGrande: v })} />
             <Interruptor icono={Moon} etiqueta="Modo nocturno" descripcion="Colores oscuros, descansa la vista" valor={oscuro} onCambio={alternar} />
-            {voces.length > 1 && (
+            {(voces.length > 0 || typeof Audio !== 'undefined') && (
               <div className="flex items-center gap-3 py-3">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-marca-50 text-marca-700" aria-hidden="true">
                   <Mic className="size-5" />
@@ -376,7 +376,8 @@ export default function Profile() {
                     }}
                     className={`${selectCls} mt-1 py-1.5 text-sm`}
                   >
-                    <option value="">Automática (la más natural)</option>
+                    <option value="">Natural (recomendada)</option>
+                    {voces.length > 0 && <option disabled>── Voces de este dispositivo ──</option>}
                     {voces.map((v) => (
                       <option key={v.voiceURI} value={v.name}>
                         {v.name.replace(/^Microsoft |^Google /, '').slice(0, 40)}

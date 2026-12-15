@@ -425,9 +425,7 @@ export default {
 - **Inicio (`Home.jsx`):** la tarjeta «Continuar» muestra la meta diaria (`META_DIARIA_XP`, `xpDelDia`) y, si hay racha en riesgo
   (`rachaEnRiesgo`: jugó ayer y hoy aún no), el aviso «¡Juega hoy para no perder tus N días seguidos!». Esas reglas puras están en
   `dominio/progreso/gamificacion.js` con prueba en `tests/progreso.test.mjs`.
-- **Lecciones de una asignatura (`SubjectPage.jsx`):** la primera pendiente y desbloqueada lleva el borde y la etiqueta «Aquí vas» (y la
-  lista baja hasta ella si ya empezó). Una lección bloqueada dice «Primero termina «X»» con un enlace a esa lección. No atenúes la
-  tarjeta entera (el enlace dejaría de leerse): solo el ícono y el título.
+- **Lecciones de una asignatura (`SubjectPage.jsx`):** mismo recorrido en tarjetas que «Crear juegos» del docente: rejilla de **unidades** (portada `ui/componentes/PortadaUnidad.jsx`, compartida con el panel; avance «N de M temas» y barra) → al tocar una, sus **temas** (`?unidad=<id>`; con una sola unidad se muestran directo). Cada tema es una tarjeta con portada, sello (✓ hecho con estrellas, candado o «Aquí vas» con el borde de color), juegos, XP y botón «Empezar» / «Jugar de nuevo»; uno bloqueado dice «Primero termina «X»» con enlace. Arriba no hay banner: una sola barra blanca como la de «Crear juegos» (volver, ícono, ruta pequeña, título con avance «N/M», pestañas Temas/Recursos en un control segmentado y «Continuar»/«Empezar»; en celular las pestañas y el botón bajan a una segunda fila). La pestaña «Recursos» también va en tarjetas. El color de cabecera y portadas sale de `degradadoDeColor` (`dominio/comun/colores.js`): gira el tono (cálidos hacia el coral, fríos hacia el violeta) en lugar de oscurecerlo, porque el ámbar oscurecido se veía café.
 - **Botón «atrás» del celular:** `ui/componentes/GuardiaSalida.jsx` (montado en `App.jsx`) marca la primera entrada del historial;
   «atrás» retrocede pantallas y, cuando saldría de la app, pregunta «¿Quieres salir de la app?» (Cancelar / Salir). Al entrar al panel
   desde el inicio de sesión se navega con `replace`, para que «atrás» no vuelva al login.
@@ -435,7 +433,7 @@ export default {
   (`{ indice, resultados }`) y se borra al completar la lección. Al volver aparece un aviso flotante «Seguimos donde te quedaste» (se oculta
   solo; es `fixed` para no cambiar el alto de los juegos a pantalla completa) con «Empezar de nuevo». La «X» sale directo si `indice === 0`;
   si no, pide confirmación aclarando que el avance se guarda.
-- **Barra superior (`AppShell`):** va en una franja sticky de alto fijo con el fondo de la app (el contenido no se ve cortado al bajar). En celular y tablet
+- **Barra superior (`AppShell`):** el logo solo se ve en tablet (`sm`–`lg`): en escritorio ya está en el menú lateral (`Riel`). La barra va en una franja sticky de alto fijo con el fondo de la app (el contenido no se ve cortado al bajar). En celular y tablet
   se encoge de forma continua mientras se desplaza (una píldora de íconos; el buscador queda como una lupa) y luego desaparece, como las historias de WhatsApp: `useBarraAlDesplazar` escribe `--p`/`--q` (de `dominio/comun/desplazamiento.js`) y `index.css` (`.barra-movil`) anima con ellos.
 - **Tema claro y oscuro:** usa las variables (`text-tinta`, `text-suave`, `border-borde`, `bg-superficie`, `bg-slate-100`…) y no colores
   fijos en `style` (`#eef0f4`): el modo oscuro invierte la paleta de Tailwind y no toca los hex. Revisa siempre ambos temas.
@@ -512,9 +510,9 @@ export default {
     `node scripts/bd-migrar.mjs` (no borra nada). Agrega cada tabla nueva también a `esquema.sql`.
 - **Credenciales:** solo en `.env.local` (ignorado por git) y en las variables de Vercel:
   `BD_HOST, BD_PUERTO, BD_USUARIO, BD_CLAVE, BD_NOMBRE, SESION_SECRETO`, `FIREBASE_CUENTA_SERVICIO`
-  (JSON de la cuenta de servicio de Firebase, en una línea o en base64) (+ `ORIGEN_*` para el script).
+  (JSON de la cuenta de servicio de Firebase, en una línea o en base64), `AZURE_VOZ_CLAVE` y `AZURE_VOZ_REGION` (voz natural) (+ `ORIGEN_*` para el script).
 - **API** (`servidor/` + `api/*.js`): el mismo código corre como funciones de Vercel y como middleware
-  de Vite en `npm run dev`/`preview` (`servidor/vite.js`). Rutas: `salud`, `sesion`, `progreso`
+  de Vite en `npm run dev`/`preview` (`servidor/vite.js`). Rutas: `salud`, `sesion`, `voz` (ver *Voz natural*), `progreso`
   (GET/PUT, 409 si el servidor tiene uno más reciente), `mi-curso`, `cursos` (GET/PUT), `panel-firebase` (POST),
   `banco`, `banco-materias`.
   Mapa de `servidor/`: `rutas.js` (enrutador común), `bd.js` (MariaDB), `token.js` (sesión), `limite.js`, `firebase.js` (token personalizado), `nodo.js` (adaptador de Vercel) y `vite.js` (middleware de desarrollo).
@@ -550,6 +548,15 @@ export default {
 - **Puntaje máximo por juego:** cada actividad lleva `puntajeMax` (1–10, sin dato = 10; lo pone el docente en «Crear juegos» y en «Usar plantilla»: `PuntajeActividad.jsx`). El estudiante gana `aciertos/total × puntajeMax`. Reglas puras en `dominio/progreso/puntaje.js` (`puntajeMaxDe`, `puntajeObtenido`, `armarIntento`, `reporteACsv`) con `tests/puntaje.test.mjs`; `validacion.js` rechaza valores fuera de 1–10.
 - **Reporte:** al terminar una actividad, `features/lesson/useReporteIntento.js` (usado por `LessonPlayer` y `PracticeActivity`) arma el intento con hora de inicio/fin y lo manda con `aplicacion/reportes.js` a `POST /api/reportes`. Solo cuentas Prolipa; sin conexión queda en la cola `aa:cola-reportes` y se reintenta (el servidor ignora repeticiones por `id_cliente`). Tabla `reportes_juego` (migración `002`). El servidor recorta el puntaje al máximo (`servidor/reportes.js`).
 - **Panel:** sección «Reportes» (`PanelReportes.jsx`, `GET /api/reportes` con filtros curso, materia, desde y hasta; el alcance es el de «Mis cursos»). Descarga CSV con `;` para Excel. Solo aparecen estudiantes que están en un curso (`curso_usuarios`).
+
+## Voz natural (Azure, generada una vez)
+
+- **Qué es:** la app habla con la voz neuronal «Andrea» (`es-EC-AndreaNeural`; inglés: `en-US-JennyNeural`) en lugar de la voz robótica del navegador. Cada texto se genera **una sola vez** para todos y se guarda; después suena al instante y sin internet. Si no hay audio (sin clave, sin conexión, sin sesión, idioma sin voz o tarda más de 2,5 s) habla la voz del navegador, como antes.
+- **Piezas:** reglas puras `dominio/voz/vozNatural.js` (clave = `voz|tono|texto limpio`, su SHA-256 es el nombre del audio; SSML; marcas para resaltar palabras) · servidor `servidor/voz.js` (Azure REST, sin SDK) y la ruta `/api/voz` en `rutas.js` (GET `?h=huella` sin sesión; POST `{ texto, lang, tono }` con sesión Prolipa genera y guarda en la tabla `voz_audios`, migración `003`) · puerto `puertos/voz.js` → `adaptadores/api/vozApi.js` (Cache Storage `aa-voz-v1`) → `aplicacion/voz.js` → `ui/hooks/useSpeechSynthesis.js`.
+- **El hook** pone todo en una sola cola (natural o navegador), mantiene `onPalabra` (con audio se estima la palabra por el avance: `marcasDePalabras`), `onFin`, `cancelar`, `lento` (velocidad 0,78) y `voz` aguda/grave (tono en SSML). Los juegos no cambian. En iOS el audio se «desbloquea» con un silencio en el primer toque.
+- **Perfil:** «Voz del tutor» → «Natural (recomendada)» por defecto; si el estudiante elige una voz del dispositivo, se usa esa y no la natural.
+- **Configuración (solo servidor):** `AZURE_VOZ_CLAVE`, `AZURE_VOZ_REGION` (p. ej. `eastus`) y opcional `VOZ_LIMITE_MES` (por defecto 450 000 caracteres; el plan gratuito F0 da 500 000). En `.env.local` y en Vercel. Sin ellas, `/api/voz` responde 503 y todo sigue con la voz del navegador. Tras cambiar `servidor/` hay que reiniciar `npm run dev`.
+- **Pruebas:** `tests/voz.test.mjs` (Azure y base falsos).
 
 ## IA (Gemini)
 

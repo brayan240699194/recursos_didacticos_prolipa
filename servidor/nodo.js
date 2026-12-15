@@ -35,6 +35,14 @@ export async function leerCuerpo(req, limite = LIMITE_CUERPO) {
 
 function enviar(res, estado, datos, cabeceras = {}) {
   if (res.headersSent) return;
+  if (Buffer.isBuffer(datos)) { // audio u otro binario: tal cual, con el Content-Type que trae
+    res.statusCode = estado;
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    for (const [k, v] of Object.entries(cabeceras)) res.setHeader(k, v);
+    res.setHeader('Content-Length', datos.length);
+    res.end(datos);
+    return;
+  }
   const cuerpo = JSON.stringify(datos);
   res.statusCode = estado;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');

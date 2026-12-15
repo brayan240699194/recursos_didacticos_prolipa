@@ -10,7 +10,7 @@ import { CATEGORIAS, ICONO_TIPO } from './ui.jsx';
 import { Modal } from '../../ui/componentes/Comunes.jsx';
 import NuevaLeccion from './NuevaLeccion.jsx';
 import NuevaUnidad from './NuevaUnidad.jsx';
-import PortadaUnidad from './PortadaUnidad.jsx';
+import PortadaUnidad from '../../ui/componentes/PortadaUnidad.jsx';
 import MenuEngrane from '../../ui/componentes/MenuEngrane.jsx';
 import PuntajeActividad from './PuntajeActividad.jsx';
 import { mostrarToast, ocultarToast } from '../../ui/componentes/Toast.jsx';
