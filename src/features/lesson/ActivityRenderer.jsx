@@ -19,7 +19,7 @@ const TIPOS = {
   'camara-globos': lazy(() => import('../camara/GlobosCamara.jsx')),
   // Juegos para Básica Superior y Bachillerato
   carrera: lazy(() => import('../games/Race.jsx')),
-  desliza: lazy(() => import('../games/Swipe.jsx')),
+  desliza: lazy(() => import('../games/VerdaderoFalso.jsx')),
   // Juego sensorial: giroscopio + acelerómetro, con teclado/arrastre como alternativa
   'laberinto-sensor': lazy(() => import('../games/SensorMaze.jsx')),
   // Juegos sensoriales y de destreza (micrófono, dial, giroscopio, resortera, pesca, arrastre)
@@ -42,7 +42,7 @@ const TIPOS = {
   'camara-baldosas': lazy(() => import('../camara/BaldosasGigantes.jsx')),
   'camara-agarra': lazy(() => import('../camara/AgarraRespuesta.jsx')),
   'salta-responde': lazy(() => import('../games/SaltaResponde.jsx')),
-  'camara-sino': lazy(() => import('../camara/SiNoCabeza.jsx')),
+  'camara-sino': lazy(() => import('../games/VerdaderoFalso.jsx')),
   // «Laberinto» une voz, gesto y táctil; los ids antiguos son alias del mismo componente
   laberinto: lazy(() => import('../games/Laberinto.jsx')),
   'voz-laberinto': lazy(() => import('../games/Laberinto.jsx')),
@@ -79,7 +79,7 @@ export const NOMBRES_TIPO = {
   'camara-baldosas': 'Cámara: dispara la respuesta',
   'camara-agarra': 'Cámara: agarra la respuesta con la pinza',
   'salta-responde': 'Salta y responde',
-  'camara-sino': 'Cámara: sí o no con la cabeza',
+  'camara-sino': '¿Verdadero o falso?',
   laberinto: 'Laberinto',
   'voz-laberinto': 'Laberinto',
   francotirador: 'Francotirador de respuestas',

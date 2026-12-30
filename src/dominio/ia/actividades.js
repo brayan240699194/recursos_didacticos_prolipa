@@ -66,7 +66,7 @@ export const GENERADORES = {
   // ---------- Preguntas ----------
   'opcion-multiple': { grupo: 'Preguntas', icono: '🔘', nombre: 'Opción múltiple', sub: '4 opciones, una correcta', unidad: 'preguntas', ...juegoPreguntas('opcion-multiple', {}) },
   desliza: {
-    grupo: 'Preguntas', icono: '✅', nombre: 'Verdadero o falso', sub: 'Afirmaciones para deslizar', unidad: 'afirmaciones',
+    grupo: 'Preguntas', icono: '✅', nombre: 'Verdadero o falso', sub: 'Desliza o asiente con la cabeza', unidad: 'afirmaciones',
     consigna: (n) => `Genera exactamente ${n} afirmaciones para verdadero o falso (aprox. mitad verdaderas y mitad falsas). Frases cortas, claras y sin ambigüedad.`,
     esquema: obj({ afirmaciones: arr(obj({ texto: S, verdadero: B, explicacion: d(S, 'Por qué es verdadera o falsa, 1-2 frases.') })) }),
     armar: (j, { titulo, cantidad }) => ({
@@ -126,21 +126,6 @@ export const GENERADORES = {
     grupo: 'Juegos', icono: '🪂', nombre: 'Zona segura', sub: 'Corre al refugio correcto antes de la tormenta', unidad: 'rondas',
     ...juegoPreguntas('zona-segura', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
     armar: (j, ctx) => ({ ...juegoPreguntas('zona-segura', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Mueve al personaje hasta el refugio con la respuesta correcta antes de que llegue la tormenta.' }),
-  },
-  'camara-sino': {
-    grupo: 'Juegos', icono: '🙂', nombre: 'Sí o no con la cabeza', sub: 'Asiente si es verdad, niega si es falso', unidad: 'afirmaciones',
-    consigna: (n) => `Genera exactamente ${n} afirmaciones para verdadero o falso (aprox. mitad verdaderas y mitad falsas). Frases MUY cortas (máximo 12 palabras), claras y sin ambigüedad: se leen sobre la cámara.`,
-    esquema: obj({ afirmaciones: arr(obj({ texto: S, verdadero: B, explicacion: d(S, 'Por qué es verdadera o falsa, 1 frase.') })) }),
-    armar: (j, { titulo, cantidad }) => ({
-      tipo: 'camara-sino',
-      titulo,
-      instruccion: 'Lee la frase: si es verdad, asiente con la cabeza; si es falsa, niega.',
-      afirmaciones: minimo(
-        (j.afirmaciones || []).filter((x) => txt(x?.texto) && typeof x.verdadero === 'boolean').slice(0, cantidad)
-          .map((x) => ({ texto: txt(x.texto), verdadero: x.verdadero, ...(txt(x.explicacion) ? { explicacion: txt(x.explicacion) } : {}) })),
-        3, 'afirmaciones',
-      ),
-    }),
   },
   francotirador: {
     grupo: 'Juegos', icono: '🏹', nombre: 'Francotirador de respuestas', sub: 'Apunta y dispara al cartel correcto', unidad: 'rondas',

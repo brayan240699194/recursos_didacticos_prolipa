@@ -34,7 +34,7 @@ const MENSAJES = {
 };
 const ESTADO_OVALO = { sinCara: 'sin', quieto: 'calibra', listo: 'ok' };
 
-function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }) {
+export function JuegoSiNo({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }) {
   const maxVidas = vidasJuego(actividad, 3);
   const evaluacion = enModoEvaluacion();
   const lista = useMemo(() => afirmacionesSino(actividad), [actividad]);
@@ -323,7 +323,7 @@ export default function SiNoCabeza({ actividad, onComplete }) {
       reglas={[`${maxVidas} vidas`, 'Cámara: asiente = sí, niega = no', 'Tocando: botones, teclas S / N o ← →']}
       precargar={precargarCara}
     >
-      {(p) => <Juego key={partida} actividad={actividad} onComplete={onComplete} onRepetir={() => setPartida((n) => n + 1)} {...p} />}
+      {(p) => <JuegoSiNo key={partida} actividad={actividad} onComplete={onComplete} onRepetir={() => setPartida((n) => n + 1)} {...p} />}
     </ModoRostro>
   );
 }

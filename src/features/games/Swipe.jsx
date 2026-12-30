@@ -5,6 +5,7 @@ import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { AvanceAuto, FinJuego, InicioJuego, msAvance } from './comun.jsx';
 import { CSS_ESTANDAR, FilaEstandar } from './Estandar.jsx';
+import { BotonCambiarModo } from '../camara/Escenario.jsx';
 import { aplicarRespuesta, decisionArrastre, estadoInicial, mensajeAnimo, umbralArrastre } from '../../dominio/juegos/deslizaLogica.js';
 import { mezclar } from '../../dominio/comun/utilidades.js';
 import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
@@ -28,12 +29,12 @@ const AUTO_MS = 1100;
 const portalesLaterales = () => typeof window !== 'undefined' && !!window.matchMedia?.('(orientation: landscape) and (min-width: 600px)').matches;
 const limitar = (v) => Math.max(-1, Math.min(1, v));
 
-export default function Swipe({ actividad, onComplete }) {
+export default function Swipe({ actividad, onComplete, volver }) {
   const maxVidas = vidasJuego(actividad, 3);
   const [partida, setPartida] = useState(0);
   const cartas = useMemo(() => mezclar(actividad.afirmaciones), [actividad, partida]); // eslint-disable-line react-hooks/exhaustive-deps
   const total = cartas.length;
-  const [fase, setFase] = useState('inicio');
+  const [fase, setFase] = useState(volver ? 'juego' : 'inicio'); // con «volver» (mando elegido) no hay portada propia
   const [i, setI] = useState(0);
   const [st, setSt] = useState(() => estadoInicial(maxVidas));
   const [lanzando, setLanzando] = useState(false);
@@ -231,7 +232,9 @@ export default function Swipe({ actividad, onComplete }) {
           <span className="swp-estela" aria-hidden="true" />
           {/* Marcador estándar: avance en segmentos y corazones */}
           <div className="swp-hud">
-            <FilaEstandar hechas={i} total={total} vidas={st.vidas} maxVidas={maxVidas} etiqueta={`Tarjeta ${i + 1} de ${total}`} />
+            <FilaEstandar hechas={i} total={total} vidas={st.vidas} maxVidas={maxVidas} etiqueta={`Tarjeta ${i + 1} de ${total}`}>
+              {volver && <BotonCambiarModo onConfirmar={volver} compacto />}
+            </FilaEstandar>
           </div>
 
           {/* Carta */}

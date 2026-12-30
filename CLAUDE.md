@@ -399,6 +399,7 @@ export default {
   15 colores + «Más colores» (`input type=color`) y 3 grosores. `dibujoLogica.js` reconoce figuras sin IA (cierre, vértices, curvatura, lados y ángulos) usando solo los trazos del lápiz;
   modos dibujar, completar el lado que falta, mixto y libre (consignas del docente, sin calificar, «Guardar dibujo» en PNG). La portada siempre
   ofrece «Dibujo libre» (`InicioJuego` acepta `extra`; `MarcoRondas` acepta `juego.extraInicio`, `empezar` y `sinIntentos`).
+- **Verdadero o falso unificado** (`desliza`; `games/VerdaderoFalso.jsx`): une «Deslizar» (`Swipe.jsx`) y «Sí o no con la cabeza» (`SiNoCabeza.jsx`, que exporta `JuegoSiNo`). El estudiante elige el mando al empezar (deslizar/tocar o cabeza con cámara) y «Cambiar modo» vuelve a esa pantalla. `camara-sino` sigue abriendo el mismo componente (sugiere la cabeza) pero ya no sale en el catálogo ni en `formularios.jsx` (`definicionDe` lo resuelve a `desliza`).
 - **Plantillas de verdadero o falso:** `ejemploDeTipo` rellena `afirmaciones` con afirmaciones reales del contenido (para «Ver» de `camara-sino`).
 - **Palmas:** `games/CofrePalmas.jsx` (`ritmo-palmas`): `palmasLogica.js` detecta golpes por subida brusca de energía que se apaga en < 140 ms, sin tono
   (`periodicidad` de `soplido.js`) y agudos (`frecuenciaDe` ≥ 1 kHz: un golpe en la mesa o «¡pa!» son graves): la voz y los ruidos largos no cuentan. Refractario 150 ms; ignora el micrófono mientras el juego habla o toca. Modos: una palma por sílaba (`silabasLogica.js`) o repetir un ritmo (intervalos con 35 % de tolerancia).

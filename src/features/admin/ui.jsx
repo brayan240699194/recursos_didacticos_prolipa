@@ -124,7 +124,7 @@ const CATEGORIAS = [
   { id: 'accion', nombre: 'Juegos de acción', icono: '🎮', tono: 'bg-orange-50 text-orange-700', tipos: ['salta-responde', 'carrera', 'kart', 'francotirador', 'zona-segura', 'carrera-carriles', 'pesca', 'alimenta', 'catapulta', 'ritmo'] },
   { id: 'apps', nombre: 'Juegos tipo app', icono: '📱', tono: 'bg-indigo-50 text-indigo-700', tipos: ['dj-mezclas', 'oferta-relampago', 'stream-chat', 'chat-misterio'] },
   { id: 'sensores', nombre: 'Con sensores', icono: '📲', tono: 'bg-cyan-50 text-cyan-700', tipos: ['laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa', 'laberinto'] },
-  { id: 'camara', nombre: 'Con cámara', icono: '📷', tono: 'bg-rose-50 text-rose-700', tipos: ['camara-globos', 'camara-sino', 'camara-escalada', 'camara-baldosas', 'camara-agarra'] },
+  { id: 'camara', nombre: 'Con cámara', icono: '📷', tono: 'bg-rose-50 text-rose-700', tipos: ['camara-globos', 'camara-escalada', 'camara-baldosas', 'camara-agarra'] },
 ];
 /** Actividades más usadas por los docentes: se muestran primero. */
 const MAS_USADAS = ['opcion-multiple', 'desliza', 'unir', 'memoria', 'sopa-letras'];
