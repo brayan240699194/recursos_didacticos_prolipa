@@ -12,11 +12,11 @@ const iconos = {};
 for (const m of ui.matchAll(/['"]?([a-z-]+)['"]?\s*:\s*'([^'\n]{1,6})'/g)) if (!(m[1] in iconos)) iconos[m[1]] = m[2];
 
 // Necesitan datos extra además de las preguntas (un diálogo): fuera.
-const EXCLUIR = new Set(['escucha', 'globos']); // «globos» se reemplaza por «camara-globos»: el mismo juego, que ya pregunta si se juega con cámara o tocando
+const EXCLUIR = new Set([]);
 // Límites por plantilla (los mismos de recursoPlataforma.js).
 // Vidas por defecto de los juegos que las tienen (el recurso las puede cambiar: `config.vidas`, 1 a 9). `sin`: también admite 0 = sin vidas.
 const VIDAS = Object.fromEntries([
-  ...['globos', 'carrera', 'camara-globos', 'unir', 'desliza', 'laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa', 'catapulta', 'pesca', 'alimenta', 'carrera-carriles', 'zona-segura', 'camara-cabeza', 'camara-sino', 'francotirador', 'kart', 'dj-mezclas', 'camara-escalada', 'camara-portales', 'camara-baldosas', 'camara-agarra', 'salta-responde', 'oferta-relampago', 'stream-chat', 'ritmo', 'chat-misterio'].map((t) => [t, 3]),
+  ...['carrera', 'camara-globos', 'unir', 'desliza', 'laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa', 'catapulta', 'pesca', 'alimenta', 'carrera-carriles', 'zona-segura', 'camara-cabeza', 'camara-sino', 'francotirador', 'kart', 'dj-mezclas', 'camara-escalada', 'camara-portales', 'camara-baldosas', 'camara-agarra', 'salta-responde', 'oferta-relampago', 'stream-chat', 'ritmo', 'chat-misterio'].map((t) => [t, 3]),
   ['voz-laberinto', 5],
   ['opcion-multiple', 3],
 ]);

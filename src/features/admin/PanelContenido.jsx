@@ -286,8 +286,8 @@ function Miga({ icono, texto, actual = false, onClick }) {
 
 // Color de la cabecera de cada tarjeta de recurso, según su categoría.
 const DEGRADADO_CATEGORIA = {
-  preguntas: ['#2563eb', '#1e3a8a'], ejercicios: ['#10b981', '#065f46'], explorar: ['#f59e0b', '#b45309'], voz: ['#14b8a6', '#115e59'],
-  accion: ['#f97316', '#9a3412'], apps: ['#6366f1', '#3730a3'], sensores: ['#06b6d4', '#155e75'], camara: ['#f43f5e', '#9f1239'], robot: ['#8b5cf6', '#5b21b6'],
+  preguntas: ['#2563eb', '#1e3a8a'],
+  accion: ['#f97316', '#9a3412'], apps: ['#6366f1', '#3730a3'], sensores: ['#06b6d4', '#155e75'], camara: ['#f43f5e', '#9f1239'],
 };
 const categoriaDe = (tipo) => CATEGORIAS.find((c) => c.tipos.includes(tipo)) || { id: 'otros', nombre: 'Otros', icono: '🎲' };
 

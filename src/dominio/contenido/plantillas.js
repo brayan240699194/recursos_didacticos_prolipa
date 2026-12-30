@@ -38,9 +38,7 @@ export function ejemploDeTipo(data, tipo, plantilla) {
   }
   const clave = Array.isArray(plantilla?.preguntas) ? 'preguntas' : Array.isArray(plantilla?.rondas) ? 'rondas' : null;
   if (!clave) {
-    // Tipos con datos propios (p. ej. «trazar-letras»): la plantilla ya trae un ejemplo jugable.
-    if (Array.isArray(plantilla?.letras) && plantilla.letras.some((x) => typeof x === 'string' && x.trim())) return { actividad: { ...clon(plantilla), titulo: plantilla.titulo || 'Ejemplo' }, origen: null };
-    // «fracciones» y «reloj» generan sus ejercicios al momento: la plantilla basta para jugarlo.
+    // Los tipos con validador (p. ej. «ahorcado») generan sus ejercicios al momento: la plantilla basta para jugarlo.
     if (Object.hasOwn(PROBLEMAS_POR_TIPO, plantilla?.tipo)) return { actividad: { ...clon(plantilla), titulo: plantilla.titulo || 'Ejemplo' }, origen: null };
     return null;
   }

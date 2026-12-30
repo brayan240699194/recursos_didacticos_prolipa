@@ -2,11 +2,8 @@
 // Uso: npm run validate:data   (o: node scripts/validate-curriculo.mjs ruta/al/archivo.json)
 // Pensado para el equipo editorial: mensajes claros indicando DÓNDE está el error.
 import { readFileSync } from 'node:fs';
-import { parsearNivel, ejecutar, desdeCompacto, contarBloques } from '../src/dominio/robotica/engine.js';
 import { generarSopa } from '../src/dominio/juegos/sopa.js';
-import { MODOS as MODOS_CALCULO } from '../src/dominio/juegos/calculo.js';
-import { problemasOracion } from '../src/dominio/juegos/detectiveLogica.js';
-import { MAX_LETRAS, letrasDe } from '../src/dominio/juegos/trazoLogica.js';
+import { TIPOS_RETIRADOS } from '../src/dominio/contenido/curriculo.js';
 import { PROBLEMAS_POR_TIPO } from '../src/dominio/juegos/validadores.js';
 
 const ruta = process.argv[2] || 'public/curriculo-data.json';
@@ -24,7 +21,6 @@ try {
 }
 
 const MODULOS = (data.materias || []).map((m) => m.id);
-const BLOQUES = ['avanzar', 'izquierda', 'derecha', 'luz', 'repetir'];
 const ids = new Set();
 const idUnico = (id, donde) => {
   if (!id) return err(donde, 'falta el campo "id"');
@@ -44,43 +40,16 @@ function validarPreguntas(preguntas, donde) {
 }
 
 function validarActividad(a, donde) {
+  // Los tipos retirados siguen en el JSON base, pero la app los oculta (TIPOS_RETIRADOS): no se validan.
+  if (TIPOS_RETIRADOS.has(a.tipo)) return;
   switch (a.tipo) {
-    case 'lectura-karaoke':
-      if (!a.texto) err(donde, 'falta "texto"');
-      if (a.preguntas) validarPreguntas(a.preguntas, donde);
-      break;
-    case 'pronunciacion':
-      if (!a.idioma) err(donde, 'falta "idioma" (ej. en-US, es-EC)');
-      if (!a.frases?.length) err(donde, 'necesita "frases"');
-      a.frases?.forEach((f, i) => !f.texto && err(`${donde} › frase ${i + 1}`, 'falta "texto"'));
-      break;
-    case 'escucha':
-      if (!a.dialogo?.length && !a.audio) err(donde, 'necesita "dialogo" o "audio"');
-      validarPreguntas(a.preguntas, donde);
-      break;
     case 'opcion-multiple':
     case 'carrera':
-    case 'globos':
       validarPreguntas(a.preguntas, donde);
-      if (a.tipo === 'globos') a.preguntas?.forEach((p, i) => p.opciones?.some((o) => o.length > 28) && aviso(`${donde} › pregunta ${i + 1}`, 'opciones de más de 28 letras no caben bien en un globo'));
       break;
     case 'desliza':
       if ((a.afirmaciones?.length || 0) < 3) err(donde, 'necesita al menos 3 "afirmaciones"');
       a.afirmaciones?.forEach((x, i) => typeof x.verdadero !== 'boolean' && err(`${donde} › afirmación ${i + 1}`, '"verdadero" debe ser true o false'));
-      break;
-    case 'ordenar':
-      if ((a.items?.length || 0) < 3) err(donde, 'necesita al menos 3 "items" (en el orden correcto)');
-      if ((a.items?.length || 0) > 8) aviso(donde, 'más de 8 tarjetas es difícil de ordenar en celular');
-      break;
-    case 'calculo-rapido':
-      if (!MODOS_CALCULO[a.modo]) err(donde, `modo desconocido "${a.modo}" (usa: ${Object.keys(MODOS_CALCULO).join(', ')})`);
-      if (a.rango && !(a.rango[0] <= a.rango[1])) err(donde, '"rango" debe ser [mínimo, máximo]');
-      break;
-    case 'atrapar':
-      if (!a.objetivo) err(donde, 'falta "objetivo" (lo que el niño debe atrapar)');
-      if ((a.correctos?.length || 0) < 3) err(donde, 'necesita al menos 3 "correctos"');
-      if ((a.incorrectos?.length || 0) < 2) err(donde, 'necesita al menos 2 "incorrectos"');
-      a.correctos?.forEach((c) => a.incorrectos?.includes(c) && err(donde, `"${c}" está en correctos e incorrectos`));
       break;
     case 'sopa-letras':
       if ((a.palabras?.length || 0) < 2) err(donde, 'necesita al menos 2 "palabras"');
@@ -119,10 +88,6 @@ function validarActividad(a, donde) {
       if ((a.pares?.length || 0) < 2) err(donde, 'necesita al menos 2 "pares"');
       if ((a.pares?.length || 0) > 6) aviso(donde, 'más de 6 pares es mucho para una pantalla de celular');
       break;
-    case 'camara-dedos':
-      if (!a.retos?.length) err(donde, 'necesita "retos"');
-      a.retos?.forEach((r, i) => (!Number.isInteger(r.respuesta) || r.respuesta < 0 || r.respuesta > 10) && err(`${donde} › reto ${i + 1}`, '"respuesta" debe ser un entero de 0 a 10'));
-      break;
     case 'camara-globos':
       if (!a.rondas?.length) err(donde, 'necesita "rondas"');
       a.rondas?.forEach((r, i) => {
@@ -131,74 +96,10 @@ function validarActividad(a, donde) {
         if ((r.correctos?.length || 0) + (r.incorrectos?.length || 0) > 8) aviso(`${donde} › ronda ${i + 1}`, 'más de 8 globos no caben bien');
       });
       break;
-    case 'camara-clasificar': {
-      const cats = new Set((a.categorias || []).map((c) => c.id));
-      if (cats.size < 2) err(donde, 'necesita al menos 2 categorías');
-      (a.elementos || []).forEach((e, i) => {
-        if (!cats.has(e.categoria)) err(`${donde} › elemento ${i + 1}`, `la categoría "${e.categoria}" no existe`);
-      });
-      break;
-    }
-    case 'ordenar-palabras':
-      if (!a.frase || a.frase.trim().split(/\s+/).length < 2) err(donde, '"frase" debe tener al menos 2 palabras');
-      break;
-    case 'robot': {
-      if (!Array.isArray(a.mapa) || !a.mapa.length) return err(donde, 'falta "mapa"');
-      if (a.mapa.some((f) => /[^.*#]/.test(f))) err(donde, 'el mapa solo admite los caracteres . * #');
-      (a.bloques || []).forEach((b) => !BLOQUES.includes(b) && err(donde, `bloque desconocido "${b}"`));
-      const nivel = parsearNivel(a);
-      if (!nivel.luces.length) err(donde, 'el mapa no tiene luces (*)');
-      if (nivel.celdas[nivel.inicio.y]?.[nivel.inicio.x] === 'vacio' || nivel.celdas[nivel.inicio.y]?.[nivel.inicio.x] === undefined)
-        err(donde, 'el robot empieza fuera del mapa o sobre un vacío (#)');
-      if (!a.solucionEjemplo) {
-        aviso(donde, 'sin "solucionEjemplo": no se puede verificar que el nivel tenga solución');
-        break;
-      }
-      const prog = desdeCompacto(a.solucionEjemplo);
-      const { victoria } = ejecutar(nivel, prog);
-      if (!victoria) err(donde, 'la "solucionEjemplo" NO enciende todas las luces: el nivel podría ser imposible');
-      const n = contarBloques(prog);
-      if (a.maxBloques && n > a.maxBloques) err(donde, `la solución usa ${n} bloques pero "maxBloques" es ${a.maxBloques}`);
-      if (a.optimo && n < a.optimo) aviso(donde, `la solución usa ${n} bloques, menos que "optimo" (${a.optimo})`);
-      break;
-    }
-    case 'patron':
-      if (!a.retos?.length) err(donde, 'necesita "retos"');
-      (a.retos || []).forEach((r, i) => {
-        if (!r.secuencia?.length) err(`${donde} › reto ${i + 1}`, 'falta "secuencia"');
-        if (!(r.correcta >= 0 && r.correcta < (r.opciones?.length || 0))) err(`${donde} › reto ${i + 1}`, '"correcta" fuera de rango');
-      });
-      break;
-    case 'trazar-letras':
-      if (!Array.isArray(a.letras) || !a.letras.length) err(donde, 'necesita "letras" (una lista, ej. ["a", "e"])');
-      else {
-        const validas = letrasDe(a).length;
-        if (validas === 0) err(donde, 'ninguna letra es válida (cada una: de 1 a 3 caracteres entre a-z, A-Z, ñ, vocales con tilde y 0-9)');
-        else if (validas < a.letras.length) aviso(donde, `solo ${validas} de ${a.letras.length} letras se usarán (se descartan las repetidas, las de más de 3 caracteres, las que tienen símbolos que no se pueden trazar, y las pasadas de ${MAX_LETRAS})`);
-      }
-      break;
     case 'memoria':
       if (!a.pares?.length || a.pares.length < 2) err(donde, 'necesita al menos 2 "pares"');
       if (a.pares?.some((p) => !Array.isArray(p) || p.length !== 2)) err(donde, 'cada par debe ser ["texto A", "texto B"]');
       if (a.pares?.length > 8) aviso(donde, 'más de 8 pares puede ser demasiado para niños pequeños');
-      break;
-    case 'dictado':
-      if (!a.items?.length) err(donde, 'necesita "items"');
-      (a.items || []).forEach((x, i) => !x.texto?.trim() && err(`${donde} › ítem ${i + 1}`, 'falta "texto"'));
-      break;
-    case 'completar-letra':
-      if (!a.items?.length) err(donde, 'necesita "items"');
-      (a.items || []).forEach((x, i) => {
-        const d = `${donde} › ítem ${i + 1} (${x.plantilla})`;
-        if (!x.plantilla?.includes('_')) err(d, 'la "plantilla" debe tener un _ donde va la letra');
-        if (!x.opciones?.includes(x.respuesta)) err(d, `"respuesta" (${x.respuesta}) debe estar dentro de "opciones"`);
-        if (new Set(x.opciones || []).size !== (x.opciones || []).length) err(d, 'hay opciones repetidas');
-      });
-      break;
-    case 'detective-ortografia':
-      if (!a.oraciones?.length) err(donde, 'necesita "oraciones"');
-      (a.oraciones || []).forEach((o, i) => problemasOracion(o).forEach((p) => err(`${donde} › oración ${i + 1} (${o?.frase || ''})`, p)));
-      if (a.vidas != null && !(Number.isInteger(a.vidas) && a.vidas >= 0 && a.vidas <= 9)) err(donde, '"vidas" debe ser un entero de 0 a 9');
       break;
     default:
       if (PROBLEMAS_POR_TIPO[a.tipo]) PROBLEMAS_POR_TIPO[a.tipo](a).forEach((p) => err(donde, p));
@@ -237,4 +138,4 @@ if (errores.length) {
   console.error(`\n${errores.length} error(es). Corrígelos antes de publicar.`);
   process.exit(1);
 }
-console.log(`✔ Currículo válido: ${data.grados.length} grados, ${totalLecciones} lecciones, todos los niveles de robot tienen solución.`);
+console.log(`✔ Currículo válido: ${data.grados.length} grados, ${totalLecciones} lecciones.`);

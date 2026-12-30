@@ -1,7 +1,7 @@
 import {
-  BookOpen, BookOpenText, Bot, Brain, FlaskConical, Hand, HeartHandshake, Languages, Leaf, PiggyBank,
-  Puzzle, ShieldCheck, SpellCheck, Mic, Headphones, ListChecks, Shapes, Blocks,
-  Layers, Coins, GraduationCap, PartyPopper, CloudRain, Grid3x3, Cable, Rocket, Hand as Mano, ListOrdered, Calculator, Sigma, Landmark,
+  BookOpenText, Bot, Brain, FlaskConical, Hand, HeartHandshake, Languages, Leaf, PiggyBank,
+  Puzzle, ShieldCheck, SpellCheck, ListChecks, Shapes,
+  Layers, Coins, GraduationCap, Grid3x3, Cable, Rocket, Hand as Mano, Sigma, Landmark,
 } from 'lucide-react';
 import distintivo from '../../assets/prolipa-distintivo.png';
 import distintivoSm from '../../assets/prolipa-distintivo-sm.png';
@@ -27,25 +27,13 @@ const POR_MATERIA = {
 };
 
 const POR_ACTIVIDAD = {
-  'lectura-karaoke': BookOpen,
-  pronunciacion: Mic,
-  escucha: Headphones,
   'opcion-multiple': ListChecks,
-  'ordenar-palabras': Blocks,
-  robot: Bot,
-  patron: Shapes,
   memoria: Layers,
-  dictado: SpellCheck,
-  'completar-letra': SpellCheck,
   monedas: Coins,
-  globos: PartyPopper,
-  atrapar: CloudRain,
   'sopa-letras': Grid3x3,
   unir: Cable,
   carrera: Rocket,
   desliza: Mano,
-  ordenar: ListOrdered,
-  'calculo-rapido': Calculator,
 };
 
 export function IconoMateria({ materia, className = 'size-6', strokeWidth = 2.2 }) {

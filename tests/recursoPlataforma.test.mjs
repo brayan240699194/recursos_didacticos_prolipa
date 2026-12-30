@@ -44,7 +44,7 @@ test('sin preguntas útiles devuelve error y no actividad', () => {
   const r = armarActividad({ tipo: 'desliza', titulo: 'VF' }, [opcion], { tipo: 'desliza', afirmaciones: [] });
   assert.equal(r.actividad, null);
   assert.ok(r.error);
-  assert.equal(armarActividad({ tipo: 'reloj' }, [vf], { tipo: 'reloj' }).actividad, null);
+  assert.equal(armarActividad({ tipo: 'sin-datos' }, [vf], { tipo: 'sin-datos' }).actividad, null);
 });
 
 test('la configuración del recurso pisa los valores por defecto y el puntaje máximo se limita a 10', () => {
@@ -108,6 +108,6 @@ test('vidasJuego usa las vidas del recurso y, si no son válidas, las del juego'
 });
 
 test('armarActividad deja pasar config.vidas a la actividad', () => {
-  const r = armarActividad({ tipo: 'globos', titulo: 'T', config: { vidas: 6 } }, [opcion, opcion, opcion], { rondas: [] });
+  const r = armarActividad({ tipo: 'carrera', titulo: 'T', config: { vidas: 6 } }, [opcion, opcion, opcion], { rondas: [] });
   assert.equal(r.actividad.vidas, 6);
 });

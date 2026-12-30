@@ -25,28 +25,9 @@ test('limpiarPreguntas descarta inválidas, quita repetidas y respeta el largo',
   assert.equal(ps[0].opciones[ps[0].correcta], '4');
 });
 
-test('camara-clasificar asocia tarjetas por nombre de categoría', () => {
-  const a = GENERADORES['camara-clasificar'].armar({
-    categorias: [{ nombre: 'Vertebrados', icono: '🦴' }, { nombre: 'Invertebrados', icono: '🐛' }],
-    elementos: [{ texto: 'Perro', icono: '🐶', categoria: 'vertebrados' }, { texto: 'Araña', icono: '🕷️', categoria: 'Invertebrados' }, { texto: 'X', icono: '?', categoria: 'Otra' }],
-  }, ctx);
-  assert.equal(a.elementos.length, 2);
-  assert.ok(a.elementos.every((e) => a.categorias.some((c) => c.id === e.categoria)));
-});
-
-test('sopa y completar-letra cumplen las reglas del validador', () => {
+test('sopa de letras cumple las reglas del validador', () => {
   const s = GENERADORES['sopa-letras'].armar({ palabras: ['Ratón', 'niño', 'dos palabras', 'ab', 'ratón'] }, ctx);
   assert.deepEqual(s.palabras, ['RATON', 'NIÑO']);
-  const c = GENERADORES['completar-letra'].armar({ items: [{ plantilla: '_aca', respuesta: 'V', opciones: ['b', 'v', 'v'] }, { plantilla: 'sin', respuesta: 'a', opciones: ['a', 'b'] }] }, ctx);
-  assert.equal(c.items.length, 1);
-  assert.ok(c.items[0].opciones.includes('v') && c.items[0].opciones.length === 2);
-});
-
-test('ordenar la frase crea una actividad por frase; falla si no hay datos', () => {
-  const r = GENERADORES['ordenar-palabras'].armar({ frases: [{ frase: 'I like apples', traduccion: 'Me gustan las manzanas' }, { frase: 'Hola' }] }, { ...ctx, idioma: 'en-US' });
-  assert.equal(r.length, 1);
-  assert.equal(r[0].traduccion, 'Me gustan las manzanas');
-  assert.throws(() => GENERADORES.memoria.armar({ pares: [] }, ctx));
 });
 
 test('idioma según la asignatura', () => {

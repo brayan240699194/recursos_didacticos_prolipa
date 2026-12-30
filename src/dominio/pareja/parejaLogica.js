@@ -58,12 +58,6 @@ function preguntasDeActividad(a) {
         out.push({ pregunta: `¿Qué corresponde a «${x.trim()}»?`, opciones: [y.trim(), ...distractores], correcta: 0 });
       });
   }
-  if (a.tipo === 'atrapar' && corto(a.objetivo, 80) && Array.isArray(a.correctos) && Array.isArray(a.incorrectos)) {
-    const bien = a.correctos.filter((x) => corto(x));
-    const mal = a.incorrectos.filter((x) => corto(x));
-    for (let k = 0; k < Math.min(3, bien.length) && mal.length >= 3; k++)
-      out.push({ pregunta: `${a.objetivo.trim().replace(/[.:]$/, '')}: ¿cuál atraparías?`, opciones: [bien[k], mal[(k * 3) % mal.length], mal[(k * 3 + 1) % mal.length], mal[(k * 3 + 2) % mal.length]].filter((t, i, arr) => arr.indexOf(t) === i), correcta: 0 });
-  }
   return out;
 }
 

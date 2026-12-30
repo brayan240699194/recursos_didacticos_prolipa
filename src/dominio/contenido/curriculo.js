@@ -14,7 +14,9 @@ export function esCurriculoValido(d) {
 
 // Tipos de actividad retirados de la app: si el contenido publicado aún los tiene, se ocultan
 // (y la lección desaparece si se queda sin actividades).
-export const TIPOS_RETIRADOS = new Set(['tildes', 'construir-palabra', 'entrenar-ia', 'linterna', 'emergencias', 'camara-robot', 'caja-fuerte', 'camara-boca', 'camara-mirada', 'senas', 'respiracion', 'clasificar', ...['sinonimos', 'alfabeto', 'cuerpo-organos', 'esqueleto-huesos', 'ciclos'], ...['emociones', 'sudoku', 'tiempo', 'partes', 'simulador']]);
+export const TIPOS_RETIRADOS = new Set(['tildes', 'construir-palabra', 'entrenar-ia', 'linterna', 'emergencias', 'camara-robot', 'caja-fuerte', 'camara-boca', 'camara-mirada', 'senas', 'respiracion', 'clasificar', ...['sinonimos', 'alfabeto', 'cuerpo-organos', 'esqueleto-huesos', 'ciclos'], ...['emociones', 'sudoku', 'tiempo', 'partes', 'simulador'],
+  // Plantillas que la plataforma Vue no usa (se borraron sus componentes).
+  ...['arreglos', 'atrapar', 'calculo-rapido', 'calendario', 'camara-clasificar', 'camara-dedos', 'camara-secuencia', 'celula-partes', 'completar-letra', 'detective-ortografia', 'dibuja-figura', 'dictado', 'dinero', 'escucha', 'fracciones', 'geometria', 'globos', 'graficos', 'ingles', 'lectura-karaoke', 'mapa', 'mapa-america', 'medidas', 'oraciones', 'ordenar', 'ordenar-palabras', 'patron', 'planta-partes', 'pronunciacion', 'recta', 'reloj', 'ritmo-palmas', 'robot', 'silabas', 'sistema-solar', 'trazar-letras']]);
 const sinRetirados = (lecciones) =>
   lecciones.flatMap((l) => {
     if (!l.actividades?.some((a) => TIPOS_RETIRADOS.has(a.tipo))) return [l];
