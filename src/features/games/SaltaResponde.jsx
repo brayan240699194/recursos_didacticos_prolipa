@@ -4,8 +4,9 @@ import { sonar, vibrar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego, useCuentaRegresiva } from './comun.jsx';
 import { AvisoEscena, CabAccion, cssAccion, useBucle, useSeguidas } from './accionCompacta.jsx';
 import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
+import { enModoEvaluacion } from '../../dominio/comun/modoEvaluacion.js';
 import {
-  LETRAS, cajaFicha, cajaPuerta, crearJugador, cuerpo, generarNivel, lineasLetrero, paso,
+  DWELL_ELEGIR, LETRAS, avanzarFoco, cajaFicha, fichaEnFoco, cajaPuerta, crearJugador, cuerpo, generarNivel, lineasLetrero, paso,
   rondasDe, segundosDe, solapa, teclaAAccion, ubicarLetrero,
 } from '../../dominio/juegos/plataformasLogica.js';
 
@@ -15,6 +16,7 @@ import {
 // (y se apaga con borde rojo); la correcta se confirma con borde verde y abre la puerta. Si se acaba el tiempo se pierde
 // una vida y la misma pregunta vuelve con otro nivel. Sirve para cualquier materia y grado (formato de `rondas`).
 // Controles: A/D o flechas y W/↑/espacio; con el dedo, botones de izquierda, derecha y un botón grande de saltar.
+// Elegir una ficha es deliberado: hay que pararse sobre ella (un aro se llena en medio segundo). Saltar cerca o rozarla no cuenta.
 //
 // { tipo: "salta-responde", titulo?, instruccion?, segundos?: 15..90,
 //   rondas: [{ pregunta, opciones: [2..4], correcta, explicacion? }] }   (alias: preguntas)
@@ -78,7 +80,7 @@ const ESTILOS = `
 .ac-salta .pp-tiempo { position: absolute; z-index: 3; left: 0; right: 0; top: 0; height: .3rem; background: rgba(15,23,42,.12); pointer-events: none; }
 .ac-salta .pp-tiempo i { display: block; width: 100%; height: 100%; transform-origin: left; background: #0e7490; border-radius: 0 .3rem .3rem 0; transition: transform .17s linear, background .3s; }
 .ac-salta .pp-tiempo[data-bajo="1"] i { background: #be123c; }
-.ac-salta .pp-ctl { position: absolute; z-index: 4; left: .6rem; right: .6rem; bottom: .6rem; display: grid; grid-template-columns: 1fr 2fr 1fr; gap: .5rem; }
+.ac-salta .pp-ctl { position: absolute; z-index: 4; left: .6rem; right: .6rem; bottom: .6rem; display: grid; grid-template-columns: 1fr 2fr 1fr; gap: .85rem; }
 .ac-salta .pp-ctl .ac-tecla { width: 100%; height: 4.25rem; gap: .4rem; font-size: 1.1rem; font-weight: 900; touch-action: none; user-select: none; }
 .ac-salta .pp-ctl .ac-tecla svg { width: 2.1rem; height: 2.1rem; }
 @media (min-width: 640px) and (orientation: landscape) {
@@ -113,12 +115,14 @@ export default function SaltaResponde({ actividad, onComplete }) {
   const ronda = rondas[i];
   const escena = useRef(null);
   const personaje = useRef(null);
+  const aro = useRef(null); // aro de elección sobre la ficha en foco
+  const aroAvance = useRef(null);
   const elastico = useRef(null); // cuerpo del niño: se estira al saltar y se aplasta al caer
   const anim = useRef({ vyAntes: 0, sueloAntes: true, aplasta: 0, sy: 1 });
   const [polvo, setPolvo] = useState(null); // { x, y, k }: nube al caer
   const jugador = useRef(crearJugador(1, 11));
   const entrada = useRef({ izq: false, der: false, salto: false });
-  const refs = useRef({ nivel: null, abierta: false, etapa: 'juego', tomadas: new Set(), errorEnRonda: false, tiempos: [], avisoPuerta: 0, vidas: maxVidas, plantilla: null });
+  const refs = useRef({ nivel: null, abierta: false, etapa: 'juego', tomadas: new Set(), errorEnRonda: false, tiempos: [], avisoPuerta: 0, vidas: maxVidas, plantilla: null, foco: null });
   const timers = useRef(new Set());
   const tAviso = useRef(0);
   const accion = useRef({});
@@ -156,6 +160,7 @@ export default function SaltaResponde({ actividad, onComplete }) {
     s.abierta = false;
     s.tomadas = new Set();
     s.avisoPuerta = 0;
+    s.foco = null;
     if (!repite) s.errorEnRonda = false;
     jugador.current = crearJugador(n.inicio.x, n.inicio.y);
     entrada.current = { izq: false, der: false, salto: false };
@@ -319,7 +324,25 @@ export default function SaltaResponde({ actividad, onComplete }) {
       if (s.etapa === 'juego' && nv) {
         paso(e, entrada.current, dt, nv.plataformas, nv.mundo);
         const c = cuerpo(e);
-        for (const f of nv.fichas) if (!s.tomadas.has(f.opcion) && solapa(c, cajaFicha(f))) accion.current.recoger(f);
+        const libres = nv.fichas.filter((f) => !s.tomadas.has(f.opcion));
+        const enFoco = fichaEnFoco(e, libres);
+        s.foco = avanzarFoco(s.foco, enFoco, dt);
+        if (enFoco && s.foco.t >= DWELL_ELEGIR) {
+          s.foco = null;
+          accion.current.recoger(enFoco);
+        }
+        // Aro de elección: se muestra solo mientras el niño está parado sobre una ficha y se va llenando
+        if (aro.current && aroAvance.current) {
+          const f = s.foco && s.etapa === 'juego' ? libres.find((x) => x.opcion === s.foco.opcion) : null;
+          if (f) {
+            const cb = cajaFicha(f);
+            const R = 0.82;
+            const k = Math.min(1, s.foco.t / DWELL_ELEGIR);
+            aro.current.setAttribute('transform', `translate(${f.x} ${cb.y + cb.h / 2})`);
+            aro.current.setAttribute('opacity', '1');
+            aroAvance.current.setAttribute('stroke-dasharray', `${(k * 2 * Math.PI * R).toFixed(3)} ${(2 * Math.PI * R).toFixed(3)}`);
+          } else aro.current.setAttribute('opacity', '0');
+        }
         if (solapa(c, cajaPuerta(nv.puerta))) accion.current.llegar();
       }
       personaje.current?.setAttribute('transform', `translate(${e.x.toFixed(3)} ${e.y.toFixed(3)}) scale(${e.dir * ESCALA_NINO} ${ESCALA_NINO})`);
@@ -381,7 +404,7 @@ export default function SaltaResponde({ actividad, onComplete }) {
         titulo={actividad.titulo || 'Salta y responde'}
         instruccion={actividad.instruccion || 'Lee la pregunta, salta por las plataformas, toma la ficha con la respuesta correcta y llega a la puerta antes de que se acabe el tiempo.'}
         color="#0e7490"
-        reglas={['Muévete con A y D o las flechas; salta con W, la flecha arriba o la barra espaciadora', 'En pantalla táctil usa los botones de izquierda, derecha y saltar', `${maxVidas} vidas · ${segundos} s por pregunta`]}
+        reglas={['Muévete con A y D o las flechas; salta con W, la flecha arriba o la barra espaciadora', 'Para elegir una respuesta, párate un momento sobre su ficha: saltar cerca no la elige', 'En pantalla táctil usa los botones de izquierda, derecha y saltar', `${maxVidas} vidas · ${segundos} s por pregunta`]}
         onJugar={empezar}
       />
     );
@@ -465,6 +488,11 @@ export default function SaltaResponde({ actividad, onComplete }) {
                   </g>
                 );
               })}
+              {/* aro de elección: se llena mientras el niño está parado sobre una ficha */}
+              <g ref={aro} opacity="0" aria-hidden="true" pointerEvents="none">
+                <circle r="0.82" fill="rgba(255,255,255,.35)" stroke="#ffffff" strokeWidth="0.1" />
+                <circle ref={aroAvance} r="0.82" fill="none" stroke="#f59e0b" strokeWidth="0.16" strokeLinecap="round" strokeDasharray="0 6" transform="rotate(-90)" />
+              </g>
               {/* el niño: una ficha con un punto que mira hacia donde va */}
               <g ref={personaje} transform={`translate(${nivel.inicio.x} ${nivel.inicio.y})`}>
                 <ellipse cx="0" cy="0" rx="0.3" ry="0.05" fill="#0f172a" opacity=".2" />
@@ -500,7 +528,7 @@ export default function SaltaResponde({ actividad, onComplete }) {
 
       <ul className="sr-only" aria-label="Respuestas">
         {ronda.opciones.map((o, k) => (
-          <li key={k}>{LETRAS[k]}: {o}{tomadas.includes(k) ? (k === ronda.correcta ? ' (correcta)' : ' (descartada)') : ''}</li>
+          <li key={k}>{LETRAS[k]}: {o}{tomadas.includes(k) && !enModoEvaluacion() ? (k === ronda.correcta ? ' (correcta)' : ' (descartada)') : ''}</li>
         ))}
       </ul>
     </div>

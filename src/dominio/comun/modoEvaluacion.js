@@ -21,6 +21,11 @@ export function enModoEvaluacion() {
   return activo;
 }
 
+/** ¿Puede el juego mostrar cuál era la respuesta correcta tras un fallo (resaltarla, «Era X», pista, explicación)? No en evaluación. */
+export function revelarCorrecta() {
+  return !activo;
+}
+
 // Ayuda «cómo se responde»: cada juego publica su instrucción y la plataforma la muestra arriba (el iframe se la manda a Vue).
 let oyentesAyuda = [];
 let ultimaAyuda = null;

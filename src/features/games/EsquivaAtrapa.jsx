@@ -5,7 +5,7 @@ import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego } from './comun.jsx';
 import { Aviso, AvisoMotivo, BotonHerramienta, Cabecera, MOTIVOS_GIRO, MarcoSensor, anguloPantalla, detectarSensores, esTactil, iniciarBucle, mensajeAcierto, motivoSensores, pedirPermisoSensores, useMedidaEscena, vibrar } from './SensorUI.jsx';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
-import { inclinacionAEntrada, suavizarLectura } from '../../dominio/juegos/fisica.js';
+import { crearControlInclinacion } from '../../dominio/juegos/giroscopio.js';
 import { ESPACIO, VEL_NAVE, caerPiezas, carriles, intervaloAparicion, moverNave, planificarAparicion, tableroEspacio, tocaNave, velocidadCaida, velocidadHaciaDedo } from '../../dominio/juegos/espacio.js';
 import { seguidasTras } from '../../dominio/comun/animo.js';
 import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
@@ -21,10 +21,9 @@ import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 
 // Color del anillo de cada meteoro (solo decorativo: no delata la respuesta)
 const COLORES = ['#60a5fa', '#fb923c', '#c084fc', '#f472b6'];
-const ESPERA_CALIBRAR = 250; // ms de lecturas estables antes de fijar la posición «neutra»
 const INVULNERABLE = 1300; // ms tras un choque en que el cohete parpadea y no se pierde otra vida
 const PREPARAR = 1300; // ms entre la pregunta y el primer meteoro
-const SENSIBILIDAD = 26; // grados de inclinación lateral para ir a toda velocidad
+const SENSIBILIDAD = 32; // grados de inclinación lateral para ir a toda velocidad
 
 /** Estrellas tenues (posiciones deterministas: no cambian entre renders). */
 const estrellasDe = (W, H) =>
@@ -106,9 +105,8 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
   const entradaTilt = useRef(0); // -1..1
   const teclas = useRef(new Set());
   const dedo = useRef(null); // x del dedo/ratón en coordenadas del tablero
-  const base = useRef(null);
-  const lectura = useRef(null);
-  const inicioCalib = useRef(0);
+  const control = useRef(null); // control de inclinación (calibración, zona muerta, suavizado)
+  if (!control.current) control.current = crearControlInclinacion({ sensibilidad: SENSIBILIDAD, zonaMuerta: 0.12 });
   const sinCorrecta = useRef(1);
   const proxima = useRef(0); // instante (ms) de la próxima aparición
   const invulnerable = useRef(0);
@@ -232,19 +230,10 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
     const orientar = (e) => {
       if (e.beta == null || e.gamma == null) return;
       const ahora = performance.now();
-      lectura.current = suavizarLectura(lectura.current, e);
-      if (!base.current) {
-        // Calibra con la postura en que el niño sostiene el equipo, cuando ya está estable.
-        if (!inicioCalib.current) inicioCalib.current = ahora;
-        if (ahora - inicioCalib.current < ESPERA_CALIBRAR) {
-          entradaTilt.current = 0;
-          return;
-        }
-        base.current = { ...lectura.current };
-        inicioCalib.current = 0;
-      }
-      entradaTilt.current = inclinacionAEntrada(lectura.current, base.current, anguloPantalla(), SENSIBILIDAD, 0.12).ax;
+      // Calibra con la postura estable en que el niño sostiene el equipo; zona muerta, suavizado y límite de cambio.
+      entradaTilt.current = control.current.leer(e, anguloPantalla(), ahora).ax;
     };
+    control.current.reiniciar();
     window.addEventListener('deviceorientation', orientar);
     return () => {
       window.removeEventListener('deviceorientation', orientar);
@@ -356,9 +345,7 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
     setFase((f) => (f === 'inicio' ? 'detectando' : f));
     const { estado: r, detalle: d } = await permiso;
     const hay = r === 'ok' && (await detectarSensores());
-    base.current = null;
-    lectura.current = null;
-    inicioCalib.current = 0;
+    control.current.reiniciar();
     entradaTilt.current = 0;
     setMotivo(motivoSensores(r, hay));
     setDetalle(hay ? null : d || null);
@@ -422,7 +409,7 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
     <MarcoSensor clase="sx-espacio-marco" key={partida}>
       <style>{CSS}</style>
       <Cabecera actual={i} total={rondas.length} vidas={vidas} maxVidas={maxVidas} pregunta={ronda.pregunta}>
-        {modo === 'sensor' && <BotonHerramienta Icono={RotateCcw} etiqueta="Recalibrar" onClick={() => { base.current = null; inicioCalib.current = 0; }} />}
+        {modo === 'sensor' && <BotonHerramienta Icono={RotateCcw} etiqueta="Recalibrar" onClick={() => control.current.recalibrar()} />}
         {modo === 'sensor' && <BotonHerramienta Icono={Hand} etiqueta="Usar el dedo" onClick={() => setModo('teclado')} />}
         {modo !== 'sensor' && tactil && motivo !== 'inseguro' && <BotonHerramienta Icono={Smartphone} etiqueta="Activar giroscopio" onClick={activarSensores} />}
       </Cabecera>

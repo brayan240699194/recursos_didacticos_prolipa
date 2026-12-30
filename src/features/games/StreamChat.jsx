@@ -7,6 +7,7 @@ import { Chispas, FinJuego, InicioJuego, useCuentaRegresiva } from './comun.jsx'
 import { CSS_ESTANDAR, FilaEstandar } from './Estandar.jsx';
 import { SEGUNDOS_RONDA, evaluarFijado, generarBloque, normalizarRondas, velocidadChat } from '../../dominio/juegos/streamLogica.js';
 import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
+import { revelarCorrecta } from '../../dominio/comun/modoEvaluacion.js';
 import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 
 // Moderador del directo (stream-chat)
@@ -144,7 +145,7 @@ export default function StreamChat({ actividad, onComplete }) {
     setStats((s) => ({ ...s, agotados: s.agotados + 1 }));
     sonar('choque');
     const correcta = ronda.opciones[ronda.correcta];
-    const v = perderVida(`Se acabó el tiempo. Era «${correcta}».`);
+    const v = perderVida(revelarCorrecta() ? `Se acabó el tiempo. Era «${correcta}».` : 'Se acabó el tiempo.');
     esperar(() => {
       if (v <= 0) return setFase('fin');
       setAviso(null);

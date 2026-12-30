@@ -7,6 +7,7 @@ import { AvanceAuto, FinJuego, InicioJuego, Marcador, msAvance } from './comun.j
 import { CSS_ESTANDAR, FilaEstandar } from './Estandar.jsx';
 import { INTENTOS_RONDA, puntosRonda } from '../../dominio/juegos/rondasComun.js';
 import { animoPorSeguidas } from '../../dominio/comun/animo.js';
+import { revelarCorrecta } from '../../dominio/comun/modoEvaluacion.js';
 
 // Marco común de los juegos «de rondas». Se ocupa de todo lo que se repite:
 //   inicio → rondas (2 intentos, pista tras el primer error, explicación al terminar) → resultados,
@@ -72,7 +73,9 @@ export default function MarcoRondas({ juego, onComplete }) {
 
   const perder = () => {
     setFallos((f) => f + 1);
-    setS((x) => ({ ...x, aviso: null, revelada: true, resultado: { ok: false, texto: 'Esta vez no salió, ¡mira cómo era!', explicacion: juego.explicacion(ronda) } }));
+    // En evaluación no se muestra cómo era (ni la explicación que lo delata).
+    const ver = revelarCorrecta();
+    setS((x) => ({ ...x, aviso: null, revelada: ver, resultado: { ok: false, texto: ver ? 'Esta vez no salió, ¡mira cómo era!' : 'Esta vez no salió. ¡Sigue adelante!', explicacion: ver ? juego.explicacion(ronda) : '' } }));
   };
 
   const responder = (valor) => {
@@ -81,7 +84,7 @@ export default function MarcoRondas({ juego, onComplete }) {
     sonar('incorrecto');
     vibrar([100, 50, 100]);
     setRacha(0);
-    if (s.intento < INTENTOS_RONDA) setS((x) => ({ ...x, intento: x.intento + 1, probadas: [...x.probadas, valor], aviso: juego.pista?.(ronda, valor) || 'Casi. ¡Inténtalo otra vez!' }));
+    if (s.intento < INTENTOS_RONDA) setS((x) => ({ ...x, intento: x.intento + 1, probadas: [...x.probadas, valor], aviso: (revelarCorrecta() && juego.pista?.(ronda, valor)) || 'Casi. ¡Inténtalo otra vez!' }));
     else {
       setS((x) => ({ ...x, probadas: [...x.probadas, valor] }));
       perder();
@@ -243,7 +246,7 @@ export function EscenaJuego({ ctx, escena, ratio = 1, max = '30rem', ayuda, marc
             <p role="status" aria-live="assertive" className={`flex items-center justify-center gap-2 text-center text-base leading-tight font-black ${r.ok ? 'mj-verde' : 'mj-rojo'}`}>
               {r.ok ? <Check className="size-6 shrink-0" aria-hidden="true" /> : <X className="size-6 shrink-0" aria-hidden="true" />} {r.texto}
             </p>
-            <p className="mj-explica rounded-xl p-2 text-center text-sm font-bold">{r.explicacion}</p>
+            {r.explicacion ? <p className="mj-explica rounded-xl p-2 text-center text-sm font-bold">{r.explicacion}</p> : null}
             <AvanceAuto ref={ctx.botonSeguir} ultima={ctx.ultima} ms={msAvance(r.explicacion, ctx.avance?.[0], ctx.avance?.[1])} onAvanzar={ctx.siguiente} />
           </div>
         ) : (

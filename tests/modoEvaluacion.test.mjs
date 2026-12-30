@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activarModoEvaluacion, enModoEvaluacion, esTextoDeRacha, opcionesEvaluacion, quitarRacha, reglasSinRacha } from '../src/dominio/comun/modoEvaluacion.js';
+import { activarModoEvaluacion, enModoEvaluacion, esTextoDeRacha, opcionesEvaluacion, quitarRacha, reglasSinRacha, revelarCorrecta } from '../src/dominio/comun/modoEvaluacion.js';
 
 test('el modo evaluación se enciende y se apaga', () => {
   assert.equal(enModoEvaluacion(), false);
@@ -78,4 +78,12 @@ test('quitarRacha también quita el fuego y el escudo de los mensajes', () => {
 
 test('reglasSinRacha quita también las reglas de seguidas y escudo', () => {
   assert.deepEqual(reglasSinRacha(['4 tarjetas', '3 vidas', '🛡️ Escudo con 5 seguidas', 'Racha = más puntos']), ['4 tarjetas', '3 vidas']);
+});
+
+test('revelarCorrecta: solo fuera de evaluación', () => {
+  activarModoEvaluacion(false);
+  assert.equal(revelarCorrecta(), true);
+  activarModoEvaluacion(true);
+  assert.equal(revelarCorrecta(), false);
+  activarModoEvaluacion(false);
 });

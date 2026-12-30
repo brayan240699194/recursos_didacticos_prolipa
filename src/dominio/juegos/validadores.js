@@ -3,27 +3,26 @@
 // Estos tipos también tienen «plantilla jugable»: no necesitan preguntas escritas.
 
 import { problemasAhorcado } from './ahorcadoLogica.js';
-import { problemasCabeza } from './cabezaLogica.js';
 import { problemasPlataformas } from './plataformasLogica.js';
 import { problemasEscalada } from './escaladaLogica.js';
 import { problemasBaldosas } from './baldosasLogica.js';
 import { problemasSino } from './sinoLogica.js';
-import { problemasVozLaberinto } from './vozLaberintoLogica.js';
+import { problemasLaberinto } from './laberintoLogica.js';
 import { problemasFrancotirador } from './francotiradorLogica.js';
-import { problemasPortales } from './portalesLogica.js';
 import { problemasAgarra } from './agarraLogica.js';
 // @nuevos-imports
 
 export const PROBLEMAS_POR_TIPO = {
   ahorcado: problemasAhorcado,
-  'camara-cabeza': problemasCabeza,
   'salta-responde': problemasPlataformas,
   'camara-escalada': problemasEscalada,
   'camara-baldosas': problemasBaldosas,
   'camara-agarra': problemasAgarra,
   'camara-sino': problemasSino,
-  'voz-laberinto': problemasVozLaberinto,
+  // «laberinto» unió «Laberinto de voz» y «Laberinto de portales»: los ids antiguos son alias del mismo validador
+  laberinto: problemasLaberinto,
+  'voz-laberinto': problemasLaberinto,
   francotirador: problemasFrancotirador,
-  'camara-portales': problemasPortales,
+  'camara-portales': problemasLaberinto,
   // @nuevos-validadores
 };

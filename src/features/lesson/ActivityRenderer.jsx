@@ -41,12 +41,13 @@ const TIPOS = {
   'camara-escalada': lazy(() => import('../camara/EscaladaConocimiento.jsx')),
   'camara-baldosas': lazy(() => import('../camara/BaldosasGigantes.jsx')),
   'camara-agarra': lazy(() => import('../camara/AgarraRespuesta.jsx')),
-  'camara-cabeza': lazy(() => import('../camara/CabezaResponde.jsx')),
   'salta-responde': lazy(() => import('../games/SaltaResponde.jsx')),
   'camara-sino': lazy(() => import('../camara/SiNoCabeza.jsx')),
-  'voz-laberinto': lazy(() => import('../games/VozLaberinto.jsx')),
+  // «Laberinto» une voz, gesto y táctil; los ids antiguos son alias del mismo componente
+  laberinto: lazy(() => import('../games/Laberinto.jsx')),
+  'voz-laberinto': lazy(() => import('../games/Laberinto.jsx')),
   francotirador: lazy(() => import('../games/Francotirador.jsx')),
-  'camara-portales': lazy(() => import('../camara/LaberintoPortales.jsx')),
+  'camara-portales': lazy(() => import('../games/Laberinto.jsx')),
   // @nuevos-tipos
 };
 
@@ -77,12 +78,12 @@ export const NOMBRES_TIPO = {
   'camara-escalada': 'Cámara: escalada del conocimiento',
   'camara-baldosas': 'Cámara: dispara la respuesta',
   'camara-agarra': 'Cámara: agarra la respuesta con la pinza',
-  'camara-cabeza': 'Cámara: apunta con la nariz',
   'salta-responde': 'Salta y responde',
   'camara-sino': 'Cámara: sí o no con la cabeza',
-  'voz-laberinto': 'Voz: laberinto de voz',
+  laberinto: 'Laberinto',
+  'voz-laberinto': 'Laberinto',
   francotirador: 'Francotirador de respuestas',
-  'camara-portales': 'Cámara: laberinto de portales',
+  'camara-portales': 'Laberinto',
   // @nuevos-nombres
 };
 
@@ -97,9 +98,9 @@ const JUEGOS = new Set([
   'camara-escalada',
   'camara-baldosas',
   'camara-agarra',
-  'camara-cabeza',
   'salta-responde',
   'camara-sino',
+  'laberinto',
   'voz-laberinto',
   'francotirador',
   'camara-portales',

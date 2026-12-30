@@ -11,6 +11,7 @@ import { resbalar } from '../../dominio/juegos/escaladaLogica.js';
 import { ABIERTA_MIN_MS, PUNO_INICIAL, avanzarPuno, gestoMano, posicionMano, suavizar } from '../../dominio/camara/eleccionMano.js';
 import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
+import { revelarCorrecta } from '../../dominio/comun/modoEvaluacion.js';
 import {
   EQUIPOS, armarPartida, dianaBajo, equipoDeTurno, equiposDe, ganadorEquipos, rondasDe,
 } from '../../dominio/juegos/baldosasLogica.js';
@@ -293,8 +294,9 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       // por turnos: se juega una sola vez; se muestra cuál era la correcta y pasa el turno
       s.bloqueado = true;
       setFallada(k);
-      setAcertada(ronda.correcta);
-      avisar({ tipo: 'mal', texto: `Esa no era. La correcta es «${ronda.opciones[ronda.correcta]}».${ronda.explicacion ? ` ${ronda.explicacion}` : ''}` });
+      const ver = revelarCorrecta();
+      setAcertada(ver ? ronda.correcta : -1); // -1: solo bloquea las dianas, no marca ninguna
+      avisar({ tipo: 'mal', texto: ver ? `Esa no era. La correcta es «${ronda.opciones[ronda.correcta]}».${ronda.explicacion ? ` ${ronda.explicacion}` : ''}` : 'Esa no era.' });
       pasarDePregunta();
       return;
     }

@@ -245,6 +245,32 @@ export function generarNivel(opciones, aleatorio = Math.random, evitar = null, v
   };
 }
 
+/**
+ * Elegir una ficha es una acción deliberada: no basta rozarla ni saltar cerca. El niño debe estar PARADO (en el suelo) sobre
+ * la misma plataforma que la ficha, cerca de su centro, y quedarse `DWELL_ELEGIR` segundos. Si se mueve, salta o se va, el
+ * avance se borra (margen de gracia: nunca pierde una vida por pasar de largo).
+ */
+export const FOCO = { alcance: 0.55 };
+export const DWELL_ELEGIR = 0.5;
+
+/** Ficha sobre la que está parado el niño (sin tomar), o null. */
+export function fichaEnFoco(e, fichas) {
+  if (!e.suelo) return null;
+  let mejor = null;
+  for (const f of fichas) {
+    const dx = Math.abs(e.x - f.x);
+    if (Math.abs(e.y - f.y) < 0.01 && dx <= FOCO.alcance && (!mejor || dx < mejor.dx)) mejor = { f, dx };
+  }
+  return mejor ? mejor.f : null;
+}
+
+/** Avance de la elección: `prev` = { opcion, t } o null; `ficha` = la del foco actual. Devuelve el nuevo avance o null. */
+export function avanzarFoco(prev, ficha, dt) {
+  if (!ficha) return null;
+  if (prev && prev.opcion === ficha.opcion) return { opcion: ficha.opcion, t: prev.t + Math.max(dt, 0) };
+  return { opcion: ficha.opcion, t: 0 };
+}
+
 export const cajaFicha = (f) => ({ x: f.x - FICHA.lado / 2, y: f.y - FICHA.flota - FICHA.lado, w: FICHA.lado, h: FICHA.lado });
 export const cajaPuerta = (p) => ({ x: p.x - PUERTA.ancho / 2, y: p.y - PUERTA.alto, w: PUERTA.ancho, h: PUERTA.alto });
 

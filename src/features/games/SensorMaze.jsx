@@ -5,7 +5,8 @@ import { sonar } from '../../ui/sonido.js';
 import { FinJuego, InicioJuego } from './comun.jsx';
 import { Aviso, AvisoMotivo, BotonHerramienta, Cabecera, MOTIVOS_GIRO, MarcoSensor, anguloPantalla, detectarSensores, esTactil, iniciarBucle, mensajeAcierto, motivoSensores, pedirPermisoSensores, useMedidaEscena, vibrar } from './SensorUI.jsx';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
-import { GROSOR_POSTE, TABLERO, crearDetectorSacudida, golEn, inclinacionAEntrada, paso, postesDeArcos, suavizarLectura } from '../../dominio/juegos/fisica.js';
+import { GROSOR_POSTE, TABLERO, crearDetectorSacudida, golEn, paso, postesDeArcos } from '../../dominio/juegos/fisica.js';
+import { crearControlInclinacion } from '../../dominio/juegos/giroscopio.js';
 import { arcoDestacado, cajaPortero, mapasFutbol, porteroDe, salidaDelBalon, tableroFutbol, xPortero, zonasArcos } from '../../dominio/juegos/futbolLogica.js';
 import { mezclar } from '../../dominio/comun/utilidades.js';
 import { seguidasTras } from '../../dominio/comun/animo.js';
@@ -27,7 +28,6 @@ const VIBRA_OK = 50;
 const VIBRA_ROCE = 50;
 const VIBRA_FALLO = [100, 50, 100];
 const PAUSA_SACUDIDA = 600; // ms sin leer la inclinación tras cada pico de la sacudida
-const ESPERA_CALIBRAR = 250; // ms de lecturas estables antes de fijar la posición «plana»
 
 export default function SensorMaze({ actividad, onComplete }) {
   const maxVidas = vidasJuego(actividad, 3); // configurable desde la plataforma (actividad.vidas)
@@ -67,9 +67,8 @@ export default function SensorMaze({ actividad, onComplete }) {
   const entradaTilt = useRef({ ax: 0, ay: 0 });
   const teclas = useRef(new Set());
   const arrastre = useRef(null); // { x, y } destino del puntero
-  const base = useRef(null); // calibración del giroscopio (posición «plana»)
-  const lectura = useRef(null); // inclinación suavizada
-  const inicioCalib = useRef(0);
+  const control = useRef(null); // control de inclinación (calibración, zona muerta, suavizado)
+  if (!control.current) control.current = crearControlInclinacion({ sensibilidad: 42 });
   const pausaSensor = useRef(0); // hasta cuándo se ignora la inclinación (durante una sacudida)
   const ultimoRoce = useRef(0);
   const ultimaSacudida = useRef(0);
@@ -170,31 +169,21 @@ export default function SensorMaze({ actividad, onComplete }) {
       if (e.beta == null || e.gamma == null) return;
       const ahora = performance.now();
       // Durante una sacudida las lecturas son violentas: se ignoran por completo.
-      if (ahora < pausaSensor.current) {
-        lectura.current = null;
-        return quieta();
-      }
-      lectura.current = suavizarLectura(lectura.current, e);
-      if (!base.current) {
-        // Calibra con la postura en que el niño sostiene el equipo, cuando ya está estable.
-        if (!inicioCalib.current) inicioCalib.current = ahora;
-        if (ahora - inicioCalib.current < ESPERA_CALIBRAR) return quieta();
-        base.current = { ...lectura.current };
-        inicioCalib.current = 0;
-      }
-      entradaTilt.current = inclinacionAEntrada(lectura.current, base.current, anguloPantalla());
+      if (ahora < pausaSensor.current) return quieta();
+      // Calibra con la postura estable en que el niño sostiene el equipo; zona muerta, suavizado y límite de cambio.
+      entradaTilt.current = { ...control.current.leer(e, anguloPantalla(), ahora) };
     };
     const sacudida = crearDetectorSacudida();
     const mover = (e) => {
       if (!sacudida(e)) return;
       // Congela la esfera, olvida la calibración y vuelve a calibrar cuando termine de agitar.
       pausaSensor.current = performance.now() + PAUSA_SACUDIDA;
-      base.current = null;
-      inicioCalib.current = 0;
+      control.current.reiniciar();
       sim.current = { pos: sim.current.pos, vel: { x: 0, y: 0 } };
       quieta();
       agitar();
     };
+    control.current.reiniciar();
     window.addEventListener('deviceorientation', orientar);
     window.addEventListener('devicemotion', mover);
     return () => {
@@ -325,9 +314,7 @@ export default function SensorMaze({ actividad, onComplete }) {
     setFase((f) => (f === 'inicio' ? 'detectando' : f));
     const { estado: r, detalle: d } = await permiso;
     const hay = r === 'ok' && (await detectarSensores());
-    base.current = null;
-    lectura.current = null;
-    inicioCalib.current = 0;
+    control.current.reiniciar();
     entradaTilt.current = { ax: 0, ay: 0 };
     setMotivo(motivoSensores(r, hay));
     setDetalle(hay ? null : d || null);
@@ -396,7 +383,7 @@ export default function SensorMaze({ actividad, onComplete }) {
   return (
     <MarcoSensor clase="sx-futbol" key={partida}>
       <Cabecera actual={i} total={rondas.length} vidas={vidas} maxVidas={maxVidas} pregunta={ronda.pregunta}>
-        {modo === 'sensor' && <BotonHerramienta Icono={RotateCcw} etiqueta="Recalibrar" onClick={() => { base.current = null; inicioCalib.current = 0; }} />}
+        {modo === 'sensor' && <BotonHerramienta Icono={RotateCcw} etiqueta="Recalibrar" onClick={() => control.current.recalibrar()} />}
         {modo === 'sensor' && <BotonHerramienta Icono={Hand} etiqueta="Usar el dedo" onClick={() => setModo('teclado')} />}
         {modo !== 'sensor' && tactil && motivo !== 'inseguro' && <BotonHerramienta Icono={Smartphone} etiqueta="Activar giroscopio" onClick={activarSensores} />}
       </Cabecera>

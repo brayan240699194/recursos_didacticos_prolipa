@@ -1,23 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Compass, Grab, Hand, KeyRound } from 'lucide-react';
+import { Grab, Hand, KeyRound } from 'lucide-react';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { FinJuego } from '../games/comun.jsx';
 import { CSS_ESTANDAR, CintaPregunta, FilaEstandar } from '../games/Estandar.jsx';
 import TableroLaberinto, { ESTILOS_LABERINTO, U } from '../games/TableroLaberinto.jsx';
 import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
-import ModoCamara, { BotonCambiarModo, Escenario } from './Escenario.jsx';
+import { BotonCambiarModo, Escenario } from './Escenario.jsx';
 import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 import {
-  COLORES_PORTAL, PASO_MS, PORTAL_ESPERA_MS, armarPartidaPortales, configPortales, ordenHacia, pasoConPortales, personajeDe,
+  COLORES_PORTAL, PASO_MS, PORTAL_ESPERA_MS, ordenHacia, pasoConPortales, personajeDe,
 } from '../../dominio/juegos/portalesLogica.js';
+import { VIDAS_LABERINTO, armarPartidaLaberinto, configLaberinto, vidasTras } from '../../dominio/juegos/laberintoLogica.js';
 
-// Laberinto de portales: el estudiante lleva a un personaje por un laberinto con la MANO frente a la cámara: la mueve hacia donde
-// quiere ir y CIERRA el puño para que el personaje camine hacia ella (sin atravesar paredes); con la mano abierta se queda quieto. Solo un camino llega a la puerta; los demás son callejones.
+// «Laberinto» con mando de GESTO (lo elige games/Laberinto.jsx; los mandos de voz y táctil están en games/VozLaberinto.jsx): el estudiante
+// lleva a un personaje por un laberinto con la MANO frente a la cámara: la mueve hacia donde quiere ir y CIERRA el puño para que el
+// personaje camine hacia ella (sin atravesar paredes; chocar no quita vidas); con la mano abierta se queda quieto. Solo un camino llega a la puerta; los demás son callejones.
 // La puerta abre con todas las llaves: al pisar una sale una pregunta que se responde dejando el dedo sobre la respuesta
-// (o juntando pulgar e índice). Los portales van por parejas del mismo color: al pisar uno, el personaje sale por el otro.
-// { tipo: "camara-portales", titulo, instruccion?, nivel?: "facil" | "medio" | "dificil", laberintos?: 1 a 5, llaves?: 0 a 5,
-//   portales?: 0 a 3 (parejas), personaje?, personajeImagen?, preguntas?: [{ pregunta, opciones, correcta }] (laberintos × llaves) }
-// Sin cámara se camina presionando y arrastrando (mouse o dedo en la pantalla): camina mientras se mantiene presionado.
+// (o juntando pulgar e índice); solo una respuesta incorrecta quita una vida. Los portales van por parejas del mismo color: al pisar uno, el personaje sale por el otro.
+// Sin cámara (el navegador no la da) Laberinto.jsx pasa al mando táctil; aquí también se camina presionando y arrastrando o con las flechas.
 
 const COLOR = '#be185d'; // rosa vivo (-700): cinta de la pregunta, paredes del laberinto y avance
 const ESPERA_GRACIA_MS = 200; // la mano debe quedarse un instante sobre una respuesta antes de que empiece a cerrarse el anillo
@@ -78,13 +78,13 @@ const ESTILOS_TEMA = `${CSS_ESTANDAR}
 ${ESTILOS_LABERINTO}
 `;
 
-function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }) {
-  const maxVidas = vidasJuego(actividad, 3);
-  const cfg = configPortales(actividad);
+export function JuegoGesto({ actividad, camara = true, pasarATocar, volver, onComplete, onRepetir }) {
+  const maxVidas = vidasJuego(actividad, VIDAS_LABERINTO);
+  const cfg = configLaberinto(actividad);
   const personaje = personajeDe(cfg);
   // Se decide al empezar: girar el teléfono a mitad de partida no cambia el diseño.
   const [vertical] = useState(() => typeof matchMedia === 'function' && matchMedia(MQ_VERTICAL).matches);
-  const partida = useMemo(() => armarPartidaPortales(actividad, Math.random, vertical), [actividad, vertical]);
+  const partida = useMemo(() => armarPartidaLaberinto(actividad, 'gesto', Math.random, vertical), [actividad, vertical]);
   const n = partida.length;
   const [fase, setFase] = useState('juego'); // juego | fin
   const [idx, setIdx] = useState(0);
@@ -168,7 +168,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       }, PAUSA_LLAVE_MS);
       return;
     }
-    s.fallos += 1;
+    s.fallos = maxVidas - vidasTras(maxVidas - s.fallos, 'respuesta-mala');
     s.totalFallos += 1;
     s.seguidas = seguidasTras(s.seguidas, false);
     setFallos(s.fallos);
@@ -403,7 +403,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         cursorRef.current = c;
         return (
           <div className={`lp-fondo ${camara ? 'lp-cam' : ''} absolute inset-0 flex flex-col`}>
-            <h2 className="sr-only">{actividad.titulo || 'Laberinto de portales'}</h2>
+            <h2 className="sr-only">{actividad.titulo || 'Laberinto'}</h2>
 
             {/* una sola fila (estándar): avance por laberinto · (con cámara) semáforo de caminar: verde con el puño cerrado, gris con la mano abierta · «Cambiar modo» · corazones */}
             <div className="lp-hud relative z-10 shrink-0 px-2 pt-2">
@@ -481,26 +481,5 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       }}
     </Escenario>
     </div>
-  );
-}
-
-export default function LaberintoPortales({ actividad, onComplete }) {
-  const maxVidas = vidasJuego(actividad, 3); // configurable desde la plataforma (actividad.vidas)
-  const [partida, setPartida] = useState(0);
-  const cfg = configPortales(actividad);
-  const personaje = personajeDe(cfg);
-  const quien = personaje.nombre.toLowerCase();
-  return (
-    <ModoCamara
-      actividad={actividad}
-      etiqueta="Laberinto de portales"
-      instruccion={actividad.instruccion || `Cierra el puño para que ${quien} camine hacia tu mano; ábrela para que pare. Recoge las llaves y llega a la puerta.`}
-      icono={Compass}
-      color={COLOR}
-      reglas={[cfg.llaves > 0 ? `${cfg.llaves === 1 ? '1 llave' : `${cfg.llaves} llaves`} por laberinto${cfg.portales > 0 ? ' · portales en parejas' : ''}` : cfg.portales > 0 ? 'Llega a la puerta · portales en parejas' : 'Llega a la puerta', 'Cámara: puño camina · mano abierta, quieto', 'Sin cámara: presiona y arrastra, o flechas', cfg.llaves > 0 ? `${maxVidas} vidas · en cada llave, deja la mano sobre la respuesta (o 1 a 4)` : `${maxVidas} vidas`]}
-      sinTarjeta
-    >
-      {(p) => <Juego key={partida} actividad={actividad} onComplete={onComplete} onRepetir={() => setPartida((x) => x + 1)} {...p} />}
-    </ModoCamara>
   );
 }

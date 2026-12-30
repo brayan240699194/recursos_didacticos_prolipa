@@ -18,6 +18,7 @@ import {
   zonaSoltar,
 } from '../../dominio/juegos/djLogica.js';
 import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
+import { revelarCorrecta } from '../../dominio/comun/modoEvaluacion.js';
 import { mezclar } from '../../dominio/comun/utilidades.js';
 import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 
@@ -484,7 +485,7 @@ export default function DjMezclas({ actividad, onComplete }) {
       if (v <= 0) {
         resueltaRef.current = true;
         setEstado('sinVidas');
-        setAviso({ tipo: 'mal', texto: `¡Sin vidas! Era «${separarEmoji(ronda.opciones[ronda.correcta]).texto}».` });
+        setAviso({ tipo: 'mal', texto: revelarCorrecta() ? `¡Sin vidas! Era «${separarEmoji(ronda.opciones[ronda.correcta]).texto}».` : '¡Sin vidas!' });
         esperar(terminar, ESPERA_FIN);
       } else {
         setAviso({ tipo: 'mal', texto: `«${texto}» no encaja. ¡Prueba con otra!` });
@@ -783,7 +784,7 @@ export default function DjMezclas({ actividad, onComplete }) {
             const c = datosCarta(k);
             const fuera = descartadas.includes(k);
             const enVinilo = colocada === k;
-            const revelar = estado === 'sinVidas' && orden[k] === ronda.correcta;
+            const revelar = estado === 'sinVidas' && orden[k] === ronda.correcta && revelarCorrecta();
             const elegida = seleccion === k;
             const bloqueada = fuera || estado !== 'sonando';
             return (

@@ -8,6 +8,7 @@ import { mezclar } from '../../dominio/comun/utilidades.js';
 import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
 import { fraccionPista, msLectura } from '../../dominio/juegos/carreraLogica.js';
 import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
+import { revelarCorrecta } from '../../dominio/comun/modoEvaluacion.js';
 
 // Carrera de preguntas: tu marcador avanza con cada respuesta correcta; el rival avanza solo con el tiempo.
 // Llega primero a la meta. (Mismo formato de preguntas que "opcion-multiple".)
@@ -250,13 +251,13 @@ export default function Race({ actividad, onComplete }) {
           <h2 key={i} className="rc-texto rc-entra">
             {p.pregunta}
           </h2>
-          {mostrar && eleccion !== p.correcta && p.explicacion && <p className="rc-explica rc-entra">{p.explicacion}</p>}
+          {mostrar && eleccion !== p.correcta && p.explicacion && revelarCorrecta() && <p className="rc-explica rc-entra">{p.explicacion}</p>}
         </section>
 
         <div className="rc-opciones" role="group" aria-label="Respuestas">
           {opciones.map(({ texto: op, k }, pos) => {
-            const bien = k === p.correcta;
             const elegida = eleccion === k;
+            const bien = k === p.correcta && (elegida || revelarCorrecta());
             return (
               <button
                 key={`${i}-${k}`}

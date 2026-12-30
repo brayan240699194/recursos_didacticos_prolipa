@@ -7,6 +7,7 @@ import { FinJuego, InicioJuego } from './comun.jsx';
 import { CSS_ESTANDAR, FilaEstandar } from './Estandar.jsx';
 import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
+import { revelarCorrecta } from '../../dominio/comun/modoEvaluacion.js';
 import {
   LETRAS,
   LINEA_IMPACTO,
@@ -266,14 +267,14 @@ export default function RitmoBeat({ actividad, onComplete }) {
       setVidas(v);
       setConteo((c) => ({ ...c, fallos: c.fallos + 1 }));
       setResultado({ tipo: 'mal', carril, correcto: r.correcto });
-      setFlash({ id, tipo: 'mal', carril: carril ?? r.correcto });
+      if (carril != null || revelarCorrecta()) setFlash({ id, tipo: 'mal', carril: carril ?? r.correcto });
       seguidas.current = seguidasTras(seguidas.current, false);
       sonar('incorrecto');
       vibrar([90, 50, 90]);
       const correctaTxt = `${LETRAS[r.correcto]}: «${ronda.opciones[ronda.correcta]}»`;
       setAviso({
         tipo: 'mal',
-        texto: v <= 0 ? `¡Sin vidas! Era ${correctaTxt}.` : `Era ${correctaTxt}.${ronda.explicacion ? ` ${ronda.explicacion}` : ''}`,
+        texto: !revelarCorrecta() ? (v <= 0 ? '¡Sin vidas!' : 'Esa no era.') : v <= 0 ? `¡Sin vidas! Era ${correctaTxt}.` : `Era ${correctaTxt}.${ronda.explicacion ? ` ${ronda.explicacion}` : ''}`,
       });
       r.siguienteEn = Math.max(t, r.golpe) + (v <= 0 ? 2.5 : TIEMPOS_TRAS_RONDA + 2) * tiempo;
     }
@@ -519,7 +520,7 @@ export default function RitmoBeat({ actividad, onComplete }) {
         <div ref={filaRef} className="rit-fila pointer-events-none absolute inset-x-0 top-0 grid will-change-transform" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, opacity: 0 }} aria-hidden="true">
           {Array.from({ length: n }, (_, k) => {
             const Forma = FORMAS[k];
-            const esCorrecta = resultado && k === resultado.correcto;
+            const esCorrecta = resultado && k === resultado.correcto && (resultado.tipo === 'ok' || revelarCorrecta());
             const oculta = resultado?.tipo === 'ok' && k === resultado.carril;
             const marcadaMal = resultado?.tipo === 'mal' && k === resultado.carril;
             return (

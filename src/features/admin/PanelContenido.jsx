@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { MoreVertical, ArrowDown, ArrowLeft, ArrowUp, CalendarClock, ChevronRight, Copy, EyeOff, Pencil, Play, Plus, Search, Star, Trash2 } from 'lucide-react';
 import { esVisible } from '../../dominio/contenido/visibilidad.js';
 import { estadoHorario, problemasHorario, tieneHorario } from '../../dominio/contenido/horario.js';
-import { Campos, TIPOS } from './formularios.jsx';
+import { Campos, definicionDe } from './formularios.jsx';
 import { CATEGORIAS, ICONO_TIPO } from './ui.jsx';
 import { Modal } from '../../ui/componentes/Comunes.jsx';
 import NuevaLeccion from './NuevaLeccion.jsx';
@@ -135,7 +135,7 @@ function ProgramarActividad({ act, onChange }) {
 }
 
 function EditorActividad({ act, onChange, onBorrar, onMover, onVista, onDuplicar, n, todas, abrir = false }) {
-  const def = TIPOS[act.tipo];
+  const def = definicionDe(act.tipo);
   const [abierta, setAbierta] = useState(abrir);
   const [pestana, setPestana] = useState('contenido');
   useEffect(() => { if (todas) setAbierta(todas.v); }, [todas]);
@@ -295,7 +295,7 @@ const categoriaDe = (tipo) => CATEGORIAS.find((c) => c.tipos.includes(tipo)) || 
 function TarjetaRecurso({ act, n, menu, onJugar, onEditar }) {
   const cat = categoriaDe(act.tipo);
   const [c1, c2] = DEGRADADO_CATEGORIA[cat.id] || ['#64748b', '#334155'];
-  const def = TIPOS[act.tipo];
+  const def = definicionDe(act.tipo);
   return (
     <article className="relative rounded-2xl border border-borde bg-white shadow-tarjeta" role="listitem">
       <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-t-2xl" style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }} aria-hidden="true">
@@ -460,7 +460,7 @@ export default function PanelContenido({ data, setData, inicial }) {
     pedir({ titulo: '¿Eliminar este juego?', texto: 'Se quitará del tema. Podrás deshacerlo con «Descartar» si aún no has guardado.', boton: 'Eliminar juego', onSi: () => { setActs(acts.filter((_, j) => j !== i)); setEditA(null); } });
   const conCat = acts.map((a, i) => ({ a, i, cat: categoriaDe(a.tipo) }));
   const catsPresentes = CATEGORIAS.filter((c) => conCat.some((x) => x.cat.id === c.id));
-  const recursos = conCat.filter((x) => (filtroRec === 'todos' || x.cat.id === filtroRec) && (!q || norm(`${x.a.titulo || ''} ${x.a.instruccion || ''} ${TIPOS[x.a.tipo]?.nombre || x.a.tipo}`).includes(q)));
+  const recursos = conCat.filter((x) => (filtroRec === 'todos' || x.cat.id === filtroRec) && (!q || norm(`${x.a.titulo || ''} ${x.a.instruccion || ''} ${definicionDe(x.a.tipo)?.nombre || x.a.tipo}`).includes(q)));
   const pill = (activo) => `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-bold transition ${activo ? 'bg-marca-600 text-white' : 'bg-slate-100 text-tinta hover:bg-slate-200'}`;
   const botonDerecha = nivel < 2 ? null : nivel === 2 ? { texto: 'Agregar unidad', fn: addUnidad } : nivel === 3 ? { texto: 'Agregar tema', fn: () => addLeccion(uAbierta) } : { texto: 'Agregar juego', fn: agregarJuego };
   const placeholder = ['Buscar grado…', 'Buscar asignatura…', 'Buscar unidad…', 'Buscar tema…', 'Buscar juego…'][nivel];
@@ -700,7 +700,7 @@ export default function PanelContenido({ data, setData, inicial }) {
                   onJugar={() => vista(leccion.id, i)}
                   menu={
                     <MenuEngrane
-                      etiqueta={`Más opciones de ${a.titulo || TIPOS[a.tipo]?.nombre || a.tipo}`}
+                      etiqueta={`Más opciones de ${a.titulo || definicionDe(a.tipo)?.nombre || a.tipo}`}
                       Icono={MoreVertical}
                       sobreImagen
                       ancho={160}

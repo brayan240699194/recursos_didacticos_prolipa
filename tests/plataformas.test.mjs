@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FICHA, FISICA, JUGADOR, MUNDO, MUNDO_VERTICAL, PLANTILLAS, PLANTILLAS_VERTICALES, SEGUNDOS_DEFECTO, SEGUNDOS_MAX, SEGUNDOS_MIN, SUBIDA_MAX,
-  alcanceHorizontal, alturaSalto, cajaFicha, cajaPuerta, crearJugador, cuerpo, generarNivel, paso, plataformasAlcanzables,
+  DWELL_ELEGIR, avanzarFoco, fichaEnFoco, alcanceHorizontal, alturaSalto, cajaFicha, cajaPuerta, crearJugador, cuerpo, generarNivel, paso, plataformasAlcanzables,
   problemasPlataformas, rondasDe, sePuedeSaltar, segundosDe, solapa, teclaAAccion, lineasLetrero, ubicarLetrero,
 } from '../src/dominio/juegos/plataformasLogica.js';
 
@@ -193,4 +193,22 @@ test('el letrero se ubica dentro del mundo, sobre la ficha y esquivando platafor
   const estorbo = { x: 8, y: 6.5, w: 4 };
   const libre = ubicarLetrero({ x: 6.2, y: 7.6, w: 1.3, h: 1.3 }, 3, 1, [suelo, estorbo], ancho);
   assert.ok(Math.abs(libre.x - 4.5) < 1e-9, 'se corre a un lado para no tapar la plataforma');
+});
+
+test('elegir una ficha exige estar parado sobre ella y quedarse un momento (rozar o saltar cerca no cuenta)', () => {
+  const ficha = { opcion: 1, x: 5, y: 8 };
+  const parado = { ...crearJugador(5.2, 8), suelo: true };
+  assert.equal(fichaEnFoco(parado, [ficha]), ficha);
+  assert.equal(fichaEnFoco({ ...parado, suelo: false }, [ficha]), null, 'en el aire no elige');
+  assert.equal(fichaEnFoco({ ...parado, x: 6.5 }, [ficha]), null, 'lejos del centro no elige');
+  assert.equal(fichaEnFoco({ ...parado, y: 11 }, [ficha]), null, 'en otra plataforma no elige');
+  let av = null;
+  av = avanzarFoco(av, ficha, 0.2);
+  av = avanzarFoco(av, ficha, 0.2);
+  assert.ok(av.t < DWELL_ELEGIR);
+  av = avanzarFoco(av, ficha, 0.2);
+  av = avanzarFoco(av, ficha, 0.2);
+  assert.ok(av.t >= DWELL_ELEGIR);
+  assert.equal(avanzarFoco(av, null, 0.1), null, 'al irse se borra el avance');
+  assert.equal(avanzarFoco(av, { opcion: 2, x: 5, y: 8 }, 0.1).t, 0, 'otra ficha empieza de cero');
 });

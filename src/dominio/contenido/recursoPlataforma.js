@@ -10,7 +10,7 @@ const MAX_OPCIONES = 4;
 const CLAVES = ['preguntas', 'rondas', 'afirmaciones', 'pares', 'palabras'];
 
 // Máximo de preguntas que admite cada plantilla (las demás aceptan hasta 50).
-export const MAX_POR_TIPO = { unir: 6, memoria: 8, 'sopa-letras': 12, ahorcado: 15, 'camara-portales': 25, 'voz-laberinto': 25 };
+export const MAX_POR_TIPO = { unir: 6, memoria: 8, 'sopa-letras': 12, ahorcado: 15, laberinto: 25, 'camara-portales': 25, 'voz-laberinto': 25 };
 // Largo máximo del enunciado y de la respuesta para que quepan en una carta de «parejas».
 export const MAX_ENUNCIADO_PAR = 80;
 export const MAX_RESPUESTA_PAR = 45;
@@ -112,9 +112,9 @@ export function armarActividad(recurso, preguntas, plantilla) {
   }
   const tope = MAX_POR_TIPO[recurso?.tipo];
   if (tope && items.length > tope) items = items.slice(0, tope);
-  // Laberintos de portales y de voz: una pregunta por llave (laberintos × llaves).
+  // Laberinto (y sus ids antiguos de portales y de voz): una pregunta por llave (laberintos × llaves).
   let extra = {};
-  if (recurso?.tipo === 'camara-portales' || recurso?.tipo === 'voz-laberinto') {
+  if (recurso?.tipo === 'laberinto' || recurso?.tipo === 'camara-portales' || recurso?.tipo === 'voz-laberinto') {
     const r = repartirLaberintos(items.length);
     items = items.slice(0, r.total);
     extra = { laberintos: r.laberintos, llaves: r.llaves };

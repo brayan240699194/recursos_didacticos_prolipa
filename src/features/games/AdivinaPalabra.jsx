@@ -3,6 +3,7 @@ import { Type } from 'lucide-react';
 import MarcoRondas, { EscenaJuego } from './MarcoRondas.jsx';
 import { sonar } from '../../ui/sonido.js';
 import { ALFABETO, MAX_ERRORES, casilleros, configDe, erroresDe, explicacionRonda, generarPartida, normalizar, probarLetra } from '../../dominio/juegos/ahorcadoLogica.js';
+import { revelarCorrecta } from '../../dominio/comun/modoEvaluacion.js';
 
 // Adivina la palabra (ahorcado con globos): cada error revienta un globo de un ramo atado a un regalo; con 6 errores
 // se pierde la ronda (el regalo cae). Las tildes no cuentan. El docente puede escribir sus palabras, con una pista opcional
@@ -23,7 +24,7 @@ const ESQUIRLAS = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ dx: Math.round(Math.cos
 
 function Escena({ ronda, usadas, perdio }) {
   const errores = erroresDe(ronda.palabra, usadas);
-  const cas = casilleros(ronda.palabra, usadas, perdio);
+  const cas = casilleros(ronda.palabra, usadas, perdio && revelarCorrecta());
   const restan = MAX_ERRORES - errores;
   const estado = cas.map((c) => (c.visible ? c.letra : 'espacio')).join(', ');
   return (

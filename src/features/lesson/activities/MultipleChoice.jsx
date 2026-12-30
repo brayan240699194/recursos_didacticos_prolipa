@@ -7,6 +7,7 @@ import { CSS_ESTANDAR, FilaEstandar } from '../../games/Estandar.jsx';
 import { enBoton, esTactil, useTeclado, vibrar } from './arcade.jsx';
 import { letraOpcion, teclaAOpcion, vidasDe } from '../../../dominio/lecciones/arcadeLogica.js';
 import { animoPorSeguidas, seguidasTras } from '../../../dominio/comun/animo.js';
+import { revelarCorrecta } from '../../../dominio/comun/modoEvaluacion.js';
 const TestVision = lazy(() => import('../../camara/TestVision.jsx'));
 
 // «Opción múltiple» sobrio, a todo el alto y ancho: una línea de progreso, la pregunta en una franja azul Prolipa y las respuestas
@@ -166,8 +167,10 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
   });
 
   const maxTeclas = Math.min(p.opciones.length, 9);
+  // En una evaluación, al fallar no se marca la correcta ni se muestra la explicación (la delata).
+  const ver = revelarCorrecta();
   const titulo = correcta ? animo || '¡Correcto!' : sinVidas ? 'Sin vidas' : '';
-  const explicacion = p.explicacion || '';
+  const explicacion = correcta || ver ? p.explicacion || '' : '';
 
   return (
     <div className="omq">
@@ -188,7 +191,7 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
 
       <div className="omq-ops" role="group" aria-label={`Opciones: ${p.pregunta}`}>
         {p.opciones.map((op, k) => {
-          const esCorrecta = k === p.correcta;
+          const esCorrecta = k === p.correcta && (correcta || ver || !verificado);
           const esElegida = eleccion === k;
           let estado = '';
           if (verificado && esCorrecta) estado = correcta ? 'omq-bien' : 'omq-revela';
@@ -224,7 +227,7 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
               </div>
             ) : (
               <p role="status" aria-live="assertive" className="sr-only">
-                Incorrecta. La respuesta correcta es {p.opciones[p.correcta]}.
+                {ver ? `Incorrecta. La respuesta correcta es ${p.opciones[p.correcta]}.` : 'Respuesta registrada.'}
               </p>
             )}
             <AvanceAuto ultima={sinVidas || i + 1 >= preguntas.length} ms={correcta ? 2000 : 3000} onAvanzar={siguiente} />

@@ -116,3 +116,79 @@ test('los postes obligan a entrar al arco de frente', () => {
   const z4 = zonasArcos(4, TABLERO)[0];
   assert.ok(z4.w - 2 * GROSOR_POSTE > TABLERO.radio * 2 + 8);
 });
+
+// ---------- Control de inclinación (calibración, zona muerta, suavizado, orientación) ----------
+import { crearControlInclinacion, pesoLateral } from '../src/dominio/juegos/giroscopio.js';
+
+/** Alimenta el control con una lectura constante durante `ms` (60 Hz) y devuelve la última salida. */
+function alimentar(c, lectura, ang, desde, ms) {
+  let s = { ax: 0, ay: 0 };
+  for (let t = desde; t <= desde + ms; t += 16) s = c.leer(lectura, ang, t);
+  return s;
+}
+
+test('el control calibra el punto neutro con la postura estable y no mueve nada mientras tanto', () => {
+  const c = crearControlInclinacion();
+  assert.deepEqual(c.leer({ beta: 50, gamma: 10 }, 0, 0), { ax: 0, ay: 0 });
+  assert.equal(c.calibrado(), false);
+  const s = alimentar(c, { beta: 50, gamma: 10 }, 0, 16, 600);
+  assert.equal(c.calibrado(), true);
+  assert.deepEqual(s, { ax: 0, ay: 0 }); // en el neutro: sin movimiento aunque no esté «plano»
+});
+
+test('si el equipo se mueve durante la espera, la calibración empieza de nuevo', () => {
+  const c = crearControlInclinacion();
+  alimentar(c, { beta: 0, gamma: 0 }, 0, 0, 200);
+  alimentar(c, { beta: 30, gamma: 0 }, 0, 216, 200); // cambio brusco
+  assert.equal(c.calibrado(), false);
+  alimentar(c, { beta: 30, gamma: 0 }, 0, 432, 500);
+  assert.equal(c.calibrado(), true);
+});
+
+test('el temblor pequeño cae en la zona muerta y la inclinación real mueve en el sentido correcto', () => {
+  const c = crearControlInclinacion();
+  alimentar(c, { beta: 40, gamma: 0 }, 0, 0, 600);
+  assert.deepEqual(alimentar(c, { beta: 42, gamma: 2 }, 0, 700, 400), { ax: 0, ay: 0 });
+  const s = alimentar(c, { beta: 40, gamma: 30 }, 0, 1200, 800);
+  assert.ok(s.ax > 0.3 && s.ax <= 1 && s.ay === 0);
+});
+
+test('la salida se suaviza y no da saltos: un golpe brusco no llega de golpe al máximo', () => {
+  const c = crearControlInclinacion();
+  alimentar(c, { beta: 0, gamma: 0 }, 0, 0, 600);
+  const s = c.leer({ beta: 0, gamma: 80 }, 0, 616);
+  assert.ok(s.ax < 0.2, `salto de ${s.ax}`);
+  let ant = 0;
+  for (let t = 632; t < 1500; t += 16) {
+    const v = c.leer({ beta: 0, gamma: 80 }, 0, t).ax;
+    assert.ok(v - ant <= 5 * 0.1 + 1e-9 && v <= 1);
+    ant = v;
+  }
+});
+
+test('al girar la pantalla se recalibra y los ejes siguen la orientación', () => {
+  const c = crearControlInclinacion();
+  alimentar(c, { beta: 0, gamma: 0 }, 0, 0, 600);
+  c.leer({ beta: 0, gamma: 0 }, 90, 700);
+  assert.equal(c.calibrado(), false);
+  alimentar(c, { beta: 0, gamma: 0 }, 90, 716, 600);
+  const s = alimentar(c, { beta: 0, gamma: 35 }, 90, 1400, 800); // horizontal: la inclinación lateral mueve en vertical
+  assert.ok(s.ay < -0.3 && s.ax === 0);
+});
+
+test('recalibrar() y reiniciar() olvidan el neutro; las lecturas nulas se ignoran', () => {
+  const c = crearControlInclinacion();
+  alimentar(c, { beta: 10, gamma: 0 }, 0, 0, 600);
+  c.recalibrar();
+  assert.equal(c.calibrado(), false);
+  assert.deepEqual(c.leer({ beta: null, gamma: 3 }, 0, 700), { ax: 0, ay: 0 });
+  alimentar(c, { beta: 10, gamma: 0 }, 0, 716, 600);
+  c.reiniciar();
+  assert.equal(c.calibrado(), false);
+});
+
+test('cerca de la vertical se atenúa gamma (inestable) y en uso normal no', () => {
+  assert.equal(pesoLateral(45), 1);
+  assert.equal(pesoLateral(-90), 0);
+  assert.ok(pesoLateral(77) > 0 && pesoLateral(77) < 1);
+});

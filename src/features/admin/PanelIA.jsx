@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Bot, Check, Eye, EyeOff, FileUp, KeyRound, Loader2, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { MODELO_DEFECTO, borrarConfigIA, cargarConfigIA, generarActividad, generarPrueba, guardarConfigIA, iaConfigurada, probarClave } from '../../aplicacion/ia.js';
 import { GENERADORES, GRUPOS_GEN } from '../../dominio/ia/actividades.js';
-import { Campos, TIPOS } from './formularios.jsx';
+import { Campos, definicionDe } from './formularios.jsx';
 
 const inp = 'w-full rounded-xl border border-borde bg-white px-3 py-2.5 text-sm outline-none focus:border-marca-500 focus:ring-2 focus:ring-marca-200';
 const btn = 'inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-extrabold transition disabled:opacity-40';
@@ -11,7 +11,7 @@ const MAX_ARCHIVO = 15 * 1024 * 1024;
 // el resto se generan como actividad completa y se revisan con el editor de formularios.
 const PROPIOS = { 'opcion-multiple': 'opcion', desliza: 'vf', unir: 'unir' };
 const TIPOS_GEN = Object.entries(GENERADORES).map(([id, g]) => ({ ...g, id: PROPIOS[id] || id, tipoActividad: id }));
-const camposDe = (tipo) => TIPOS[tipo]?.campos || null;
+const camposDe = (tipo) => definicionDe(tipo)?.campos || null;
 
 const Paso = ({ n, titulo, sub, children, estado }) => (
   <section className="rounded-3xl bg-white p-5 shadow-tarjeta">

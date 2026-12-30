@@ -8,7 +8,7 @@ import ErrorCamara from './ErrorCamara.jsx';
 import ModoRostro, { ESTILOS_ESCENA, Estado, MarcadorEscena, OvaloRostro, RelojEscena, pintarOvalo } from './RostroComun.jsx';
 import { precargarCara, useCara } from './useCara.js';
 import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
-import { enModoEvaluacion } from '../../dominio/comun/modoEvaluacion.js';
+import { enModoEvaluacion, revelarCorrecta } from '../../dominio/comun/modoEvaluacion.js';
 import { CALIBRAR_MS, SEGUNDOS_SINO, afirmacionesSino, cabeceoDe, crearLectorGesto, giroDe, leerGesto, pedirQuieto } from '../../dominio/juegos/sinoLogica.js';
 import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 
@@ -128,7 +128,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       sonar('incorrecto');
       vibrar([100, 50, 100]);
       setVidas(v);
-      setAviso({ tipo: 'mal', texto: `No: es ${actual.verdadero ? 'verdadero' : 'falso'}.${extra}` });
+      setAviso({ tipo: 'mal', texto: revelarCorrecta() ? `No: es ${actual.verdadero ? 'verdadero' : 'falso'}.${extra}` : 'No era esa.' });
       siguiente(v, PAUSA_MS + 900);
     }
   };
@@ -142,7 +142,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     sonar('incorrecto');
     setVidas(v);
     setResultado({ eleccion: null, ok: false });
-    setAviso({ tipo: 'mal', texto: `¡Se acabó el tiempo! Era ${actual.verdadero ? 'verdadero' : 'falso'}.` });
+    setAviso({ tipo: 'mal', texto: revelarCorrecta() ? `¡Se acabó el tiempo! Era ${actual.verdadero ? 'verdadero' : 'falso'}.` : '¡Se acabó el tiempo!' });
     siguiente(v, PAUSA_MS + 900);
   }
 
@@ -174,7 +174,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const boton = (k) => {
     const esSi = k === 'si';
     const correcto = esSi === actual.verdadero;
-    const marcado = resultado && (resultado.eleccion === k || (!resultado.ok && correcto));
+    const marcado = resultado && (resultado.eleccion === k || (!resultado.ok && correcto && revelarCorrecta()));
     const estado = !marcado ? '' : correcto ? 'rs-ok' : 'rs-mal';
     const Icono = esSi ? ThumbsUp : ThumbsDown;
     const Gesto = estado === 'rs-ok' ? Check : estado === 'rs-mal' ? X : esSi ? ArrowUpDown : ArrowLeftRight;

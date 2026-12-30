@@ -8,6 +8,7 @@ import { CSS_ESTANDAR, FilaEstandar } from './Estandar.jsx';
 import { aplicarRespuesta, decisionArrastre, estadoInicial, mensajeAnimo, umbralArrastre } from '../../dominio/juegos/deslizaLogica.js';
 import { mezclar } from '../../dominio/comun/utilidades.js';
 import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
+import { revelarCorrecta } from '../../dominio/comun/modoEvaluacion.js';
 
 // ¿Verdadero o falso? Arrastra la tarjeta hacia el portal verde (verdadero, →) o hacia el rojo (falso, ←);
 // también con los botones-portal o las flechas del teclado.
@@ -112,7 +113,10 @@ export default function Swipe({ actividad, onComplete }) {
     programar(() => {
       fijarP(0);
       setLanzando(false);
-      setResultado({ ok, carta, mensaje: mensajeAnimo(ok, carta.verdadero, i, estado.seguidas), sinVidas: evento.sinVidas });
+      // En una evaluación, al fallar no se dice «Era verdadero/falso» ni se muestra la explicación (delatan la respuesta).
+      const oculta = !ok && !revelarCorrecta();
+      const mensaje = mensajeAnimo(ok, carta.verdadero, i, estado.seguidas);
+      setResultado({ ok, carta: oculta ? { ...carta, explicacion: '' } : carta, mensaje: oculta ? { ...mensaje, resto: 'Respuesta registrada' } : mensaje, sinVidas: evento.sinVidas });
     }, LANZAR_MS);
   };
 

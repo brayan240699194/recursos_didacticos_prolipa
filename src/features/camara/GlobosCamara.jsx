@@ -7,7 +7,7 @@ import ModoCamara, { BotonCambiarModo, Escenario } from './Escenario.jsx';
 import { aciertosNetos } from '../../dominio/camara/puntuacion.js';
 import { mezclar } from '../../dominio/comun/utilidades.js';
 import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
-import { enModoEvaluacion } from '../../dominio/comun/modoEvaluacion.js';
+import { enModoEvaluacion, revelarCorrecta } from '../../dominio/comun/modoEvaluacion.js';
 import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 import { rondasGlobos } from '../../dominio/juegos/globosPreguntasLogica.js';
 
@@ -278,7 +278,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
           setPista(false);
           setAviso({ tipo: 'mal', texto: v > 0 ? 'No era' : '¡Se acabaron las vidas!' });
           // El globo se desinfla y los correctos que quedan se resaltan con borde
-          const correctos = st.globos.filter((o) => o.vivo && o.ok).map((o) => nodos.current[o.id]).filter(Boolean);
+          const correctos = (revelarCorrecta() ? st.globos : []).filter((o) => o.vivo && o.ok).map((o) => nodos.current[o.id]).filter(Boolean);
           correctos.forEach((n) => n.classList.add('gc-resalta'));
           agendar(() => correctos.forEach((n) => n.classList.remove('gc-resalta')), RESALTA_MS);
         }

@@ -16,12 +16,11 @@ const EXCLUIR = new Set([]);
 // Límites por plantilla (los mismos de recursoPlataforma.js).
 // Vidas por defecto de los juegos que las tienen (el recurso las puede cambiar: `config.vidas`, 1 a 9). `sin`: también admite 0 = sin vidas.
 const VIDAS = Object.fromEntries([
-  ...['carrera', 'camara-globos', 'unir', 'desliza', 'laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa', 'catapulta', 'pesca', 'alimenta', 'carrera-carriles', 'zona-segura', 'camara-cabeza', 'camara-sino', 'francotirador', 'kart', 'dj-mezclas', 'camara-escalada', 'camara-portales', 'camara-baldosas', 'camara-agarra', 'salta-responde', 'oferta-relampago', 'stream-chat', 'ritmo', 'chat-misterio'].map((t) => [t, 3]),
-  ['voz-laberinto', 5],
+  ...['carrera', 'camara-globos', 'unir', 'desliza', 'laberinto-sensor', 'sopla', 'sintonizador', 'esquiva-atrapa', 'catapulta', 'pesca', 'alimenta', 'carrera-carriles', 'zona-segura', 'camara-sino', 'francotirador', 'kart', 'dj-mezclas', 'camara-escalada', 'laberinto', 'camara-baldosas', 'camara-agarra', 'salta-responde', 'oferta-relampago', 'stream-chat', 'ritmo', 'chat-misterio'].map((t) => [t, 3]),
   ['opcion-multiple', 3],
 ]);
 const SIN_VIDAS = new Set(['opcion-multiple']);
-const MAX = { unir: 6, memoria: 8, 'sopa-letras': 12, ahorcado: 15, 'camara-portales': 25, 'voz-laberinto': 25 };
+const MAX = { unir: 6, memoria: 8, 'sopa-letras': 12, ahorcado: 15, laberinto: 25 };
 // Explicaciones para el docente de la plataforma (en el catálogo del React hablan de otra forma de crear el juego).
 const AYUDA = {
   'camara-globos': 'Las respuestas de cada pregunta suben en globos y el estudiante revienta el de la respuesta correcta. Al empezar elige cómo jugar: con la cámara (apuntando con el dedo) o tocando la pantalla.',

@@ -8,6 +8,7 @@ import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
 import useAreaJuego, { iniciarBucle } from './useAreaJuego.js';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
 import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
+import { revelarCorrecta } from '../../dominio/comun/modoEvaluacion.js';
 import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 import {
   ALTO_DIANA,
@@ -162,7 +163,8 @@ function Partida({ rondas, maxVidas, onComplete, onRepetir }) {
   const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal', texto }: solo el de acierto se ve; el otro es para el lector de pantalla
   const [resuelta, setResuelta] = useState(false);
   const [rota, setRota] = useState(-1);
-  const [pista, setPista] = useState(-1); // cartel correcto resaltado con un pulso de luz (tras dos fallos o al acabar la ronda)
+  const [pista, setPistaVista] = useState(-1); // cartel correcto resaltado con un pulso de luz (tras dos fallos o al acabar la ronda)
+  const setPista = (v) => setPistaVista(v === -1 || revelarCorrecta() ? v : -1); // en evaluación nunca se resalta la correcta
   const [caidas, setCaidas] = useState([]); // índices tumbados (para el lector de pantalla y el estilo)
   const [manchas, setManchas] = useState([]);
   const [fallo, setFallo] = useState(null);

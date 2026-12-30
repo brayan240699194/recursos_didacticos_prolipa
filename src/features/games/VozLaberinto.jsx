@@ -2,25 +2,26 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, KeyRound, Lightbulb, Mic, MicOff } from 'lucide-react';
 import { useSpeechRecognition } from '../../ui/hooks/useSpeechRecognition.js';
 import { sonar, vibrar } from '../../ui/sonido.js';
-import { FinJuego, InicioJuego } from './comun.jsx';
+import { FinJuego } from './comun.jsx';
 import { CSS_ESTANDAR, CintaPregunta, FilaEstandar } from './Estandar.jsx';
 import TableroLaberinto, { ESTILOS_LABERINTO } from './TableroLaberinto.jsx';
+import { BotonCambiarModo } from '../camara/Escenario.jsx';
 import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
 import { enModoEvaluacion } from '../../dominio/comun/modoEvaluacion.js';
 import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 import {
-  ESTILOS_RESPUESTA, NOMBRE_ORDEN, ORDENES_MAX, aplicarOrden, armarPartida, configVoz, decirRespuesta, destinoDePista, ordenesDe, personajeDe, respuestaDeVoz, siguienteOrden,
+  ESTILOS_RESPUESTA, NOMBRE_ORDEN, ORDENES_MAX, decirRespuesta, destinoDePista, ordenesDe, personajeDe, respuestaDeVoz, siguienteOrden,
 } from '../../dominio/juegos/vozLaberintoLogica.js';
+import { COLORES_PORTAL, pasoConPortales } from '../../dominio/juegos/portalesLogica.js';
+import { VIDAS_LABERINTO, armarPartidaLaberinto, configLaberinto, vidasTras } from '../../dominio/juegos/laberintoLogica.js';
 
-// Laberinto de voz: el estudiante guía a un personaje DICIÉNDOLE «izquierda», «derecha», «arriba» o «abajo» (las palabras
-// que ve en los botones; no se entiende nada más). Son desde la vista del jugador: «izquierda» mueve al personaje a la
-// izquierda de la pantalla, sin importar hacia dónde mire.
+// «Laberinto» con mando de VOZ o TÁCTIL (el de gesto/cámara está en camara/LaberintoPortales.jsx; los une games/Laberinto.jsx).
+// Con voz, el estudiante guía a un personaje DICIÉNDOLE «izquierda», «derecha», «arriba» o «abajo» (las palabras que ve en los
+// botones; no se entiende nada más). Con el mando táctil usa esos mismos botones (o las flechas del teclado). Son desde la vista del
+// jugador: «izquierda» mueve al personaje a la izquierda de la pantalla, sin importar hacia dónde mire.
 // La meta es una puerta que solo abre con todas las llaves del laberinto; al pisar una llave sale una pregunta del docente
-// (se responde tocando o por voz) y la llave se recoge al responder bien. Cada error de pregunta o choque contra la pared quita una vida.
-// { tipo: "voz-laberinto", titulo, instruccion?, nivel?: "facil" | "medio" | "dificil" | "experto", laberintos?: 1 a 5, llaves?: 0 a 5,
-//   preguntas?: [{ pregunta, opciones, correcta }] (una por llave: laberintos × llaves), personaje?: "raton" | "gato" | "perro" | "conejo",
-//   personajeImagen?: data URL (imagen propia del docente), respuestas?: "numeros" | "letras" | "opcion" (cómo se dicen las respuestas) }
-// Sin micrófono (o si el navegador no entiende voz) se usa la cruceta táctil, grande y sin mencionar el micrófono, o las flechas del teclado.
+// (se responde tocando o por voz) y la llave se recoge al responder bien. Chocar con una pared NO quita vidas: solo una respuesta
+// incorrecta quita una vida. Los portales (si el docente los pone) llevan al personaje a la otra casilla de la pareja.
 // Pantalla completa: en celular vertical todo va dentro de la escena; en pantallas anchas el laberinto va a la izquierda y la cruceta a la derecha.
 
 const COLOR = '#0f766e';
@@ -29,9 +30,8 @@ const ECO_MS = 500; // cuánto se ve la flecha de la orden entendida sobre la ca
 const NIVEL_MS = 700; // cuánto dura encendido el indicador del micrófono tras oír algo
 const PAUSA_META_MS = 1800;
 const PAUSA_FALLO_MS = 1900;
-const PAUSA_LLAVE_MS = 1100; // se ve la respuesta correcta antes de cerrar la pregunta
+const PAUSA_LLAVE_MS = 1100; // tras acertar, se ve el acierto un instante antes de cerrar la pregunta
 const MQ_VERTICAL = '(max-width: 640px) and (orientation: portrait)';
-const HAY_VOZ = () => typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
 // Un color sobrio por dirección (también el de la flecha que aparece al entender la orden).
 const COLOR_ORDEN = { arriba: '#0f766e', izquierda: '#1d4ed8', derecha: '#6d28d9', abajo: '#c2410c' };
@@ -50,6 +50,8 @@ const ESTILOS = `${CSS_ESTANDAR}
 .modo-juego > .tarjeta.ki-voz, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-voz { padding: .25rem !important; background: transparent !important; border: 0 !important; box-shadow: none !important; display: flex !important; flex-direction: column; }
 @media (min-width: 640px) and (orientation: landscape) { .modo-juego .tarjeta.ki-voz > .esc-camara > .esc-area > .escenario.esc-ancha { width: 100cqw; height: 100cqh; } }
 .ki-voz .escenario { border-radius: 1rem; background: #ccfbf1; }
+.ki-voz .ab-modo { position: relative; flex: 1 1 0; min-width: 3rem; height: 3rem; }
+.ki-voz .ab-modo > button { position: absolute; right: 0; top: 50%; translate: 0 -50%; white-space: nowrap; }
 .ki-voz .vl-aviso { position: absolute; z-index: 15; left: 50%; top: 3.6rem; transform: translateX(-50%); width: max-content; max-width: min(92%, 34rem); border-radius: 999px; padding: .5rem 1rem; text-align: center; font-size: .95rem; font-weight: 800; line-height: 1.2; color: #ffffff; pointer-events: none; }
 .ki-voz .vl-aviso.vl-temp { animation: vl-aviso 3s ease both; }
 @keyframes vl-aviso { 0% { opacity: 0; } 8% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
@@ -64,6 +66,8 @@ const ESTILOS = `${CSS_ESTANDAR}
 .ki-voz .vl-dir.vl-pista { outline: .2rem solid #fde047; outline-offset: .12rem; }
 .ki-voz .vl-solo-toque .vl-dir { width: clamp(5rem, 24vw, 7rem); height: clamp(4.6rem, 12vh, 6rem); }
 .ki-voz .vl-solo-toque .vl-dir svg { width: 2.8rem; height: 2.8rem; }
+.ki-voz .vl-abajo.vl-solo-toque .vl-dir { width: clamp(4.2rem, 19vw, 5.4rem); height: 4rem; }
+.ki-voz .vl-abajo.vl-solo-toque .vl-dir svg { width: 2.1rem; height: 2.1rem; }
 .ki-voz .vl-mic { display: flex; align-items: center; justify-content: center; width: 3.4rem; height: 3.4rem; border: 0; border-radius: 999px; color: #ffffff; background: #4338ca; transition: transform .1s, background-color .15s; }
 .ki-voz .vl-mic:active { transform: scale(.94); }
 .ki-voz .vl-mic.vl-escucha { background: #dc2626; }
@@ -91,6 +95,8 @@ const ESTILOS = `${CSS_ESTANDAR}
   .vl-hud .std-fila { flex-direction: column; align-items: flex-start; gap: .3rem; }
   .vl-hud .std-prog { width: 5.5rem; }
   .vl-hud .std-vidas { margin-left: 0; }
+  .ki-voz .vl-hud .ab-modo { flex: none; width: 3rem; }
+  .ki-voz .vl-hud .ab-modo > button { right: auto; left: 0; }
   .vl-tablero { padding: .25rem; }
   .ki-voz .vl-panel { gap: .35rem; padding: .3rem; }
   .ki-voz .vl-dir, .ki-voz .vl-solo-toque .vl-dir { width: 4.8rem; height: 2.9rem; font-size: .875rem; border-radius: .8rem; }
@@ -124,19 +130,21 @@ const ESTILOS = `${CSS_ESTANDAR}
 ${ESTILOS_LABERINTO}
 `;
 
-function Juego({ actividad, onComplete, onRepetir }) {
-  const maxVidas = vidasJuego(actividad, 5);
-  const cfgVoz = configVoz(actividad);
+export function JuegoCruceta({ actividad, mando, volver, onComplete, onRepetir }) {
+  const maxVidas = vidasJuego(actividad, VIDAS_LABERINTO);
+  const conVoz = mando === 'voz'; // con el mando táctil no se enciende el micrófono
+  const cfgVoz = configLaberinto(actividad);
   const personaje = personajeDe(cfgVoz);
   // Se decide al empezar: girar el teléfono a mitad de partida no cambia el diseño.
   const [vertical] = useState(() => typeof matchMedia === 'function' && matchMedia(MQ_VERTICAL).matches);
-  const partida = useMemo(() => armarPartida(actividad, Math.random, vertical), [actividad, vertical]);
+  const partida = useMemo(() => armarPartidaLaberinto(actividad, mando, Math.random, vertical), [actividad, mando, vertical]);
   const n = partida.length;
   const [fase, setFase] = useState('juego'); // juego | fin
   const [idx, setIdx] = useState(0);
   const [estado, setEstado] = useState({ i: partida[0].lab.inicio, dir: partida[0].dir });
   const [visitadas, setVisitadas] = useState(() => new Set([partida[0].lab.inicio]));
-  const [choques, setChoques] = useState(0);
+  const [vidas, setVidas] = useState(maxVidas); // solo las respuestas incorrectas las quitan
+  const [salto, setSalto] = useState(null); // { hasta, n, salidas }: el personaje acaba de salir por un portal
   const [logrados, setLogrados] = useState(0);
   const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal' | 'info', texto, n }
   const nAviso = useRef(0);
@@ -154,7 +162,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
     setPreguntaEstado(q);
   };
 
-  const st = useRef({ idx: 0, estado: { i: partida[0].lab.inicio, dir: partida[0].dir }, choques: 0, ordenes: 0, cola: [], procesando: false, cerrado: false, fin: false, pausa: false, tomadas: new Set(), logrados: 0, totalChoques: 0, totalOrdenes: 0, llaves: 0, fallosPregunta: 0, seguidas: 0, usoVoz: false });
+  const st = useRef({ idx: 0, estado: { i: partida[0].lab.inicio, dir: partida[0].dir }, ordenes: 0, cola: [], procesando: false, cerrado: false, fin: false, pausa: false, tomadas: new Set(), logrados: 0, totalFallos: 0, totalOrdenes: 0, llaves: 0, portales: 0, seguidas: 0, usoVoz: false, vidas: maxVidas });
   const temporizadores = useRef([]);
   const agendar = (fn, ms) => temporizadores.current.push(setTimeout(fn, ms));
   useEffect(() => () => temporizadores.current.forEach(clearTimeout), []);
@@ -178,7 +186,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
     s.idx += 1;
     const p = partida[s.idx];
     s.estado = { i: p.lab.inicio, dir: p.dir };
-    s.choques = 0;
+    s.vidas = maxVidas;
     s.ordenes = 0;
     s.cola = [];
     s.cerrado = false;
@@ -189,7 +197,8 @@ function Juego({ actividad, onComplete, onRepetir }) {
     setIdx(s.idx);
     setEstado(s.estado);
     setVisitadas(new Set([p.lab.inicio]));
-    setChoques(0);
+    setVidas(maxVidas);
+    setSalto(null);
     setPista(null);
     setEco(null);
     setAviso(null);
@@ -214,8 +223,8 @@ function Juego({ actividad, onComplete, onRepetir }) {
         return;
       }
       s.procesando = true;
-      const { lab: laberinto, llaves: casillasLlaves } = partida[s.idx];
-      const r = aplicarOrden(laberinto, s.estado, orden, s.tomadas.size >= casillasLlaves.length);
+      const { lab: laberinto, llaves: casillasLlaves, portales: portalesLab } = partida[s.idx];
+      const r = pasoConPortales(laberinto, s.estado, orden, portalesLab, s.tomadas.size >= casillasLlaves.length);
       s.estado = r.estado;
       s.ordenes += 1;
       s.totalOrdenes += 1;
@@ -223,21 +232,11 @@ function Juego({ actividad, onComplete, onRepetir }) {
       setPista(null);
       mostrarEco(orden, r.estado.i);
       if (r.resultado === 'pared') {
-        s.choques += 1;
-        s.totalChoques += 1;
-        setChoques(s.choques);
+        // Chocar no cuesta nada: el personaje se queda y se avisa suave.
         setAccion((a) => ({ tipo: 'golpe', n: a.n + 1 }));
-        sonar('choque');
-        vibrar([80, 40, 80]);
-        if (s.choques >= maxVidas) {
-          s.cerrado = true;
-          s.cola = [];
-          s.procesando = false;
-          avisar({ tipo: 'mal', texto: 'Sin vidas' });
-          agendar(siguiente, PAUSA_FALLO_MS);
-          return;
-        }
-        avisar({ tipo: 'mal', texto: 'Pared' });
+        sonar('click');
+        vibrar(40);
+        avisar({ tipo: 'info', texto: 'Por ahí no hay camino' });
       } else if (r.resultado === 'cerrada') {
         // La puerta sigue cerrada: no cuesta vida, solo se avisa.
         s.cola = [];
@@ -247,7 +246,21 @@ function Juego({ actividad, onComplete, onRepetir }) {
         vibrar(60);
         avisar({ tipo: 'info', texto: 'Faltan llaves' });
         return;
+      } else if (r.resultado === 'portal') {
+        // Salió por el otro portal: se pausan las órdenes que quedaban para que no camine a ciegas.
+        s.portales += 1;
+        s.cola = [];
+        s.procesando = false;
+        setSalto({ hasta: r.portal.hasta, n: s.portales, salidas: r.portal.salidas });
+        setVisitadas((v) => new Set(v).add(r.portal.desde).add(r.portal.hasta));
+        setEstado(r.estado);
+        setAviso(null);
+        setAccion((a) => ({ tipo: 'camina', n: a.n + 1 }));
+        sonar('escalada');
+        vibrar([40, 30, 40]);
+        return;
       } else {
+        setSalto(null);
         setVisitadas((v) => new Set(v).add(r.estado.i));
         setAviso(null);
         const k = casillasLlaves.indexOf(r.estado.i);
@@ -346,7 +359,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
 
   // Empieza a escuchar al abrir el juego y deja de hacerlo al salir.
   useEffect(() => {
-    if (voz.soportado) {
+    if (conVoz && voz.soportado) {
       procesado.current = 0;
       voz.iniciar();
     }
@@ -418,15 +431,14 @@ function Juego({ actividad, onComplete, onRepetir }) {
       }, PAUSA_LLAVE_MS);
       return;
     }
-    s.choques += 1;
-    s.totalChoques += 1;
-    s.fallosPregunta += 1;
+    s.vidas = vidasTras(s.vidas, 'respuesta-mala');
+    s.totalFallos += 1;
     s.seguidas = seguidasTras(s.seguidas, false);
-    setChoques(s.choques);
+    setVidas(s.vidas);
     sonar('incorrecto');
     vibrar([80, 40, 80]);
     setPregunta({ ...q, malas: [...q.malas, opcion], oyo: '' });
-    if (s.choques >= maxVidas) {
+    if (s.vidas <= 0) {
       s.cerrado = true;
       s.cola = [];
       avisar({ tipo: 'mal', texto: 'Sin vidas' });
@@ -453,9 +465,9 @@ function Juego({ actividad, onComplete, onRepetir }) {
       <FinJuego
         aciertos={logrados}
         total={n}
-        mensaje={logrados === n ? (s.totalChoques === 0 ? '¡Sin un solo choque!' : `¡${personaje.nombre} salió por la puerta siempre!`) : logrados > 0 ? '¡Muy bien!' : '¡Buen intento!'}
+        mensaje={logrados === n ? (s.totalFallos === 0 ? '¡Sin una sola respuesta mal!' : `¡${personaje.nombre} salió por la puerta siempre!`) : logrados > 0 ? '¡Muy bien!' : '¡Buen intento!'}
         onRepetir={onRepetir}
-        onContinuar={() => onComplete({ aciertos: logrados, total: n, detalle: { choques: s.totalChoques, llaves: s.llaves, fallosPregunta: s.fallosPregunta, ordenes: s.totalOrdenes, modo: s.usoVoz ? 'voz' : 'botones' } })}
+        onContinuar={() => onComplete({ aciertos: logrados, total: n, detalle: { llaves: s.llaves, fallos: s.totalFallos, portales: s.portales, ordenes: s.totalOrdenes, modo: s.usoVoz ? 'voz' : 'botones' } })}
       />
     );
   }
@@ -464,18 +476,17 @@ function Juego({ actividad, onComplete, onRepetir }) {
   const y = Math.floor(estado.i / lab.cols);
   const metaX = lab.meta % lab.cols;
   const metaY = Math.floor(lab.meta / lab.cols);
-  const { llaves: casillasLlaves, preguntas } = partida[idx];
+  const { llaves: casillasLlaves, preguntas, portales } = partida[idx];
   const puertaAbierta = tomadas.size >= casillasLlaves.length;
   const preguntaActual = pregunta ? preguntas[pregunta.k] : null;
-  const vidas = Math.max(0, maxVidas - choques);
   const claseAviso = aviso?.tipo === 'ok' ? 'bg-[#047857]' : aviso?.tipo === 'mal' ? 'bg-[#be123c]' : 'bg-[#1e293b]';
   // Lo que entiende la voz se ve mientras dura; los avisos del juego (y el error del micrófono) se apagan solos.
   const vozTexto = voz.textoParcial ? `«${voz.textoParcial}»` : null;
 
   const controles = (
-    <div className={`vl-panel ${vertical ? 'vl-abajo' : ''} ${voz.soportado ? '' : 'vl-solo-toque'}`}>
+    <div className={`vl-panel ${vertical ? 'vl-abajo' : ''} ${conVoz && voz.soportado ? '' : 'vl-solo-toque'}`}>
       <div className="vl-lado">
-        {voz.soportado && (
+        {conVoz && voz.soportado && (
           <>
             <button
               type="button"
@@ -506,7 +517,12 @@ function Juego({ actividad, onComplete, onRepetir }) {
 
   const hud = (
     <div className="vl-hud relative z-10 shrink-0 px-2 pt-2">
-      <FilaEstandar hechas={Math.min(idx, n)} total={n} etiqueta={`Laberinto ${idx + 1} de ${n}`} vidas={vidas} maxVidas={maxVidas} />
+      <FilaEstandar hechas={Math.min(idx, n)} total={n} etiqueta={`Laberinto ${idx + 1} de ${n}`} vidas={vidas} maxVidas={maxVidas}>
+        {/* el botón no debe activar nada de la escena */}
+        <span onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} className="ab-modo">
+          <BotonCambiarModo onConfirmar={volver} compacto />
+        </span>
+      </FilaEstandar>
     </div>
   );
 
@@ -523,9 +539,12 @@ function Juego({ actividad, onComplete, onRepetir }) {
         mirar={mirar.current}
         accion={accion}
         eco={eco}
+        portales={portales}
+        coloresPortal={COLORES_PORTAL}
+        salto={salto}
         tema="voz"
         pasoMs={320}
-        etiqueta={`Laberinto de ${lab.cols} por ${lab.filas} casillas. ${personaje.nombre} está en la columna ${x + 1}, fila ${y + 1}; la puerta está en la columna ${metaX + 1}, fila ${metaY + 1} y está ${puertaAbierta ? 'abierta' : 'cerrada'}.${casillasLlaves.length ? ` Llaves: ${tomadas.size} de ${casillasLlaves.length}.` : ''}`}
+        etiqueta={`Laberinto de ${lab.cols} por ${lab.filas} casillas. ${personaje.nombre} está en la columna ${x + 1}, fila ${y + 1}; la puerta está en la columna ${metaX + 1}, fila ${metaY + 1} y está ${puertaAbierta ? 'abierta' : 'cerrada'}.${portales.length ? ` Hay ${portales.length} ${portales.length === 1 ? 'pareja' : 'parejas'} de portales.` : ''}${casillasLlaves.length ? ` Llaves: ${tomadas.size} de ${casillasLlaves.length}.` : ''}`}
       />
     </div>
   );
@@ -533,7 +552,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
   return (
     <div className="tarjeta ki-voz overflow-hidden" style={{ '--std-color': COLOR }}>
       <style>{ESTILOS}</style>
-      <h2 className="sr-only">{actividad.titulo || 'Laberinto de voz'}</h2>
+      <h2 className="sr-only">{actividad.titulo || 'Laberinto'}</h2>
 
       <div className="esc-camara">
         <div className="esc-area">
@@ -567,7 +586,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
                 <div className="vl-pregunta flex max-h-full w-full max-w-md flex-col gap-2 overflow-y-auto rounded-2xl bg-[#ffffff] p-3">
                   <p className="vl-cab">
                     <KeyRound className="size-5 shrink-0" aria-hidden="true" />
-                    <span>Llave {Math.min(tomadas.size + (pregunta.ok ? 0 : 1), casillasLlaves.length)} de {casillasLlaves.length}{enModoEvaluacion() || !voz.soportado ? '' : ` · di «${preguntaActual.opciones.map((_, k) => decirRespuesta(cfgVoz.respuestas, k)).join('», «')}»`}</span>
+                    <span>Llave {Math.min(tomadas.size + (pregunta.ok ? 0 : 1), casillasLlaves.length)} de {casillasLlaves.length}{enModoEvaluacion() || !(conVoz && voz.soportado) ? '' : ` · di «${preguntaActual.opciones.map((_, k) => decirRespuesta(cfgVoz.respuestas, k)).join('», «')}»`}</span>
                   </p>
                   <CintaPregunta texto={preguntaActual.pregunta} etiqueta="Escuchar la pregunta" />
                   <div className="vl-opciones grid grid-cols-1 gap-2">
@@ -589,7 +608,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
                     })}
                   </div>
                   <p role="status" aria-live="polite" className="vl-nota min-h-5 text-center text-sm font-bold text-[#475569]">
-                    {pregunta.ok ? (pregunta.animo || preguntaActual.explicacion || '¡Correcto!') : pregunta.oyo ? `Escuché «${pregunta.oyo}». Di «${decirRespuesta(cfgVoz.respuestas, 0)}», «${decirRespuesta(cfgVoz.respuestas, 1)}»…` : pregunta.malas.length ? `Prueba otra. Te ${maxVidas - choques === 1 ? 'queda 1 vida' : `quedan ${Math.max(0, maxVidas - choques)} vidas`}.` : ''}
+                    {pregunta.ok ? (pregunta.animo || preguntaActual.explicacion || '¡Correcto!') : pregunta.oyo ? `Escuché «${pregunta.oyo}». Di «${decirRespuesta(cfgVoz.respuestas, 0)}», «${decirRespuesta(cfgVoz.respuestas, 1)}»…` : pregunta.malas.length ? `Prueba otra. Te ${vidas === 1 ? 'queda 1 vida' : `quedan ${vidas} vidas`}.` : ''}
                   </p>
                 </div>
               </div>
@@ -599,28 +618,4 @@ function Juego({ actividad, onComplete, onRepetir }) {
       </div>
     </div>
   );
-}
-
-export default function VozLaberinto({ actividad, onComplete }) {
-  const maxVidas = vidasJuego(actividad, 5); // configurable desde la plataforma (actividad.vidas)
-  const [jugando, setJugando] = useState(false);
-  const [partida, setPartida] = useState(0);
-  const { llaves, ...cfgExterior } = configVoz(actividad);
-  const personaje = personajeDe(cfgExterior);
-  const quien = personaje.nombre.toLowerCase();
-  const conVoz = HAY_VOZ();
-  if (!jugando) {
-    return (
-      <InicioJuego requiereGesto="ios"
-        icono={conVoz ? Mic : ArrowRight}
-        titulo="Laberinto de voz"
-        instruccion={actividad.instruccion || (llaves > 0 ? `Guía a ${quien} para recoger las llaves respondiendo y salir por la puerta.` : `Guía a ${quien} hasta la puerta diciéndole hacia dónde ir en la pantalla.`)}
-        color={COLOR}
-        reglas={[conVoz ? 'Di: «izquierda», «derecha», «arriba» o «abajo»' : 'Toca las flechas: izquierda, derecha, arriba o abajo', ...(llaves > 0 ? [`Recoge ${llaves === 1 ? 'la llave' : `las ${llaves} llaves`} respondiendo${conVoz ? ' (tocando o con la voz)' : ''}: sin todas, la puerta no abre`] : conVoz ? ['Puedes decir varias seguidas'] : []), `${maxVidas} fallos por laberinto (choques o respuestas mal)`, ...(conVoz ? ['Sin micrófono: toca las palabras o usa las flechas'] : [])]}
-        onJugar={() => setJugando(true)}
-        extra={enModoEvaluacion() || !conVoz ? null : <p className="mx-auto mt-4 max-w-sm text-sm font-bold text-suave">Necesita permiso para usar el micrófono. Si no funciona, toca las palabras.</p>}
-      />
-    );
-  }
-  return <Juego key={partida} actividad={actividad} onComplete={onComplete} onRepetir={() => setPartida((x) => x + 1)} />;
 }
