@@ -197,6 +197,24 @@ export function cssAccion(c, { fondo = 'linear-gradient(160deg,#f4f8ff,#eef2ff 6
 @media (max-width: 640px) { .modo-juego > .tarjeta.${c} { padding: .4rem; border-radius: 1.1rem; } .${c} .ac-escena { border-radius: 1rem; } }
 @media (orientation: landscape) and (max-height: 500px) { .${c} .ac-pregunta { padding-block: .25rem; } .${c} .ac-tecla { width: 3.5rem; height: 3.5rem; } .${c} .ac-hud { min-height: 1.8rem; } }
 @keyframes ac-luz { from { background: #475569; } }
-@media (prefers-reduced-motion: reduce) { .${c} :is(.ac-semaforo i) { animation: none; } }
+.${c} .ac-pregunta { animation: ac-pregunta-entra .42s cubic-bezier(.22,1,.36,1) backwards; }
+.${c} .ac-aviso { animation: ac-aviso-entra .5s cubic-bezier(.34,1.56,.64,1) backwards; }
+.${c} .ac-aviso-mal { animation: ac-aviso-entra .4s cubic-bezier(.34,1.56,.64,1) backwards, ac-aviso-sacude .5s .1s ease-in-out; }
+.${c} .ac-aviso-ok::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.5) 50%, transparent 70%); transform: translateX(-120%); animation: ac-brillo .8s .25s ease-out forwards; pointer-events: none; }
+.${c} .ac-aviso { position: relative; overflow: hidden; }
+.${c} .ac-vida { transition: fill .3s, color .3s; }
+.${c} .ac-vida:not(.ac-vida-on) { animation: ac-vida-pierde .55s ease-out; }
+.${c} .ac-progreso .ac-seg-hecha { animation: ac-seg-llena .45s cubic-bezier(.34,1.56,.64,1); transform-origin: left center; }
+.${c} .ac-progreso .ac-seg-actual { animation: ac-seg-late 1.8s ease-in-out infinite; }
+.${c} .ac-semaforo i { animation: ac-luz .01s both, ac-luz-pop .35s both; animation-delay: calc(var(--n) * .45s), calc(var(--n) * .45s); }
+@keyframes ac-pregunta-entra { from { opacity: 0; transform: translateY(-.7rem) scale(.97); } }
+@keyframes ac-aviso-entra { 0% { opacity: 0; transform: translateY(-.8rem) scale(.8); } 100% { opacity: 1; transform: none; } }
+@keyframes ac-aviso-sacude { 0%, 100% { translate: 0; } 20% { translate: -7px; } 40% { translate: 6px; } 60% { translate: -4px; } 80% { translate: 3px; } }
+@keyframes ac-brillo { to { transform: translateX(120%); } }
+@keyframes ac-vida-pierde { 0% { transform: scale(1.35) rotate(-8deg); } 35% { transform: scale(.7) rotate(8deg); } 100% { transform: none; } }
+@keyframes ac-seg-llena { from { transform: scaleX(.2); opacity: .5; } 60% { transform: scaleX(1.15); } }
+@keyframes ac-seg-late { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes ac-luz-pop { from { transform: scale(.6); } 60% { transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .${c} :is(.ac-semaforo i, .ac-pregunta, .ac-aviso, .ac-aviso-mal, .ac-aviso-ok::after, .ac-vida, .ac-progreso .ac-seg-hecha, .ac-progreso .ac-seg-actual) { animation: none; } }
 `;
 }

@@ -43,7 +43,7 @@ function Escena({ ronda, usadas, perdio }) {
           </linearGradient>
         </defs>
         <g className={perdio ? 'ad-cae' : ''}>
-          <g transform={`translate(${ATADO.x} ${ATADO.y})`}>
+          <g key={`regalo-${errores}`} className={errores ? 'ad-sacude' : ''} transform={`translate(${ATADO.x} ${ATADO.y})`}>
             <rect x="-9" y="-1" width="18" height="14" rx="2.6" fill="url(#ad-regalo)" />
             <rect x="-10.4" y="-3.4" width="20.8" height="5" rx="2" fill="#2f78f0" />
             <rect x="-1.7" y="-3.4" width="3.4" height="16.4" fill="#fde68a" />
@@ -58,7 +58,7 @@ function Escena({ ronda, usadas, perdio }) {
                 {vivo && <path d={`M${g.x} ${g.y + 14.6} Q${(g.x + ATADO.x) / 2 + (g.x < ATADO.x ? -3 : 3)} ${(g.y + ATADO.y) / 2 + 14} ${ATADO.x} ${ATADO.y - 2}`} fill="none" stroke="#64748b" strokeWidth=".55" opacity=".75" />}
                 {vivo ? (
                   <g transform={`translate(${g.x.toFixed(2)} ${g.y.toFixed(2)})`}>
-                    <g>
+                    <g className="ad-bambolea" style={{ animationDelay: `${-i * 0.45}s` }}>
                       <path d={GLOBO} fill={`url(#ad-g${i})`} />
                       <path d="M-1.8 12.2 L0 15 L1.8 12.2 Z" fill={`color-mix(in srgb, ${g.color} 78%, #000)`} />
                       <ellipse cx="-4" cy="-5.2" rx="1.7" ry="3.2" fill="#fff" opacity=".55" transform="rotate(24 -4 -5.2)" />
@@ -191,7 +191,20 @@ const ESTILOS = `
   .ad-teclas { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: .25rem; }
   .ad-tecla { height: 2.75rem; font-size: 1.05rem; border-radius: .6rem; }
 }
-@media (prefers-reduced-motion: reduce) { .ad-cae, .ad-onda, .ad-esquirla { animation: none; } .ad-cae { transform: translateY(18px); } .ad-onda, .ad-esquirla { opacity: 0; } }
+/* Globos que flotan y se bambolean, regalo que se sacude con cada error, letras que caen en su casilla y teclas que rebotan o se apagan. */
+.ad-racimo { animation: ad-flota 3.2s ease-in-out infinite; }
+.ad-bambolea { transform-box: fill-box; transform-origin: 50% 100%; animation: ad-bambolea 2.6s ease-in-out infinite; }
+.ad-sacude { animation: ad-sacude .5s ease-in-out; }
+.ad-casilla.ad-ver { animation: ad-letra .5s cubic-bezier(.3,1.5,.5,1); }
+.ad-tecla.ad-bien { animation: ad-pop .4s cubic-bezier(.3,1.6,.5,1); }
+.ad-tecla.ad-mal { animation: ad-nope .4s ease-in-out; }
+@keyframes ad-flota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
+@keyframes ad-bambolea { 0%, 100% { transform: rotate(-3.5deg); } 50% { transform: rotate(3.5deg); } }
+@keyframes ad-sacude { 0%, 100% { transform: translate(60px, 75px) rotate(0); } 20% { transform: translate(60px, 75px) rotate(-7deg); } 45% { transform: translate(60px, 75px) rotate(6deg); } 70% { transform: translate(60px, 75px) rotate(-3deg); } }
+@keyframes ad-letra { 0% { transform: translateY(-70%) scale(1.5); opacity: 0; } 60% { transform: translateY(6%) scale(.92); opacity: 1; } 100% { transform: none; } }
+@keyframes ad-pop { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: none; } }
+@keyframes ad-nope { 0%, 100% { transform: none; } 25% { transform: translateX(-5px) rotate(-4deg); } 75% { transform: translateX(5px) rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .ad-racimo, .ad-bambolea, .ad-sacude, .ad-casilla, .ad-tecla { animation: none !important; } .ad-cae, .ad-onda, .ad-esquirla { animation: none; } .ad-cae { transform: translateY(18px); } .ad-onda, .ad-esquirla { opacity: 0; } }
 `;
 
 export default function AdivinaPalabra({ actividad, onComplete }) {

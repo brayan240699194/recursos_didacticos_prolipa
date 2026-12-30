@@ -56,6 +56,12 @@ const ESTILOS = `
 .ft-mancha { animation: ft-mancha 1.6s ease-out forwards; transform-box: fill-box; transform-origin: center }
 @keyframes ft-fallo { 0% { opacity: 0; transform: scale(.6) } 20% { opacity: 1; transform: none } 80% { opacity: 1 } 100% { opacity: 0 } }
 .ft-fallo { animation: ft-fallo .9s ease-out forwards; transform-box: fill-box; transform-origin: center }
+@keyframes ft-patea { 0% { transform: scale(1) } 25% { transform: scale(1.35) rotate(-6deg) } 100% { transform: scale(1) rotate(0) } }
+.ft-patea { transform-box: view-box; transform-origin: 0 0; animation: ft-patea .35s cubic-bezier(.2,1.4,.5,1) }
+@keyframes ft-astilla { from { transform: translate(0, 0) rotate(0); opacity: 1 } 70% { opacity: 1 } to { transform: translate(var(--dx), var(--dy)) rotate(var(--giro)); opacity: 0 } }
+.ft-astilla { transform-box: fill-box; transform-origin: center; animation: ft-astilla .65s cubic-bezier(.2,.7,.4,1) both }
+@keyframes ft-onda { from { transform: scale(.3); opacity: .9 } to { transform: scale(2.6); opacity: 0 } }
+.ft-onda { transform-box: fill-box; transform-origin: center; animation: ft-onda .5s ease-out both }
 @keyframes ft-retro { 0% { transform: translateY(0) } 30% { transform: translateY(10px) } 100% { transform: translateY(0) } }
 .ft-retro { animation: ft-retro .22s ease-out }
 @keyframes ft-pulso { from { opacity: .3; transform: scale(1) } to { opacity: 1; transform: scale(1.09) } }
@@ -78,7 +84,7 @@ const ESTILOS = `
 .ft-campo { background: #bae6fd }
 .ft-aviso-caja { position: absolute; z-index: 10; left: 0; right: 0; top: .6rem; display: flex; justify-content: center; pointer-events: none; padding-inline: .6rem }
 .ft-aviso-caja > span { max-width: 36rem; border-radius: 999px; padding: .35rem .9rem; font-weight: 900; font-size: clamp(.95rem, 3.6vw, 1.15rem); line-height: 1.2; text-align: center; color: #fff; background: #047857; box-shadow: 0 8px 20px -10px #0f172a }
-@media (prefers-reduced-motion: reduce) { .ft-rota, .ft-mancha, .ft-fallo, .ft-retro, .ft-aviso { animation-duration: .01s } .ft-pulso { animation: none } }
+@media (prefers-reduced-motion: reduce) { .ft-rota, .ft-mancha, .ft-fallo, .ft-retro, .ft-aviso { animation-duration: .01s } .ft-pulso, .ft-patea { animation: none } .ft-astilla, .ft-onda { animation: none; opacity: 0 } }
 `;
 
 /** Cartel de madera con la respuesta, centrado en (0, 0). */
@@ -229,7 +235,7 @@ function Partida({ rondas, maxVidas, onComplete, onRepetir }) {
     const idx = indiceForzado ?? dianaBajo(p.x, p.y, e.plan, t, e.fuera);
     const res = impacto(e.ronda, idx);
     setDisparos((n) => n + 1);
-    setManchas((m) => [...m.slice(-3), { id: Date.now() + Math.random(), x: p.x, y: p.y, color: PINTURAS[Math.floor(Math.random() * PINTURAS.length)] }]);
+    setManchas((m) => [...m.slice(-3), { id: Date.now() + Math.random(), x: p.x, y: p.y, color: PINTURAS[Math.floor(Math.random() * PINTURAS.length)], tipo: res }]);
     sonar('disparo');
     if (res === 'aire') {
       sonar('click');
@@ -518,6 +524,22 @@ function Partida({ rondas, maxVidas, onComplete, onRepetir }) {
                     <circle cx={m.x} cy={m.y} r="7" fill={m.color} />
                     <circle cx={m.x + 7} cy={m.y - 4} r="2.6" fill={m.color} />
                     <circle cx={m.x - 6} cy={m.y + 5} r="2.2" fill={m.color} />
+                    {/* gotitas de pintura que salen despedidas */}
+                    {Array.from({ length: 7 }, (_, q) => {
+                      const ang = (q / 7) * Math.PI * 2 + 0.4;
+                      return <circle key={q} className="ft-astilla" cx={m.x} cy={m.y} r={2 + (q % 3) * 0.8} fill={m.color} style={{ '--dx': `${(Math.cos(ang) * (22 + (q % 3) * 9)).toFixed(0)}px`, '--dy': `${(Math.sin(ang) * (22 + (q % 3) * 9)).toFixed(0)}px`, '--giro': '0deg' }} />;
+                    })}
+                    {m.tipo && m.tipo !== 'aire' && (
+                      <>
+                        <circle className="ft-onda" cx={m.x} cy={m.y} r="14" fill="none" stroke={m.tipo === 'acierto' ? '#22c55e' : '#f43f5e'} strokeWidth="4" />
+                        {/* astillas de madera del cartel */}
+                        {Array.from({ length: 9 }, (_, q) => {
+                          const ang = (q / 9) * Math.PI * 2;
+                          const d = 30 + (q % 3) * 14;
+                          return <rect key={q} className="ft-astilla" x={m.x - 2} y={m.y - 6} width="4" height="12" rx="1" fill={q % 2 ? '#b45309' : '#fcd34d'} style={{ '--dx': `${(Math.cos(ang) * d).toFixed(0)}px`, '--dy': `${(Math.sin(ang) * d + 8).toFixed(0)}px`, '--giro': `${(q % 2 ? 1 : -1) * (200 + q * 30)}deg` }} />;
+                        })}
+                      </>
+                    )}
                   </g>
                 ))}
                 {/* Carteles con las respuestas */}
@@ -579,12 +601,14 @@ function Partida({ rondas, maxVidas, onComplete, onRepetir }) {
 
               {/* Mira con el anillo del tiempo (se vacía en sentido horario) */}
               <g ref={mira} transform={`translate(${W / 2} ${H * 0.45})`} pointerEvents="none" aria-hidden="true">
+                <g key={disparos} className={disparos ? 'ft-patea' : undefined}>
                 <circle r={R_TIEMPO} fill="none" stroke="#0f172a" strokeWidth="6" opacity=".3" />
                 <circle ref={anilloTiempo} r={R_TIEMPO} fill="none" stroke="#a3e635" strokeWidth="5" strokeLinecap="round" pathLength="100" strokeDasharray="100" strokeDashoffset="0" transform="rotate(-90)" />
                 <circle r={RADIO_MIRA} fill="none" stroke="#0f172a" strokeWidth="7" opacity=".55" />
                 <circle r={RADIO_MIRA} fill="none" stroke="#ffffff" strokeWidth="3" />
                 <path d={`M${-RADIO_MIRA} 0 H-9 M9 0 H${RADIO_MIRA} M0 ${-RADIO_MIRA} V-9 M0 9 V${RADIO_MIRA}`} stroke="#0f172a" strokeWidth="2" />
                 <circle r="3" fill="#ef4444" stroke="#ffffff" strokeWidth="1.2" />
+                </g>
               </g>
 
               {/* Disparo al aire: una cruz que se desvanece en el punto donde cayó */}

@@ -366,7 +366,7 @@ export default function ChatMisterio({ actividad, onComplete }) {
         </aside>
 
         {/* Teléfono */}
-        <div className="chm-marco">
+        <div className={`chm-marco${aviso?.tipo === 'ok' ? ' chm-ok' : aviso?.tipo === 'mal' ? ' chm-mal' : ''}`}>
           {/* Cabecera del contacto */}
           <div className="chm-cab relative flex shrink-0 items-center gap-3 px-3 py-2 text-[#ffffff]">
             <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar el mensaje" className="std-oir" />
@@ -398,7 +398,7 @@ export default function ChatMisterio({ actividad, onComplete }) {
                       <span className="break-words whitespace-pre-line">{m.texto}</span>
                       <span className="mt-0.5 flex items-center justify-end gap-1 text-sm font-semibold text-[#e0e7ff]">
                         {m.hora}
-                        {m.visto ? <CheckCheck className="size-4 text-[#a5f3fc]" aria-label="Visto" /> : <Check className="size-4" aria-label="Enviado" />}
+                        {m.visto ? <CheckCheck className="chm-visto size-4 text-[#a5f3fc]" aria-label="Visto" /> : <Check className="size-4" aria-label="Enviado" />}
                       </span>
                     </div>
                   </li>
@@ -533,13 +533,24 @@ const ESTILOS = `
   .chm-reaccion { position: absolute; top: -.2rem; right: -.35rem; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; padding: .3rem; border-radius: 9999px; border: 2px solid #ffffff; color: #ffffff; }
   .chm-reaccion-grande { width: 2.25rem; height: 2.25rem; padding: .45rem; top: 0; right: -.6rem; }
   .chm-reaccion-ok { background: #059669; } .chm-reaccion-mal { background: #e11d48; } .chm-reaccion-ausente { background: #64748b; }
-  @keyframes chm-entra { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
-  .chm-entra { animation: chm-entra .22s ease-out backwards; transform-origin: bottom left }
-  .chm-sale { animation: chm-entra .22s ease-out backwards }
-  @keyframes chm-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .45 } 30% { transform: translateY(-5px); opacity: 1 } }
+  @keyframes chm-entra { 0% { opacity: 0; transform: translateY(16px) scale(.7) } 55% { opacity: 1; transform: translateY(-4px) scale(1.05) } 80% { transform: translateY(1px) scale(.99) } 100% { opacity: 1; transform: none } }
+  @keyframes chm-sale { 0% { opacity: 0; transform: translateX(24px) scale(.75) } 55% { opacity: 1; transform: translateX(-4px) scale(1.04) } 100% { opacity: 1; transform: none } }
+  .chm-entra { animation: chm-entra .5s cubic-bezier(.3,1.2,.5,1) backwards; transform-origin: bottom left }
+  .chm-sale { animation: chm-sale .45s cubic-bezier(.3,1.2,.5,1) backwards; transform-origin: bottom right }
+  @keyframes chm-dot { 0%, 60%, 100% { transform: translateY(0) scale(1); opacity: .45 } 30% { transform: translateY(-6px) scale(1.2); opacity: 1 } }
+  @keyframes chm-pop { from { opacity: 0; transform: scale(0) rotate(-60deg) } 60% { transform: scale(1.25) } }
+  @keyframes chm-flash { 0% { opacity: 0 } 25% { opacity: 1 } 100% { opacity: 0 } }
+  @keyframes chm-visto { from { opacity: 0; transform: scale(.3) } 60% { transform: scale(1.3) } }
+  .chm-reaccion { animation: chm-pop .5s cubic-bezier(.34,1.56,.64,1) backwards }
+  .chm-visto { animation: chm-visto .45s cubic-bezier(.34,1.56,.64,1) backwards }
+  .chm-marco { position: relative }
+  .chm-ok::after, .chm-mal::after { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; animation: chm-flash .8s ease-out forwards }
+  .chm-ok::after { background: radial-gradient(circle at 50% 60%, #4ade8055, transparent 65%) }
+  .chm-mal::after { box-shadow: inset 0 0 50px 6px #e11d4866 }
+  .chm-escribe > span { animation: chm-entra .45s cubic-bezier(.3,1.2,.5,1) backwards }
   @keyframes chm-tiembla { 0%, 100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 50% { transform: translateX(5px) } 75% { transform: translateX(-3px) } }
-  .chm-tiembla { animation: chm-tiembla .4s ease-in-out }
-  @media (prefers-reduced-motion: reduce) { .chm-entra, .chm-sale, .chm-dot, .chm-tiembla { animation: none } .chm-reloj > span { transition: none } }
+  .chm-tiembla { animation: chm-sale .45s cubic-bezier(.3,1.2,.5,1) backwards, chm-tiembla .4s .2s ease-in-out }
+  @media (prefers-reduced-motion: reduce) { .chm-entra, .chm-sale, .chm-dot, .chm-tiembla, .chm-reaccion, .chm-visto, .chm-ok::after, .chm-mal::after, .chm-escribe > span { animation: none !important } .chm-reloj > span { transition: none } }
   @media (max-width: 640px) { .tarjeta.chm-tarjeta, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.chm-tarjeta { padding: .4rem; } .chm-marco { border-radius: 1.2rem; } }
   /* Celular horizontal: la conversación a la izquierda y las respuestas a la derecha (todo el alto para leer) */
   @media (orientation: landscape) and (max-height: 520px) and (min-width: 36rem) {

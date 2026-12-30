@@ -476,8 +476,26 @@ export default function Sintonizador({ actividad, onComplete }) {
       <div className="sx-escena sin-escena">
         <div className="sin-radio">
           {/* Pantalla: onda, frecuencia y el texto de la emisora sintonizada */}
-          <div className="sin-pantalla">
+          <div className={`sin-pantalla${aviso?.tipo === 'mal' ? ' sin-p-mal' : ''}${aviso?.tipo === 'ok' ? ' sin-p-ok' : ''}`}>
             <div ref={brillo} className="sin-brillo" aria-hidden="true" />
+            {sintonia >= 0 && !yaProbada && (
+              <div key={`${i}-${sintonia}`} className="sin-ondas" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </div>
+            )}
+            {aviso?.tipo === 'ok' && (
+              <>
+                <div className="sin-flash" aria-hidden="true" />
+                <div className="sin-eq" aria-hidden="true">
+                  {Array.from({ length: 9 }, (_, k) => (
+                    <i key={k} style={{ animationDelay: `${(k * 83) % 400}ms` }} />
+                  ))}
+                </div>
+              </>
+            )}
+            {aviso?.tipo === 'mal' && <div className="sin-estatica" aria-hidden="true" />}
             <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="sin-onda" aria-hidden="true">
               <path d="M0 50 H300" stroke="#1e4a7a" strokeWidth="1" />
               <path ref={onda} d="M0 50 H300" fill="none" stroke="#5eead4" strokeWidth="2.4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity=".85" />
@@ -638,6 +656,26 @@ const ESTILOS_RADIO = `
 .sin-texto { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1.6rem .8rem .8rem; text-align: center; }
 .sin-emisora { font-weight: 900; line-height: 1.1; font-size: clamp(1.4rem, 9cqmin, 3.2rem); color: #ecfeff; overflow-wrap: anywhere; text-shadow: 0 0 14px rgb(94 234 212 / .8), 0 2px 0 #042f2e; }
 .sin-probada { text-decoration: line-through; opacity: .5; }
+.sin-emisora { display: inline-block; animation: sin-aparece .4s cubic-bezier(.3,1.5,.5,1) both; }
+.sin-probada { animation: none; }
+.sin-p-ok .sin-emisora { animation: sin-aparece .4s cubic-bezier(.3,1.5,.5,1) both, sin-late .7s ease-in-out .4s 3; color: #bbf7d0; text-shadow: 0 0 18px rgb(74 222 128 / .95), 0 2px 0 #052e16; }
+.sin-p-mal { animation: sin-sacude .5s ease-in-out both; }
+.sin-ondas { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+.sin-ondas i { position: absolute; width: 42cqmin; height: 42cqmin; border-radius: 50%; border: 3px solid #5eead4; opacity: 0; animation: sin-onda-radio 1.8s ease-out infinite; }
+.sin-ondas i:nth-child(2) { animation-delay: .6s; }
+.sin-ondas i:nth-child(3) { animation-delay: 1.2s; }
+.sin-flash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgb(74 222 128 / .75), transparent 70%); animation: sin-flash .7s ease-out both; }
+.sin-eq { position: absolute; left: 0; right: 0; bottom: 0; height: 36%; display: flex; align-items: flex-end; justify-content: center; gap: 3.5%; padding: 0 12%; pointer-events: none; }
+.sin-eq i { flex: 1 1 0; max-width: 8%; height: 100%; border-radius: 3px 3px 0 0; background: linear-gradient(0deg, #22c55e, #86efac); transform-origin: bottom; transform: scaleY(.15); opacity: .8; animation: sin-eq .42s ease-in-out infinite alternate; }
+.sin-estatica { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: repeating-linear-gradient(0deg, rgb(255 255 255 / .55) 0 2px, rgb(15 23 42 / .5) 2px 5px); animation: sin-estatica .5s steps(5) both; }
+@keyframes sin-aparece { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes sin-late { 50% { transform: scale(1.12); } }
+@keyframes sin-sacude { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+@keyframes sin-onda-radio { from { transform: scale(.3); opacity: .55; } to { transform: scale(1.9); opacity: 0; } }
+@keyframes sin-flash { from { opacity: 1; } to { opacity: 0; } }
+@keyframes sin-eq { to { transform: scaleY(1); } }
+@keyframes sin-estatica { 0% { opacity: .7; } 60% { opacity: .5; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sin-emisora, .sin-p-ok .sin-emisora, .sin-p-mal, .sin-ondas i, .sin-flash, .sin-eq i, .sin-estatica { animation: none; } .sin-ondas, .sin-flash, .sin-estatica { display: none; } .sin-eq i { transform: scaleY(.6); } }
 .sin-puntos { font-weight: 900; font-size: clamp(2rem, 14cqmin, 4rem); letter-spacing: .2em; color: rgb(94 234 212 / .6); }
 .sin-escala-caja { padding: .35rem 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
 .sin-escala { display: block; width: 100%; height: auto; border-radius: .8rem; background: #f4f8ff; box-shadow: inset 0 0 0 2px #cfe1ff; }

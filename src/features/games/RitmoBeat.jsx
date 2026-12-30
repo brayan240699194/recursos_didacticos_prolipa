@@ -479,7 +479,7 @@ export default function RitmoBeat({ actividad, onComplete }) {
       </div>
 
       {/* Pista: llena todo el espacio que sobra */}
-      <div ref={pistaRef} className="rit-pista touch-none select-none" style={{ '--rit-n': n }}>
+      <div ref={pistaRef} className={`rit-pista touch-none select-none${aviso?.tipo === 'ok' ? ' rit-brilla' : aviso?.tipo === 'mal' ? ' rit-tiembla' : ''}`} style={{ '--rit-n': n }}>
         {/* Carriles (toda la columna es zona de toque) */}
         <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
           {Array.from({ length: n }, (_, k) => {
@@ -557,9 +557,12 @@ export default function RitmoBeat({ actividad, onComplete }) {
           <span
             key={flash.id}
             className={`rit-res rit-res-${flash.tipo} pointer-events-none`}
-            style={{ left: `${((flash.carril + 0.5) / n) * 100}%`, top: `${LINEA_IMPACTO * 100}%` }}
+            style={{ left: `${((flash.carril + 0.5) / n) * 100}%`, top: `${LINEA_IMPACTO * 100}%`, '--c': COLORES[flash.carril] }}
             aria-hidden="true"
-          />
+          >
+            {(flash.tipo === 'perfecto' || flash.tipo === 'bien') &&
+              [0, 1, 2, 3, 4, 5, 6, 7].map((p) => <i key={p} style={{ '--a': `${p * 45}deg` }} />)}
+          </span>
         )}
 
         {/* Resultado de la ronda: flota sobre la pista, no ocupa espacio */}
@@ -611,14 +614,31 @@ const ESTILOS_INFANTIL = `
 .rit-forma { width: 1.25rem; height: 1.25rem; }
 .rit-letra { font-size: 1.4rem; line-height: 1; font-weight: 900; }
 .rit-aro { position: absolute; width: min(calc(86cqw / var(--rit-n)), 30cqh, 5.5rem); aspect-ratio: 1; border: 3px solid; border-radius: 9999px; transform: translate(-50%, -50%); will-change: transform, opacity; }
-.rit-res { position: absolute; width: min(calc(86cqw / var(--rit-n)), 30cqh, 5.5rem); aspect-ratio: 1; border-radius: 9999px; transform: translate(-50%, -50%); animation: rit-res .7s ease-out forwards; }
+.rit-res { position: absolute; width: min(calc(86cqw / var(--rit-n)), 30cqh, 5.5rem); aspect-ratio: 1; border-radius: 9999px; translate: -50% -50%; animation: rit-res .7s ease-out forwards; }
+.rit-res i { position: absolute; left: 50%; top: 50%; width: .55rem; height: .55rem; margin: -.275rem; border-radius: 50%; background: var(--c, #fbbf24); box-shadow: 0 0 8px var(--c, #fbbf24); animation: rit-chispa .6s ease-out forwards; }
 .rit-res-perfecto { border: 4px solid #fbbf24; box-shadow: 0 0 0 4px #1f2740, 0 0 0 7px #fff; }
 .rit-res-bien { border: 4px solid #4ade80; }
 .rit-res-mal { border: 4px solid #fb7185; }
 .rit-res-pronto { border: 3px dashed #94a3b8; }
 @keyframes rit-pulsar { from { transform: scale(.94); background-color: #ffffff40 } to { transform: scale(1) } }
 .rit-pulsar { animation: rit-pulsar .18s ease-out }
-@keyframes rit-res { 0% { opacity: 0 } 15% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes rit-res { 0% { opacity: 0; transform: scale(.6) } 15% { opacity: 1 } 100% { opacity: 0; transform: scale(1.9) } }
+@keyframes rit-chispa { from { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1.1) } to { opacity: 0; transform: rotate(var(--a)) translateY(-3.2rem) scale(.2) } }
+@keyframes rit-pulsar2 { 0% { transform: scale(.9); box-shadow: 0 0 0 0 currentColor } 45% { transform: scale(1.08); box-shadow: 0 0 26px 2px currentColor } 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent } }
+@keyframes rit-haz { from { opacity: .85; transform: scaleY(.3) } to { opacity: 0; transform: scaleY(1) } }
+@keyframes rit-latido { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.035) } }
+@keyframes rit-linea { from { opacity: .6 } to { opacity: 1 } }
+@keyframes rit-flash { 0% { opacity: 0 } 25% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes rit-tiembla { 0%, 100% { transform: none } 20% { transform: translateX(-7px) } 40% { transform: translateX(6px) } 60% { transform: translateX(-4px) } 80% { transform: translateX(2px) } }
+@keyframes rit-aviso-in { from { opacity: 0; transform: translateY(.7rem) scale(.8) } }
+.rit-impacto { position: absolute; }
+.rit-pulsar { animation: rit-pulsar2 .38s ease-out !important }
+.rit-pulsar::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: 100%; height: 9rem; border-radius: 1rem 1rem 0 0; background: linear-gradient(to top, currentColor, transparent); transform-origin: bottom; animation: rit-haz .4s ease-out forwards; pointer-events: none; opacity: 0; }
+.rit-nota { animation: rit-latido .9s ease-in-out infinite; box-shadow: 0 0 14px -2px currentColor; }
+.rit-linea { animation: rit-linea .5s ease-in-out infinite alternate; }
+.rit-brilla::after { content: ""; position: absolute; inset: 0; z-index: 20; pointer-events: none; background: radial-gradient(circle at 50% 70%, #4ade8077, transparent 65%); animation: rit-flash .7s ease-out forwards; }
+.rit-tiembla { animation: rit-tiembla .45s ease-in-out; }
+.rit-aviso { animation: rit-aviso-in .45s cubic-bezier(.34,1.56,.64,1) backwards; }
 @keyframes rit-revelar { 0%,100% { opacity: 1 } 50% { opacity: .6 } }
 .rit-revelar { animation: rit-revelar .5s ease-in-out 3 }
 .rit-aviso { position: absolute; left: .6rem; right: .6rem; top: 36%; z-index: 25; margin: 0; padding: .5rem .8rem; border-radius: .9rem; text-align: center; font-size: clamp(.9rem, 2.6vmin, 1.1rem); font-weight: 800; line-height: 1.25; color: #fff; }
@@ -633,7 +653,7 @@ const ESTILOS_INFANTIL = `
   .rit-impacto { min-height: 2.75rem; height: 18%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rit-pulsar, .rit-revelar, .rit-res { animation: none }
+  .rit-pulsar, .rit-revelar, .rit-res, .rit-res i, .rit-pulsar::after, .rit-nota, .rit-linea, .rit-brilla::after, .rit-tiembla, .rit-aviso { animation: none !important }
   .rit-res { opacity: 1; }
 }
 `;

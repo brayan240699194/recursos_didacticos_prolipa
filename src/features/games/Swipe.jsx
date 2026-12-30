@@ -86,6 +86,14 @@ export default function Swipe({ actividad, onComplete }) {
       c.style.opacity = '0';
     }
     fijarP(dir);
+    // Rastro de color tras la tarjeta y golpe en el portal de destino.
+    const a = arenaRef.current;
+    if (a) {
+      a.classList.remove('swp-v-izq', 'swp-v-der');
+      void a.offsetWidth;
+      a.classList.add(dir > 0 ? 'swp-v-der' : 'swp-v-izq');
+    }
+    reiniciarClase((dir > 0 ? portalDer : portalIzq).current, 'swp-golpe');
   };
 
   const decidir = (verdadero) => {
@@ -216,6 +224,7 @@ export default function Swipe({ actividad, onComplete }) {
       <div ref={escenaRef} className="swp-escena" style={{ '--p': 0 }} role="group" aria-label="Arrastra la tarjeta: a la izquierda es falso, a la derecha es verdadero.">
         <Portal lado="izq" ref={portalIzq} onClick={() => decidir(false)} disabled={bloqueado} />
         <div ref={arenaRef} className="swp-arena @container">
+          <span className="swp-estela" aria-hidden="true" />
           {/* Marcador estándar: avance en segmentos y corazones */}
           <div className="swp-hud">
             <FilaEstandar hechas={i} total={total} vidas={st.vidas} maxVidas={maxVidas} etiqueta={`Tarjeta ${i + 1} de ${total}`} />
@@ -339,7 +348,7 @@ const ESTILOS = `
 .swp-arrastre { position: absolute; inset: 0; will-change: transform; cursor: grab; touch-action: none; }
 .swp-arrastre:active { cursor: grabbing; }
 .swp-carta { position: absolute; inset: 0; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: clamp(.6rem, 3cqw, 1.4rem); padding: clamp(.9rem, 5cqh, 2rem) clamp(.8rem, 4cqw, 2.4rem) clamp(.9rem, 5cqh, 2rem) clamp(.7rem, 3cqw, 1.6rem); text-align: center; border-radius: 1.6rem; background: var(--std-color); color: #ffffff; box-shadow: 0 22px 40px -22px var(--std-color); animation: swp-volteo .4s cubic-bezier(.2,.8,.3,1.2) both; }
-@keyframes swp-volteo { 0% { transform: translateY(14px) scale(.94); opacity: .2 } 100% { transform: none; opacity: 1 } }
+@keyframes swp-volteo { 0% { transform: translateY(18px) rotate(-5deg) scale(.9); opacity: 0 } 60% { transform: translateY(-4px) rotate(1.5deg) scale(1.02); opacity: 1 } 100% { transform: none; opacity: 1 } }
 .swp-oir { flex: none; display: inline-flex; }
 .swp-texto { flex: 1; min-width: 0; margin: 0; color: #fff; overflow-wrap: anywhere; font-weight: 800; line-height: 1.28; text-wrap: balance; font-size: clamp(1.3rem, min(6.6cqw, 8cqh), 2.8rem); }
 .swp-sello { position: absolute; top: 1rem; border-radius: .6rem; border: 3px solid; background: #ffffff; padding: 0 .45em; font-weight: 900; font-size: clamp(.8rem, 3.2cqw, 1.3rem); pointer-events: none; }
@@ -385,10 +394,21 @@ const ESTILOS = `
 .swp-sacude { animation: swp-sacude .4s ease-in-out; }
 @keyframes swp-sacude { 0%, 100% { transform: none } 20% { transform: translateX(-8px) } 40% { transform: translateX(7px) } 60% { transform: translateX(-5px) } 80% { transform: translateX(3px) } }
 
+/* Vuelo: estela de color hacia el portal, golpe en el portal, icono del resultado que rebota (verdadero) o se mece (falso). */
+.swp-estela { position: absolute; z-index: 2; top: 50%; height: clamp(1.4rem, 14cqh, 3.2rem); width: 62%; margin-top: calc(clamp(1.4rem, 14cqh, 3.2rem) / -2); border-radius: 999px; opacity: 0; pointer-events: none; }
+.swp-v-izq .swp-estela { left: 0; transform-origin: right center; background: linear-gradient(270deg, rgb(244 63 94 / .55), transparent); animation: swp-estela .5s ease-out; }
+.swp-v-der .swp-estela { right: 0; transform-origin: left center; background: linear-gradient(90deg, rgb(16 185 129 / .55), transparent); animation: swp-estela .5s ease-out; }
+@keyframes swp-estela { 0% { opacity: 0; transform: scaleX(.1); } 30% { opacity: 1; } 100% { opacity: 0; transform: scaleX(1); } }
+.swp-golpe { animation: swp-golpe .5s cubic-bezier(.3,1.5,.5,1) .15s; }
+@keyframes swp-golpe { 0% { transform: scale(1); } 35% { transform: scale(1.1); box-shadow: 0 0 0 10px color-mix(in srgb, var(--k) 35%, transparent); } 100% { transform: none; box-shadow: 0 14px 26px -18px var(--k); } }
+.swp-res-ok .swp-res-icono { animation: swp-sello .55s cubic-bezier(.3,1.6,.5,1) .1s backwards; }
+.swp-res-animo .swp-res-icono { animation: swp-mece .7s ease-in-out .1s; }
+@keyframes swp-sello { 0% { transform: scale(.2) rotate(-60deg); } 100% { transform: none; } }
+@keyframes swp-mece { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 55% { transform: rotate(11deg); } 80% { transform: rotate(-5deg); } }
 @media (max-width: 640px) { .tarjeta.swp { padding: .3rem; } }
 @media (orientation: landscape) and (max-height: 500px) { .swp-hud { top: .35rem; } .swp-mesa { inset: 2.3rem 0 .4rem; } .swp-pila { height: 100%; } .swp-texto { font-size: clamp(1.1rem, min(5cqw, 11cqh), 1.9rem); } .swp-escena { grid-template-columns: clamp(4.5rem, 13%, 9rem) minmax(0, 1fr) clamp(4.5rem, 13%, 9rem); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .swp-carta, .swp-sacude, .swp-resultado { animation: none !important; }
+  .swp-carta, .swp-sacude, .swp-resultado, .swp-estela, .swp-golpe, .swp-res-icono { animation: none !important; }
 }
 `;

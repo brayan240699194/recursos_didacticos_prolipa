@@ -56,7 +56,7 @@ function trazoOlas(t) {
   const lineas = [0.18, 0.4, 0.62, 0.82].map((f) => v0 + (v1 - v0) * f);
   const partes = [];
   lineas.forEach((v, fila) => {
-    for (let u = -(fila % 2) * 20; u < t.largo + 80; u += 40) {
+    for (let u = -40 - (fila % 2) * 20; u < t.largo + 80; u += 40) {
       const a = puntoRio(t, u, v);
       const b = puntoRio(t, u + 12, v);
       const m = puntoRio(t, u + 6, v - 4);
@@ -550,7 +550,7 @@ export default function SoplaAvanza({ actividad, onComplete }) {
               <rect {...caja(tab, -10, v0 - 7, tab.largo / k + 10, v1 + 7)} fill="#e7cf98" />
               <rect {...caja(tab, -10, v0, tab.largo / k + 10, v1)} fill="url(#sopla-agua)" />
               {/* Olas que se desplazan */}
-              <path d={olas} stroke="#ffffff" strokeOpacity=".3" strokeWidth="2" fill="none" strokeLinecap="round" />
+              <path className={vertical ? 'sp-olas sp-olas-v' : 'sp-olas'} style={{ '--p': `${(40 * k).toFixed(1)}px` }} d={olas} stroke="#ffffff" strokeOpacity=".3" strokeWidth="2" fill="none" strokeLinecap="round" />
 
               {/* Línea de salida y boyas del final del río */}
               <path d={`M${puntoRio(tab, RIO.inicio - 14, v0 + 3).x} ${puntoRio(tab, RIO.inicio - 14, v0 + 3).y}L${puntoRio(tab, RIO.inicio - 14, v1 - 3).x} ${puntoRio(tab, RIO.inicio - 14, v1 - 3).y}`} stroke="#ffffff" strokeOpacity=".8" strokeWidth="3" strokeDasharray="7 6" />
@@ -579,11 +579,33 @@ export default function SoplaAvanza({ actividad, onComplete }) {
                   <g key={j} opacity={probada ? 0.6 : 1}>
                     {/* Zona de atraque en el agua */}
                     <rect {...zona} rx="12" fill={color} fillOpacity={activo ? 0.38 : 0.16} stroke="#ffffff" strokeOpacity={activo ? 0.95 : 0.55} strokeWidth="2" />
+                    {celebra === j && (
+                      <g aria-hidden="true">
+                        {[0, 1, 2].map((q) => (
+                          <circle key={q} className="sp-anillo" cx={zona.x + zona.width / 2} cy={zona.y + zona.height / 2} r="26" fill="none" stroke="#ffffff" strokeWidth="3" style={{ animationDelay: `${q * 170}ms` }} />
+                        ))}
+                        {Array.from({ length: 12 }, (_, q) => {
+                          const ang = (q / 12) * Math.PI * 2;
+                          const d = 40 + (q % 3) * 16;
+                          return (
+                            <circle
+                              key={q}
+                              className="sp-gota"
+                              cx={zona.x + zona.width / 2}
+                              cy={zona.y + zona.height / 2}
+                              r={q % 2 ? 4 : 3}
+                              fill={q % 3 ? '#e0f2fe' : '#fde047'}
+                              style={{ '--dx': `${(Math.cos(ang) * d).toFixed(0)}px`, '--dy': `${(Math.sin(ang) * d).toFixed(0)}px` }}
+                            />
+                          );
+                        })}
+                      </g>
+                    )}
                     {/* Muelle de madera y poste del cartel */}
                     <line x1={poste0.x} y1={poste0.y} x2={cx} y2={cy} stroke="#713f12" strokeWidth="4" strokeLinecap="round" />
                     <rect {...muelle} rx="3" fill="#b45309" stroke="#713f12" strokeWidth="1.5" />
                     {/* Cartel */}
-                    <g className={celebra === j ? 'gol-red' : undefined}>
+                    <g className={celebra === j ? 'gol-red sp-cartel-ok' : probada ? 'sp-cartel-mal' : undefined}>
                       <rect
                         x={cx - anchoCartel / 2}
                         y={cy - altoCartel / 2}
@@ -617,6 +639,8 @@ export default function SoplaAvanza({ actividad, onComplete }) {
                 <g ref={estela} opacity="0" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" fill="none">
                   <path d="M-28 -6 L-52 -15" />
                   <path d="M-28 6 L-52 15" />
+                  <ellipse className="sp-rizo" cx="-44" rx="9" ry="12" strokeWidth="2" />
+                  <ellipse className="sp-rizo sp-rizo2" cx="-44" rx="9" ry="12" strokeWidth="2" />
                 </g>
                 <g ref={viento} opacity="0" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="10 8" fill="none">
                   <path d="M-58 -9 h26" />
@@ -624,11 +648,13 @@ export default function SoplaAvanza({ actividad, onComplete }) {
                   <path d="M-58 9 h26" />
                 </g>
                 <ellipse cy="4" rx="29" ry="12" fill="#0c4a6e" opacity=".25" />
-                <path d="M-26 0C-20 -12 10 -12 28 0C10 12 -20 12 -26 0Z" fill="#ef4444" stroke="#991b1b" strokeWidth="1.5" strokeLinejoin="round" />
-                <path d="M-17 0C-11 -6.5 6 -6.5 17 0C6 6.5 -11 6.5 -17 0Z" fill="#fcd34d" />
-                <path ref={vela} d="M3 0Q-9 -3 -25 -1.5Q-9 -.5 3 0Z" fill="#ffffff" stroke="#94a3b8" strokeWidth="1.2" strokeLinejoin="round" />
-                <circle cx="3" r="3" fill="#78350f" />
-                <path d="M26 0L19 -4V4Z" fill="#2563eb" />
+                <g className="sp-cabeceo">
+                  <path d="M-26 0C-20 -12 10 -12 28 0C10 12 -20 12 -26 0Z" fill="#ef4444" stroke="#991b1b" strokeWidth="1.5" strokeLinejoin="round" />
+                  <path d="M-17 0C-11 -6.5 6 -6.5 17 0C6 6.5 -11 6.5 -17 0Z" fill="#fcd34d" />
+                  <path ref={vela} d="M3 0Q-9 -3 -25 -1.5Q-9 -.5 3 0Z" fill="#ffffff" stroke="#94a3b8" strokeWidth="1.2" strokeLinejoin="round" />
+                  <circle cx="3" r="3" fill="#78350f" />
+                  <path d="M26 0L19 -4V4Z" fill="#2563eb" />
+                </g>
               </g>
             </svg>
           )}
@@ -680,6 +706,25 @@ export default function SoplaAvanza({ actividad, onComplete }) {
 const ESTILOS_SOPLA = `
 .sp-cuerpo { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: .45rem; }
 .sp-rio { background: #86efac; }
+.sp-olas { animation: sp-olas-h 3.2s linear infinite; }
+.sp-olas-v { animation-name: sp-olas-v; }
+.sp-cabeceo { animation: sp-cabeceo 2.2s ease-in-out infinite alternate; }
+.sp-rizo { transform-box: fill-box; transform-origin: center; animation: sp-rizo .9s ease-out infinite; }
+.sp-rizo2 { animation-delay: .45s; }
+.sp-anillo { transform-box: fill-box; transform-origin: center; animation: sp-anillo .7s ease-out both; }
+.sp-gota { transform-box: fill-box; transform-origin: center; animation: sp-gota .65s cubic-bezier(.2,.7,.4,1) both; }
+.sp-cartel-ok { animation-name: gol-red, sp-brilla; animation-duration: .8s, .7s; }
+.sp-cartel-ok rect { filter: drop-shadow(0 0 7px #86efac); }
+.sp-cartel-mal { animation: sp-sacude .5s ease-in-out both; }
+@keyframes sp-olas-h { to { transform: translateX(var(--p)); } }
+@keyframes sp-olas-v { to { transform: translateY(calc(var(--p) * -1)); } }
+@keyframes sp-cabeceo { from { transform: rotate(-2.2deg) translateY(-.6px); } to { transform: rotate(2.2deg) translateY(.6px); } }
+@keyframes sp-rizo { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.9); opacity: 0; } }
+@keyframes sp-anillo { from { transform: scale(.4); opacity: .95; } to { transform: scale(2.8); opacity: 0; } }
+@keyframes sp-gota { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } }
+@keyframes sp-brilla { 50% { filter: brightness(1.25); } }
+@keyframes sp-sacude { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .sp-olas, .sp-cabeceo, .sp-rizo, .sp-anillo, .sp-gota, .sp-cartel-ok, .sp-cartel-mal { animation: none; } .sp-anillo, .sp-gota { opacity: 0; } }
 .sp-mando { flex: none; display: flex; align-items: center; justify-content: center; gap: .75rem; }
 .sp-soplar { flex-direction: column; gap: .1rem; width: 5rem; height: 5rem; touch-action: none; user-select: none; -webkit-user-select: none; font-weight: 800; font-size: .875rem; }
 .sp-soplar-on { background: #1e3a8a; transform: scale(.95); }

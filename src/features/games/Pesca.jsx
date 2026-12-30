@@ -80,7 +80,15 @@ const ESTILOS = `
 .pz-mar { background: #0c4a6e }
 .pz-aviso-caja { position: absolute; z-index: 10; left: 0; right: 0; top: .6rem; display: flex; justify-content: center; pointer-events: none; padding-inline: .6rem }
 .pz-aviso-caja > span { max-width: 36rem; border-radius: 999px; padding: .35rem .9rem; font-weight: 900; font-size: clamp(.95rem, 3.6vw, 1.15rem); line-height: 1.2; text-align: center; color: #fff; background: #047857; box-shadow: 0 8px 20px -10px #0f172a }
-@media (prefers-reduced-motion: reduce) { .pz-aviso, .pz-grande, .pz-borde { animation: none } .pz-borde { opacity: .6 } }
+@keyframes pz-onda { from { transform: scale(.2, .2); opacity: .9 } to { transform: scale(1, 1); opacity: 0 } }
+.pz-onda { transform-box: fill-box; transform-origin: center; animation: pz-onda .9s ease-out both }
+@keyframes pz-gota { 0% { transform: translate(0, 0); opacity: 1 } 45% { transform: translate(calc(var(--dx) * .6), var(--dy)); opacity: 1 } 100% { transform: translate(var(--dx), 18px); opacity: 0 } }
+.pz-gota { transform-box: fill-box; transform-origin: center; animation: pz-gota .8s cubic-bezier(.3,.6,.5,1) both }
+@keyframes pz-burbuja { 0% { transform: translate(0, 0) scale(.6); opacity: .9 } 50% { transform: translate(6px, -34px) scale(1); opacity: .9 } 100% { transform: translate(-4px, -70px) scale(1.1); opacity: 0 } }
+.pz-burbuja { transform-box: fill-box; transform-origin: center; animation: pz-burbuja 1s ease-out both }
+@keyframes pz-sube { from { transform: translateY(0); opacity: 0 } 15% { opacity: .5 } 85% { opacity: .5 } to { transform: translateY(var(--sube)); opacity: 0 } }
+.pz-burb { animation: pz-sube var(--dur, 8s) linear infinite; animation-delay: var(--ret, 0s) }
+@media (prefers-reduced-motion: reduce) { .pz-aviso, .pz-grande, .pz-borde, .pz-onda, .pz-gota, .pz-burbuja, .pz-burb { animation: none } .pz-borde { opacity: .6 } .pz-onda, .pz-gota, .pz-burbuja, .pz-burb { opacity: 0 } }
 `;
 
 /** Línea ondulada larga (más allá de los bordes de la escena). */
@@ -117,6 +125,7 @@ export default function Pesca({ actividad, onComplete }) {
   const [fuera, setFuera] = useState([]); // peces que escaparon en esta ronda (índice de pez)
   const [grande, setGrande] = useState(null); // { id, texto, color }: cartel de la respuesta correcta, grande en el centro
   const [destello, setDestello] = useState(null); // { id, color }: borde de color al resolver
+  const [salpicas, setSalpicas] = useState([]); // { k, x, y, tipo: 'agua' | 'balde' | 'mal' | 'burbujas' } salpicaduras en curso
   const [partida, setPartida] = useState(0);
 
   const ronda = rondas[i];
@@ -141,6 +150,12 @@ export default function Pesca({ actividad, onComplete }) {
   const brillo = useRef(null);
   const temporizadores = useRef([]);
   const despues = (fn, ms) => temporizadores.current.push(setTimeout(fn, ms));
+  /** Salpicadura (ondas, gotas o burbujas) en un punto; se retira sola. */
+  const salpicar = (x, y, tipo) => {
+    const k = Math.random();
+    setSalpicas((l) => [...l.slice(-3), { k, x, y, tipo }]);
+    despues(() => setSalpicas((l) => l.filter((s) => s.k !== k)), 1300);
+  };
   useEffect(() => () => temporizadores.current.forEach(clearTimeout), []);
 
   // Al conocerse el mundo (medida del área), el anzuelo parte del centro de ese mundo.
@@ -171,6 +186,8 @@ export default function Pesca({ actividad, onComplete }) {
       j.estado = 'resultado';
       j.anim = { tipo: 'bote', pez: k, t0: performance.now() + DUR_MOSTRAR, desde: pos };
       sonar('agua'); sonar('correcto');
+      salpicar(pos.x, SUP, 'agua');
+      despues(() => salpicar(CUBETA.x, CUBETA.y, 'balde'), DUR_MOSTRAR + DUR_AL_BOTE * 0.8);
       vibrar(VIBRA_OK);
       seguidas.current = seguidasTras(seguidas.current, true);
       setAciertos((a) => a + 1);
@@ -195,6 +212,7 @@ export default function Pesca({ actividad, onComplete }) {
       j.anim = { tipo: 'escapar', pez: k, t0: performance.now(), desde: pos, lado: pos.x < W / 2 ? -1 : 1 };
       j.fuera.add(k);
       sonar('incorrecto');
+      salpicar(pos.x, SUP, 'mal');
       vibrar(VIBRA_FALLO);
       seguidas.current = 0;
       setFuera((f) => [...f, k]);
@@ -231,6 +249,7 @@ export default function Pesca({ actividad, onComplete }) {
     j.estado = 'subiendo';
     j.anim = { tipo: 'subir', pez: k, t0: ahora, desde: j.pos.y, hx: j.pos.x };
     j.contacto = -1;
+    salpicar(j.pos.x, j.pos.y, 'burbujas');
     sonar('moneda');
     vibrar(VIBRA_ENGANCHE);
   }, []);
@@ -262,6 +281,7 @@ export default function Pesca({ actividad, onComplete }) {
     if (fase !== 'juego') return undefined;
     let anterior = performance.now();
     const largoPez = LARGO_PEZ * escalaPez;
+    const quieto = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     return iniciarBucle(
       (t) => {
         const dt = Math.min(0.05, (t - anterior) / 1000);
@@ -337,6 +357,7 @@ export default function Pesca({ actividad, onComplete }) {
             x = pos.x;
             y = pos.y;
             sx = pos.giro;
+            if (!quieto) rot = Math.sin(t / 230 + k * 1.9) * 3.5; // coletea al nadar
             if (contacto === k) escala = escalaPez * 1.06;
           }
           g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${escala.toFixed(3)})`);
@@ -422,6 +443,10 @@ export default function Pesca({ actividad, onComplete }) {
         {/* Arena de lado a lado y rocas */}
         <path d={duna(H - 30, 16, 150, 0.3, -EXTRA, W + EXTRA)} fill="#fcd34d" />
         <path d={duna(H - 14, 10, 120, 1.7, -EXTRA, W + EXTRA)} fill="#fbbf24" />
+        {/* Burbujas que suben despacio por el fondo */}
+        {[0.12, 0.3, 0.47, 0.66, 0.85].map((f, q) => (
+          <circle key={q} className="pz-burb" cx={W * f} cy={H - 40} r={3 + (q % 3)} fill="none" stroke="#e0f2fe" strokeWidth="1.6" style={{ '--sube': `${-(H - SUP - 50)}px`, '--dur': `${7 + q * 1.3}s`, '--ret': `${-q * 1.7}s` }} />
+        ))}
         <ellipse cx={W * 0.82} cy={H - 30} rx="26" ry="14" fill="#64748b" />
         <ellipse cx={W * 0.82 + 18} cy={H - 26} rx="14" ry="9" fill="#94a3b8" />
 
@@ -570,6 +595,35 @@ export default function Pesca({ actividad, onComplete }) {
                 <path d="M0 -13 V4 Q0 13 -8 11 Q-13 9 -12 2 L-15 6" fill="none" stroke="#cbd5e1" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
                 <path d="M0 -13 V4 Q0 13 -8 11 Q-13 9 -12 2" fill="none" stroke="#475569" strokeWidth="1" strokeLinecap="round" />
               </g>
+
+              {/* Salpicaduras: ondas y gotas en la superficie, burbujas bajo el agua, gotitas en el balde */}
+              {salpicas.map((s) => (
+                <g key={s.k} transform={`translate(${s.x.toFixed(1)} ${s.y.toFixed(1)})`} aria-hidden="true" style={{ pointerEvents: 'none' }}>
+                  {s.tipo !== 'burbujas' &&
+                    [0, 1, 2].slice(0, s.tipo === 'balde' ? 2 : 3).map((q) => (
+                      <ellipse key={q} className="pz-onda" rx={s.tipo === 'balde' ? 26 : 58} ry={s.tipo === 'balde' ? 7 : 13} fill="none" stroke={s.tipo === 'mal' ? '#fda4af' : '#ffffff'} strokeWidth="3" style={{ animationDelay: `${q * 150}ms` }} />
+                    ))}
+                  {s.tipo !== 'burbujas' &&
+                    Array.from({ length: s.tipo === 'balde' ? 6 : 10 }, (_, q) => {
+                      const lado = q % 2 ? 1 : -1;
+                      return (
+                        <circle
+                          key={q}
+                          className="pz-gota"
+                          r={3 + (q % 3)}
+                          cy="-4"
+                          fill={s.tipo === 'mal' ? '#fecdd3' : '#e0f2fe'}
+                          style={{ '--dx': `${lado * (10 + q * 6)}px`, '--dy': `${-(26 + (q % 4) * 14)}px`, animationDelay: `${(q % 3) * 40}ms` }}
+                        />
+                      );
+                    })}
+                  {s.tipo === 'agua' && <circle className="pz-onda" r="24" fill="#ffffff" fillOpacity=".35" />}
+                  {s.tipo === 'burbujas' &&
+                    Array.from({ length: 6 }, (_, q) => (
+                      <circle key={q} className="pz-burbuja" cx={(q - 2.5) * 7} cy={q % 2 ? 6 : 0} r={2.5 + (q % 3)} fill="none" stroke="#e0f2fe" strokeWidth="1.8" style={{ animationDelay: `${q * 70}ms` }} />
+                    ))}
+                </g>
+              ))}
             </svg>
 
             {grande && (

@@ -34,8 +34,15 @@ const DWELL_MS = 800; // apuntar un instante con el dedo = reventar (solo con c�
 const COLOR = '#be185d'; // rosa vivo (-700: texto blanco con contraste ≥ 4,5:1)
 const AVISO_MS = 1900;
 const RESALTA_MS = 1400; // tras un error, el globo correcto queda resaltado
-const SALE_BIEN_MS = 300;
+const SALE_BIEN_MS = 560; // deja ver los pedacitos del globo al estallar
 const SALE_MAL_MS = 900;
+
+// Pedacitos del globo al estallar: dirección (en diámetros del globo) y giro de cada trozo.
+const TROZOS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => {
+  const a = (k / 10) * Math.PI * 2 + (k % 2 ? 0.2 : -0.1);
+  const r = 0.5 + (k % 3) * 0.16;
+  return { tx: Math.cos(a) * r, ty: Math.sin(a) * r + 0.12, rot: (k % 2 ? 1 : -1) * (120 + k * 37) };
+});
 
 const esTactil = () => typeof window !== 'undefined' && (window.matchMedia?.('(any-pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0);
 
@@ -355,7 +362,13 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                     className="gc-g"
                     style={{ transform: `translate3d(${g.x * dims.w}px,${g.y * dims.h}px,0)`, '--d': `${d}px`, '--c': g.color }}
                   >
-                    <div className="gc-fig">
+                    <div className="gc-fig" style={{ animationDelay: `${-(g.id % 5) * 0.55}s` }}>
+                      <span className="gc-trozos" aria-hidden="true">
+                        <i className="gc-onda" />
+                        {TROZOS.map((t, k) => (
+                          <i key={k} className="gc-trozo" style={{ '--tx': t.tx, '--ty': t.ty, '--rot': `${t.rot}deg` }} />
+                        ))}
+                      </span>
                       <div className="gc-cuerpo">
                         <span className="gc-txt" style={{ fontSize: `${letraDe(g.t, d)}px` }}>
                           {g.t}
@@ -440,7 +453,10 @@ const ESTILOS = `
 /* Los globos se desvanecen al subir por detrás de la consigna */
 .gc-globos { position: absolute; inset: 0; pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--zt) - 6px), #000 calc(var(--zt) + 34px)); mask-image: linear-gradient(to bottom, transparent calc(var(--zt) - 6px), #000 calc(var(--zt) + 34px)); }
 .gc-g { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
-.gc-fig { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.gc-fig { position: absolute; left: 0; top: 0; transform-origin: 0 calc(var(--d) * 1.1); animation: gc-balancea 3.2s ease-in-out infinite; }
+.gc-trozos { position: absolute; left: 0; top: 0; pointer-events: none; }
+.gc-trozo { position: absolute; left: calc(var(--d) * -.09); top: calc(var(--d) * -.06); width: calc(var(--d) * .18); height: calc(var(--d) * .12); border-radius: 60% 10% 60% 10%; background: var(--c); opacity: 0; }
+.gc-onda { position: absolute; left: calc(var(--d) * -.5); top: calc(var(--d) * -.5); width: var(--d); height: var(--d); border-radius: 50%; border: 4px solid var(--c); opacity: 0; }
 .gc-cuerpo { position: absolute; left: calc(var(--d) / -2); top: calc(var(--d) * -.56); width: var(--d); height: calc(var(--d) * 1.12); display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 50% 50% 50% 50% / 57% 57% 43% 43%; color: #fff; font-weight: 900; line-height: 1.05;
   background: radial-gradient(ellipse 34% 24% at 31% 21%, rgb(255 255 255 / .4), rgb(255 255 255 / 0)), var(--c);
   box-shadow: 0 0 0 0 transparent; transition: box-shadow .12s; animation: gc-infla .35s ease-out backwards; }
@@ -452,8 +468,12 @@ const ESTILOS = `
 /* Tras un error, el globo correcto queda con borde verde */
 .gc-resalta .gc-cuerpo { box-shadow: 0 0 0 4px #ffffff, 0 0 0 8px #15803d; }
 /* Acierto: el globo sale; error: se desinfla y se atenúa */
-.gc-fin-bien .gc-fig { animation: gc-sale ${SALE_BIEN_MS}ms ease-out forwards; }
-.gc-fin-mal .gc-fig { animation: gc-desinfla ${SALE_MAL_MS - 200}ms ease-in forwards; }
+.gc-fin-bien .gc-fig { animation: none; }
+.gc-fin-bien .gc-cuerpo { animation: gc-pum .16s ease-out forwards; }
+.gc-fin-bien .gc-hilo { transform-origin: 50% 0; animation: gc-hilo-cae .5s ease-in forwards; }
+.gc-fin-bien .gc-trozo { animation: gc-trozo .5s cubic-bezier(.2,.7,.4,1) forwards; }
+.gc-fin-bien .gc-onda { animation: gc-onda .4s ease-out forwards; }
+.gc-fin-mal .gc-fig { transform-origin: 0 0; animation: gc-desinfla ${SALE_MAL_MS - 200}ms ease-in forwards; }
 
 /* Marcador y consigna (estándar), dentro del cielo: fila de avance + corazones y, debajo, la cinta de la consigna. */
 .gc-hud { position: absolute; z-index: 5; left: 0; right: 0; top: 0; display: flex; flex-direction: column; gap: .4rem; padding: .5rem .55rem 0; pointer-events: none; }
@@ -477,10 +497,14 @@ const ESTILOS = `
 .gc-aviso-pista { color: #9d174d; }
 
 @keyframes gc-infla { from { opacity: 0; transform: scale(.4) } to { opacity: 1; transform: none } }
-@keyframes gc-sale { to { opacity: 0; transform: scale(1.3) } }
+@keyframes gc-pum { 0% { transform: scale(1); opacity: 1 } 45% { transform: scale(1.22); opacity: 1 } 100% { transform: scale(1.3); opacity: 0 } }
+@keyframes gc-trozo { 0% { transform: translate(0, 0) rotate(0) scale(1); opacity: 1 } 100% { transform: translate(calc(var(--tx) * var(--d)), calc(var(--ty) * var(--d) + var(--d) * .35)) rotate(var(--rot)) scale(.5); opacity: 0 } }
+@keyframes gc-onda { 0% { transform: scale(.5); opacity: .8 } 100% { transform: scale(1.6); opacity: 0 } }
+@keyframes gc-hilo-cae { to { transform: translateY(calc(var(--d) * .5)) rotate(25deg); opacity: 0 } }
+@keyframes gc-balancea { 0%, 100% { transform: rotate(-3.5deg) } 50% { transform: rotate(3.5deg) } }
 @keyframes gc-desinfla { to { opacity: .25; transform: translateY(14%) scale(.5, .4) } }
 @media (prefers-reduced-motion: reduce) {
-  .gc-cuerpo, .gc-fin-bien .gc-fig, .gc-fin-mal .gc-fig { animation: none; }
-  .gc-fin-bien .gc-fig, .gc-fin-mal .gc-fig { opacity: 0; }
+  .gc-cuerpo, .gc-fig, .gc-fin-bien .gc-fig, .gc-fin-mal .gc-fig, .gc-fin-bien .gc-cuerpo, .gc-fin-bien .gc-hilo, .gc-trozo, .gc-onda { animation: none !important; }
+  .gc-fin-bien .gc-cuerpo, .gc-fin-mal .gc-fig { opacity: 0; }
 }
 `;

@@ -34,13 +34,15 @@ function teclaAOpcion(tecla, n) {
 }
 
 /** Carril de avance: una barra que se llena hasta el marcador; la del rival avanza sin saltos. */
-function Carril({ nombre, fraccion, clase, ms }) {
+function Carril({ nombre, fraccion, clase, ms, lider }) {
   return (
-    <div className={`rc-carril ${clase}`}>
+    <div className={`rc-carril ${clase}${lider ? ' rc-lider' : ''}`}>
       <span className="rc-nombre">{nombre}</span>
       <div className="rc-via" role="progressbar" aria-label={nombre} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fraccion * 100)} style={{ '--ms': `${ms}ms` }}>
         <span className="rc-relleno" style={{ width: `calc(var(--rc-v) + (100% - var(--rc-v)) * ${fraccion})` }} />
-        <span className="rc-marca" style={{ left: `calc((100% - var(--rc-v)) * ${fraccion})` }} />
+        <span className="rc-marca" style={{ left: `calc((100% - var(--rc-v)) * ${fraccion})` }}>
+          <span key={fraccion} className="rc-impulso" />
+        </span>
       </div>
       <Flag className="rc-meta" aria-hidden="true" />
     </div>
@@ -237,8 +239,8 @@ export default function Race({ actividad, onComplete }) {
               </span>
             </FilaEstandar>
           </div>
-          <Carril nombre="Tú" fraccion={fraccionPista(yo, total)} clase="rc-yo" ms={700} />
-          <Carril nombre="Rival" fraccion={fraccionPista(rival, total)} clase="rc-robot" ms={msPaso} />
+          <Carril nombre="Tú" fraccion={fraccionPista(yo, total)} clase="rc-yo" ms={700} lider={yo > rival} />
+          <Carril nombre="Rival" fraccion={fraccionPista(rival, total)} clase="rc-robot" ms={msPaso} lider={rival > yo} />
         </section>
 
         <section className="std-pregunta rc-pregunta">
@@ -367,7 +369,32 @@ const ESTILOS = `
 .rc-toast-ok { color: #047857; }
 .rc-toast-mal { color: #b91c1c; }
 @media (max-width: 640px) { .tarjeta.rc { padding: .3rem; } }
+/* Pista viva: rayas de carretera que corren, estela brillante, aro de impulso al avanzar, bandera que ondea y correcta que salta con destello. */
+@keyframes rc-rayas { to { transform: translateX(-2.4rem); } }
+@keyframes rc-brillo { from { transform: translateX(-120%); } to { transform: translateX(260%); } }
+@keyframes rc-aro { 0% { transform: scale(.7); opacity: .85; } 100% { transform: scale(2.6); opacity: 0; } }
+@keyframes rc-bote { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes rc-ondea { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+@keyframes rc-lidera { 0%, 100% { box-shadow: 0 0 0 3px var(--rc-c), 0 0 0 3px transparent; } 50% { box-shadow: 0 0 0 3px var(--rc-c), 0 0 0 9px color-mix(in srgb, var(--rc-c) 28%, transparent); } }
+@keyframes rc-salta-bien { 0% { transform: scale(1); } 35% { transform: translateY(-9px) scale(1.05); } 70% { transform: translateY(0) scale(.98); } 100% { transform: none; } }
+@keyframes rc-destello { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(130%) skewX(-18deg); } }
+.rc-via { overflow: hidden; }
+.rc-via::before { content: ''; position: absolute; top: 46%; left: 0; width: calc(100% + 2.4rem); height: 3px; background: repeating-linear-gradient(90deg, #94a3b8 0 1.2rem, transparent 1.2rem 2.4rem); opacity: .55; animation: rc-rayas .7s linear infinite; }
+.rc-robot .rc-via::before { animation-duration: 1.3s; }
+.rc-relleno { overflow: hidden; }
+.rc-relleno::after { content: ''; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .55), transparent); animation: rc-brillo 1.6s ease-in-out infinite; }
+.rc-marca { animation: rc-bote .5s ease-in-out infinite; }
+.rc-marca .rc-impulso { position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--rc-c); pointer-events: none; animation: rc-aro .6s ease-out forwards; }
+.rc-via { overflow: visible; } .rc-via::before { clip-path: inset(0 round 999px); }
+.rc-meta { transform-origin: 20% 90%; animation: rc-ondea 1.2s ease-in-out infinite; }
+.rc-lider .rc-marca { animation: rc-bote .5s ease-in-out infinite, rc-lidera 1.2s ease-in-out infinite; }
+.rc-op.rc-bien { overflow: hidden; animation: rc-salta-bien .55s cubic-bezier(.3,1.4,.5,1); }
+.rc-op.rc-bien::after { content: ''; position: absolute; inset: 0; width: 45%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .5), transparent); pointer-events: none; animation: rc-destello .7s ease-out .1s backwards; }
+.rc-op { animation: rc-entra .3s ease-out backwards; }
+.rc-op:nth-child(2) { animation-delay: .05s; } .rc-op:nth-child(3) { animation-delay: .1s; } .rc-op:nth-child(4) { animation-delay: .15s; }
+.rc-op.rc-mal { animation: rc-temblor .4s ease-in-out; }
 @media (prefers-reduced-motion: reduce) {
+  .rc-via::before, .rc-relleno::after, .rc-marca, .rc-impulso, .rc-meta, .rc-op, .rc-op::after { animation: none !important; }
   .rc-cuenta, .rc-mal, .rc-entra, .rc-toast { animation: none; }
   .rc-relleno, .rc-marca { transition: none; }
 }

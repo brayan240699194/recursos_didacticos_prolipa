@@ -49,6 +49,29 @@ const ESTILOS = `
 .ac-salta .ac-escena { background: #7dd3fc; }
 :root.oscuro .ac-salta .ac-escena { background: #10303f; }
 .ac-salta .pp-suelo { fill: #4ade80; }
+.ac-salta .pp-ficha-flota { transform-box: fill-box; transform-origin: center; animation: pp-flota 1.8s ease-in-out infinite; }
+.ac-salta .pp-ficha-buena { transform-box: fill-box; transform-origin: center; animation: pp-buena .6s cubic-bezier(.34,1.56,.64,1) forwards; }
+.ac-salta .pp-ficha-mala { transform-box: fill-box; transform-origin: center; animation: pp-mala .5s ease-in-out; }
+.ac-salta .pp-onda { transform-box: fill-box; transform-origin: center; animation: pp-onda .7s ease-out forwards; }
+.ac-salta .pp-onda2 { animation-delay: .15s; opacity: 0; animation-fill-mode: backwards; }
+.ac-salta .pp-brillo { transform-box: fill-box; transform-origin: center; animation: pp-brillo .7s ease-out forwards; }
+.ac-salta .pp-polvo { transform-box: fill-box; transform-origin: center; animation: pp-polvo .5s ease-out forwards; }
+.ac-salta .pp-polvo2 { --d: .45; }
+.ac-salta .pp-puerta-abre { transform-box: fill-box; transform-origin: 50% 100%; animation: pp-puerta .7s cubic-bezier(.34,1.56,.64,1); }
+.ac-salta .pp-ok::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(circle at 50% 60%, rgba(74,222,128,.5), transparent 65%); animation: pp-destello-esc .8s ease-out forwards; }
+.ac-salta .pp-ok > svg { animation: pp-zoom .6s cubic-bezier(.34,1.56,.64,1); }
+.ac-salta .pp-mal > svg { animation: pp-sacude .45s ease-in-out; }
+@keyframes pp-flota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.14px); } }
+@keyframes pp-buena { 0% { transform: scale(1); } 40% { transform: scale(1.5); } 100% { transform: scale(0); opacity: 0; } }
+@keyframes pp-mala { 0%, 100% { transform: none; } 20% { transform: translateX(-.18px) rotate(-8deg); } 40% { transform: translateX(.18px) rotate(8deg); } 60% { transform: translateX(-.1px); } }
+@keyframes pp-onda { from { opacity: .95; transform: scale(.6); } to { opacity: 0; transform: scale(2.6); } }
+@keyframes pp-brillo { from { opacity: 1; transform: rotate(var(--a)) translateX(.2px) scale(1.2); } to { opacity: 0; transform: rotate(var(--a)) translateX(.95px) scale(.2); } }
+@keyframes pp-polvo { from { opacity: .8; transform: translate(0, 0) scale(.4); } to { opacity: 0; transform: translate(0, -.2px) scale(1.7); } }
+@keyframes pp-puerta { 0% { transform: scale(1); } 45% { transform: scale(1.1, 1.04); } 100% { transform: scale(1); } }
+@keyframes pp-destello-esc { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pp-zoom { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.035); } }
+@keyframes pp-sacude { 0%, 100% { transform: none; } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+@media (prefers-reduced-motion: reduce) { .ac-salta :is(.pp-ficha-flota, .pp-onda, .pp-brillo, .pp-polvo, .pp-puerta-abre, .pp-ok::after, .pp-ok > svg, .pp-mal > svg, .pp-ficha-mala) { animation: none; } .ac-salta .pp-ficha-buena { animation: none; opacity: 0; } }
 .ac-salta .pp-plat { fill: #0e7490; }
 :root.oscuro .ac-salta .pp-suelo { fill: #1e3a4a; }
 :root.oscuro .ac-salta .pp-plat { fill: #67e8f9; }
@@ -90,6 +113,9 @@ export default function SaltaResponde({ actividad, onComplete }) {
   const ronda = rondas[i];
   const escena = useRef(null);
   const personaje = useRef(null);
+  const elastico = useRef(null); // cuerpo del niño: se estira al saltar y se aplasta al caer
+  const anim = useRef({ vyAntes: 0, sueloAntes: true, aplasta: 0, sy: 1 });
+  const [polvo, setPolvo] = useState(null); // { x, y, k }: nube al caer
   const jugador = useRef(crearJugador(1, 11));
   const entrada = useRef({ izq: false, der: false, salto: false });
   const refs = useRef({ nivel: null, abierta: false, etapa: 'juego', tomadas: new Set(), errorEnRonda: false, tiempos: [], avisoPuerta: 0, vidas: maxVidas, plantilla: null });
@@ -297,6 +323,19 @@ export default function SaltaResponde({ actividad, onComplete }) {
         if (solapa(c, cajaPuerta(nv.puerta))) accion.current.llegar();
       }
       personaje.current?.setAttribute('transform', `translate(${e.x.toFixed(3)} ${e.y.toFixed(3)}) scale(${e.dir * ESCALA_NINO} ${ESCALA_NINO})`);
+      // Estirar al subir o caer, aplastar al aterrizar (solo transform, sin estado por cuadro)
+      const a = anim.current;
+      if (e.suelo && !a.sueloAntes && a.vyAntes > 4) {
+        a.aplasta = Math.min(0.32, a.vyAntes * 0.03);
+        if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) setPolvo({ x: e.x, y: e.y, k: t });
+      }
+      a.sueloAntes = e.suelo;
+      a.vyAntes = e.vy;
+      a.aplasta = Math.max(0, a.aplasta - dt * 1.6);
+      const objetivo = e.suelo ? 1 - a.aplasta : 1 + Math.min(0.28, Math.abs(e.vy) * 0.022);
+      a.sy += (objetivo - a.sy) * Math.min(1, dt * 22);
+      const sx = 1 / Math.sqrt(a.sy);
+      elastico.current?.setAttribute('transform', `scale(${sx.toFixed(3)} ${a.sy.toFixed(3)})`);
     },
     0.05,
   );
@@ -378,12 +417,13 @@ export default function SaltaResponde({ actividad, onComplete }) {
         <CabAccion progreso={{ actual: i + 1, total: rondas.length }} vidas={vidas} maxVidas={maxVidas} pregunta={ronda.pregunta} claveRonda={i} />
 
         <div className="ac-area">
-          <div ref={escena} className="ac-escena">
+          <div ref={escena} className={`ac-escena${aviso?.tipo === 'ok' ? ' pp-ok' : aviso?.tipo === 'mal' ? ' pp-mal' : ''}`}>
             <svg viewBox={`${v.x0} ${v.y0} ${v.w} ${v.h}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label="Escenario con plataformas, fichas de respuesta y una puerta">
               {decorado}
               {/* puerta: gris mientras está cerrada; al tomar la ficha correcta se vuelve verde con borde blanco */}
               <path
                 d={`M${puerta.x} ${puerta.y + puerta.h} V${puerta.y + puerta.w / 2} A${puerta.w / 2} ${puerta.w / 2} 0 0 1 ${puerta.x + puerta.w} ${puerta.y + puerta.w / 2} V${puerta.y + puerta.h} Z`}
+                className={abierta ? 'pp-puerta-abre' : undefined}
                 fill={abierta ? VERDE : '#64748b'}
                 stroke={abierta ? '#ffffff' : '#334155'}
                 strokeWidth={abierta ? 0.14 : 0.1}
@@ -409,16 +449,36 @@ export default function SaltaResponde({ actividad, onComplete }) {
                         <tspan key={n} x={lx + lw / 2} y={ly + 0.15 + fLet * 0.95 + n * fLet * 1.25}>{l}</tspan>
                       ))}
                     </text>
-                    <rect x={cx - c.w * 0.42} y={c.y + c.h / 2 - c.w * 0.42} width={c.w * 0.84} height={c.w * 0.84} rx="0.26" fill={mala ? '#94a3b8' : color} stroke={tomada ? color : '#ffffff'} strokeWidth="0.12" />
+                    <g className={buena ? 'pp-ficha-buena' : mala ? 'pp-ficha-mala' : 'pp-ficha-flota'} style={buena || mala ? undefined : { animationDelay: `${-f.opcion * 0.45}s` }}>
+                      <rect x={cx - c.w * 0.42} y={c.y + c.h / 2 - c.w * 0.42} width={c.w * 0.84} height={c.w * 0.84} rx="0.26" fill={mala ? '#94a3b8' : color} stroke={tomada ? color : '#ffffff'} strokeWidth="0.12" />
+                      {!tomada && <path d={`M${cx - c.w * 0.3} ${c.y + c.h / 2 - c.w * 0.3} h${c.w * 0.28}`} stroke="#fff" strokeOpacity=".7" strokeWidth="0.09" strokeLinecap="round" />}
+                    </g>
+                    {buena && (
+                      <g className="pp-destello" aria-hidden="true">
+                        <circle cx={cx} cy={c.y + c.h / 2} r={c.w * 0.5} fill="none" stroke="#fde047" strokeWidth="0.12" className="pp-onda" />
+                        <circle cx={cx} cy={c.y + c.h / 2} r={c.w * 0.5} fill="none" stroke="#ffffff" strokeWidth="0.08" className="pp-onda pp-onda2" />
+                        {[0, 1, 2, 3, 4, 5].map((n) => (
+                          <circle key={n} cx={cx} cy={c.y + c.h / 2} r="0.09" fill="#fde047" className="pp-brillo" style={{ '--a': `${n * 60}deg` }} />
+                        ))}
+                      </g>
+                    )}
                   </g>
                 );
               })}
               {/* el niño: una ficha con un punto que mira hacia donde va */}
               <g ref={personaje} transform={`translate(${nivel.inicio.x} ${nivel.inicio.y})`}>
                 <ellipse cx="0" cy="0" rx="0.3" ry="0.05" fill="#0f172a" opacity=".2" />
-                <rect x="-0.3" y="-0.8" width="0.6" height="0.8" rx="0.22" fill="#164e63" stroke="#ffffff" strokeWidth="0.07" />
-                <circle cx="0.12" cy="-0.56" r="0.08" fill="#ffffff" />
+                <g ref={elastico}>
+                  <rect x="-0.3" y="-0.8" width="0.6" height="0.8" rx="0.22" fill="#164e63" stroke="#ffffff" strokeWidth="0.07" />
+                  <circle cx="0.12" cy="-0.56" r="0.08" fill="#ffffff" />
+                </g>
               </g>
+              {polvo && (
+                <g key={polvo.k} transform={`translate(${polvo.x} ${polvo.y})`} aria-hidden="true">
+                  <circle cx="-0.3" cy="-0.06" r="0.14" className="pp-polvo" fill="#fff" />
+                  <circle cx="0.3" cy="-0.06" r="0.14" className="pp-polvo pp-polvo2" fill="#fff" />
+                </g>
+              )}
             </svg>
 
             {/* Tiempo de la pregunta: una barra fina arriba de la escena */}

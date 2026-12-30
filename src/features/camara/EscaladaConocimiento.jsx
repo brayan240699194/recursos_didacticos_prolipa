@@ -272,7 +272,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
 
               <div className="rs-esc-cuerpo">
                 {/* pista de avance: un nodo por tramo; la marca sube con cada acierto */}
-                <div className="rs-esc-pista" role="img" aria-label={`Tramo ${altura} de ${n}`}>
+                <div className={`rs-esc-pista ${altura >= n ? 'rs-cima' : ''}`} role="img" aria-label={`Tramo ${altura} de ${n}`}>
                   <Flag className="rs-esc-bandera" strokeWidth={2.4} aria-hidden="true" />
                   <div className="rs-esc-riel">
                     <span className="rs-esc-cuerda" />
@@ -403,6 +403,32 @@ const ESTILOS = `
 .rs-esc-mano[data-gesto='puno'] { background: var(--std-color); color: #fff; border-color: #fff; }
 .rs-esc-mano[data-gesto='perdida'] { border-style: dashed; }
 @media (prefers-reduced-motion: reduce) { .rs-esc-sube, .rs-esc-op, .rs-esc-mano, .rs-esc-anillo { transition: none; } }
+/* Animaciones propias: el escalador sube con impulso, la cuerda se tensa, la cima destella y los agarres reaccionan. */
+.rs-esc-sube { transition: bottom .6s cubic-bezier(.3, 1.5, .5, 1); animation: rs-esc-balanceo 2.4s ease-in-out infinite; }
+.rs-esc-sube::after { content: ''; position: absolute; inset: -.35rem; border-radius: 50%; border: 2px solid var(--std-color); opacity: 0; animation: rs-esc-ondas 2.4s ease-out infinite; }
+.rs-esc-nodo { transition: background .3s, border-color .3s, transform .45s cubic-bezier(.2, 1.8, .4, 1); }
+.rs-esc-nodo.rs-hecho { transform: scale(1.35); }
+.rs-esc-cuerda { background: repeating-linear-gradient(180deg, #fdba74 0 6px, #fed7aa 6px 10px); }
+.rs-esc-bandera { transform-origin: 20% 100%; animation: rs-esc-ondea 1.8s ease-in-out infinite; }
+.rs-esc-pista.rs-cima { animation: rs-esc-cima .7s ease-out; }
+.rs-esc-op { animation: rs-esc-entra .4s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+.rs-esc-op:nth-child(2) { animation-delay: 60ms; } .rs-esc-op:nth-child(3) { animation-delay: 120ms; } .rs-esc-op:nth-child(4) { animation-delay: 180ms; }
+.rs-esc-op.rs-ok { animation: rs-esc-agarre .55s cubic-bezier(.2, 1.5, .4, 1) forwards; }
+.rs-esc-op.rs-ok::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 65%); animation: rs-esc-destello .7s ease-out forwards; }
+.rs-esc-op.rs-desc { animation: rs-esc-resbala .45s ease-in-out; }
+.rs-esc-op.rs-lista .rs-esc-anillo { animation: rs-esc-listo .6s ease-in-out infinite; }
+.rs-esc-mano[data-gesto='puno'] > svg { animation: rs-esc-aprieta .25s ease-out; }
+@keyframes rs-esc-balanceo { 0%, 100% { transform: translate(-50%, 50%) rotate(-5deg); } 50% { transform: translate(-50%, 50%) rotate(5deg); } }
+@keyframes rs-esc-ondas { 0% { transform: scale(.8); opacity: .7; } 70%, 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes rs-esc-ondea { 0%, 100% { transform: translateX(-50%) skewX(0) rotate(0); } 50% { transform: translateX(-50%) skewX(-9deg) rotate(4deg); } }
+@keyframes rs-esc-cima { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(250, 204, 21, .9); } 40% { transform: scale(1.06); } 100% { transform: scale(1); box-shadow: 0 0 0 1.4rem rgba(250, 204, 21, 0); } }
+@keyframes rs-esc-entra { 0% { opacity: 0; transform: translateY(14px) scale(.96); } 100% { opacity: 1; transform: none; } }
+@keyframes rs-esc-agarre { 0% { transform: scale(1); } 45% { transform: scale(1.06) translateY(-3px); } 100% { transform: scale(1.02); } }
+@keyframes rs-esc-destello { 0% { opacity: 0; transform: scale(.3); } 35% { opacity: 1; } 100% { opacity: 0; transform: scale(1.8); } }
+@keyframes rs-esc-resbala { 0%, 100% { transform: translateX(0) rotate(0); } 20% { transform: translateX(-6px) rotate(-1.2deg); } 45% { transform: translateX(6px) rotate(1.2deg); } 70% { transform: translateX(-3px); } }
+@keyframes rs-esc-listo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes rs-esc-aprieta { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .rs-esc-sube, .rs-esc-sube::after, .rs-esc-bandera, .rs-esc-pista.rs-cima, .rs-esc-op, .rs-esc-op.rs-ok::after, .rs-esc-op.rs-lista .rs-esc-anillo, .rs-esc-mano > svg { animation: none !important; } .rs-esc-sube { transform: translate(-50%, 50%); } .rs-esc-bandera { transform: translateX(-50%); } }
 @container (max-height: 330px) {
   .rs-esc-pista { width: 2.6rem; }
   .rs-esc-bandera { width: 1.2rem; height: 1.2rem; }

@@ -295,8 +295,9 @@ export default function ConnectPairs({ actividad, onComplete }) {
       <div ref={cajaRef} className="cp-cols touch-none select-none" style={{ '--n': total }}>
         <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" aria-hidden="true">
           {unidos.map((k) => linea(pos[`i${k}`], pos[`d${k}`], COLORES[k % COLORES.length], { key: k, pathLength: 1, className: k === nuevo ? 'cp-traza' : undefined }))}
+          {nuevo != null && unidos.includes(nuevo) && linea(pos[`i${nuevo}`], pos[`d${nuevo}`], '#ffffff', { key: `chispa-${nuevo}`, pathLength: 1, strokeWidth: 3, className: 'cp-chispa' })}
           {errorLinea && linea(pos[`i${errorLinea.a}`], pos[`d${errorLinea.b}`], '#ef4444', { strokeDasharray: '8 6', className: 'cp-error-linea' })}
-          <line ref={lineaRef} style={{ display: 'none' }} strokeWidth="5" strokeLinecap="round" strokeDasharray="2 10" opacity="0.7" />
+          <line ref={lineaRef} className="cp-hilo" style={{ display: 'none' }} strokeWidth="5" strokeLinecap="round" strokeDasharray="2 10" opacity="0.7" />
         </svg>
 
         <ul className="cp-col">
@@ -399,9 +400,30 @@ const ESTILOS = `
 @keyframes cp-error-linea { 0% { opacity: 1 } 100% { opacity: 0 } }
 .cp-error-linea { animation: cp-error-linea .6s ease-in forwards; }
 @keyframes cp-tiembla { 0%, 100% { transform: translateX(0) } 25%, 75% { transform: translateX(-6px) } 50% { transform: translateX(6px) } }
+/* Hilo vivo: el hilo en arrastre marcha, al unir corre una chispa blanca por él, las fichas rebotan y los puntos de enganche estallan. */
+@keyframes cp-marcha { to { stroke-dashoffset: -24; } }
+@keyframes cp-corre { 0% { stroke-dasharray: .12 1; stroke-dashoffset: .12; opacity: 1; } 100% { stroke-dasharray: .12 1; stroke-dashoffset: -1; opacity: 0; } }
+@keyframes cp-entra-i { from { opacity: 0; transform: translateX(-18px); } }
+@keyframes cp-entra-d { from { opacity: 0; transform: translateX(18px); } }
+@keyframes cp-rebota { 0% { transform: scale(1); } 35% { transform: scale(1.07); } 65% { transform: scale(.97); } 100% { transform: none; } }
+@keyframes cp-estalla { 0% { transform: scale(.4); } 55% { transform: scale(1.9); } 100% { transform: scale(1); } }
+@keyframes cp-giro { from { transform: scale(0) rotate(-180deg); } to { transform: none; } }
+@keyframes cp-late { 50% { transform: scale(1.04); } }
+.cp-hilo { animation: cp-marcha .5s linear infinite; }
+.cp-chispa { filter: drop-shadow(0 0 4px #fff); animation: cp-corre .6s ease-out forwards; }
+.cp-col:first-child .cp-tarjeta { animation: cp-entra-i .35s cubic-bezier(.2,.8,.3,1.2) backwards; }
+.cp-col:last-child .cp-tarjeta { animation: cp-entra-d .35s cubic-bezier(.2,.8,.3,1.2) backwards; }
+.cp-fila:nth-child(2) .cp-tarjeta { animation-delay: .05s; } .cp-fila:nth-child(3) .cp-tarjeta { animation-delay: .1s; } .cp-fila:nth-child(4) .cp-tarjeta { animation-delay: .15s; } .cp-fila:nth-child(5) .cp-tarjeta { animation-delay: .2s; }
+.cp-col .cp-tarjeta.cp-mala { animation: cp-tiembla .4s ease-in-out; }
+.cp-col .cp-tarjeta.cp-hecho { animation: cp-rebota .5s cubic-bezier(.3,1.4,.5,1) .15s; }
+.cp-hecho + .cp-punto { animation: cp-estalla .5s ease-out .2s; }
+.cp-check { animation: cp-giro .45s cubic-bezier(.3,1.5,.5,1) .2s backwards; }
+.cp-col .cp-tarjeta.cp-sel { animation: cp-late .9s ease-in-out infinite; }
+.cp-obj { transform: scale(1.04); }
 @media (orientation: landscape) and (max-height: 520px) { .cp-consigna { order: 1; flex: 1 1 0; } .cp-cab .std-vidas { order: 3; } .tarjeta.ki-unir { padding: .4rem .6rem; gap: .3rem; } .cp-cols { min-height: 6rem; } .cp-tarjeta { min-height: 2.75rem; padding-block: .1rem; border-radius: .8rem; } .cp-col { row-gap: .25rem; } }
 @media (max-width: 420px) { .cp-cols { column-gap: 2.5rem; } .cp-tarjeta { padding-inline: .5rem; } }
 @media (prefers-reduced-motion: reduce) {
-  .cp-traza, .cp-error-linea, .cp-mala { animation: none; }
+  .cp-traza, .cp-error-linea, .cp-mala, .cp-hilo, .cp-chispa, .cp-tarjeta, .cp-sel, .cp-punto, .cp-check { animation: none !important; }
+  .cp-chispa { display: none; }
 }
 `;

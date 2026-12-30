@@ -55,6 +55,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const lector = useRef(crearLectorGiro());
   const puntero = useRef(null);
   const rayo = useRef(null);
+  const estela = useRef(null);
   const relleno = useRef({ izq: null, der: null });
   const escena = useRef(null);
   const ovalo = useRef(null);
@@ -77,6 +78,10 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         // Video espejado y recortado (object-cover): se convierte a la posición real en pantalla.
         const p = puntoEnPantalla(escena.current?.querySelector('video'), nariz.x, nariz.y);
         puntero.current.style.transform = `translate3d(${p.x * escena.current.clientWidth}px, ${p.y * escena.current.clientHeight}px, 0)`;
+        if (estela.current) {
+          estela.current.style.opacity = '.7';
+          estela.current.style.transform = puntero.current.style.transform;
+        }
       }
     }
     if (rayo.current) {
@@ -245,6 +250,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
               <Estado tipo={tipo} texto={texto} />
             </div>
 
+            {camara && camEstado === 'activo' && <div ref={estela} className="rs-estela" aria-hidden="true" />}
             {camara && camEstado === 'activo' && (
               <div ref={puntero} className="rs-nariz" aria-hidden="true">
                 <span ref={rayo} className="rs-rayo" />

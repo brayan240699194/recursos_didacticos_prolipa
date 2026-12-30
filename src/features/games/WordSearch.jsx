@@ -30,14 +30,14 @@ const reloj = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const igual = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
 
 /** Una letra del tablero. Solo se vuelve a dibujar cuando cambia algo de ELLA (no en cada movimiento del dedo). */
-const Celda = memo(function Celda({ x, y, letra, color, sel, pista, cursor, ancla }) {
+const Celda = memo(function Celda({ x, y, letra, color, orden, sel, pista, cursor, ancla }) {
   return (
     <span
       data-celda={`${x},${y}`}
       role="gridcell"
       aria-selected={sel}
-      className={`sp-celda${pista && !sel ? ' sp-pista' : ''}${cursor ? ' sp-cursor' : ''}${ancla ? ' sp-ancla' : ''}`}
-      style={color ? { background: color } : undefined}
+      className={`sp-celda${color ? ' sp-ganada' : ''}${pista && !sel ? ' sp-pista' : ''}${cursor ? ' sp-cursor' : ''}${ancla ? ' sp-ancla' : ''}`}
+      style={color ? { background: color, animationDelay: `${(orden || 0) * 55}ms` } : undefined}
     >
       {letra}
     </span>
@@ -323,6 +323,11 @@ export default function WordSearch({ actividad, onComplete }) {
               aria-label="Sopa de letras. Con el teclado: flechas para moverte, Enter en la primera y en la última letra."
             >
               {capsula && <span className="sp-capsula" style={capsula} aria-hidden="true" />}
+              {encontradas.map((f) => {
+                const [x0, y0] = f.celdas[0];
+                const [x1, y1] = f.celdas[f.celdas.length - 1];
+                return <span key={f.palabra} className="sp-hallada" style={{ '--mx': (x0 + x1) / 2, '--my': (y0 + y1) / 2, '--largo': Math.hypot(x1 - x0, y1 - y0).toFixed(3), '--ang': `${Math.atan2(y1 - y0, x1 - x0)}rad`, '--cap': f.color }} aria-hidden="true" />;
+              })}
               {sopa.grilla.map((fila, y) =>
                 fila.map((letra, x) => {
                   const k = `${x},${y}`;
@@ -333,6 +338,7 @@ export default function WordSearch({ actividad, onComplete }) {
                       y={y}
                       letra={letra}
                       color={porCelda.get(k)?.color}
+                      orden={porCelda.get(k)?.orden}
                       sel={enSel.has(k)}
                       pista={enPista.has(k)}
                       cursor={cursor[0] === x && cursor[1] === y}
@@ -484,6 +490,19 @@ const ESTILOS = `
 .sp-terminar:not(.sp-seguro):hover { background: #e2e8f0; }
 :root.oscuro .sp-terminar:hover { background: #ffffff14; }
 @media (orientation: landscape) and (min-width: 600px) { .sp-lista { flex-direction: column; flex-wrap: nowrap; } .sp-palabra { font-size: clamp(.9rem, 6cqw, 1.3rem); } }
+/* Palabra hallada: un trazo de color la subraya con un barrido de la primera a la última letra, las letras rebotan en cadena y la palabra de la lista salta. */
+@keyframes sp-barre { from { clip-path: inset(-4px 100% -4px -4px); } to { clip-path: inset(-4px -4px -4px -4px); } }
+@keyframes sp-rebota { 0% { transform: scale(1); } 45% { transform: scale(1.28); } 100% { transform: none; } }
+@keyframes sp-salta { 0% { transform: scale(.6) translateY(6px); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+@keyframes sp-late { 50% { transform: scale(1.12); } }
+.sp-hallada { position: absolute; z-index: 2; pointer-events: none; border-radius: 999px;
+  left: calc(var(--pad) + var(--mx) * (var(--c) + var(--gap)) + var(--c) / 2); top: calc(var(--pad) + var(--my) * (var(--c) + var(--gap)) + var(--c) / 2);
+  width: calc(var(--largo) * (var(--c) + var(--gap)) + var(--c)); height: var(--c); transform: translate(-50%, -50%) rotate(var(--ang));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--cap) 70%, #0c4a6e), 0 0 0 2px #fff; animation: sp-barre .5s cubic-bezier(.3,.8,.3,1) backwards; }
+.sp-celda.sp-ganada { animation: sp-rebota .4s cubic-bezier(.3,1.5,.5,1) backwards; }
+.sp-palabra.sp-hecha { animation: sp-salta .5s cubic-bezier(.3,1.5,.5,1); }
+.sp-ancla { animation: sp-late .8s ease-in-out infinite; }
 @media (max-width: 640px) { .tarjeta.sp { padding: .3rem; } }
+@media (prefers-reduced-motion: reduce) { .sp-hallada, .sp-celda.sp-ganada, .sp-palabra.sp-hecha, .sp-ancla { animation: none !important; } }
 @media (orientation: landscape) and (max-height: 500px) { .sp-consigna { order: 1; flex: 1 1 0; } .sp-fila .sp-btn-pista { order: 3; margin-left: 0; } .sp-rotulo { height: 1.9rem; font-size: 1.2rem; } }
 `;

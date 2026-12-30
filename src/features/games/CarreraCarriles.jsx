@@ -75,6 +75,8 @@ export default function CarreraCarriles({ actividad, onComplete }) {
   const carrilObj = useRef(1);
   const carrilX = useRef(1);
   const recorrido = useRef(0);
+  const acel = useRef(1); // velocidad visual de la pista: sube con cada acierto
+  const aciertosRef = useRef(0);
   const estadoRef = useRef(estado);
   estadoRef.current = estado;
   const portales = useRef([]);
@@ -144,6 +146,8 @@ export default function CarreraCarriles({ actividad, onComplete }) {
     if (acierto) {
       const animo = seguidas.acierto();
       setAciertos((a) => a + 1);
+      aciertosRef.current += 1;
+      escena.current?.style.setProperty('--cc-ritmo', `${Math.max(0.2, 0.46 - aciertosRef.current * 0.04).toFixed(2)}s`);
       sonar('whoosh'); sonar('correcto');
       vibrar([40, 30, 80]);
       setAviso({ tipo: 'ok', texto: animo || '¡Correcto!', extra: ronda.explicacion });
@@ -180,7 +184,8 @@ export default function CarreraCarriles({ actividad, onComplete }) {
     const e = escRef.current;
     const P = (zz, c) => proyectar(zz, c, e);
     const corriendo = estadoRef.current !== 'pausa';
-    recorrido.current += vel.current * dt * (corriendo ? 1 : 0.35);
+    acel.current += ((1 + Math.min(aciertosRef.current, 6) * 0.28) - acel.current) * Math.min(1, dt * 2.5);
+    recorrido.current += vel.current * dt * (corriendo ? 1 : 0.35) * acel.current;
     if (estadoRef.current === 'correr') {
       z.current -= vel.current * dt;
       if (z.current <= 0) {
@@ -287,6 +292,8 @@ export default function CarreraCarriles({ actividad, onComplete }) {
     carrilX.current = 1;
     setCarril(1);
     recorrido.current = 0;
+    aciertosRef.current = 0;
+    acel.current = 1;
     setFase('juego');
     prepararRonda(0);
   };
@@ -347,7 +354,7 @@ export default function CarreraCarriles({ actividad, onComplete }) {
         <CabAccion progreso={{ actual: i + 1, total: rondas.length }} vidas={vidas} maxVidas={maxVidas} pregunta={ronda.pregunta} claveRonda={i} />
 
         <div className="ac-area">
-          <div ref={escena} className="ac-escena cc-escena">
+          <div ref={escena} className={`ac-escena cc-escena${aviso?.tipo === 'ok' ? ' cc-ok' : aviso?.tipo === 'mal' ? ' cc-mal' : ''}`} style={{ '--cc-lineas': Math.min(0.75, aciertos * 0.22) }}>
             <svg
               ref={svg}
               viewBox={`0 0 ${W} ${H}`}
@@ -404,10 +411,13 @@ export default function CarreraCarriles({ actividad, onComplete }) {
 
               {/* Corredor */}
               <g ref={corredor} transform={`translate(${W / 2} ${PISO})`}>
-                <ellipse cx="0" cy="3" rx="26" ry="7" fill="#0f172a" opacity=".28" />
+                <ellipse cx="0" cy="3" rx="26" ry="7" fill="#0f172a" opacity=".28" className="cc-sombra" />
+                <g key={`polvo${carril}`} className="cc-polvo" aria-hidden="true">
+                  <circle cx="-14" cy="-2" r="7" fill="#fff" /><circle cx="14" cy="-2" r="7" fill="#fff" /><circle cx="0" cy="0" r="9" fill="#fff" />
+                </g>
                 <g ref={cuerpo}>
                   {/* niño corriendo, visto de espaldas: piernas y brazos se balancean */}
-                  <g transform="scale(1.5)">
+                  <g className="cc-bob"><g transform="scale(1.5)">
                   <g className="cc-pie cc-pie-i"><rect x="-12" y="-30" width="9" height="26" rx="4.5" fill="#f2b98b" /><rect x="-14" y="-8" width="13" height="8" rx="4" fill="#ffffff" stroke="#6d28d9" strokeWidth="2.5" /></g>
                   <g className="cc-pie cc-pie-d"><rect x="3" y="-30" width="9" height="26" rx="4.5" fill="#f2b98b" /><rect x="1" y="-8" width="13" height="8" rx="4" fill="#ffffff" stroke="#6d28d9" strokeWidth="2.5" /></g>
                   <g className="cc-pie cc-pie-d"><rect x="-26" y="-58" width="9" height="24" rx="4.5" fill="#f2b98b" /></g>
@@ -417,11 +427,18 @@ export default function CarreraCarriles({ actividad, onComplete }) {
                   <rect x="-3" y="-60" width="6" height="26" rx="3" fill="#ffffff" opacity=".9" />
                   <circle cx="0" cy="-73" r="12.5" fill="#1e293b" stroke="#ffffff" strokeWidth="3" />
                   <rect x="-12" y="-76" width="24" height="5" rx="2.5" fill="#f59e0b" />
-                  </g>
+                  </g></g>
                 </g>
               </g>
             </svg>
 
+            {aciertos > 0 && (
+              <div className="cc-estelas" aria-hidden="true">
+                {[8, 20, 33, 67, 80, 92].map((x, k) => (
+                  <i key={x} style={{ left: `${x}%`, animationDelay: `${-k * 0.17}s` }} />
+                ))}
+              </div>
+            )}
             <AvisoEscena aviso={aviso} semaforo={estado === 'listo'} />
 
             {/* Botones grandes para cambiar de carril (sirven con el dedo y con el mouse) */}
@@ -446,10 +463,32 @@ const ESTILOS = `
 .ac-carrera .cc-izq { left: .7rem; }
 .ac-carrera .cc-der { right: .7rem; }
 .ac-carrera .cc-cielo { fill: #7dd3fc; }
-.ac-carrera .cc-pie { transform-box: fill-box; transform-origin: 50% 0; animation: cc-paso .46s ease-in-out infinite alternate; }
+.ac-carrera .cc-pie { transform-box: fill-box; transform-origin: 50% 0; animation: cc-paso var(--cc-ritmo, .46s) ease-in-out infinite alternate; }
+.ac-carrera .cc-bob { animation: cc-bob calc(var(--cc-ritmo, .46s) / 2) ease-in-out infinite; }
+.ac-carrera .cc-polvo circle { transform-box: fill-box; transform-origin: center; opacity: 0; animation: cc-polvo .55s ease-out; }
+.ac-carrera .cc-polvo circle:nth-child(2) { animation-delay: .04s; }
+.ac-carrera .cc-polvo circle:nth-child(3) { animation-delay: .08s; }
+.ac-carrera .cc-estelas { position: absolute; inset: 0; pointer-events: none; overflow: hidden; opacity: var(--cc-lineas, 0); transition: opacity .6s; }
+.ac-carrera .cc-estelas i { position: absolute; top: 0; width: 3px; height: 26%; border-radius: 3px; background: linear-gradient(#fff0, #ffffffcc); animation: cc-estela .5s linear infinite; }
+.ac-carrera .cc-ok::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: radial-gradient(circle at 50% 80%, rgba(52,211,153,.55), transparent 65%); animation: cc-destello .7s ease-out forwards; }
+.ac-carrera .cc-ok > svg { animation: cc-zoom .6s cubic-bezier(.34,1.56,.64,1); }
+.ac-carrera .cc-ok .cc-bob { animation: cc-salto .6s cubic-bezier(.3,1.4,.5,1); }
+.ac-carrera .cc-ok .cc-sombra { animation: cc-sombra-salto .6s ease-out; transform-box: fill-box; transform-origin: center; }
+.ac-carrera .cc-mal::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; box-shadow: inset 0 0 60px 8px rgba(225,29,72,.5); animation: cc-destello .7s ease-out forwards; }
+.ac-carrera .cc-mal > svg { animation: cc-sacude .5s ease-in-out; }
+.ac-carrera .cc-mal .cc-bob { animation: cc-tropiezo .6s ease-out forwards; }
+@keyframes cc-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes cc-polvo { 0% { opacity: .75; transform: translateY(0) scale(.4); } 100% { opacity: 0; transform: translateY(-12px) scale(1.5); } }
+@keyframes cc-estela { from { transform: translateY(-30%); } to { transform: translateY(400%); } }
+@keyframes cc-destello { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cc-zoom { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.045); } }
+@keyframes cc-salto { 0% { transform: scale(1.12, .85); } 35% { transform: translateY(-26px) scale(.94, 1.1); } 70% { transform: translateY(0) scale(1.1, .9); } 100% { transform: none; } }
+@keyframes cc-sombra-salto { 40% { transform: scale(.6); opacity: .15; } }
+@keyframes cc-sacude { 0%, 100% { transform: none; } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+@keyframes cc-tropiezo { 0% { transform: none; } 30% { transform: translateY(-8px) rotate(-10deg); } 100% { transform: translateY(2px) rotate(8deg); opacity: .7; } }
 .ac-carrera .cc-pie-d { animation-direction: alternate-reverse; }
 @keyframes cc-paso { from { transform: rotate(-30deg); } to { transform: rotate(30deg); } }
-@media (prefers-reduced-motion: reduce) { .ac-carrera .cc-pie { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ac-carrera :is(.cc-pie, .cc-bob, .cc-polvo circle, .cc-estelas i, .cc-ok::after, .cc-mal::after, .cc-ok > svg, .cc-mal > svg, .cc-ok .cc-bob, .cc-mal .cc-bob, .cc-ok .cc-sombra) { animation: none; } .ac-carrera .cc-estelas { display: none; } }
 .ac-carrera .cc-suelo { fill: #86efac; }
 :root.oscuro .ac-carrera .cc-cielo { fill: #1e1b4b; }
 :root.oscuro .ac-carrera .cc-suelo { fill: #2e2660; }

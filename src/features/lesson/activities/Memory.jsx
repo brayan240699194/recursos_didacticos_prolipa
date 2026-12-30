@@ -254,7 +254,7 @@ const ESTILOS = `
 .mem-carta { position: relative; display: block; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; border-radius: 1rem; cursor: pointer; container-type: size; -webkit-tap-highlight-color: transparent; }
 .mem-carta:focus-visible { outline: 3px solid #0e7490; outline-offset: 3px; }
 .mem-envoltura { position: absolute; inset: 0; perspective: 900px; }
-.mem-interior { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .3s ease; }
+.mem-interior { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3,1.35,.5,1); }
 .mem-volteada { transform: rotateY(180deg); }
 .mem-cara { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 1rem; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
 .mem-frente { transform: rotateY(180deg); background: #fff; border: 3px solid #a5f3fc; color: #1e293b; text-align: center; font-weight: 800; line-height: 1.15; padding: 4%; }
@@ -273,9 +273,21 @@ const ESTILOS = `
 @keyframes mem-tiembla { 0%, 100% { transform: translateX(0); } 25%, 75% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
 .mem-tiembla { animation: mem-tiembla .35s ease-in-out; }
 .mem-tiembla .mem-frente { border-color: #e11d48; background: #fff1f2; color: #881337; }
+/* Cartas con vida: entran en cascada, el dorso se mece al pasar, la pareja encontrada brilla con barrido, aro y sello que rebota. */
+@keyframes mem-entra { from { opacity: 0; transform: translateY(14px) scale(.85) rotate(-4deg); } }
+@keyframes mem-barrido { from { transform: translateX(-140%) skewX(-18deg); } to { transform: translateX(140%) skewX(-18deg); } }
+@keyframes mem-aro { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes mem-sello { 0% { transform: scale(0) rotate(-90deg); } 70% { transform: scale(1.35); } 100% { transform: none; } }
+@keyframes mem-meneo { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-6deg) scale(1.08); } 70% { transform: rotate(6deg) scale(1.08); } }
+.mem-carta { animation: mem-entra .4s cubic-bezier(.2,.8,.3,1.2) backwards; }
+.mem-carta:nth-child(3n+2) { animation-delay: .05s; } .mem-carta:nth-child(3n+3) { animation-delay: .1s; } .mem-carta:nth-child(4n+4) { animation-delay: .15s; }
+.mem-carta:not([aria-disabled]):hover .mem-dorso::after { animation: mem-meneo .5s ease-in-out; }
+.mem-frente.mem-hecha::before { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 4px solid #10b981; pointer-events: none; animation: mem-aro .7s ease-out forwards; }
+.mem-frente.mem-hecha::after { content: ''; position: absolute; inset: 0; width: 45%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .8), transparent); pointer-events: none; animation: mem-barrido .8s ease-out .2s backwards; }
+.mem-ok { animation: mem-sello .5s cubic-bezier(.3,1.5,.5,1) .15s backwards; }
 @media (orientation: landscape) and (max-height: 520px) { .mem-consigna { order: 1; flex: 1 1 0; } .tarjeta.mem { padding: .4rem .6rem; gap: .3rem; } .mem-carta, .mem-cara { border-radius: .8rem; } .mem-tablero { min-height: 6rem; } }
 @media (prefers-reduced-motion: reduce) {
-  .mem-tiembla { animation: none; }
+  .mem-tiembla, .mem-carta, .mem-ok, .mem-dorso::after, .mem-hecha::before, .mem-hecha::after { animation: none !important; }
   .mem-interior { transition: none; }
 }
 `;

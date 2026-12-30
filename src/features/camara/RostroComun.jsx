@@ -237,6 +237,24 @@ const LADOS = `
 @media (prefers-reduced-motion: reduce) { .rs-ovalo-caja[data-estado='sin'] .rs-ovalo { animation: none; opacity: .8; } .rs-ov-prog { transition: none; } }
 .rs-lado.rs-ok .text-emerald-600 { color: #fff; }
 
+/* Animaciones propias: puntero con pulso y estela, respuesta que se infla con destello (o se sacude y se apaga). */
+.rs-punto::after { content: ''; position: absolute; inset: -.5rem; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .85); animation: rs-pulso 1.4s ease-out infinite; }
+.rs-estela { position: absolute; left: 0; top: 0; z-index: 19; width: 0; height: 0; opacity: 0; pointer-events: none; will-change: transform; transition: transform .28s cubic-bezier(.2, .7, .3, 1), opacity .15s; }
+.rs-estela::before { content: ''; position: absolute; left: calc(-2 * var(--u)); top: calc(-2 * var(--u)); width: max(1.2rem, calc(4 * var(--u))); height: max(1.2rem, calc(4 * var(--u))); border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0) 70%); }
+.rs-rayo { background-image: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .9)); transition: width .08s linear; }
+@keyframes rs-pulso { 0% { transform: scale(.7); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+.rs-lado.rs-ok { animation: rs-infla .5s cubic-bezier(.2, 1.4, .4, 1); z-index: 2; }
+.rs-lado.rs-ok::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .85) 0%, rgba(167, 243, 208, .5) 35%, rgba(255, 255, 255, 0) 70%); animation: rs-destello .65s ease-out forwards; }
+.rs-lado.rs-ok .rs-flecha { animation: rs-gira-pop .5s cubic-bezier(.2, 1.5, .4, 1); }
+.rs-lado.rs-mal { animation: rs-sacude .45s ease-in-out; }
+.rs-lado.rs-mal .rs-flecha { animation: rs-gira-pop .35s ease-out; }
+.rs-lado:disabled:not(.rs-ok, .rs-mal) { transition: opacity .35s, transform .35s; transform: scale(.96); }
+@keyframes rs-infla { 0% { transform: scale(1); } 45% { transform: scale(1.09); } 100% { transform: scale(1.03); } }
+@keyframes rs-destello { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes rs-sacude { 0%, 100% { transform: translateX(0); } 18% { transform: translateX(-7px) rotate(-1deg); } 36% { transform: translateX(7px) rotate(1deg); } 54% { transform: translateX(-5px); } 72% { transform: translateX(4px); } }
+@keyframes rs-gira-pop { 0% { transform: scale(0) rotate(-120deg); } 100% { transform: scale(1) rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .rs-punto::after, .rs-lado.rs-ok, .rs-lado.rs-ok::after, .rs-lado.rs-mal, .rs-lado .rs-flecha { animation: none !important; } .rs-estela { display: none; } .rs-lado.rs-ok::after { display: none; } }
+
 /* Celular en vertical: las respuestas bajan y el óvalo queda arriba. */
 @container (max-aspect-ratio: 11/10) {
   .rs-ovalo-caja { inset: 0 0 var(--ov-abajo, 46%); }

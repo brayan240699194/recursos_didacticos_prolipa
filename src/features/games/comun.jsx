@@ -311,6 +311,18 @@ function FinEvaluacion({ aciertos, total, max, onContinuar, onRepetir }) {
         .fe-datos dd span { font-size: 1rem; font-weight: 700; color: #64748b; }
         .fe-oculta { font-weight: 700; color: #475569; background: #f1f5f9; border-radius: .75rem; padding: .7rem 1rem; }
         .fe-boton { width: 100%; max-width: 20rem; margin-top: .25rem; }
+        .fe-icono { position: relative; animation: fe-pop .7s cubic-bezier(.2,.9,.3,1.5) backwards; }
+        .fe-icono::after { content: ''; position: absolute; inset: 0; border-radius: 9999px; border: 3px solid #4ade80; animation: fe-onda 1.4s .5s ease-out 2 backwards; }
+        .fe-titulo { animation: fe-sube .5s .25s ease-out backwards; }
+        .fe-sub { animation: fe-sube .5s .35s ease-out backwards; }
+        .fe-datos > div { animation: fe-sube .5s ease-out backwards; }
+        .fe-datos > div:nth-child(1) { animation-delay: .45s; }
+        .fe-datos > div:nth-child(2) { animation-delay: .6s; }
+        .fe-boton { animation: fe-sube .5s .75s ease-out backwards; }
+        @keyframes fe-pop { from { opacity: 0; transform: scale(.3) rotate(-25deg); } to { opacity: 1; transform: none; } }
+        @keyframes fe-onda { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
+        @keyframes fe-sube { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .fe-icono, .fe-icono::after, .fe-titulo, .fe-sub, .fe-datos > div, .fe-boton { animation: none !important; } }
         .fe-nota { font-size: .8rem; color: #64748b; font-weight: 600; }
         :root.oscuro .fe-icono { background: #14532d; color: #86efac; }
         :root.oscuro .fe-datos > div { background: #1e293b; border-color: #334155; }

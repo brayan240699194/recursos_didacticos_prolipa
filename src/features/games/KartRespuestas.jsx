@@ -472,7 +472,7 @@ export default function KartRespuestas({ actividad, onComplete }) {
         <CabAccion progreso={{ actual: i + 1, total: rondas.length }} vidas={vidas} maxVidas={maxVidas} pregunta={ronda.pregunta} claveRonda={i} />
 
         <div className="ac-area">
-          <div ref={escena} className="ac-escena">
+          <div ref={escena} className={`ac-escena${aviso?.tipo === 'ok' ? ' krt-ok' : aviso?.tipo === 'mal' ? ' krt-mal' : ''}${estado === 'correr' ? ' krt-corre' : ''}`}>
             <svg
               ref={svg}
               viewBox={`0 0 ${W} ${H}`}
@@ -490,14 +490,25 @@ export default function KartRespuestas({ actividad, onComplete }) {
               {/* Kart visto desde atrás */}
               <g ref={kart} transform={`translate(${W / 2} ${PISO})`}>
                 <ellipse cx="0" cy="2" rx="54" ry="9" fill="#000" opacity=".3" />
+                <g key={`derrape${carril}`} className="krt-derrape" aria-hidden="true">
+                  <circle cx="-48" cy="-4" r="11" fill="#fff" /><circle cx="48" cy="-4" r="11" fill="#fff" /><circle cx="-38" cy="-8" r="8" fill="#e2e8f0" /><circle cx="38" cy="-8" r="8" fill="#e2e8f0" />
+                </g>
+                <g className="krt-polvo" aria-hidden="true">
+                  {[-48, 48].map((x) => [0, 1, 2].map((n) => <circle key={`${x}${n}`} cx={x} cy="-4" r="7" fill="#fff" style={{ animationDelay: `${n * 0.2}s` }} />))}
+                </g>
+                <g className="krt-llamas" aria-hidden="true">
+                  {[-26, 26].map((x) => (
+                    <path key={x} d={`M${x - 7} -12 Q${x} 18 ${x + 7} -12 Z`} fill="#fb923c" stroke="#fde047" strokeWidth="3" />
+                  ))}
+                </g>
                 <g ref={chasis}>
-                  <g transform="scale(1.08)">
+                  <g className="krt-vibra"><g transform="scale(1.08)">
                     <rect x="-58" y="-36" width="18" height="36" rx="6" fill="#1f2937" />
                     <rect x="40" y="-36" width="18" height="36" rx="6" fill="#1f2937" />
                     <rect x="-40" y="-54" width="80" height="48" rx="14" fill="#0f766e" stroke="#ffffff" strokeWidth="4" />
                     <rect x="-17" y="-70" width="34" height="26" rx="10" fill="#14b8a6" stroke="#ffffff" strokeWidth="3" />
                     <rect x="-24" y="-16" width="48" height="8" rx="4" fill="#0b3b36" />
-                  </g>
+                  </g></g>
                 </g>
               </g>
             </svg>
@@ -524,6 +535,31 @@ export default function KartRespuestas({ actividad, onComplete }) {
 const ESTILOS = `
 .ac-kart .krt-izq, .ac-kart .krt-der { position: absolute; bottom: .7rem; z-index: 4; }
 .ac-kart .krt-izq { left: .7rem; }
+.ac-kart .krt-vibra { animation: krt-vibra .14s linear infinite alternate paused; }
+.ac-kart .krt-corre .krt-vibra { animation-play-state: running; }
+.ac-kart .krt-polvo circle { transform-box: fill-box; transform-origin: center; opacity: 0; animation: krt-polvo .6s ease-out infinite paused; }
+.ac-kart .krt-corre .krt-polvo circle { animation-play-state: running; }
+.ac-kart .krt-derrape circle { transform-box: fill-box; transform-origin: center; opacity: 0; animation: krt-derrape .5s ease-out; }
+.ac-kart .krt-llamas { opacity: 0; transform-box: fill-box; }
+.ac-kart .krt-ok .krt-llamas { animation: krt-llama .6s ease-out; }
+.ac-kart .krt-llamas path { transform-box: fill-box; transform-origin: 50% 0; animation: krt-parpadeo .08s linear infinite alternate; }
+.ac-kart .krt-ok::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: radial-gradient(circle at 50% 85%, rgba(250,204,21,.5), transparent 60%); animation: krt-destello .7s ease-out forwards; }
+.ac-kart .krt-ok > svg { animation: krt-turbo .6s cubic-bezier(.34,1.56,.64,1); }
+.ac-kart .krt-ok .krt-vibra { animation: krt-brinco .5s cubic-bezier(.3,1.4,.5,1); }
+.ac-kart .krt-mal::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; box-shadow: inset 0 0 60px 8px rgba(225,29,72,.5); animation: krt-destello .7s ease-out forwards; }
+.ac-kart .krt-mal > svg { animation: krt-sacude .5s ease-in-out; }
+.ac-kart .krt-mal .krt-vibra { animation: krt-trompo .7s ease-out forwards; }
+@keyframes krt-vibra { from { transform: translateY(0); } to { transform: translateY(-1.6px); } }
+@keyframes krt-polvo { 0% { opacity: .6; transform: translate(0, 0) scale(.4); } 100% { opacity: 0; transform: translate(0, 18px) scale(1.7); } }
+@keyframes krt-derrape { 0% { opacity: .8; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.8) translateY(-6px); } }
+@keyframes krt-llama { 0% { opacity: 0; } 15%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes krt-parpadeo { from { transform: scaleY(.7); } to { transform: scaleY(1.25); } }
+@keyframes krt-destello { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes krt-turbo { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.05) translateY(6px); } }
+@keyframes krt-brinco { 0% { transform: none; } 30% { transform: translateY(-18px) rotate(-4deg); } 60% { transform: translateY(0) rotate(2deg); } 100% { transform: none; } }
+@keyframes krt-sacude { 0%, 100% { transform: none; } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+@keyframes krt-trompo { 0% { transform: none; } 50% { transform: rotate(-24deg) translateY(-6px); } 100% { transform: rotate(10deg); opacity: .75; } }
+@media (prefers-reduced-motion: reduce) { .ac-kart :is(.krt-vibra, .krt-polvo circle, .krt-derrape circle, .krt-llamas, .krt-llamas path, .krt-ok::after, .krt-mal::after, .krt-ok > svg, .krt-mal > svg, .krt-ok .krt-vibra, .krt-mal .krt-vibra) { animation: none; } }
 .ac-kart .krt-der { right: .7rem; }
 .ac-kart .krt-cielo { fill: #7dd3fc; }
 .ac-kart .krt-suelo { fill: #4ade80; }

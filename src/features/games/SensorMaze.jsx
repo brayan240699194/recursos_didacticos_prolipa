@@ -47,6 +47,7 @@ export default function SensorMaze({ actividad, onComplete }) {
   const [mapa, setMapa] = useState(0);
   const [partida, setPartida] = useState(0);
   const [gol, setGol] = useState(null); // índice del arco donde se marcó (animación)
+  const [falla, setFalla] = useState(null); // índice del arco equivocado (animación)
 
   const escena = useRef(null);
   // El campo se arma a la medida real de la escena (vertical u horizontal) y se vuelve a armar si cambia de forma.
@@ -119,6 +120,7 @@ export default function SensorMaze({ actividad, onComplete }) {
     setOrden([]);
     setMapa((m) => m + 1);
     setGol(null);
+    setFalla(null);
     reiniciarBola();
   };
 
@@ -143,6 +145,7 @@ export default function SensorMaze({ actividad, onComplete }) {
     } else {
       vibrar(VIBRA_FALLO);
       sonar('incorrecto');
+      setFalla(zona);
       seguidas.current = 0;
       const v = vidas - 1;
       setVidas(v);
@@ -151,6 +154,7 @@ export default function SensorMaze({ actividad, onComplete }) {
         if (v <= 0) return setFase('fin');
         reiniciarBola();
         setAviso(null);
+        setFalla(null);
         setEstado('mover');
       }, 1100);
     }
@@ -342,6 +346,7 @@ export default function SensorMaze({ actividad, onComplete }) {
     setVidas(maxVidas);
     setAciertos(0);
     setGol(null);
+    setFalla(null);
     setAviso(null);
     setEstado('mezclar');
     setOrden([]);
@@ -402,7 +407,7 @@ export default function SensorMaze({ actividad, onComplete }) {
           <svg
             ref={svg}
             viewBox={`0 0 ${W} ${H}`}
-            className="sx-lienzo [&_*]:pointer-events-none"
+            className={`sx-lienzo [&_*]:pointer-events-none${gol !== null ? ' fut-celebra' : ''}`}
             role="img"
             aria-label={`Cancha de fútbol. ${oculto ? 'Los arcos están tapados: agita o toca el botón de mezclar.' : `Arcos: ${orden.map((k) => ronda.opciones[k]).join(', ')}.`}`}
             {...bindArrastre()}
@@ -441,7 +446,7 @@ export default function SensorMaze({ actividad, onComplete }) {
               return (
                 <g
                   key={n}
-                  className={`fut-arco${gol === n ? ' gol-red' : ''}`}
+                  className={`fut-arco${gol === n ? ' gol-red fut-ok' : ''}${falla === n ? ' fut-mal' : ''}`}
                   ref={(el) => {
                     nodosArco.current[n] = el;
                   }}
@@ -469,9 +474,47 @@ export default function SensorMaze({ actividad, onComplete }) {
                       </tspan>
                     ))}
                   </text>
+                  {gol === n && (
+                    <g aria-hidden="true">
+                      <circle className="fut-destello" cx={z.x + z.w / 2} cy={centroY} r="18" fill="none" stroke="#fde047" strokeWidth="5" />
+                      {Array.from({ length: 12 }, (_, k) => {
+                        const ang = (k / 12) * Math.PI * 2;
+                        const d = 34 + (k % 3) * 14;
+                        return (
+                          <rect
+                            key={k}
+                            className="fut-trozo"
+                            x={z.x + z.w / 2 - 3}
+                            y={centroY - 3}
+                            width="6"
+                            height="9"
+                            rx="1.5"
+                            fill={['#facc15', '#ffffff', '#34d399', '#f472b6'][k % 4]}
+                            style={{ '--dx': `${(Math.cos(ang) * d).toFixed(0)}px`, '--dy': `${(Math.sin(ang) * d + 10).toFixed(0)}px`, '--giro': `${(k % 2 ? 1 : -1) * (180 + k * 40)}deg` }}
+                          />
+                        );
+                      })}
+                    </g>
+                  )}
                 </g>
               );
             })}
+
+            {/* Hinchada: cabezas con pompones al borde de la cancha; saltan al marcar gol */}
+            <g aria-hidden="true">
+              {Array.from({ length: Math.max(4, Math.floor(W / 30)) }, (_, k) => {
+                const x = ((k + 0.5) * W) / Math.max(4, Math.floor(W / 30));
+                return (
+                  <g key={k} transform={`translate(${x.toFixed(1)} ${H - 2})`}>
+                    <g className="fut-hincha" style={{ animationDelay: `${(k * 97) % 520}ms` }}>
+                      <circle cy="-3" r="7.5" fill={['#e11d48', '#2563eb', '#f59e0b', '#7c3aed'][k % 4]} />
+                      <circle cy="-9" r="4.6" fill="#d9a066" />
+                      <circle className="fut-pompon" cx={k % 2 ? 8 : -8} cy="-15" r="3.4" fill="#fde047" />
+                    </g>
+                  </g>
+                );
+              })}
+            </g>
 
             {/* Defensas (las paredes del laberinto) */}
             {paredes.map((p, n) => {
@@ -569,6 +612,23 @@ function pentagono(cx, cy, r) {
 
 const ESTILOS_FUTBOL = `
 .sx-cancha { background: #2f9e57; }
+.fut-ok .fut-placa { fill: #16a34a; stroke: #fde047; stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: fut-placa-ok .6s cubic-bezier(.3,1.6,.5,1) both; }
+.fut-mal { animation: fut-sacude .5s ease-in-out both; }
+.fut-mal .fut-placa { fill: #64748b; }
+.fut-destello { transform-box: fill-box; transform-origin: center; animation: fut-destello .6s ease-out both; }
+.fut-trozo { transform-box: fill-box; transform-origin: center; animation: fut-trozo .7s cubic-bezier(.2,.7,.4,1) both; }
+.fut-hincha { animation: fut-hincha 1.8s ease-in-out infinite alternate; }
+.fut-celebra .fut-hincha { animation: fut-salta .45s ease-out 3; }
+.fut-pompon { transform-box: fill-box; transform-origin: center; }
+.fut-celebra .fut-pompon { animation: fut-pompon .22s ease-in-out 6 alternate; }
+@keyframes fut-placa-ok { 0% { transform: scale(.85); } 55% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes fut-sacude { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@keyframes fut-destello { from { transform: scale(.5); opacity: 1; } to { transform: scale(3.2); opacity: 0; } }
+@keyframes fut-trozo { from { transform: translate(0, 0) rotate(0) scale(1); opacity: 1; } 80% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)) rotate(var(--giro)) scale(.6); opacity: 0; } }
+@keyframes fut-hincha { from { transform: translateY(0); } to { transform: translateY(-2.5px); } }
+@keyframes fut-salta { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-14px); } }
+@keyframes fut-pompon { from { transform: rotate(-25deg) translateY(0); } to { transform: rotate(25deg) translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .fut-ok .fut-placa, .fut-mal, .fut-destello, .fut-trozo, .fut-hincha, .fut-celebra .fut-hincha, .fut-celebra .fut-pompon { animation: none; } .fut-destello, .fut-trozo { opacity: 0; } }
 .sx-centro { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 4; background: rgb(15 23 42 / .22); }
 .fut-arco[data-activa] .fut-placa { fill: #fef9c3; stroke: #facc15; stroke-width: 3; }
 .fut-arco[data-activa] .fut-texto { fill: #0f172a; }

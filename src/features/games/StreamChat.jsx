@@ -3,7 +3,7 @@ import { MessagesSquare, Minus, Pause, Pin, Volume2, X } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import { sonar } from '../../ui/sonido.js';
 import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
-import { FinJuego, InicioJuego, useCuentaRegresiva } from './comun.jsx';
+import { Chispas, FinJuego, InicioJuego, useCuentaRegresiva } from './comun.jsx';
 import { CSS_ESTANDAR, FilaEstandar } from './Estandar.jsx';
 import { SEGUNDOS_RONDA, evaluarFijado, generarBloque, normalizarRondas, velocidadChat } from '../../dominio/juegos/streamLogica.js';
 import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
@@ -345,10 +345,6 @@ export default function StreamChat({ actividad, onComplete }) {
         {/* ---------- Encabezado de la transmisión y pregunta ---------- */}
         <div className="stc-izq">
           <FilaEstandar hechas={i} total={rondas.length} vidas={vidas} maxVidas={maxVidas} etiqueta={`Pregunta ${i + 1} de ${rondas.length}`}>
-            <span className="stc-envivo">
-              <span className="stc-punto" aria-hidden="true" /> EN VIVO
-            </span>
-            <span className="stc-streamer">{streamer}</span>
           </FilaEstandar>
           <div className="stc-tiempo" aria-hidden="true">
             <i className={(fraccion ?? 1) < 0.25 ? 'stc-tiempo-poco' : ''} style={{ width: `${Math.max(0, fraccion ?? 1) * 100}%` }} />
@@ -358,6 +354,30 @@ export default function StreamChat({ actividad, onComplete }) {
           <div className="std-pregunta stc-pregunta">
             <BotonEscuchar texto={`Chat, ${ronda.pregunta}`} etiqueta="Escuchar pregunta" className="std-oir" />
             <h2>{ronda.pregunta}</h2>
+          </div>
+
+          {/* Recuadro del streamer en la esquina, como en una transmisión en vivo */}
+          <div className="stc-cam" role="img" aria-label={`${streamer}, en vivo`}>
+            <svg viewBox="0 0 100 120" aria-hidden="true">
+              <defs>
+                <linearGradient id="stc-fondo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7c3aed" /><stop offset="1" stopColor="#be185d" /></linearGradient>
+              </defs>
+              <rect width="100" height="120" fill="url(#stc-fondo)" />
+              <g className="stc-persona">
+                <path d="M12 120 C14 92 30 86 50 86 C70 86 86 92 88 120 Z" fill="#1e293b" />
+                <rect x="43" y="72" width="14" height="18" rx="6" fill="#f2b98b" />
+                <circle cx="50" cy="52" r="24" fill="#f2b98b" />
+                <path d="M26 50 C24 26 40 22 52 24 C68 24 78 36 74 52 C70 42 62 38 50 38 C40 38 32 42 26 50 Z" fill="#334155" />
+                <circle cx="41" cy="54" r="2.8" fill="#0f172a" /><circle cx="59" cy="54" r="2.8" fill="#0f172a" />
+                <ellipse className="stc-boca" cx="50" cy="65" rx="6" ry="3.4" fill="#9f1239" />
+                <path d="M24 52 C22 24 78 24 76 52" fill="none" stroke="#0f172a" strokeWidth="4.5" strokeLinecap="round" />
+                <rect x="19" y="46" width="9" height="16" rx="4.5" fill="#f59e0b" /><rect x="72" y="46" width="9" height="16" rx="4.5" fill="#f59e0b" />
+                <path d="M26 60 C28 70 36 70 42 68" fill="none" stroke="#0f172a" strokeWidth="2.6" strokeLinecap="round" />
+                <circle cx="43" cy="68" r="3" fill="#0f172a" />
+              </g>
+            </svg>
+            <span className="stc-envivo"><span className="stc-punto" aria-hidden="true" /> EN VIVO</span>
+            <span className="stc-streamer">{streamer}</span>
           </div>
         </div>
 
@@ -439,10 +459,11 @@ export default function StreamChat({ actividad, onComplete }) {
           )}
 
           {/* Mensaje fijado */}
+          {fijado && <Chispas key={`ch${fijado.id}`} x="50%" y="2.2rem" color="#4ade80" />}
           {fijado && (
-            <div className="stc-fijar">
+            <div className="stc-fijar" key={`fj${fijado.id}`}>
               <p className="stc-fijar-t">
-                <Pin className="size-4" aria-hidden="true" /> Fijado
+                <Pin className="stc-chincheta size-4" aria-hidden="true" /> Fijado
               </p>
               <p className="mt-0.5 text-base leading-snug">
                 <span className="font-black" style={{ color: fijado.color }}>
@@ -486,12 +507,39 @@ const ESTILOS = `
 .stc-tiempo > i { display: block; height: 100%; border-radius: 9999px; background: #a78bfa; transition: width .15s linear; }
 .stc-tiempo > i.stc-tiempo-poco { background: #f59e0b; }
 .stc-pregunta h2 { font-size: clamp(1rem, 3.2vmin, 1.4rem); text-wrap: auto; }
+.stc-izq { position: relative; }
+.stc-cam { position: absolute; z-index: 3; right: .5rem; top: calc(100% + .5rem); width: 5.4rem; aspect-ratio: 5 / 6; border-radius: .9rem; overflow: hidden; border: 2px solid #fff; box-shadow: 0 10px 22px -10px rgb(0 0 0 / .6); animation: stc-cam-entra .5s .2s cubic-bezier(.2,.9,.3,1.4) backwards; }
+.stc-cam svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stc-cam .stc-envivo { position: absolute; left: .25rem; top: .25rem; display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .35rem; border-radius: .35rem; background: #dc2626; color: #fff; font-size: .62rem; font-weight: 900; letter-spacing: .04em; }
+.stc-cam .stc-streamer { position: absolute; left: 0; right: 0; bottom: 0; padding: .15rem .3rem; background: rgb(15 23 42 / .72); color: #fff; font-size: .68rem; font-weight: 800; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stc-persona { transform-origin: 50% 100%; animation: stc-respira 3s ease-in-out infinite; }
+.stc-boca { transform-box: fill-box; transform-origin: 50% 50%; animation: stc-habla .6s ease-in-out infinite alternate; }
+@keyframes stc-respira { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px) scale(1.015); } }
+@keyframes stc-habla { from { transform: scaleY(.35); } to { transform: scaleY(1.3); } }
+@keyframes stc-cam-entra { from { opacity: 0; transform: translateY(-10px) scale(.7); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .stc-cam, .stc-persona, .stc-boca { animation: none; } }
 .stc-chat { position: relative; flex: 1; min-height: 8rem; overflow: hidden; border-radius: 1rem; background: #2d3355; outline: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 100%); }
 .stc-fila { position: absolute; inset-inline: 0; bottom: 0; display: flex; gap: .4rem; padding: 0 .4rem; will-change: transform; }
-.stc-msg { flex: 1; min-width: 0; min-height: 3.5rem; display: flex; align-items: center; gap: .5rem; margin-block: 2px; padding: .4rem .7rem; border-radius: .9rem; text-align: left; font-size: 1rem; line-height: 1.3; background: #ffffff14; border: 2px solid #ffffff22; cursor: pointer; outline: none; transition: border-color .12s, background .12s; }
+.stc-msg { position: relative; overflow: hidden; animation: stc-entra .65s cubic-bezier(.34,1.56,.64,1) backwards; transform-origin: left bottom; flex: 1; min-width: 0; min-height: 3.5rem; display: flex; align-items: center; gap: .5rem; margin-block: 2px; padding: .4rem .7rem; border-radius: .9rem; text-align: left; font-size: 1rem; line-height: 1.3; background: #ffffff14; border: 2px solid #ffffff22; cursor: pointer; outline: none; transition: border-color .12s, background .12s; }
 .stc-msg:hover, .stc-msg:focus-visible { border-color: #c7d2fe; background: #ffffff1f; }
 .stc-msg:active { transform: scale(.99); }
-.stc-msg.stc-falso { background: #7f1d1d; border-color: #f87171; cursor: default; }
+.stc-msg.stc-falso { background: #7f1d1d; border-color: #f87171; cursor: default; animation: stc-sacude .45s ease-in-out; }
+.stc-falso::before { content: ""; position: absolute; left: .6rem; right: .6rem; top: 50%; height: 3px; border-radius: 3px; background: #fecaca; transform-origin: left; animation: stc-tacha .45s .1s ease-out backwards; pointer-events: none; }
+.stc-falso::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, #ffffff66 50%, transparent 65%); animation: stc-barrido .6s ease-out forwards; pointer-events: none; }
+.stc-nada { animation: stc-apaga .4s ease-out; }
+.stc-punto { animation: stc-vivo 1.2s ease-in-out infinite; }
+.stc-aviso { animation: stc-aviso-in .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.stc-fijar { animation: stc-fija .6s cubic-bezier(.34,1.56,.64,1) backwards; box-shadow: 0 0 0 0 #4ade8099; }
+.stc-chincheta { transform-origin: 50% 90%; animation: stc-clava .6s .15s cubic-bezier(.34,1.56,.64,1) backwards; }
+@keyframes stc-entra { 0% { opacity: 0; transform: translateX(-1.4rem) scale(.8); } 60% { opacity: 1; transform: translateX(.3rem) scale(1.03); } 100% { transform: none; } }
+@keyframes stc-sacude { 0%, 100% { transform: none; } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+@keyframes stc-tacha { from { transform: scaleX(0); } }
+@keyframes stc-barrido { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes stc-apaga { from { transform: scale(1.04); opacity: 1; } }
+@keyframes stc-vivo { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
+@keyframes stc-aviso-in { from { opacity: 0; transform: translateY(.7rem) scale(.85); } }
+@keyframes stc-fija { 0% { opacity: 0; transform: translateY(-1.5rem) scale(.9); } 100% { opacity: 1; transform: none; } }
+@keyframes stc-clava { from { transform: rotate(-70deg) translateY(-.6rem); opacity: 0; } }
 .stc-msg.stc-nada { opacity: .55; border-style: dashed; cursor: default; }
 .stc-marca-icono { flex: none; width: 1.5rem; height: 1.5rem; }
 .stc-falso .stc-marca-icono { color: #fecaca; }
@@ -509,12 +557,12 @@ const ESTILOS = `
   .stc-pregunta { flex: 1; }
   .stc-chat { flex: 1.1 1 0; min-width: 0; min-height: 0; }
 }
-@media (max-width: 30rem) { .stc-streamer { display: none; } }
+
 @media (max-height: 520px) {
   .tarjeta.stc-tema, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.stc-tema { padding: .35rem; }
   .stc-app { padding: .35rem; gap: .35rem; }
   .stc-pregunta { padding: .35rem .55rem; }
 }
 @media (max-width: 640px) { .tarjeta.stc-tema, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.stc-tema { padding: .4rem; } }
-@media (prefers-reduced-motion: reduce) { .stc-tiempo > i { transition: none } }
+@media (prefers-reduced-motion: reduce) { .stc-tiempo > i { transition: none } .stc-msg, .stc-falso::before, .stc-falso::after, .stc-nada, .stc-punto, .stc-aviso, .stc-fijar, .stc-chincheta { animation: none !important } }
 `;

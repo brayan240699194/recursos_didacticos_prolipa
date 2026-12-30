@@ -41,7 +41,20 @@ const CSS = `
 .esp-llama { transform-box: fill-box; transform-origin: center top; animation: esp-llama .18s ease-in-out infinite }
 @keyframes esp-parpadeo { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
 .esp-golpe { animation: esp-parpadeo .22s linear 6 }
-@media (prefers-reduced-motion: reduce) { .esp-llama, .esp-golpe { animation: none } }
+@keyframes esp-deriva { from { transform: translateY(0) } to { transform: translateY(var(--h)) } }
+.esp-deriva { animation: esp-deriva 6s linear infinite }
+.esp-deriva-rapida { animation-duration: 3.2s }
+@keyframes esp-pop { 0% { transform: scale(1) } 35% { transform: scale(1.28) } 100% { transform: scale(1) } }
+.esp-pop { transform-box: fill-box; transform-origin: center; animation: esp-pop .55s cubic-bezier(.3,1.6,.5,1) }
+.esp-pop { filter: drop-shadow(0 0 8px #86efac) }
+@keyframes esp-sacude { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-6px) } 40% { transform: translateX(5px) } 60% { transform: translateX(-3px) } 80% { transform: translateX(2px) } }
+.esp-sacude { animation: esp-sacude .45s ease-in-out }
+@keyframes esp-anillo { from { transform: scale(.3); opacity: .9 } to { transform: scale(3.2); opacity: 0 } }
+.esp-anillo { transform-box: fill-box; transform-origin: center; animation: esp-anillo .65s ease-out both }
+@keyframes esp-estrella { from { transform: translate(0,0) rotate(0) scale(.4); opacity: 1 } 70% { opacity: 1 } to { transform: translate(var(--dx),var(--dy)) rotate(var(--giro)) scale(1.1); opacity: 0 } }
+.esp-estrella { transform-box: fill-box; transform-origin: center; animation: esp-estrella .7s cubic-bezier(.2,.7,.4,1) both }
+.esp-rastro { transform-box: fill-box; transform-origin: center top; animation: esp-llama .26s ease-in-out infinite }
+@media (prefers-reduced-motion: reduce) { .esp-llama, .esp-golpe, .esp-deriva, .esp-pop, .esp-sacude, .esp-anillo, .esp-estrella, .esp-rastro { animation: none } .esp-anillo, .esp-estrella { opacity: 0 } }
 `;
 
 /** Contorno irregular de un meteoro (determinista según su id). */
@@ -69,6 +82,7 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
   const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal' | 'info', texto }
   const [piezasVista, setPiezasVista] = useState([]); // { id, x, opcion } (la posición y va por refs)
   const [golpe, setGolpe] = useState(0); // contador para reiniciar el parpadeo del cohete
+  const [efecto, setEfecto] = useState(null); // { k, x, tipo: 'ok' | 'mal' } estallido de estrellas junto al cohete
   const [partida, setPartida] = useState(0);
   const [totales, setTotales] = useState({ choques: 0, esquivadas: 0 });
 
@@ -145,6 +159,7 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
   /** Limpia el cielo y da un respiro antes de que caiga el primer meteoro. */
   const iniciarRonda = () => {
     piezas.current = [];
+    setEfecto(null);
     setPiezasVista([]);
     sinCorrecta.current = 1; // la correcta sale entre los dos primeros meteoros
     ponerEstado('preparar');
@@ -159,6 +174,7 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
   eventos.current = {
     atrapar() {
       ponerEstado('pausa');
+      setEfecto({ k: performance.now(), x: nave.current.x, tipo: 'ok' });
       sonar('whoosh'); sonar('moneda');
       programar(() => sonar('correcto'), 160);
       vibrar([60, 40, 120]);
@@ -185,6 +201,7 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
       sonar('choque');
       vibrar([100, 50, 100]);
       setGolpe((g) => g + 1);
+      setEfecto({ k: performance.now(), x: nave.current.x, tipo: 'mal' });
       seguidas.current = 0;
       piezas.current = piezas.current.filter((q) => q.id !== p.id);
       setPiezasVista((l) => l.filter((q) => q.id !== p.id));
@@ -428,8 +445,12 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
             </defs>
 
             {/* Estrellas tenues y marcas de carril muy suaves */}
-            {estrellas.map((e, n) => (
-              <circle key={n} cx={e.x} cy={e.y} r={e.r} fill="#ffffff" opacity={e.o} />
+            {[0, -H].map((dy) => (
+              <g key={dy} className={`esp-deriva${estado === 'jugar' ? ' esp-deriva-rapida' : ''}`} style={{ '--h': `${H}px` }} transform={`translate(0 ${dy})`}>
+                {estrellas.map((e, n) => (
+                  <circle key={n} cx={e.x} cy={e.y} r={e.r} fill="#ffffff" opacity={e.o} />
+                ))}
+              </g>
             ))}
             {marcasCarril.map((x) => (
               <line key={x} x1={x} x2={x} y1="0" y2={H} stroke="#ffffff" strokeOpacity=".07" strokeWidth="2" strokeDasharray="8 12" />
@@ -472,7 +493,8 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
 
             {/* Cohete (original): cuerpo, punta, ventanilla, aletas y llama */}
             <g ref={naveNodo} transform={`translate(${W / 2} ${NY}) scale(${tab.esc.toFixed(2)})`}>
-              <g key={golpe} className={golpe ? 'esp-golpe' : undefined}>
+              <g key={`${golpe}-${efecto?.k ?? 0}`} className={`${golpe ? 'esp-golpe' : ''}${efecto?.tipo === 'ok' ? ' esp-pop' : efecto?.tipo === 'mal' ? ' esp-sacude' : ''}`.trim() || undefined}>
+                <path className="esp-rastro" d="M-3 40 Q0 92 3 40 Z" fill="#fde047" opacity=".28" />
                 <path className="esp-llama" d="M-8 29 Q0 58 8 29 Z" fill="#f97316" />
                 <path className="esp-llama" d="M-4.5 29 Q0 46 4.5 29 Z" fill="#fde047" />
                 <path d="M-12 8 L-27 27 L-27 33 L-11 25 Z" fill="#e11d48" stroke="#334155" strokeWidth="2" strokeLinejoin="round" />
@@ -485,6 +507,34 @@ export default function EsquivaAtrapa({ actividad, onComplete }) {
                 <path d="M-1.5 26 V12" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" />
               </g>
             </g>
+
+            {/* Estallido junto al cohete: estrellas al atrapar, chispas rojas al chocar */}
+            {efecto && (
+              <g key={efecto.k} transform={`translate(${efecto.x.toFixed(1)} ${NY - 6})`} aria-hidden="true" style={{ pointerEvents: 'none' }}>
+                <circle className="esp-anillo" r="22" fill="none" stroke={efecto.tipo === 'ok' ? '#fde047' : '#fb7185'} strokeWidth="4" />
+                {Array.from({ length: efecto.tipo === 'ok' ? 10 : 7 }, (_, k, a = efecto.tipo === 'ok' ? 10 : 7) => {
+                  const ang = (k / a) * Math.PI * 2 - Math.PI / 2;
+                  const d = 52 + (k % 3) * 18;
+                  return efecto.tipo === 'ok' ? (
+                    <path
+                      key={k}
+                      className="esp-estrella"
+                      d="M0 -9 L2.6 -2.8 9.2 -2.5 4.1 1.6 5.8 8 0 4.4 -5.8 8 -4.1 1.6 -9.2 -2.5 -2.6 -2.8Z"
+                      fill={['#fde047', '#ffffff', '#86efac', '#7dd3fc'][k % 4]}
+                      style={{ '--dx': `${(Math.cos(ang) * d).toFixed(0)}px`, '--dy': `${(Math.sin(ang) * d).toFixed(0)}px`, '--giro': `${(k % 2 ? 1 : -1) * 200}deg` }}
+                    />
+                  ) : (
+                    <circle
+                      key={k}
+                      className="esp-estrella"
+                      r="4"
+                      fill={k % 2 ? '#fb923c' : '#fb7185'}
+                      style={{ '--dx': `${(Math.cos(ang) * d * 0.7).toFixed(0)}px`, '--dy': `${(Math.sin(ang) * d * 0.7).toFixed(0)}px`, '--giro': '0deg' }}
+                    />
+                  );
+                })}
+              </g>
+            )}
           </svg>
         )}
 

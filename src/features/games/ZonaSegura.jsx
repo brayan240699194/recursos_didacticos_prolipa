@@ -442,7 +442,7 @@ export default function ZonaSegura({ actividad, onComplete }) {
         <CabAccion progreso={{ actual: i + 1, total: rondas.length }} vidas={vidas} maxVidas={maxVidas} pregunta={ronda.pregunta} extra={hudReloj} claveRonda={i} />
 
         <div className="ac-area">
-          <div ref={escena} className="ac-escena">
+          <div ref={escena} className={`ac-escena${aviso?.tipo === 'ok' ? ' zns-ok' : aviso?.tipo === 'mal' ? ' zns-mal' : ''}`}>
             <svg
               ref={svg}
               viewBox={`${vista.x0} ${vista.y0} ${vista.w} ${vista.h}`}
@@ -470,6 +470,7 @@ export default function ZonaSegura({ actividad, onComplete }) {
                     width={q.w}
                     height={q.h}
                     rx="16"
+                    className={ok ? 'zns-refugio-ok' : cerrado ? 'zns-refugio-cerrado' : undefined}
                     fill={ok ? '#bbf7d0' : cerrado ? '#e2e8f0' : est.relleno}
                     stroke={ok ? '#15803d' : cerrado ? '#94a3b8' : est.borde}
                     strokeWidth={ok ? 8 : 5}
@@ -481,7 +482,7 @@ export default function ZonaSegura({ actividad, onComplete }) {
               {/* Tormenta: todo lo que queda fuera del círculo seguro, con un anillo claro en su borde */}
               <g ref={capaTormenta} aria-hidden="true">
                 <path ref={tormenta} d={caminoTormenta(RADIO_INICIO)} className="zns-tormenta" fillRule="evenodd" />
-                <circle ref={halo} cx={CENTRO.x} cy={CENTRO.y} r={RADIO_INICIO} fill="none" stroke="#c4b5fd" strokeOpacity=".55" strokeWidth="14" />
+                <circle ref={halo} cx={CENTRO.x} cy={CENTRO.y} r={RADIO_INICIO} fill="none" stroke="#c4b5fd" strokeOpacity=".55" strokeWidth="14" className="zns-halo" />
                 <circle ref={borde} cx={CENTRO.x} cy={CENTRO.y} r={RADIO_INICIO} fill="none" stroke="#ffffff" strokeWidth="5" />
               </g>
 
@@ -497,7 +498,7 @@ export default function ZonaSegura({ actividad, onComplete }) {
                 const aj = ajustarEtiqueta(ronda.opciones[o], SIGNO.ancho - 12, { altoMax: SIGNO.alto - 12, max: 26, min: 13 });
                 const inter = aj.tam * 1.12;
                 return (
-                  <g key={`c${k}`} opacity={cerrado ? 0.7 : 1}>
+                  <g key={`c${k}-${i}-${o}`} opacity={cerrado ? 0.7 : 1} className={`zns-cartel${cerrado ? ' zns-cartel-cerrado' : ''}${ok ? ' zns-cartel-ok' : ''}`} style={{ animationDelay: `${k * 0.07}s` }}>
                     <rect x={cx - SIGNO.ancho / 2} y={cy - SIGNO.alto / 2} width={SIGNO.ancho} height={SIGNO.alto} rx="12" fill={cerrado ? '#e2e8f0' : '#ffffff'} stroke={ok ? '#15803d' : cerrado ? '#94a3b8' : est.borde} strokeWidth={ok ? 6 : 4} />
                     <text x={cx} y={cy - ((aj.lineas.length - 1) * inter) / 2} textAnchor="middle" dominantBaseline="central" fill="#0f172a" fontWeight="900" fontSize={aj.tam}>
                       {aj.lineas.map((l, n) => (
@@ -513,8 +514,10 @@ export default function ZonaSegura({ actividad, onComplete }) {
                         <path d="M-3.5 -1 V-3.5 a3.5 3.5 0 0 1 7 0 V-1" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
                       </g>
                     )}
+                    {ok && <circle cx={cx} cy={cy} r="34" className="zns-onda" fill="none" stroke="#22c55e" strokeWidth="6" />}
+                    {ok && <circle cx={cx} cy={cy} r="34" className="zns-onda zns-onda2" fill="none" stroke="#86efac" strokeWidth="4" />}
                     {ok && (
-                      <g transform={`translate(${cx + SIGNO.ancho / 2 - 4} ${cy - SIGNO.alto / 2 + 4})`}>
+                      <g transform={`translate(${cx + SIGNO.ancho / 2 - 4} ${cy - SIGNO.alto / 2 + 4})`} className="zns-sello">
                         <circle r="13" fill="#15803d" stroke="#ffffff" strokeWidth="2.5" />
                         <path d="M-5.5 0 L-1.5 4.5 L6 -4.5" stroke="#ffffff" strokeWidth="3.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                       </g>
@@ -526,8 +529,11 @@ export default function ZonaSegura({ actividad, onComplete }) {
               {/* Personaje: una ficha */}
               <g ref={jugador} transform={`translate(${CENTRO.x} ${CENTRO.y})`}>
                 <ellipse cx="0" cy="14" rx="12" ry="4.5" fill="#000" opacity=".25" />
-                <circle r="14" fill="#6d28d9" stroke="#ffffff" strokeWidth="3.5" />
-                <circle r="4.5" fill="#ffffff" />
+                <g className={`zns-ficha${estado === 'rebote' ? ' zns-rebota' : ''}${salvo != null ? ' zns-salva' : ''}`}>
+                  <circle r="14" fill="#6d28d9" stroke="#ffffff" strokeWidth="3.5" />
+                  <circle r="4.5" fill="#ffffff" />
+                  <circle cx="0" cy="-9" r="2.2" fill="#c4b5fd" />
+                </g>
               </g>
             </svg>
 
@@ -556,6 +562,37 @@ const ESTILOS = `
 .ac-zona .zns-reloj[data-urgente="1"] { background: #be123c; color: #fff; box-shadow: none; }
 .ac-zona .zns-cruceta { position: absolute; z-index: 4; left: 50%; bottom: .7rem; transform: translateX(-50%); display: grid; grid-template-columns: repeat(3, 3.6rem); grid-template-rows: repeat(2, 3.6rem); gap: .3rem; }
 .ac-zona .zns-dir { width: 3.6rem; height: 3.6rem; }
+.ac-zona .zns-ficha { transform-box: fill-box; transform-origin: center; animation: zns-respira 1.4s ease-in-out infinite; }
+.ac-zona .zns-rebota { animation: zns-gira .65s cubic-bezier(.3,1,.5,1); }
+.ac-zona .zns-salva { animation: zns-brinca .55s cubic-bezier(.3,1.4,.5,1) 2; }
+.ac-zona .zns-halo { animation: zns-pulso 1.3s ease-in-out infinite; }
+.ac-zona:has(.zns-reloj[data-urgente="1"]) .zns-halo { animation-duration: .42s; }
+.ac-zona .ac-escena::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; box-shadow: inset 0 0 70px 10px rgba(225,29,72,.55); }
+.ac-zona:has(.zns-reloj[data-urgente="1"]) .ac-escena::before { animation: zns-peligro .7s ease-in-out infinite; }
+.ac-zona .zns-cartel { transform-box: fill-box; transform-origin: center; animation: zns-entra .5s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ac-zona .zns-cartel-cerrado { animation: zns-sacude-cartel .5s ease-in-out; }
+.ac-zona .zns-cartel-ok { animation: zns-cartel-ok .6s cubic-bezier(.34,1.56,.64,1); }
+.ac-zona .zns-refugio-ok { transform-box: fill-box; transform-origin: center; animation: zns-refugio-ok .6s cubic-bezier(.34,1.56,.64,1); }
+.ac-zona .zns-refugio-cerrado { transition: opacity .3s; }
+.ac-zona .zns-onda { transform-box: fill-box; transform-origin: center; animation: zns-onda .8s ease-out forwards; }
+.ac-zona .zns-onda2 { animation-delay: .18s; opacity: 0; animation-fill-mode: backwards; }
+.ac-zona .zns-sello { transform-box: fill-box; transform-origin: center; animation: zns-sello .5s .15s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ac-zona .zns-mal > svg { animation: zns-sacude .5s ease-in-out; }
+.ac-zona .zns-ok::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(74,222,128,.45), transparent 65%); animation: zns-destello .8s ease-out forwards; }
+@keyframes zns-respira { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08, .94); } }
+@keyframes zns-gira { 0% { transform: scale(1.3) rotate(0); } 60% { transform: scale(.8) rotate(540deg); } 100% { transform: scale(1) rotate(720deg); } }
+@keyframes zns-brinca { 0%, 100% { transform: translateY(0) scale(1.1, .85); } 45% { transform: translateY(-14px) scale(.9, 1.15); } }
+@keyframes zns-pulso { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes zns-peligro { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes zns-entra { from { opacity: 0; transform: scale(.5); } }
+@keyframes zns-sacude-cartel { 0%, 100% { transform: none; } 20% { transform: translateX(-9px) rotate(-4deg); } 40% { transform: translateX(8px) rotate(3deg); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+@keyframes zns-cartel-ok { 0% { transform: scale(1); } 45% { transform: scale(1.18); } 100% { transform: scale(1.06); } }
+@keyframes zns-refugio-ok { 0% { transform: scale(1); } 45% { transform: scale(1.12); } 100% { transform: scale(1.04); } }
+@keyframes zns-onda { from { opacity: .9; transform: scale(.7); } to { opacity: 0; transform: scale(3.2); } }
+@keyframes zns-sello { from { opacity: 0; transform: scale(0) rotate(-90deg); } }
+@keyframes zns-sacude { 0%, 100% { transform: none; } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+@keyframes zns-destello { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ac-zona :is(.zns-ficha, .zns-rebota, .zns-salva, .zns-halo, .zns-cartel, .zns-cartel-cerrado, .zns-cartel-ok, .zns-refugio-ok, .zns-onda, .zns-sello, .zns-mal > svg, .zns-ok::after, .ac-escena::before) { animation: none !important; } .ac-zona .zns-onda { display: none; } }
 .ac-zona .zns-fondo { fill: #86efac; }
 .ac-zona .zns-mapa { fill: #f0fdf4; stroke: #22c55e; }
 .ac-zona .zns-tormenta { fill: #4c1d95; fill-opacity: .55; }

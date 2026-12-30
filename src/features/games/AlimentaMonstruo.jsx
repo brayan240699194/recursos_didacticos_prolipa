@@ -81,8 +81,19 @@ const ESTILOS = `
 .alm-escena { background: #ede9fe }
 .alm-aviso-caja { position: absolute; z-index: 10; left: 0; right: 0; top: .6rem; display: flex; justify-content: center; pointer-events: none; padding-inline: .6rem }
 .alm-aviso-caja > span { max-width: 36rem; border-radius: 999px; padding: .35rem .9rem; font-weight: 900; font-size: clamp(.95rem, 3.6vw, 1.15rem); line-height: 1.2; text-align: center; color: #fff; background: #047857; box-shadow: 0 8px 20px -10px #0f172a }
+.alm-panza { transform-box: fill-box; transform-origin: center; animation: alm-panza .5s ease-in-out 3 }
+.alm-lame { animation: alm-lame .55s ease-in-out .55s 3 alternate both }
+.alm-miga { transform-box: fill-box; transform-origin: center; animation: alm-miga .7s cubic-bezier(.2,.7,.4,1) both; animation-delay: var(--ret, 0s) }
+.alm-brillo { transform-box: fill-box; transform-origin: center; animation: alm-brillo .9s ease-out both; animation-delay: var(--ret, 0s) }
+.alm-lagrima { transform-box: fill-box; transform-origin: center top; animation: alm-lagrima 1s ease-in infinite; animation-delay: var(--ret, 0s) }
+@keyframes alm-panza { 0%,100% { transform: scale(1) } 50% { transform: scale(1.12, 1.18) } }
+@keyframes alm-lame { from { transform: translateX(0) scaleX(.2); opacity: 0 } 15% { opacity: 1 } to { transform: translateX(-64px) scaleX(1); opacity: 1 } }
+@keyframes alm-miga { from { transform: translate(0, 0) scale(.6); opacity: 1 } to { transform: translate(var(--dx), var(--dy)) rotate(var(--giro)) scale(1); opacity: 0 } }
+@keyframes alm-brillo { 0% { transform: scale(0) rotate(-40deg); opacity: 0 } 40% { transform: scale(1.3) rotate(0); opacity: 1 } 100% { transform: scale(.8) rotate(25deg); opacity: 0 } }
+@keyframes alm-lagrima { 0% { transform: translateY(0) scale(.5); opacity: 0 } 25% { opacity: 1; transform: translateY(2px) scale(1) } 100% { transform: translateY(46px) scale(.9); opacity: 0 } }
 @media (prefers-reduced-motion: reduce) {
-  .alm-aliento, .alm-mastica, .alm-salta, .alm-tiembla, .alm-aviso { animation: none }
+  .alm-aliento, .alm-mastica, .alm-salta, .alm-tiembla, .alm-aviso, .alm-panza, .alm-lame, .alm-miga, .alm-brillo, .alm-lagrima { animation: none }
+  .alm-lame, .alm-miga, .alm-brillo, .alm-lagrima { opacity: 0 }
 }
 `;
 
@@ -590,7 +601,7 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
                     {/* mechón */}
                     <path d="M160 52 Q 166 26 180 40 Q 188 20 198 48" fill={carasAsco ? '#bef264' : '#5eead4'} stroke={borde} strokeWidth="3" strokeLinejoin="round" />
                     {/* barriga */}
-                    <ellipse cx="180" cy="302" rx="66" ry="40" fill={carasAsco ? '#ecfccb' : '#ccfbf1'} opacity=".75" />
+                    <ellipse className={cara === 'ñam' ? 'alm-panza' : undefined} cx="180" cy="302" rx="66" ry="40" fill={carasAsco ? '#ecfccb' : '#ccfbf1'} opacity=".75" />
                     {/* mejillas */}
                     <ellipse cx="102" cy="208" rx="18" ry="11" fill="#fb7185" opacity={cara === 'ñam' ? 0.9 : carasAsco ? 0 : 0.4} />
                     <ellipse cx="258" cy="208" rx="18" ry="11" fill="#fb7185" opacity={cara === 'ñam' ? 0.9 : carasAsco ? 0 : 0.4} />
@@ -632,17 +643,54 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
                       </g>
                     )}
                     {cara === 'ñam' && (
-                      <g className="alm-mastica">
-                        <path
-                          d={`M${BOCA_LOCAL.x - 46} ${BOCA_LOCAL.y - 8} Q ${BOCA_LOCAL.x} ${BOCA_LOCAL.y + 50} ${BOCA_LOCAL.x + 46} ${BOCA_LOCAL.y - 8} Z`}
-                          fill="#7f1d1d"
-                          stroke={borde}
-                          strokeWidth="5"
-                          strokeLinejoin="round"
-                          strokeLinecap="round"
-                        />
-                      </g>
+                      <>
+                        <g className="alm-mastica">
+                          <path
+                            d={`M${BOCA_LOCAL.x - 46} ${BOCA_LOCAL.y - 8} Q ${BOCA_LOCAL.x} ${BOCA_LOCAL.y + 50} ${BOCA_LOCAL.x + 46} ${BOCA_LOCAL.y - 8} Z`}
+                            fill="#7f1d1d"
+                            stroke={borde}
+                            strokeWidth="5"
+                            strokeLinejoin="round"
+                            strokeLinecap="round"
+                          />
+                        </g>
+                        {/* se relame: la lengua recorre el labio de lado a lado */}
+                        <g className="alm-lame">
+                          <ellipse cx={BOCA_LOCAL.x + 54} cy={BOCA_LOCAL.y - 6} rx="22" ry="9" fill="#fb7185" stroke="#be123c" strokeWidth="2.5" />
+                        </g>
+                        {/* migas que saltan de la boca y destellos alrededor */}
+                        {Array.from({ length: 7 }, (_, q) => {
+                          const lado = q % 2 ? 1 : -1;
+                          return (
+                            <circle
+                              key={q}
+                              className="alm-miga"
+                              cx={BOCA_LOCAL.x}
+                              cy={BOCA_LOCAL.y}
+                              r={3 + (q % 3)}
+                              fill={['#d6a064', '#f472b6', '#fde68a'][q % 3]}
+                              style={{ '--dx': `${lado * (30 + q * 9)}px`, '--dy': `${-(40 + (q % 4) * 16)}px`, '--giro': `${lado * 160}deg`, '--ret': `${(q % 4) * 0.05}s` }}
+                            />
+                          );
+                        })}
+                        {[[62, 70], [298, 76], [34, 170], [326, 176], [180, 24]].map(([x, y], q) => (
+                          <g key={q} transform={`translate(${x} ${y}) scale(2)`}>
+                            <path
+                              className="alm-brillo"
+                              d="M0 -13 L3.7 -4 13 -3.6 5.8 2.3 8.2 11.5 0 6.3 -8.2 11.5 -5.8 2.3 -13 -3.6 -3.7 -4Z"
+                              fill={['#fde047', '#ffffff', '#f9a8d4'][q % 3]}
+                              stroke="#f59e0b"
+                              strokeWidth="1"
+                              style={{ '--ret': `${q * 0.12}s` }}
+                            />
+                          </g>
+                        ))}
+                      </>
                     )}
+                    {carasAsco &&
+                      OJOS.map((o, k) => (
+                        <path key={k} className="alm-lagrima" d={`M${o.x + (k ? 14 : -14)} ${o.y + 20} q 7 12 0 16 q -7 -4 0 -16 Z`} fill="#bae6fd" stroke="#0284c7" strokeWidth="2" style={{ '--ret': `${k * 0.35}s` }} />
+                      ))}
                     {carasAsco && (
                       <g>
                         <path d={`M${BOCA_LOCAL.x - 40} ${BOCA_LOCAL.y + 4} q 10 -10 20 0 t 20 0 t 20 0 t 20 0`} fill="none" stroke={borde} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />

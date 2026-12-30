@@ -289,7 +289,7 @@ export default function OfertaRelampago({ actividad, onComplete }) {
                     <h3 className="ofr-prod">{prod.nombre}</h3>
                     {/* «Quedan N» como barra */}
                     <div className="ofr-barra" role="img" aria-label={agotado ? 'Agotado' : devuelto ? 'Devuelto' : `Quedan ${stock}`}>
-                      <div style={{ width: `${parte * 100}%`, background: parte < 0.25 ? '#e11d48' : parte < 0.5 ? '#f59e0b' : '#10b981' }} />
+                      <div className={parte < 0.25 && !inactivo ? 'ofr-bajo' : undefined} style={{ width: `${parte * 100}%`, background: parte < 0.25 ? '#e11d48' : parte < 0.5 ? '#f59e0b' : '#10b981' }} />
                     </div>
                     <button
                       type="button"
@@ -330,6 +330,23 @@ export default function OfertaRelampago({ actividad, onComplete }) {
 function Recibo({ recibo, explicacion, ultima, onSeguir }) {
   return (
     <div className="ofr-recibo">
+      <svg className="ofr-caja" viewBox="0 0 120 84" aria-hidden="true">
+        <g className="ofr-monedas">
+          <circle cx="40" cy="30" r="7" fill="#fbbf24" stroke="#b45309" strokeWidth="2" />
+          <circle cx="62" cy="30" r="7" fill="#fcd34d" stroke="#b45309" strokeWidth="2" style={{ animationDelay: '.12s' }} />
+          <circle cx="84" cy="30" r="7" fill="#fbbf24" stroke="#b45309" strokeWidth="2" style={{ animationDelay: '.24s' }} />
+        </g>
+        <rect x="14" y="22" width="92" height="30" rx="8" fill="#0369a1" />
+        <rect x="26" y="8" width="44" height="22" rx="5" fill="#0f172a" stroke="#7dd3fc" strokeWidth="3" />
+        <rect className="ofr-pantalla" x="31" y="13" width="34" height="5" rx="2" fill="#4ade80" />
+        <rect x="31" y="21" width="22" height="4" rx="2" fill="#38bdf8" />
+        <g fill="#bae6fd"><rect x="78" y="14" width="8" height="6" rx="2" /><rect x="90" y="14" width="8" height="6" rx="2" /><rect x="78" y="24" width="8" height="6" rx="2" /><rect x="90" y="24" width="8" height="6" rx="2" /></g>
+        <g className="ofr-cajon">
+          <rect x="22" y="52" width="76" height="16" rx="4" fill="#075985" stroke="#0c4a6e" strokeWidth="2" />
+          <rect x="30" y="56" width="16" height="8" rx="2" fill="#4ade80" /><rect x="50" y="56" width="16" height="8" rx="2" fill="#86efac" /><rect x="72" y="56" width="18" height="8" rx="2" fill="#fcd34d" />
+        </g>
+        <rect x="14" y="48" width="92" height="8" rx="4" fill="#0c4a6e" />
+      </svg>
       <div className="ofr-recibo-cuerpo">
         <span className="ofr-mini" aria-hidden="true">
           <Imagen producto={recibo} />
@@ -407,6 +424,35 @@ const ESTILOS = `
 .ofr-recibo-btn { width: 100%; max-width: 18rem; }
 .ofr-verde { color: var(--ofr-verde); }
 .ofr button:focus-visible { outline: 3px solid var(--ofr-sel); outline-offset: 2px; }
+/* Etiqueta que se pega, productos que flotan y barra que alerta */
+.ofr-lista > li { animation: ofr-entra .5s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ofr-lista > li:nth-child(2) { animation-delay: .07s; } .ofr-lista > li:nth-child(3) { animation-delay: .14s; } .ofr-lista > li:nth-child(4) { animation-delay: .21s; }
+.ofr-letra { animation: ofr-pega .5s .25s cubic-bezier(.34,1.56,.64,1) backwards; transform: rotate(-6deg); box-shadow: 0 3px 8px -3px #0006; }
+.ofr-lista > li:nth-child(2) .ofr-letra { animation-delay: .32s; } .ofr-lista > li:nth-child(3) .ofr-letra { animation-delay: .39s; } .ofr-lista > li:nth-child(4) .ofr-letra { animation-delay: .46s; }
+.ofr-emoji, .ofr-paquete { animation: ofr-flota 2.4s ease-in-out infinite alternate; }
+.ofr-lista > li:nth-child(2) :is(.ofr-emoji, .ofr-paquete) { animation-delay: -.6s; } .ofr-lista > li:nth-child(3) :is(.ofr-emoji, .ofr-paquete) { animation-delay: -1.2s; } .ofr-lista > li:nth-child(4) :is(.ofr-emoji, .ofr-paquete) { animation-delay: -1.8s; }
+.ofr-mini .ofr-emoji, .ofr-mini .ofr-paquete { animation: ofr-brinca .7s .3s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ofr-sello { animation: ofr-sellar .45s cubic-bezier(.34,1.56,.64,1) backwards; rotate: -8deg; }
+.ofr-bajo { animation: ofr-alerta .6s ease-in-out infinite alternate; }
+.ofr-aviso { animation: ofr-aviso-in .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ofr-btn:not(:disabled):active { transform: scale(.94); }
+.ofr-caja { width: 5.5rem; height: auto; flex: none; animation: ofr-entra .5s cubic-bezier(.34,1.56,.64,1) backwards; }
+.ofr-cajon { animation: ofr-cajon .7s .2s cubic-bezier(.34,1.3,.64,1) backwards; }
+.ofr-monedas circle { transform-box: fill-box; transform-origin: center; animation: ofr-moneda .8s .35s cubic-bezier(.3,1.4,.5,1) backwards; }
+.ofr-pantalla { animation: ofr-parpadea .5s .1s steps(2) 3; }
+.ofr-recibo-cuerpo { animation: ofr-ticket .7s .35s steps(10, end) backwards; }
+@media (max-height: 520px) { .ofr-caja { display: none; } }
+@keyframes ofr-entra { from { opacity: 0; transform: translateY(1.1rem) scale(.92); } }
+@keyframes ofr-pega { 0% { opacity: 0; transform: scale(2.4) rotate(-30deg); } 100% { opacity: 1; transform: rotate(-6deg); } }
+@keyframes ofr-flota { to { transform: translateY(-4%) rotate(2deg); } }
+@keyframes ofr-brinca { 0% { transform: scale(0) rotate(-40deg); } 60% { transform: scale(1.2); } }
+@keyframes ofr-sellar { from { opacity: 0; transform: scale(2.2); } }
+@keyframes ofr-alerta { to { opacity: .45; } }
+@keyframes ofr-aviso-in { from { opacity: 0; transform: translateY(.7rem) scale(.85); } }
+@keyframes ofr-cajon { from { transform: translateY(-14px); } }
+@keyframes ofr-moneda { 0% { opacity: 0; transform: translateY(24px) scale(.4); } 60% { opacity: 1; transform: translateY(-14px) scale(1.1); } 100% { transform: none; } }
+@keyframes ofr-parpadea { 50% { opacity: .3; } }
+@keyframes ofr-ticket { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
 @keyframes ofr-tiembla { 0%, 100% { transform: translateX(0) } 20%, 60% { transform: translateX(-7px) } 40%, 80% { transform: translateX(7px) } }
 .ofr-tiembla { animation: ofr-tiembla .45s ease-in-out }
 /* Pantallas anchas: una sola fila de productos */
@@ -423,5 +469,5 @@ const ESTILOS = `
   .ofr-btn { min-height: 2.75rem; }
 }
 @media (max-width: 640px) { .tarjeta.ofr, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ofr { padding: .4rem; } }
-@media (prefers-reduced-motion: reduce) { .ofr-tiembla { animation: none } .ofr-tiempo > i { transition: none } }
+@media (prefers-reduced-motion: reduce) { .ofr-tiembla, .ofr-lista > li, .ofr-letra, .ofr-emoji, .ofr-paquete, .ofr-sello, .ofr-bajo, .ofr-aviso, .ofr-caja, .ofr-cajon, .ofr-monedas circle, .ofr-pantalla, .ofr-recibo-cuerpo { animation: none !important } .ofr-tiempo > i { transition: none } }
 `;

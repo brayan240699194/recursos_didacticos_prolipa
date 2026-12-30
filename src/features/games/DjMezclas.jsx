@@ -745,10 +745,12 @@ export default function DjMezclas({ actividad, onComplete }) {
                   ? `Reproductor: mezclar «${datosCarta(seleccion).texto}»`
                   : 'Reproductor: arrastra aquí la carátula correcta'
             }
-            className={`djm-reproductor ${limpia ? 'djm-limpia' : cerca === 'dentro' ? 'djm-encima' : cerca === 'cerca' ? 'djm-cerca' : zonaActiva ? 'djm-espera' : ''}`}
+            className={`djm-reproductor ${aviso?.tipo === 'mal' ? 'djm-rasga' : ''} ${cartaColocada ? 'djm-puesta' : ''} ${limpia ? 'djm-limpia' : cerca === 'dentro' ? 'djm-encima' : cerca === 'cerca' ? 'djm-cerca' : zonaActiva ? 'djm-espera' : ''}`}
           >
             {/* Vinilo */}
             <span className="djm-tocadiscos">
+              <span className="djm-ondas" aria-hidden="true"><i /><i /><i /></span>
+              <span className="djm-brazo" aria-hidden="true"><i /></span>
               <span className={`djm-vinilo absolute inset-0 rounded-full ${girando ? 'djm-girar' : ''}`}>
                 <span className="absolute inset-[30%] overflow-hidden rounded-full ring-2 ring-[#00000055]">
                   {cartaColocada ? (
@@ -883,7 +885,35 @@ const ESTILOS = `
 .djm-girar { animation: djm-girar 2.6s linear infinite; }
 @keyframes djm-eq { from { transform: scaleY(.25) } to { transform: scaleY(1) } }
 @keyframes djm-eq-mal { 0% { transform: scaleY(.15) } 30% { transform: scaleY(.6) } 55% { transform: scaleY(.1) } 80% { transform: scaleY(.35) } 100% { transform: scaleY(.15) } }
-.djm-pausa .djm-girar, .djm-pausa .djm-barra { animation-play-state: paused; }
+.djm-pausa .djm-girar, .djm-pausa .djm-barra, .djm-pausa .djm-ondas i { animation-play-state: paused; }
+.djm-tocadiscos { transition: transform .3s; }
+.djm-ondas { position: absolute; inset: 0; pointer-events: none; }
+.djm-ondas i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid #86efac; opacity: 0; }
+.djm-limpia .djm-ondas i { animation: djm-onda 1.4s ease-out infinite; }
+.djm-limpia .djm-ondas i:nth-child(2) { animation-delay: .45s; } .djm-limpia .djm-ondas i:nth-child(3) { animation-delay: .9s; }
+.djm-limpia .djm-tocadiscos { animation: djm-pulso .55s ease-in-out infinite alternate; }
+.djm-limpia .djm-girar { animation-duration: 1.1s; }
+.djm-brazo { position: absolute; z-index: 3; right: -4%; top: -3%; width: 48%; height: 10%; transform-origin: 92% 50%; transform: rotate(-32deg); transition: transform .5s cubic-bezier(.34,1.56,.64,1); pointer-events: none; }
+.djm-brazo i { position: absolute; inset: 0; border-radius: 99px; background: linear-gradient(90deg, #e0e7ff, #a5b4fc); box-shadow: 0 3px 8px #0006; }
+.djm-brazo i::before { content: ''; position: absolute; left: -6%; top: -30%; width: 18%; height: 160%; border-radius: 3px; background: #f0abfc; }
+.djm-puesta .djm-brazo { transform: rotate(-4deg); }
+.djm-rasga .djm-girar { animation: djm-rasga .55s ease-in-out; }
+.djm-rasga .djm-brazo { animation: djm-brazo-salta .55s ease-out; }
+.djm-rasga .djm-reproductor { animation: none; }
+.djm-rasga { animation: djm-rebote .45s ease-out; }
+.djm-aviso { animation: djm-aviso-in .45s cubic-bezier(.34,1.56,.64,1) backwards; }
+.djm-eq-ok .djm-barra { box-shadow: 0 0 10px #4ade8099; }
+.djm-discos > li { animation: djm-entra .55s cubic-bezier(.34,1.56,.64,1) backwards; }
+.djm-discos > li:nth-child(2) { animation-delay: .07s; } .djm-discos > li:nth-child(3) { animation-delay: .14s; } .djm-discos > li:nth-child(4) { animation-delay: .21s; }
+.djm-carta:not(:disabled):hover .djm-arte { transform: rotate(-3deg) scale(1.04); }
+.djm-arte { transition: opacity .2s, transform .25s cubic-bezier(.34,1.56,.64,1); }
+.djm-carta[aria-pressed="true"] .djm-arte { transform: rotate(4deg) scale(1.06); }
+@keyframes djm-onda { 0% { opacity: .8; transform: scale(.9); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes djm-pulso { from { transform: scale(1); } to { transform: scale(1.04); } }
+@keyframes djm-rasga { 0% { transform: rotate(0); } 20% { transform: rotate(-50deg); } 40% { transform: rotate(30deg); } 60% { transform: rotate(-20deg); } 100% { transform: rotate(0); } }
+@keyframes djm-brazo-salta { 0%, 100% { transform: rotate(-4deg); } 30% { transform: rotate(-16deg); } }
+@keyframes djm-aviso-in { from { opacity: 0; transform: translateY(.6rem) scale(.85); } }
+@keyframes djm-entra { from { opacity: 0; transform: translateY(1.4rem) scale(.8) rotate(-5deg); } }
 @keyframes djm-rebote { 0% { transform: translateX(0) } 20% { transform: translateX(-10px) } 40% { transform: translateX(9px) } 60% { transform: translateX(-6px) } 80% { transform: translateX(3px) } 100% { transform: none } }
 .djm-rebote { animation: djm-rebote .45s ease-out; }
 .djm-reproductor:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -916,7 +946,8 @@ const ESTILOS = `
 }
 @media (max-width: 640px) { .tarjeta.djm-tema, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.djm-tema { padding: .4rem; } }
 @media (prefers-reduced-motion: reduce) {
-  .djm-girar, .djm-rebote, .djm-eq-ok .djm-barra, .djm-eq-mal .djm-barra { animation: none !important; }
+  .djm-girar, .djm-rebote, .djm-eq-ok .djm-barra, .djm-eq-mal .djm-barra, .djm-ondas i, .djm-limpia .djm-tocadiscos, .djm-rasga, .djm-rasga .djm-brazo, .djm-aviso, .djm-discos > li { animation: none !important; }
+  .djm-brazo { transition: none; }
   .djm-encima { transform: none; }
 }
 `;

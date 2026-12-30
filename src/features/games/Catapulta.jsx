@@ -73,6 +73,12 @@ const CSS = `
 .cat-tambalea { transform-box: fill-box; transform-origin: center bottom; animation: cat-tambalea .7s ease-in-out }
 @keyframes cat-aviso { from { opacity: 0; transform: translateY(-6px) scale(.96) } }
 .cat-aviso { animation: cat-aviso .25s ease-out }
+@keyframes cat-gira { to { transform: rotate(360deg) } }
+.cat-gira { transform-origin: 0 0; animation: cat-gira .45s linear infinite }
+@keyframes cat-onda { from { transform: scale(.4); opacity: .9 } to { transform: scale(3.4); opacity: 0 } }
+.cat-onda { transform-box: fill-box; transform-origin: center; animation: cat-onda .55s ease-out both }
+@keyframes cat-polvo { from { transform: translate(0, 0) scale(.5); opacity: .8 } to { transform: translate(var(--dx), var(--dy)) scale(1.7); opacity: 0 } }
+.cat-polvo { transform-box: fill-box; transform-origin: center; animation: cat-polvo .8s ease-out both; animation-delay: var(--ret, 0s) }
 @keyframes cat-huella { from { opacity: .6 } to { opacity: .22 } }
 .cat-huella { animation: cat-huella 12s ease-out forwards }
 /* Tarjeta a pantalla completa: columna (franja, escena, controles) en cualquier tamaño, con poco relleno. */
@@ -110,7 +116,7 @@ const CSS = `
   .cat-lanza { min-height: 2.75rem; min-width: 2.75rem }
   .cat-lanza span { display: none }
 }
-@media (prefers-reduced-motion: reduce) { .cat-tambalea, .cat-aviso, .cat-huella { animation: none } .cat-huella { opacity: .3 } }
+@media (prefers-reduced-motion: reduce) { .cat-tambalea, .cat-aviso, .cat-huella, .cat-gira, .cat-onda, .cat-polvo { animation: none } .cat-huella { opacity: .3 } .cat-onda, .cat-polvo { opacity: 0 } }
 `;
 
 /** Feedback háptico: solo si el navegador lo soporta (Android/Chrome; iOS lo ignora). */
@@ -160,6 +166,7 @@ export default function Catapulta({ actividad, onComplete }) {
   const [derribada, setDerribada] = useState(null); // torre que se derrumba
   const [tambalea, setTambalea] = useState(null); // { indice, n }
   const [efectos, setEfectos] = useState([]);
+  const [impacto, setImpacto] = useState(null); // { k, x, y, tipo: 'ok' | 'mal' | 'suelo' } onda y polvo del golpe
   const [huella, setHuella] = useState(null); // { id, puntos } del tiro anterior (línea de puntos que se desvanece)
   const [partida, setPartida] = useState(0);
   const [stats, setStats] = useState({ lanzamientos: 0, fallos: 0, modo: tactil ? 'arrastre' : 'teclado' });
@@ -231,6 +238,7 @@ export default function Catapulta({ actividad, onComplete }) {
     setAlturas(alturasTorres(cuantas));
     setDerribada(null);
     setTambalea(null);
+    setImpacto(null);
     setHuella(null);
     intentos.current = 0;
     sinTorre.current = 0;
@@ -274,6 +282,7 @@ export default function Catapulta({ actividad, onComplete }) {
         vibrar([60, 40, 120]);
         seguidas.current = seguidasTras(seguidas.current, true);
         setDerribada(fin.indice);
+        setImpacto({ k: Date.now(), x: o.diana.x, y: o.diana.y, tipo: 'ok' });
         setAciertos((a) => a + 1);
         chispa(o.x, o.diana.y, '#22c55e');
         const explicacion = ronda.explicacion ? ` · ${ronda.explicacion}` : '';
@@ -297,6 +306,7 @@ export default function Catapulta({ actividad, onComplete }) {
         setTambalea((tb) => ({ indice: fin.indice, n: (tb?.n || 0) + 1 }));
         setStats((s) => ({ ...s, fallos: s.fallos + 1 }));
         chispa(pos.x, pos.y, '#ef4444');
+        setImpacto({ k: Date.now(), x: pos.x, y: pos.y, tipo: 'mal' });
         const v = vidas - 1;
         setVidas(v);
         setAviso({ tipo: 'mal', texto: v > 0 ? 'Esa no era la respuesta.' : 'Se acabaron las vidas.' });
@@ -310,6 +320,7 @@ export default function Catapulta({ actividad, onComplete }) {
       sinTorre.current += 1;
       sonar('paso');
       chispa(limitar(pos.x, 10, W - 10), limitar(pos.y, 10, SUELO), '#a16207');
+      setImpacto({ k: Date.now(), x: limitar(pos.x, 10, W - 10), y: limitar(pos.y, 10, SUELO), tipo: 'suelo' });
       programar(() => recargar(conservar), 800);
     }
   };
@@ -608,6 +619,18 @@ export default function Catapulta({ actividad, onComplete }) {
                         ))}
                       </text>
                     </g>
+                    {cae &&
+                      Array.from({ length: 7 }, (_, j) => (
+                        <circle
+                          key={j}
+                          className="cat-polvo"
+                          cx={o.x + (j - 3) * 9}
+                          cy={SUELO - 6}
+                          r={8 + (j % 3) * 3}
+                          fill={j % 2 ? '#e7d3a8' : '#cdb78a'}
+                          style={{ '--dx': `${(j - 3) * 14}px`, '--dy': `${-14 - (j % 3) * 9}px`, '--ret': `${0.5 + (j % 3) * 0.06}s` }}
+                        />
+                      ))}
                     <g {...caida(o.diana.y, o.bloques.length + 2, 200)}>
                       <circle cx={o.diana.x} cy={o.diana.y} r={o.diana.r} fill="#ef4444" stroke="#ffffff" strokeWidth="2" />
                       <circle cx={o.diana.x} cy={o.diana.y} r={o.diana.r * 0.62} fill="#ffffff" />
@@ -633,8 +656,20 @@ export default function Catapulta({ actividad, onComplete }) {
 
               <polyline ref={estelaNodo} points="" fill="none" stroke="#fbbf24" strokeWidth="4" strokeLinecap="round" strokeDasharray="2 7" opacity=".85" />
               <g ref={piedraNodo} transform={trasladar(piedra)}>
-                <circle r={RADIO_PIEDRA} fill={`url(#${uid}-piedra)`} stroke="#b45309" strokeWidth="1.5" />
+                <g className={estado === 'volar' ? 'cat-gira' : undefined}>
+                  <circle r={RADIO_PIEDRA} fill={`url(#${uid}-piedra)`} stroke="#b45309" strokeWidth="1.5" />
+                  <path d={`M${-RADIO_PIEDRA * 0.6} ${-RADIO_PIEDRA * 0.15} Q0 ${-RADIO_PIEDRA * 0.55} ${RADIO_PIEDRA * 0.6} ${-RADIO_PIEDRA * 0.15}`} fill="none" stroke="#b45309" strokeWidth="1.6" strokeLinecap="round" />
+                </g>
               </g>
+              {impacto && (
+                <g key={impacto.k} transform={`translate(${impacto.x.toFixed(1)} ${impacto.y.toFixed(1)})`} aria-hidden="true">
+                  <circle className="cat-onda" r="14" fill="none" stroke={impacto.tipo === 'ok' ? '#22c55e' : impacto.tipo === 'mal' ? '#ef4444' : '#a16207'} strokeWidth="4" />
+                  {Array.from({ length: 6 }, (_, j) => {
+                    const ang = (j / 6) * Math.PI * 2;
+                    return <circle key={j} className="cat-polvo" r={5 + (j % 2) * 2} fill={impacto.tipo === 'suelo' ? '#cdb78a' : impacto.tipo === 'ok' ? '#bbf7d0' : '#fecaca'} style={{ '--dx': `${(Math.cos(ang) * 30).toFixed(0)}px`, '--dy': `${(Math.sin(ang) * 30).toFixed(0)}px` }} />;
+                  })}
+                </g>
+              )}
               <line x1={PUNTA_IZQ.x} y1={PUNTA_IZQ.y} x2={ligaHasta.x} y2={ligaHasta.y} stroke="#9a3412" strokeWidth="4" strokeLinecap="round" />
 
               {/* Aro de ayuda: dónde tocar para empezar a estirar */}

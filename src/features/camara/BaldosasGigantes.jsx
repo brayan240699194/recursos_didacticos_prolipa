@@ -100,6 +100,25 @@ const ESTILOS_TEMA = `${CSS_ESTANDAR}
 .ki-dis .dis-bala { position: absolute; z-index: 30; display: block; pointer-events: none; animation: dis-vuelo ${DISPARO_MS}ms ease-in forwards; }
 .ki-dis .dis-retro { animation: dis-retroceso .28s ease-out; }
 @media (prefers-reduced-motion: reduce) { .ki-dis :is(.dis-bala, .dis-sacude, .dis-retro, .dis-aviso) { animation-duration: 1ms; animation-iteration-count: 1; } .ki-dis :is(.dis-diana, .dis-mira .dis-mira-aro, .dis-mira .dis-mira-prog) { transition: none; } }
+/* Animaciones propias: el proyectil deja estela, el lanzador se balancea y las dianas entran girando; la acertada se rompe en destellos y la fallada se agrieta. */
+.ki-dis .dis-bala::after { content: ''; position: absolute; left: 50%; top: 88%; width: 70%; height: 190%; translate: -50% 0; border-radius: 999px; background: linear-gradient(180deg, rgb(253 224 71 / .85), rgb(253 224 71 / 0)); filter: blur(1px); }
+.ki-dis .dis-diana { animation: dis-entra .45s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.ki-dis .dis-diana:nth-child(2) { animation-delay: 70ms; } .ki-dis .dis-diana:nth-child(3) { animation-delay: 140ms; } .ki-dis .dis-diana:nth-child(4) { animation-delay: 210ms; }
+.ki-dis .dis-diana.dis-bien { animation: dis-rompe .6s cubic-bezier(.2, 1.6, .4, 1); z-index: 2; }
+.ki-dis .dis-diana.dis-bien::before, .ki-dis .dis-diana.dis-bien::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; }
+.ki-dis .dis-diana.dis-bien::before { background: radial-gradient(circle, #ffffff 0%, rgb(253 224 71 / .7) 30%, rgb(253 224 71 / 0) 65%); animation: dis-estalla .7s ease-out forwards; }
+.ki-dis .dis-diana.dis-bien::after { background: conic-gradient(from 0deg, rgb(255 255 255 / .6) 0 8%, transparent 8% 17%, rgb(255 255 255 / .6) 17% 25%, transparent 25% 42%, rgb(255 255 255 / .6) 42% 50%, transparent 50% 67%, rgb(255 255 255 / .6) 67% 75%, transparent 75% 100%); animation: dis-astillas .6s ease-out forwards; }
+.ki-dis .dis-diana.dis-mal { animation: dis-agrieta .4s ease-in-out; }
+.ki-dis .dis-diana.dis-mal::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 46%, rgb(255 255 255 / .5) 47%, transparent 49%), linear-gradient(60deg, transparent 58%, rgb(255 255 255 / .4) 59%, transparent 61%); animation: dis-grieta .35s ease-out both; }
+.ki-dis .dis-lanz-base { animation: dis-respira 2.6s ease-in-out infinite; }
+@keyframes dis-entra { 0% { opacity: 0; transform: translateY(18px) rotate(-6deg) scale(.9); } 100% { opacity: 1; transform: none; } }
+@keyframes dis-rompe { 0% { transform: scale(1); } 40% { transform: scale(1.1) rotate(1.5deg); } 100% { transform: scale(1); } }
+@keyframes dis-estalla { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes dis-astillas { 0% { opacity: 1; transform: scale(.6) rotate(0); } 100% { opacity: 0; transform: scale(1.5) rotate(40deg); } }
+@keyframes dis-agrieta { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px) rotate(-1deg); } 60% { transform: translateX(5px) rotate(1deg); } }
+@keyframes dis-grieta { 0% { opacity: 0; transform: scale(.8); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes dis-respira { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(1.06); } }
+@media (prefers-reduced-motion: reduce) { .ki-dis :is(.dis-diana, .dis-diana::before, .dis-diana::after, .dis-lanz-base, .dis-bala::after) { animation: none !important; } .ki-dis .dis-bala::after { display: none; } }
 `;
 const anguloHacia = (dx, dy) => Math.max(-ANGULO_MAX, Math.min(ANGULO_MAX, (Math.atan2(dx, -dy) * 180) / Math.PI)); // dy hacia arriba es negativo
 

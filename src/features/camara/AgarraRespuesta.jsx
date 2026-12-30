@@ -72,6 +72,26 @@ const ESTILOS = `${CSS_ESTANDAR}
 }
 @keyframes ag-sacude { 0%, 100% { translate: 0 0; } 20% { translate: -6px 0; } 45% { translate: 5px 0; } 70% { translate: -3px 0; } }
 @keyframes ag-aviso { 0% { opacity: 0; } 8% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+/* Animaciones propias: la pinza se cierra con un apretón, la respuesta agarrada se levanta con sombra y la caja se abre al acercarla; al soltarla bien, destello y palomita que rebota. */
+.ki-agarra .ag-caja { position: relative; }
+.ki-agarra .ag-caja.ag-cerca { animation: ag-llama .7s ease-in-out infinite; }
+.ki-agarra .ag-caja.ag-cerca svg { animation: ag-baja .7s ease-in-out infinite; }
+.ki-agarra .ag-caja.ag-bien { animation: ag-traga .55s cubic-bezier(.2, 1.6, .4, 1); }
+.ki-agarra .ag-caja.ag-bien::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle, rgb(255 255 255 / .9), rgb(74 222 128 / .45) 45%, rgb(74 222 128 / 0) 70%); animation: ag-destello .7s ease-out forwards; }
+.ki-agarra .ag-caja.ag-bien svg { animation: ag-check .5s cubic-bezier(.2, 1.8, .4, 1); }
+.ki-agarra .ag-pos:not(.ag-mano, .ag-iman) .ag-tarjeta:not(.ag-rebota) { animation: ag-flota 3.2s ease-in-out infinite; }
+.ki-agarra .ag-pos:nth-child(odd):not(.ag-mano, .ag-iman) .ag-tarjeta:not(.ag-rebota) { animation-delay: -1.4s; }
+.ki-agarra .ag-pos.ag-mano .ag-tarjeta { transform: scale(1.08) rotate(-2.5deg); box-shadow: 0 14px 22px -10px rgb(15 23 42 / .6); transition: transform .18s cubic-bezier(.2, 1.6, .4, 1), box-shadow .18s; }
+.ki-agarra .ag-punta { transition: transform .16s cubic-bezier(.3, 1.8, .5, 1); box-shadow: 0 2px 6px rgb(15 23 42 / .35); }
+.ki-agarra .ag-pinza[data-cerrada="1"]::after { content: ''; position: absolute; left: -1rem; top: -1rem; width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid #fde047; animation: ag-aprieta .35s ease-out forwards; }
+@keyframes ag-llama { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+@keyframes ag-baja { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(4px); } }
+@keyframes ag-traga { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } }
+@keyframes ag-destello { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes ag-check { 0% { transform: scale(0) rotate(-90deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes ag-flota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes ag-aprieta { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ki-agarra :is(.ag-caja, .ag-caja svg, .ag-caja::after, .ag-pinza::after, .ag-pos .ag-tarjeta) { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { .ki-agarra :is(.ag-tarjeta, .ag-caja, .ag-aviso, .ag-pos, .ag-punta) { animation: none !important; transition: none !important; } }
 `;
 

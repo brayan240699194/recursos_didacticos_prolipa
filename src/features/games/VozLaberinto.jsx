@@ -107,6 +107,19 @@ const ESTILOS = `${CSS_ESTANDAR}
   .vl-pregunta .vl-num { width: 1.6rem !important; height: 1.6rem !important; font-size: .875rem !important }
   .vl-pregunta .vl-nota { min-height: 0 !important; font-size: .875rem !important }
 }
+/* Animaciones propias: ondas del micrófono que se expanden al escuchar y barritas de nivel que saltan al oír. */
+.ki-voz .vl-mic { position: relative; }
+.ki-voz .vl-mic.vl-escucha::before, .ki-voz .vl-mic.vl-escucha::after { content: ''; position: absolute; inset: 0; border-radius: 999px; border: 2px solid #f87171; opacity: 0; pointer-events: none; animation: vl-onda 1.8s ease-out infinite; }
+.ki-voz .vl-mic.vl-escucha::after { animation-delay: .9s; }
+.ki-voz .vl-mic.vl-escucha > svg { animation: vl-latido 1.8s ease-in-out infinite; }
+.ki-voz .vl-nivel i { transform-origin: bottom; transition: background-color .1s, transform .15s cubic-bezier(.3, 1.8, .5, 1); }
+.ki-voz .vl-nivel[data-n="1"] i:nth-child(-n+1), .ki-voz .vl-nivel[data-n="2"] i:nth-child(-n+2), .ki-voz .vl-nivel[data-n="3"] i { transform: scaleY(1.25); }
+.ki-voz .vl-dir:active { transform: scale(.9); transition: transform .08s; }
+.ki-voz .vl-dir.vl-pista { animation: vl-rebote 1s ease-in-out infinite; }
+@keyframes vl-onda { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes vl-latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes vl-rebote { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .ki-voz :is(.vl-mic.vl-escucha::before, .vl-mic.vl-escucha::after, .vl-mic.vl-escucha > svg, .vl-dir.vl-pista) { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { .ki-voz :is(.vl-opcion, .vl-aviso) { animation: none !important; } .ki-voz :is(.vl-mic, .vl-dir, .vl-nivel i) { transition: none; } }
 ${ESTILOS_LABERINTO}
 `;

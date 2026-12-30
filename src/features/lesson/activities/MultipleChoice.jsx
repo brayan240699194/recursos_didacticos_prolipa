@@ -64,7 +64,22 @@ const ESTILOS_OM = `
   .omq-pie { grid-area: pie; min-height: 2.4rem; }
   .omq-preg h2 { font-size: clamp(1rem, 4.4vh, 2.4rem); } .omq-op { font-size: clamp(.95rem, 3.6vh, 1.6rem); padding-block: .2rem; } .omq-op > .omq-letra { width: clamp(1.85rem, 6.4vh, 3rem); border-radius: .6rem; font-size: clamp(.95rem, 3vh, 1.4rem); }
 }
-@media (prefers-reduced-motion: reduce) { .omq-op { animation: none !important; transition: none; } }
+/* Animación propia: opciones que entran en cascada, correcta que salta con destello, las otras se desvanecen, incorrecta que se sacude y se apaga. */
+@keyframes omq-entra { from { opacity: 0; transform: translateX(-14px) scale(.97); } }
+@keyframes omq-salta { 0% { transform: scale(1); } 30% { transform: translateY(-9px) scale(1.04); } 55% { transform: translateY(0) scale(.98); } 78% { transform: translateY(-3px) scale(1.01); } 100% { transform: none; } }
+@keyframes omq-destello { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(130%) skewX(-18deg); } }
+@keyframes omq-sello { 0% { transform: scale(.2) rotate(-40deg); } 60% { transform: scale(1.3) rotate(8deg); } 100% { transform: none; } }
+@keyframes omq-apaga { to { opacity: .4; transform: scale(.97); filter: grayscale(.6); } }
+@keyframes omq-sacude { 0% { transform: none; } 15% { transform: translateX(-9px) rotate(-1.2deg); } 35% { transform: translateX(8px) rotate(1deg); } 55% { transform: translateX(-5px); } 75% { transform: translateX(3px); } 100% { transform: scale(.98); } }
+.omq-ops > .omq-op { animation: omq-entra .38s cubic-bezier(.2,.8,.3,1) backwards; }
+.omq-ops > .omq-op:nth-child(2) { animation-delay: .06s; } .omq-ops > .omq-op:nth-child(3) { animation-delay: .12s; } .omq-ops > .omq-op:nth-child(4) { animation-delay: .18s; }
+.omq-op.omq-bien, .omq-op.omq-revela { overflow: hidden; animation: omq-salta .6s cubic-bezier(.3,1.4,.5,1); }
+.omq-op.omq-bien::after, .omq-op.omq-revela::after { content: ''; position: absolute; inset: 0; width: 45%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .55), transparent); pointer-events: none; animation: omq-destello .7s ease-out .1s backwards; }
+.omq-op.omq-revela { animation: omq-salta .6s cubic-bezier(.3,1.4,.5,1) .15s backwards, omq-pulso 1.1s ease-in-out .75s 2; }
+.omq-op.omq-bien > .omq-letra, .omq-op.omq-revela > .omq-letra, .omq-op.omq-mala > .omq-letra { animation: omq-sello .45s cubic-bezier(.3,1.5,.5,1) .08s backwards; }
+.omq-op.omq-mala { animation: omq-sacude .45s ease-in-out forwards; }
+.omq-op.omq-apagada { animation: omq-apaga .4s ease-out .1s forwards; }
+@media (prefers-reduced-motion: reduce) { .omq-op, .omq-op::after, .omq-op > .omq-letra { animation: none !important; transition: none; } .omq-op.omq-apagada { opacity: .45; } }
 `;
 
 /** Forma geométrica de la opción k (triángulo, rombo, círculo, cuadrado): acompaña al color para distinguir las opciones sin depender de él. */
