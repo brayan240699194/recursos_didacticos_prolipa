@@ -248,16 +248,51 @@ export function generarNivel(opciones, aleatorio = Math.random, evitar = null, v
 export const cajaFicha = (f) => ({ x: f.x - FICHA.lado / 2, y: f.y - FICHA.flota - FICHA.lado, w: FICHA.lado, h: FICHA.lado });
 export const cajaPuerta = (p) => ({ x: p.x - PUERTA.ancho / 2, y: p.y - PUERTA.alto, w: PUERTA.ancho, h: PUERTA.alto });
 
-// ---------------------------------------------------------------- puntos
+/** Letras con que se nombran las respuestas (lista para lectores de pantalla). */
+export const LETRAS = ['A', 'B', 'C', 'D'];
 
-/** Puntos al llegar a la puerta: base por acertar, bonus por el tiempo que sobra y por la racha. */
-export function puntosPlataformas({ fraccion = 0, racha = 1, primerIntento = true }) {
-  const base = primerIntento ? 100 : 50;
-  const bonus = Math.round(50 * limitar(fraccion, 0, 1));
-  const porRacha = primerIntento ? Math.min(Math.max(racha, 1), 5) * 10 : 0;
-  return { base, bonus, racha: porRacha, total: base + bonus + porRacha };
+/**
+ * Parte el texto de una respuesta en líneas de hasta `max` caracteres para el letrero de la ficha. Se lee completo:
+ * solo se corta con «…» una palabra más larga que una línea o lo que pase de `maxLineas` líneas.
+ */
+export function lineasLetrero(texto, max, maxLineas = 3) {
+  const palabras = String(texto ?? '').trim().replace(/\s+/g, ' ').split(' ').filter(Boolean);
+  const corta = (w) => (w.length > max ? `${w.slice(0, max - 1)}…` : w);
+  const lineas = [];
+  let actual = '';
+  for (const w of palabras.map(corta)) {
+    if (!actual) actual = w;
+    else if (`${actual} ${w}`.length <= max) actual += ` ${w}`;
+    else {
+      lineas.push(actual);
+      actual = w;
+    }
+  }
+  if (actual) lineas.push(actual);
+  if (lineas.length > maxLineas) {
+    const sobran = lineas.slice(0, maxLineas);
+    const ultima = sobran[maxLineas - 1];
+    sobran[maxLineas - 1] = ultima.length >= max ? `${ultima.slice(0, max - 1)}…` : `${ultima}…`;
+    return sobran;
+  }
+  return lineas;
 }
 
-/** Texto de la ficha: las respuestas muy cortas (números, una letra) se ven tal cual; si no, A, B, C o D. */
-export const LETRAS = ['A', 'B', 'C', 'D'];
-export const textoFicha = (opcion, indice) => (String(opcion).trim().length <= 4 ? String(opcion).trim() : LETRAS[indice] || '?');
+/** Lugar `{ x, y }` del letrero (de `lw` × `lh`) sobre la caja `c` de la ficha: centrado, o pegado a un lado, el que menos choque con las plataformas. */
+export function ubicarLetrero(c, lw, lh, plataformas, ancho) {
+  const y = Math.max(c.y - lh - 0.1, 0.08);
+  const limita = (x) => Math.min(Math.max(x, 0.08), ancho - lw - 0.08);
+  const candidatos = [limita(c.x + c.w / 2 - lw / 2), limita(c.x), limita(c.x + c.w - lw)];
+  let mejor = null;
+  for (const x of candidatos) {
+    let choque = 0;
+    for (const p of plataformas.slice(1)) {
+      const ox = Math.min(x + lw, p.x + p.w) - Math.max(x, p.x);
+      const oy = Math.min(y + lh, p.y + 0.55) - Math.max(y, p.y);
+      if (ox > 0 && oy > 0) choque += ox * oy;
+    }
+    if (!mejor || choque < mejor.choque - 1e-6) mejor = { x, choque };
+    if (choque === 0) break;
+  }
+  return { x: mejor.x, y };
+}

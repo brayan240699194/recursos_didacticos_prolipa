@@ -12,8 +12,13 @@ export const TIRON_MAX = 78; // px que se puede estirar la liga
 export const RADIO_PIEDRA = 9;
 export const ANG_MIN = 5;
 export const ANG_MAX = 80;
+export const ANCHO_MIN = 420; // el mundo no es más angosto que la escena original
+export const ANCHO_MAX = 560; // ni más ancho: con la potencia máxima todos los objetivos siguen al alcance
 export const ALTO_BLOQUE = 20;
 export const ANCHO_TORRE = 34;
+export const FALLOS_PARA_AYUDA = 2; // tiros seguidos que no tocan ninguna torre antes de ampliar el área de impacto
+export const HOLGURA_PASO = 5; // px que crece el área de impacto de las torres por cada tanda de fallos
+export const HOLGURA_MAX = 10;
 
 const rad = (g) => (g * Math.PI) / 180;
 
@@ -89,26 +94,52 @@ export function construirObjetivos(n, alturas = [], escena = ESCENA) {
   });
 }
 
-/** Índice del objetivo que toca la piedra (diana, cartel o torre: cualquiera vale), o -1. */
-export function impacto(pos, r, objetivos) {
-  return objetivos.findIndex((o) => circuloCirculo(pos, r, o.diana, o.diana.r) || circuloRect(pos, r, o.cartel) || circuloRect(pos, r, o.torre));
+/** Cuánto crece (px) el área de impacto de las torres tras `fallos` tiros seguidos que no tocaron ninguna (ayuda silenciosa). */
+export function holguraPorFallos(fallos) {
+  const tandas = Math.floor((Number.isFinite(fallos) ? fallos : 0) / FALLOS_PARA_AYUDA);
+  return limitar(tandas * HOLGURA_PASO, 0, HOLGURA_MAX);
+}
+
+/** Índice del objetivo que toca la piedra (diana, cartel o torre: cualquiera vale), o -1. `holgura` agranda cada área. */
+export function impacto(pos, r, objetivos, holgura = 0) {
+  const rr = r + holgura;
+  return objetivos.findIndex((o) => circuloCirculo(pos, rr, o.diana, o.diana.r) || circuloRect(pos, rr, o.cartel) || circuloRect(pos, rr, o.torre));
 }
 
 /**
  * Avanza el vuelo `dt` segundos en sub-pasos (para no atravesar objetivos delgados).
  * Devuelve { pos, vel, fin } con fin = null | { tipo: 'objetivo', indice } | { tipo: 'suelo' } | { tipo: 'fuera' }.
  */
-export function avanzar(estado, dt, objetivos, escena = ESCENA, r = RADIO_PIEDRA) {
+export function avanzar(estado, dt, objetivos, escena = ESCENA, r = RADIO_PIEDRA, holgura = 0) {
   const sub = Math.max(1, Math.ceil(dt / (1 / 240)));
   let s = estado;
   for (let k = 0; k < sub; k++) {
     s = pasoProyectil(s, dt / sub);
-    const indice = impacto(s.pos, r, objetivos);
+    const indice = impacto(s.pos, r, objetivos, holgura);
     if (indice >= 0) return { ...s, fin: { tipo: 'objetivo', indice } };
     if (s.pos.y + r >= escena.suelo) return { ...s, pos: { x: s.pos.x, y: escena.suelo - r }, fin: { tipo: 'suelo' } };
     if (s.pos.x - r > escena.ancho || s.pos.x + r < 0) return { ...s, fin: { tipo: 'fuera' } };
   }
   return { ...s, fin: null };
+}
+
+/**
+ * Puntos (cada `cada` cuadros de 1/60 s) de la trayectoria de un tiro hasta que choca o sale de la escena.
+ * Sirve para dibujar el tiro anterior como una línea de puntos tenue. `max` limita los puntos.
+ */
+export function trayectoria(tiro, objetivos, escena = ESCENA, { holgura = 0, cada = 3, max = 70 } = {}) {
+  let s = { pos: { ...ANCLA }, vel: velocidadDeTiro(tiro) };
+  const puntos = [{ ...ANCLA }];
+  for (let k = 1; k <= 60 * 6; k++) {
+    s = avanzar(s, 1 / 60, objetivos, escena, RADIO_PIEDRA, holgura);
+    if (s.fin) {
+      puntos.push({ x: s.pos.x, y: s.pos.y });
+      break;
+    }
+    if (k % cada === 0) puntos.push({ x: s.pos.x, y: s.pos.y });
+    if (puntos.length >= max) break;
+  }
+  return puntos;
 }
 
 /** Simula un tiro completo (útil para pruebas y para comprobar que todo objetivo es alcanzable). */
@@ -119,13 +150,6 @@ export function simularTiro(tiro, objetivos, escena = ESCENA, { dt = 1 / 60, tMa
     if (s.fin) return { ...s.fin, pos: s.pos, t };
   }
   return { tipo: 'fuera', pos: s.pos, t: tMax };
-}
-
-/** Puntos por acertar: base + bonus si fue al primer intento, multiplicado por la racha. */
-export function puntosTiro({ intentos = 1, racha = 1 } = {}) {
-  const bonus = intentos <= 1 ? 50 : intentos === 2 ? 20 : 0;
-  const multi = Math.min(3, 1 + (Math.max(1, racha) - 1) * 0.5);
-  return Math.round((100 + bonus) * multi);
 }
 
 /**
@@ -140,4 +164,15 @@ export function alturasTorres(n, rng = Math.random) {
     elegidas.push(disponibles.splice(k, 1)[0]);
   }
   return elegidas.sort((a, b) => a - b);
+}
+
+/**
+ * Escena (mundo) para un área de pantalla con proporción `ratio` = ancho / alto. El alto es fijo (la altura de las
+ * torres y la gravedad no cambian); el ancho crece con pantallas anchas hasta `ANCHO_MAX`. Lo que sobre lo rellena el
+ * decorado, que se dibuja más allá de la escena. Siempre devuelve una escena que cumple `ESCENA.ancho ≤ ancho`.
+ */
+export function mundoResortera(ratio) {
+  const r = Number.isFinite(ratio) && ratio > 0 ? ratio : ESCENA.ancho / ESCENA.alto;
+  const ancho = Math.round(limitar(ESCENA.alto * r, ANCHO_MIN, ANCHO_MAX) / 2) * 2;
+  return { ...ESCENA, ancho };
 }

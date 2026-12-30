@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ESCENA_RUNNER as E, VEL_BASE, VEL_MAX, VEL_MIN, direccionDeslizamiento, moverCarril, nuevaVelocidad, perspectiva, proyectar, puntosPortal, repartirCarriles } from '../src/dominio/juegos/runner.js';
+import { ESCENA_RUNNER as E, LLEGADA_MAX, LLEGADA_MIN, direccionDeslizamiento, moverCarril, perspectiva, proyectar, repartirCarriles, segundosDeLlegada } from '../src/dominio/juegos/runner.js';
 
 test('la perspectiva achica lo lejano y ubica el corredor en el piso', () => {
   assert.equal(perspectiva(0), 1);
@@ -38,16 +38,13 @@ test('deslizar cambia de carril sin salirse de la pista', () => {
   assert.equal(moverCarril(1, 1), 2);
 });
 
-test('acertar da turbo y fallar frena, dentro de los límites', () => {
-  assert.ok(nuevaVelocidad(VEL_BASE, true) > VEL_BASE);
-  assert.ok(nuevaVelocidad(VEL_BASE, false) < VEL_BASE);
-  assert.equal(nuevaVelocidad(VEL_MAX, true), VEL_MAX);
-  assert.equal(nuevaVelocidad(VEL_MIN, false), VEL_MIN);
-});
-
-test('los puntos premian velocidad y racha', () => {
-  assert.equal(puntosPortal({ vel: VEL_MIN, racha: 1 }), 100);
-  assert.equal(puntosPortal({ vel: VEL_MAX, racha: 1 }), 150);
-  assert.equal(puntosPortal({ vel: VEL_MIN, racha: 3 }), 200);
-  assert.equal(puntosPortal({ vel: VEL_MIN, racha: 20 }), 300);
+test('las respuestas tardan más en llegar si el texto es largo o hay fallos, dentro de los límites', () => {
+  const corta = segundosDeLlegada(['Sí', 'No']);
+  const larga = segundosDeLlegada(['Sí', 'Porque el agua hierve a cien grados al nivel del mar']);
+  assert.equal(corta, LLEGADA_MIN + 2 * 0.12);
+  assert.ok(larga > corta);
+  assert.ok(segundosDeLlegada(['Sí', 'No'], 2) > corta);
+  assert.equal(segundosDeLlegada(['Sí'], 99), segundosDeLlegada(['Sí'], 4), 'los fallos pesan hasta un tope');
+  assert.equal(segundosDeLlegada([]), LLEGADA_MIN);
+  assert.ok(segundosDeLlegada(['x'.repeat(500)], 10) <= LLEGADA_MAX);
 });

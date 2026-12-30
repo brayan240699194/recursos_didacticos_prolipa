@@ -68,13 +68,6 @@ export function evaluarToque({ carril, correcto, dt }) {
 /** ¿La nota correcta ya pasó sin tocarse? */
 export const notaPerdida = (t, golpe) => t - golpe > VENTANA_BIEN;
 
-/** Puntos por golpe: precisión × multiplicador de combo (hasta ×2). */
-export function puntosGolpe(calidad, combo) {
-  const base = calidad === 'perfecto' ? 100 : calidad === 'bien' ? 60 : 0;
-  const mult = 1 + Math.min(Math.max(0, combo - 1), 10) * 0.1;
-  return Math.round(base * mult);
-}
-
 /** Orden de las opciones en los carriles: carriles[k] = índice de la opción en el carril k. */
 export function asignarCarriles(nOpciones, aleatorio = Math.random) {
   const n = limitar(nOpciones, 1, 4);
@@ -94,7 +87,6 @@ export const ESQUEMAS = {
   asdf: ['KeyA', 'KeyS', 'KeyD', 'KeyF'],
   dfjk: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'],
 };
-export const NOMBRE_TECLA = { asdf: ['A', 'S', 'D', 'F'], dfjk: ['D', 'F', 'J', 'K'] };
 
 /** Esquema que corresponde a una tecla: pulsar J/K activa 'dfjk', pulsar A/S activa 'asdf'. */
 export function esquemaPorTecla(code, actual) {

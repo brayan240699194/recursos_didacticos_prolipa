@@ -16,6 +16,7 @@ test('chat: personaje por defecto, como texto o parcial', () => {
   const p = chat.personajeDe({ personaje: { avatar: '🐙', color: 'rojo' } });
   assert.equal(p.nombre, 'Sofi');
   assert.equal(p.avatar, '🐙');
+  assert.equal(chat.PERSONAJE_DEFECTO.avatar, '', 'sin emoji propio no hay mascota: se usa la inicial');
   assert.equal(p.color, chat.PERSONAJE_DEFECTO.color);
 });
 
@@ -23,14 +24,6 @@ test('chat: mensajes de ronda usan contexto o una apertura por defecto', () => {
   assert.deepEqual(chat.mensajesDeRonda({ ...R, contexto: 'Mi código no compila 😰' }, 0), ['Mi código no compila 😰', '¿2 + 2?']);
   assert.equal(chat.mensajesDeRonda(R, 1)[0], chat.APERTURAS[1]);
   assert.equal(chat.mensajesDeRonda(R, chat.APERTURAS.length)[0], chat.APERTURAS[0]);
-});
-
-test('chat: puntos premian rapidez y racha', () => {
-  assert.equal(chat.puntosChat({ fraccion: 0, racha: 1 }), 100);
-  assert.equal(chat.puntosChat({ fraccion: 1, racha: 1 }), 160);
-  assert.ok(chat.puntosChat({ fraccion: 0.5, racha: 3 }) > chat.puntosChat({ fraccion: 0.5, racha: 1 }));
-  assert.equal(chat.puntosChat({ fraccion: 0, racha: 99 }), 100 + 5 * 15);
-  assert.ok(chat.puntosChat({ fraccion: 1, racha: 1, primerIntento: false }) < 160);
 });
 
 test('chat: retraso de escritura acotado', () => {

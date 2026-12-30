@@ -7,7 +7,7 @@ import { limitar, mezclar } from '../comun/utilidades.js';
 
 export const LADO = 360;
 export const CENTRO = { x: LADO / 2, y: LADO / 2 };
-export const REFUGIO = { tam: 104, margen: 12 };
+export const REFUGIO = { tam: 112, margen: 8 };
 export const RADIO_JUGADOR = 14;
 export const VELOCIDAD = 105; // unidades por segundo (velocidad máxima del personaje)
 export const DURACION_TORMENTA = 17; // s hasta que la tormenta llega a las puertas de los refugios
@@ -72,6 +72,25 @@ export function refugioEn(pos, asignacion, cerrados = [], rects = refugios()) {
   return rects.findIndex((r, k) => asignacion[k] != null && !cerrados.includes(k) && dentroDe(pos, r));
 }
 
+/** Centro de un refugio: a donde camina el personaje cuando se toca el refugio. */
+export const centroRefugio = (rect) => ({ x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 });
+
+/**
+ * Refugio (con opción y sin cerrar) que se tocó en `punto`, con un margen de tolerancia alrededor
+ * para quien apunta con poca precisión. -1 si el toque cayó en otro lugar.
+ */
+export function refugioTocado(punto, asignacion, cerrados = [], rects = refugios(), margen = 14) {
+  return rects.findIndex(
+    (r, k) =>
+      asignacion[k] != null &&
+      !cerrados.includes(k) &&
+      punto.x >= r.x - margen &&
+      punto.x <= r.x + r.w + margen &&
+      punto.y >= r.y - margen &&
+      punto.y <= r.y + r.h + margen,
+  );
+}
+
 /** Empuja `pos` fuera de un rectángulo (por el lado más cercano). Para refugios cerrados. */
 export function sacarDe(pos, rect, r = RADIO_JUGADOR * 0.6) {
   const x0 = rect.x - r;
@@ -114,14 +133,6 @@ export function moverDireccion(pos, dir, dt, vel = VELOCIDAD) {
 export function puntoExpulsion(rect, centro = CENTRO, fraccion = 0.45) {
   const p = rect.interior;
   return { x: centro.x + (p.x - centro.x) * fraccion, y: centro.y + (p.y - centro.y) * fraccion };
-}
-
-/** Multiplicador por racha: ×1, ×1.25, ×1.5 … hasta ×2. */
-export const multiplicadorRacha = (racha) => Math.min(2, 1 + Math.max(0, racha - 1) * 0.25);
-
-/** Puntos por llegar al refugio correcto: base 100 + hasta 50 por tiempo restante, por la racha. */
-export function puntosRefugio({ fraccionRestante = 0, racha = 1 } = {}) {
-  return Math.round((100 + 50 * limitar(fraccionRestante, 0, 1)) * multiplicadorRacha(racha));
 }
 
 /** Tiempo medio (s, con un decimal) de una lista de tiempos; 0 si está vacía. */

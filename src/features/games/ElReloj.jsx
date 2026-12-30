@@ -274,7 +274,7 @@ export default function ElReloj({ actividad, onComplete }) {
               <p role="status" aria-live="assertive" className={`flex items-center justify-center gap-2 text-center text-base leading-tight font-black ${resultado.ok ? 'rl-verde' : 'rl-rojo'}`}>
                 {resultado.ok ? <Check className="size-6 shrink-0" aria-hidden="true" /> : <X className="size-6 shrink-0" aria-hidden="true" />} {resultado.texto}
               </p>
-              <p className="rl-explica rounded-xl p-2 text-center text-sm font-bold">💡 {resultado.explicacion}</p>
+              <p className="rl-explica rounded-xl p-2 text-center text-sm font-bold">{resultado.explicacion}</p>
               <AvanceAuto ref={botonSeguir} ultima={ultima} ms={msAvance(resultado.explicacion)} onAvanzar={siguiente} />
             </div>
           ) : (

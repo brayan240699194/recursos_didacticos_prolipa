@@ -7,9 +7,6 @@ import { mezclar } from '../comun/utilidades.js';
 
 export const SEP_FILA = 0.62; // distancia (en z) entre la 1.ª y la 2.ª fila de una ola
 export const INICIO_FILAS = 1.25; // la 1.ª fila sale del horizonte un poco después de empezar (deja leer)
-export const MONEDAS_OLA = 4;
-export const SEP_MONEDA = 0.08;
-export const INICIO_MONEDAS = 0.5; // las monedas llegan antes que los ítems
 
 /**
  * Normaliza los datos de la actividad: acepta `rondas` o `preguntas`, descarta rondas sin
@@ -71,19 +68,8 @@ export function resolverFila(fila, carril, correcta) {
  */
 export const pasadaQuitaVida = (pasadas) => pasadas >= 2;
 
-/** Posiciones (distancia en la pista) de las filas y de las monedas de una ola. */
-export function trazarOla(nFilas, { conMonedas = true } = {}) {
-  return {
-    filas: Array.from({ length: nFilas }, (_, k) => INICIO_FILAS + k * SEP_FILA),
-    monedas: conMonedas ? Array.from({ length: MONEDAS_OLA }, (_, k) => INICIO_MONEDAS + k * SEP_MONEDA) : [],
-  };
-}
-
-/** Carril de la fila de monedas: distinto del actual cuando se puede (invita a moverse). */
-export function carrilMonedas(actual, rng = Math.random) {
-  const otros = Array.from({ length: CARRILES }, (_, k) => k).filter((c) => c !== actual);
-  return otros[Math.floor(rng() * otros.length)];
-}
+/** Posiciones (distancia en la pista) de las filas de una ola. */
+export const trazarOla = (nFilas) => Array.from({ length: nFilas }, (_, k) => INICIO_FILAS + k * SEP_FILA);
 
 /** Distancia desde la que debe reaparecer la fila `k` (justo en el horizonte) tras «se te pasó». */
 export const distanciaParaRepetir = (posFila) => Math.max(0, posFila - 1);

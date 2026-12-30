@@ -2,7 +2,6 @@
 
 export const SEGUNDOS_OFERTA = 12; // duración constante de cada oferta flash
 export const VIDAS_OFERTA = 3;
-export const CAJA_MISTERIOSA = '🎁';
 
 /** Rondas de la actividad (acepta `preguntas` como alias) y descarta las mal formadas. */
 export function rondasDe(actividad = {}) {
@@ -24,11 +23,14 @@ export function rondasDe(actividad = {}) {
 const EMOJI_INICIAL =
   /^((?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2})(?:️|\p{Emoji_Modifier}|‍\p{Extended_Pictographic}️?)*)\s*/u;
 
-/** Separa el emoji inicial de una opción: «🔋 Batería» → { emoji: '🔋', nombre: 'Batería', misterio: false }. */
+/**
+ * Separa el emoji inicial de una opción (lo escribe el docente): «🔋 Batería» → { emoji: '🔋', nombre: 'Batería', misterio: false }.
+ * Sin emoji → { emoji: null, nombre, misterio: true } y el juego dibuja un paquete neutro.
+ */
 export function separarEmoji(texto = '') {
   const t = String(texto).trim();
   const m = t.match(EMOJI_INICIAL);
-  if (!m) return { emoji: CAJA_MISTERIOSA, nombre: t, misterio: true };
+  if (!m) return { emoji: null, nombre: t, misterio: true };
   const nombre = t.slice(m[0].length).trim();
   return { emoji: m[1], nombre: nombre || t, misterio: false };
 }
@@ -61,15 +63,6 @@ export function stockEn(item, t) {
   return Math.max(item.final, Math.ceil(item.inicial - (item.inicial - item.final) * p ** item.curva));
 }
 
-/** Puntos de una compra correcta: base + bonus por rapidez (fracción de tiempo restante) + racha. */
-export function puntosOferta({ fraccion = 0, racha = 1, primerIntento = true }) {
-  const f = Math.max(0, Math.min(1, fraccion));
-  const base = primerIntento ? 100 : 50;
-  const rapidez = Math.round(f * 50);
-  const bonoRacha = Math.min(Math.max(racha - 1, 0), 5) * 20;
-  return { base, rapidez, racha: bonoRacha, total: base + rapidez + bonoRacha };
-}
-
 /** Tecla → posición de la tarjeta (1-4 o A-D). Devuelve -1 si no corresponde. */
 export function teclaAOpcion(tecla = '', n = 4) {
   const t = String(tecla).toLowerCase();
@@ -77,12 +70,6 @@ export function teclaAOpcion(tecla = '', n = 4) {
   if (/^[1-4]$/.test(t)) k = Number(t) - 1;
   else if (/^[a-d]$/.test(t)) k = t.charCodeAt(0) - 97;
   return k >= 0 && k < n ? k : -1;
-}
-
-/** "0:09" a partir de segundos. */
-export function formatoReloj(segundos) {
-  const s = Math.max(0, Math.ceil(segundos));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
 /** Media (1 decimal) de una lista de segundos; 0 si está vacía. */

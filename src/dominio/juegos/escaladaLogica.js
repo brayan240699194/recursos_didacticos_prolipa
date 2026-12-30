@@ -10,7 +10,6 @@ import { mezclar } from '../comun/utilidades.js';
 export const VIDAS_ESCALADA = 3;
 export const RONDAS_MIN_ESCALADA = 3;
 export const TRAMOS_MAX = 10; // preguntas por partida
-export const SEG_REFERENCIA = 10; // responder antes de esto da bonus por rapidez
 
 /** Rondas válidas de la actividad (acepta `preguntas` como alias): 2 a 4 opciones y una correcta. */
 export function rondasDe(actividad = {}) {
@@ -54,11 +53,11 @@ export function armarPartida(actividad = {}, aleatorio = Math.random) {
     });
 }
 
-/** Respuesta correcta: sube un tramo (la racha y los puntos los calcula `puntosAcierto` de dominio/camara). */
+/** Respuesta correcta: sube un tramo. */
 export const subir = (altura, tramos) => Math.min(tramos, altura + 1);
 
-/** Resbalón: pierde una vida y la racha; la partida termina sin vidas. */
+/** Resbalón: pierde una vida; la partida termina sin vidas. */
 export function resbalar({ vidas }) {
   const v = Math.max(0, vidas - 1);
-  return { vidas: v, racha: 0, termina: v === 0 };
+  return { vidas: v, termina: v === 0 };
 }

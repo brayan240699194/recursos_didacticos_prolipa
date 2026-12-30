@@ -6,6 +6,8 @@ import {
   ANG_MIN,
   ESCENA,
   FUERZA_MIN,
+  HOLGURA_MAX,
+  HOLGURA_PASO,
   RADIO_PIEDRA,
   TIRON_MAX,
   alturasTorres,
@@ -14,11 +16,13 @@ import {
   circuloRect,
   construirObjetivos,
   guia,
+  holguraPorFallos,
   impacto,
+  mundoResortera,
   pasoProyectil,
   posicionTensada,
-  puntosTiro,
   simularTiro,
+  trayectoria,
   tiroDesdeArrastre,
   velocidadDeTiro,
 } from '../src/dominio/juegos/resortera.js';
@@ -136,13 +140,6 @@ test('con la potencia máxima se puede alcanzar CADA objetivo (sin atravesar a o
   }
 });
 
-test('puntosTiro premia el primer intento y la racha', () => {
-  assert.equal(puntosTiro({ intentos: 1, racha: 1 }), 150);
-  assert.ok(puntosTiro({ intentos: 3 }) < puntosTiro({ intentos: 1 }));
-  assert.ok(puntosTiro({ racha: 3 }) > puntosTiro({ racha: 1 }));
-  assert.equal(puntosTiro({ intentos: 1, racha: 99 }), 450);
-});
-
 test('alturasTorres: distintas, de 1 a 4 bloques y crecientes', () => {
   let s = 5;
   const rng = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
@@ -171,4 +168,63 @@ test('con torres crecientes, cada objetivo se alcanza con al menos un 5 % de los
     }
     cuenta.forEach((c, k) => assert.ok(c / total >= 0.05, `alturas=${alturas} objetivo ${k}: ${((c / total) * 100).toFixed(1)} %`));
   }
+});
+
+test('mundoResortera: proporción de pantalla → escena acotada que conserva alto y suelo', () => {
+  assert.equal(mundoResortera(0.5).ancho, ESCENA.ancho);
+  assert.equal(mundoResortera(10).ancho, 560);
+  assert.equal(mundoResortera(NaN).ancho, ESCENA.ancho);
+  const m = mundoResortera(1.5);
+  assert.equal(m.alto, ESCENA.alto);
+  assert.equal(m.suelo, ESCENA.suelo);
+  assert.ok(m.ancho > ESCENA.ancho && m.ancho <= 560);
+});
+
+test('en escenas más anchas cada objetivo sigue al alcance de la potencia máxima', () => {
+  for (const ancho of [480, 520, 560]) {
+    const escena = { ...ESCENA, ancho };
+    for (const n of [2, 3, 4]) {
+      const obj = construirObjetivos(n, [1, 2, 3, 4].slice(0, n), escena);
+      for (const o of obj) assert.ok(o.cartel.x >= 0 && o.cartel.x + o.cartel.w <= ancho);
+      for (let meta = 0; meta < n; meta++) {
+        let tiros = 0;
+        for (let ang = ANG_MIN; ang <= ANG_MAX; ang += 1) {
+          for (let f = FUERZA_MIN; f <= 1.0001; f += 0.02) {
+            const r = simularTiro({ angulo: ang, fuerza: f }, obj, escena);
+            if (r.tipo === 'objetivo' && r.indice === meta) tiros += 1;
+          }
+        }
+        assert.ok(tiros >= 8, `ancho=${ancho} n=${n} objetivo ${meta}: solo ${tiros} tiros`);
+      }
+    }
+  }
+});
+
+test('holguraPorFallos: crece un poco cada 2 tiros sin tocar torre y tiene tope', () => {
+  assert.equal(holguraPorFallos(0), 0);
+  assert.equal(holguraPorFallos(1), 0);
+  assert.equal(holguraPorFallos(2), HOLGURA_PASO);
+  assert.equal(holguraPorFallos(3), HOLGURA_PASO);
+  assert.equal(holguraPorFallos(99), HOLGURA_MAX);
+  assert.equal(holguraPorFallos(NaN), 0);
+});
+
+test('con holgura, un tiro que pasa rozando la torre sí la toca', () => {
+  const obj = construirObjetivos(2, [1, 2]);
+  const o = obj[0];
+  const pos = { x: o.cartel.x + o.cartel.w + RADIO_PIEDRA + 4, y: o.cartel.y + o.cartel.h / 2 };
+  assert.equal(impacto(pos, RADIO_PIEDRA, obj), -1);
+  assert.equal(impacto(pos, RADIO_PIEDRA, obj, 6), 0);
+});
+
+test('trayectoria: empieza en la resortera, termina donde choca y respeta el máximo de puntos', () => {
+  const obj = construirObjetivos(3, [1, 2, 3]);
+  const tiro = { angulo: 45, fuerza: 0.7 };
+  const pts = trayectoria(tiro, obj);
+  assert.deepEqual(pts[0], ANCLA);
+  assert.ok(pts.length > 3 && pts.length <= 70);
+  const fin = simularTiro(tiro, obj);
+  const ultimo = pts[pts.length - 1];
+  assert.ok(Math.hypot(ultimo.x - fin.pos.x, ultimo.y - fin.pos.y) < 12, 'termina donde acaba el vuelo real');
+  assert.ok(trayectoria(tiro, obj, ESCENA, { max: 5 }).length <= 5);
 });

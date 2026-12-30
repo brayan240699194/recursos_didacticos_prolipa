@@ -1,39 +1,29 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, Flame, Keyboard, Rocket, Trophy } from 'lucide-react';
+import { Check, Flag } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
-import Confetti from '../../ui/componentes/Confetti.jsx';
-import { sonar } from '../../ui/sonido.js';
-import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
+import { sonar, vibrar } from '../../ui/sonido.js';
+import { FinJuego, InicioJuego } from './comun.jsx';
+import { CSS_ESTANDAR, FilaEstandar } from './Estandar.jsx';
 import { mezclar } from '../../dominio/comun/utilidades.js';
+import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
+import { fraccionPista, msLectura } from '../../dominio/juegos/carreraLogica.js';
+import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 
-// Carrera de preguntas: tu cohete avanza con cada respuesta correcta; el rival avanza solo con el tiempo.
-// ¡Llega primero a la meta! (Mismo formato de preguntas que "opcion-multiple".)
+// Carrera de preguntas: tu marcador avanza con cada respuesta correcta; el rival avanza solo con el tiempo.
+// Llega primero a la meta. (Mismo formato de preguntas que "opcion-multiple".)
 // - Cuenta regresiva 3-2-1 antes de salir.
 // - 3 vidas: cada respuesta equivocada quita una (evita contestar al azar a toda velocidad).
-//   Mientras se muestra la corrección, el robot se detiene para que se pueda leer.
-// - Puntos: base + rapidez (contestar pronto) + racha; +300 al ganar.
+// - El rival espera mientras se lee la pregunta (`msLectura`), cuando se pulsa «Escuchar» y mientras se muestra una corrección:
+//   el niño que lee despacio no pierde sin fallar. Su avance es continuo (barra clara, sin parpadeos).
+// - Al acertar 3 veces seguidas, una frase corta de ánimo junto al marcador (el contador es interno).
+// - La puntuación es solo aciertos / total (ganar la carrera da todos los aciertos).
 // { tipo: "carrera", titulo, instruccion?, rival?: 8 (segundos que tarda el rival en avanzar), preguntas: [...] }
-// Colores con texto blanco legible (contraste ≥ 4.5:1)
-const FORMAS = [
-  { color: '#dc2626', sombra: '#991b1b', forma: '▲' },
-  { color: '#2563eb', sombra: '#1e40af', forma: '◆' },
-  { color: '#b45309', sombra: '#78350f', forma: '●' },
-  { color: '#15803d', sombra: '#14532d', forma: '■' },
-];
+//
+// Diseño (pantalla completa): la tarjeta es solo el tablero. Pista con dos carriles (barras de avance) + pregunta + respuestas, sin
+// textos de ayuda (las teclas A–D o 1–4 las dice la franja «Cómo se responde»). En horizontal, la pista y la pregunta van a la
+// izquierda y las respuestas, grandes, a la derecha; en vertical van apiladas y las respuestas se reparten el alto que sobra.
+const COLORES_OP = ['#dc2626', '#2563eb', '#d97706', '#15803d'];
 const LETRAS = ['A', 'B', 'C', 'D'];
-const SEG_RAPIDEZ = 8; // en cuántos segundos se agota el bonus por rapidez
-
-const esTactil = () =>
-  typeof window !== 'undefined' && (window.matchMedia?.('(any-pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0);
-
-function vibrar(patron) {
-  try {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(patron);
-  } catch {
-    /* sin vibración */
-  }
-}
 
 function teclaAOpcion(tecla, n) {
   const t = String(tecla || '').toLowerCase();
@@ -43,39 +33,24 @@ function teclaAOpcion(tecla, n) {
   return k >= 0 && k < n ? k : -1;
 }
 
-function Pista({ icono: Icono, nombre, avance, total, color, turbo, tropiezo, carga }) {
-  const pct = Math.min(1, avance / total) * 100;
+/** Carril de avance: una barra que se llena hasta el marcador; la del rival avanza sin saltos. */
+function Carril({ nombre, fraccion, clase, ms }) {
   return (
-    <div className="rc-pista relative h-14 overflow-hidden rounded-2xl">
-      {/* Marcas de cada paso */}
-      <div className="absolute inset-y-0 right-10 left-3 flex justify-between" aria-hidden="true">
-        {Array.from({ length: total + 1 }, (_, n) => (
-          <span key={n} className="rc-marca h-full w-0.5" />
-        ))}
+    <div className={`rc-carril ${clase}`}>
+      <span className="rc-nombre">{nombre}</span>
+      <div className="rc-via" role="progressbar" aria-label={nombre} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fraccion * 100)} style={{ '--ms': `${ms}ms` }}>
+        <span className="rc-relleno" style={{ width: `calc(var(--rc-v) + (100% - var(--rc-v)) * ${fraccion})` }} />
+        <span className="rc-marca" style={{ left: `calc((100% - var(--rc-v)) * ${fraccion})` }} />
       </div>
-      <div className="rc-meta absolute inset-y-0 right-0 w-8" aria-hidden="true" />
-      {carga != null && (
-        <div className="absolute inset-x-3 bottom-1 h-1 overflow-hidden rounded-full bg-[#0f172a]/10" aria-hidden="true">
-          <div className="h-full rounded-full bg-[#64748b] transition-[width] duration-500 ease-linear" style={{ width: `${carga * 100}%` }} />
-        </div>
-      )}
-      <div className="absolute top-1/2 transition-[left] duration-700 ease-out" style={{ left: `calc(${pct}% * 0.82)`, transform: 'translateY(-50%)' }}>
-        <span key={`t${tropiezo}`} className={`relative flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1.5 text-xs font-black text-[#ffffff] shadow ${tropiezo ? 'rc-tropiezo' : ''}`} style={{ background: color }}>
-          {turbo > 0 && <span key={`f${turbo}`} className="rc-fuego absolute top-1/2 -left-7 h-4 w-8 rounded-full" aria-hidden="true" />}
-          <span className="flex size-8 items-center justify-center rounded-full bg-[#ffffff]/25">
-            <Icono className="size-5" aria-hidden="true" />
-          </span>
-          {nombre}
-        </span>
-      </div>
+      <Flag className="rc-meta" aria-hidden="true" />
     </div>
   );
 }
 
 export default function Race({ actividad, onComplete }) {
+  const maxVidas = vidasJuego(actividad, 3); // configurable desde la plataforma (actividad.vidas)
   const total = actividad.preguntas.length;
   const segRival = actividad.rival ?? 8;
-  const tactil = useMemo(esTactil, []);
   const [fase, setFase] = useState('inicio');
   const [etapa, setEtapa] = useState('cuenta'); // cuenta | jugar
   const [cuenta, setCuenta] = useState(3);
@@ -84,22 +59,18 @@ export default function Race({ actividad, onComplete }) {
   const [i, setI] = useState(0);
   const [yo, setYo] = useState(0);
   const [rival, setRival] = useState(0);
-  const [vidas, setVidas] = useState(3);
+  const [vidas, setVidas] = useState(maxVidas);
   const [aciertos, setAciertos] = useState(0);
   const [fallos, setFallos] = useState(0);
-  const [puntos, setPuntos] = useState(0);
-  const [combo, setCombo] = useState(0);
-  const [mejorRacha, setMejorRacha] = useState(0);
   const [eleccion, setEleccion] = useState(null);
-  const [aviso, setAviso] = useState(null); // { tipo, texto }
-  const [turbo, setTurbo] = useState(0);
-  const [tropiezo, setTropiezo] = useState(0);
-  const [confeti, setConfeti] = useState(0);
+  const [aviso, setAviso] = useState(null); // { tipo, texto }: solo el cierre de la carrera
+  const [seguidas, setSeguidas] = useState(0);
+  const [animo, setAnimo] = useState('');
   const p = preguntas[i % total];
   // Las opciones se barajan en cada pregunta (la correcta no siempre queda en el mismo lugar)
   const opciones = useMemo(() => mezclar(p.opciones.map((texto, k) => ({ texto, k }))), [p, i]);
-  const pausaRival = useRef(false);
-  const inicioPregunta = useRef(0);
+  const pausaRival = useRef(false); // corrección en pantalla
+  const esperaHasta = useRef(0); // lectura o escucha de la pregunta (marca de tiempo)
   const timers = useRef(new Set());
   const esperar = (fn, ms) => {
     const id = setTimeout(() => {
@@ -116,7 +87,6 @@ export default function Race({ actividad, onComplete }) {
     if (cuenta <= 0) {
       sonar('luz');
       setEtapa('jugar');
-      inicioPregunta.current = performance.now();
       return undefined;
     }
     sonar('paso');
@@ -124,25 +94,29 @@ export default function Race({ actividad, onComplete }) {
     return () => clearTimeout(t);
   }, [fase, etapa, cuenta]);
 
-  // Cada pregunta nueva reinicia el reloj del bonus por rapidez
+  // Cada pregunta nueva da tiempo de lectura al estudiante: el rival espera
   useEffect(() => {
-    inicioPregunta.current = performance.now();
-  }, [i]);
+    if (fase === 'juego' && etapa === 'jugar') esperaHasta.current = performance.now() + msLectura(p.pregunta);
+  }, [fase, etapa, i, p]);
+  const escuchando = () => {
+    esperaHasta.current = Math.max(esperaHasta.current, performance.now() + msLectura(p.pregunta));
+  };
 
-  // El rival avanza con el tiempo (se detiene mientras se lee una corrección)
+  // El rival avanza con el tiempo, en pasos pequeños (se detiene al leer, al escuchar, con una corrección o con la pestaña oculta)
+  const msPaso = (segRival * 1000) / 4;
   useEffect(() => {
     if (fase !== 'juego' || etapa !== 'jugar') return undefined;
     const id = setInterval(() => {
-      if (!pausaRival.current) setRival((r) => r + 0.25);
-    }, (segRival * 1000) / 4);
+      if (document.hidden || pausaRival.current || performance.now() < esperaHasta.current) return;
+      setRival((r) => r + 0.25);
+    }, msPaso);
     return () => clearInterval(id);
-  }, [fase, etapa, segRival, partida]);
+  }, [fase, etapa, msPaso, partida]);
 
   const terminado = yo >= total || rival >= total || vidas <= 0;
   useEffect(() => {
     if (fase === 'juego' && terminado) {
-      if (yo >= total) setConfeti((c) => c + 1);
-      setAviso(yo >= total ? { tipo: 'ok', texto: '¡Meta! 🏁' } : vidas <= 0 ? { tipo: 'mal', texto: '¡Se acabaron las vidas!' } : { tipo: 'mal', texto: '¡El robot llegó a la meta!' });
+      setAviso(yo >= total ? { tipo: 'ok', texto: '¡Meta!' } : vidas <= 0 ? { tipo: 'mal', texto: '¡Se acabaron las vidas!' } : { tipo: 'mal', texto: 'El rival llegó a la meta' });
       const t = setTimeout(() => setFase('fin'), 900);
       return () => clearTimeout(t);
     }
@@ -152,37 +126,29 @@ export default function Race({ actividad, onComplete }) {
   const responder = (k) => {
     if (eleccion !== null || fase !== 'juego' || etapa !== 'jugar' || terminado) return;
     setEleccion(k);
-    if (k === p.correcta) {
-      const s = (performance.now() - inicioPregunta.current) / 1000;
-      const c = combo + 1;
-      const rapidez = Math.max(0, Math.round(50 * (1 - s / SEG_RAPIDEZ)));
-      const extra = c > 1 ? Math.min(c, 5) * 25 : 0;
-      const ganados = 100 + rapidez + extra;
-      sonar('moneda');
+    const ok = k === p.correcta;
+    const seg = seguidasTras(seguidas, ok);
+    setSeguidas(seg);
+    if (ok) {
+      const frase = animoPorSeguidas(seg);
+      setAnimo(frase);
+      sonar('whoosh'); sonar('moneda');
       esperar(() => sonar('correcto'), 100);
-      vibrar([30, 30, 60]);
-      setCombo(c);
-      setMejorRacha((m) => Math.max(m, c));
+      vibrar(40);
       setYo((y) => y + 1);
       setAciertos((a) => a + 1);
-      setPuntos((x) => x + ganados);
-      setTurbo((t) => t + 1);
-      if (c >= 3 && c % 3 === 0) setConfeti((n) => n + 1);
-      setAviso({ tipo: 'ok', texto: `¡Turbo!${p.explicacion ? ` · ${p.explicacion}` : ''}` });
       esperar(() => {
         setEleccion(null);
+        setAnimo('');
         setI((n) => n + 1);
-      }, 550);
+      }, frase ? 1000 : 550);
     } else {
       sonar('incorrecto');
-      vibrar([100, 50, 100]);
-      setCombo(0);
+      vibrar([90, 50, 90]);
       setFallos((f) => f + 1);
-      setTropiezo((t) => t + 1);
       const v = vidas - 1;
       setVidas(v);
       pausaRival.current = true;
-      setAviso({ tipo: 'mal', texto: `${v <= 0 ? '¡Sin vidas!' : '−1 vida.'} La respuesta era «${p.opciones[p.correcta]}».` });
       if (v > 0)
         esperar(() => {
           pausaRival.current = false;
@@ -219,16 +185,13 @@ export default function Race({ actividad, onComplete }) {
     setI(0);
     setYo(0);
     setRival(0);
-    setVidas(3);
+    setVidas(maxVidas);
     setAciertos(0);
     setFallos(0);
-    setPuntos(0);
-    setCombo(0);
-    setMejorRacha(0);
     setEleccion(null);
     setAviso(null);
-    setTurbo(0);
-    setTropiezo(0);
+    setSeguidas(0);
+    setAnimo('');
     setPartida((n) => n + 1);
     empezar();
   };
@@ -236,11 +199,11 @@ export default function Race({ actividad, onComplete }) {
   if (fase === 'inicio')
     return (
       <InicioJuego
-        icono={Rocket}
+        icono={Flag}
         titulo={actividad.titulo || 'Carrera de preguntas'}
-        instruccion={actividad.instruccion || 'Cada respuesta correcta acerca tu cohete a la meta. ¡Gánale al robot!'}
+        instruccion={actividad.instruccion || 'Cada respuesta correcta te acerca a la meta. Llega antes que el rival. Toca la respuesta o pulsa su tecla (A–D o 1–4).'}
         color="#c2410c"
-        reglas={[`${total} pasos hasta la meta`, `El rival avanza cada ${segRival} s`, '3 vidas', 'Rápido = más puntos']}
+        reglas={[`${total} pasos hasta la meta`, `El rival avanza cada ${segRival} s`, `${maxVidas} vidas`, 'Teclas A–D o 1–4']}
         onJugar={empezar}
       />
     );
@@ -251,129 +214,161 @@ export default function Race({ actividad, onComplete }) {
       <FinJuego
         aciertos={gane ? total : Math.min(aciertos, total)}
         total={total}
-        puntos={puntos + (gane ? 300 : 0)}
-        mensaje={gane ? `¡Ganaste la carrera! 🏁${mejorRacha > 2 ? ` Mejor racha: ${mejorRacha}.` : ''}` : vidas <= 0 ? '¡Se acabaron las vidas! ¡Revancha!' : 'El robot llegó primero… ¡revancha!'}
+        mensaje={gane ? '¡Ganaste la carrera!' : vidas <= 0 ? 'Se acabaron las vidas. Puedes intentarlo de nuevo.' : 'El rival llegó primero. Puedes intentarlo de nuevo.'}
         onRepetir={reiniciar}
         onContinuar={() =>
-          onComplete({ aciertos: gane ? total : Math.min(aciertos, total), total, detalle: { gane, puntos: puntos + (gane ? 300 : 0), mejorRacha, fallos, vidas } })
+          onComplete({ aciertos: gane ? total : Math.min(aciertos, total), total, detalle: { gane, fallos, vidas } })
         }
       />
     );
   }
 
-  const rivalPasos = Math.floor(rival);
-  const ventaja = yo - rivalPasos;
   const mostrar = eleccion !== null;
 
   return (
-    <div className="tarjeta ki-carrera">
-      <style>{cssMarcoInfantil('ki-carrera', PALETAS.naranja)}</style>
-      <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={vidas} combo={combo} progreso={`${yo}/${total}`} />
-      <div className="rc-circuito relative space-y-2 rounded-3xl p-3">
-        <Pista icono={Rocket} nombre="Tú" avance={yo} total={total} color="#c2410c" turbo={turbo} tropiezo={tropiezo} />
-        <Pista icono={Bot} nombre="Robot" avance={rivalPasos} total={total} color="#475569" carga={etapa === 'jugar' ? rival % 1 : 0} />
+    <div className="tarjeta rc">
+      <h2 className="sr-only">{actividad.titulo || 'Carrera de preguntas'}</h2>
+      <div className="rc-grid">
+        <section className="rc-circuito" aria-label={`Vas en el paso ${yo} de ${total}`}>
+          <div className="rc-hud">
+            <FilaEstandar hechas={yo} total={total} vidas={vidas} maxVidas={maxVidas} etiqueta={`Vas en el paso ${yo} de ${total}`}>
+              <span className="rc-animo" role="status" aria-live="polite">
+                {animo}
+              </span>
+            </FilaEstandar>
+          </div>
+          <Carril nombre="Tú" fraccion={fraccionPista(yo, total)} clase="rc-yo" ms={700} />
+          <Carril nombre="Rival" fraccion={fraccionPista(rival, total)} clase="rc-robot" ms={msPaso} />
+        </section>
+
+        <section className="std-pregunta rc-pregunta">
+          <span className="inline-flex" onClickCapture={escuchando}>
+            <BotonEscuchar texto={p.pregunta} lang={actividad.idioma} etiqueta="Escuchar pregunta" className="std-oir" />
+          </span>
+          <h2 key={i} className="rc-texto rc-entra">
+            {p.pregunta}
+          </h2>
+          {mostrar && eleccion !== p.correcta && p.explicacion && <p className="rc-explica rc-entra">{p.explicacion}</p>}
+        </section>
+
+        <div className="rc-opciones" role="group" aria-label="Respuestas">
+          {opciones.map(({ texto: op, k }, pos) => {
+            const bien = k === p.correcta;
+            const elegida = eleccion === k;
+            return (
+              <button
+                key={`${i}-${k}`}
+                type="button"
+                onClick={() => responder(k)}
+                disabled={mostrar || etapa !== 'jugar'}
+                aria-label={`${LETRAS[pos]}: ${op}`}
+                className={`rc-op ${mostrar && !bien ? 'rc-apaga' : ''} ${mostrar && bien ? 'rc-bien' : ''} ${elegida && !bien ? 'rc-mal' : ''}`}
+                style={{ '--k': COLORES_OP[pos % COLORES_OP.length] }}
+              >
+                <span className="rc-icono" aria-hidden="true">
+                  {mostrar && bien ? <Check strokeWidth={3.5} /> : LETRAS[pos]}
+                </span>
+                <span className="rc-op-texto">{op}</span>
+              </button>
+            );
+          })}
+        </div>
+
         {etapa === 'cuenta' && (
-          <div className="absolute inset-0 flex items-center justify-center rounded-3xl bg-[#0f172a]/45" aria-live="assertive">
-            <span key={cuenta} className="rc-cuenta text-6xl font-black text-[#ffffff] [text-shadow:0_3px_0_#0f172a]">
+          <div className="rc-cuenta-caja" aria-live="assertive">
+            <span key={cuenta} className="rc-cuenta">
               {cuenta > 0 ? cuenta : '¡Ya!'}
             </span>
           </div>
         )}
-      </div>
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
-        <span className={`chip ${ventaja > 0 ? 'bg-emerald-100 text-emerald-800' : ventaja < 0 ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-suave'}`}>
-          {ventaja > 0 ? `¡Le llevas ${ventaja} ${ventaja === 1 ? 'paso' : 'pasos'}!` : ventaja < 0 ? `El robot te lleva ${-ventaja}` : 'Empatados'}
-        </span>
-        {combo > 1 && (
-          <span key={combo} className="chip animate-pop bg-orange-100 text-orange-800">
-            <Flame className="size-4" aria-hidden="true" /> ¡{combo} seguidas!
-          </span>
+        {aviso && (
+          <p role="status" aria-live="assertive" className={`rc-toast ${aviso.tipo === 'ok' ? 'rc-toast-ok' : 'rc-toast-mal'}`}>
+            {aviso.texto}
+          </p>
         )}
       </div>
-
-      <div className="ki-consigna mt-4 flex items-start gap-3">
-        <BotonEscuchar texto={p.pregunta} lang={actividad.idioma} etiqueta="Escuchar pregunta" />
-        <p key={i} className="rc-entra text-xl font-black sm:text-2xl">
-          {p.pregunta}
-        </p>
-      </div>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {opciones.map(({ texto: op, k }, pos) => {
-          const f = FORMAS[pos % FORMAS.length];
-          const bien = k === p.correcta;
-          const elegida = eleccion === k;
-          return (
-            <button
-              key={`${i}-${k}`}
-              type="button"
-              onClick={() => responder(k)}
-              disabled={mostrar || etapa !== 'jugar'}
-              aria-label={`${tactil ? '' : `${LETRAS[pos]}: `}${op}`}
-              className={`relative flex min-h-16 items-center gap-3 rounded-2xl px-4 py-3 text-left text-lg font-extrabold text-[#ffffff] shadow-[0_5px_0_0_var(--rc-sombra)] transition active:translate-y-1 active:shadow-none disabled:cursor-default ${
-                mostrar && !bien ? 'opacity-35' : ''
-              } ${mostrar && bien ? 'rc-bien ring-4 ring-emerald-300' : ''} ${elegida && !bien ? 'animate-temblor ring-4 ring-rose-400 opacity-80!' : ''}`}
-              style={{ background: f.color, '--rc-sombra': f.sombra }}
-            >
-              <span className="text-2xl" aria-hidden="true">
-                {mostrar && bien ? <Trophy className="size-6" /> : f.forma}
-              </span>
-              <span className="flex-1">{op}</span>
-              {!tactil && (
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#ffffff]/25 text-sm font-black" aria-hidden="true">
-                  {LETRAS[pos]}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      <p
-        role="status"
-        aria-live="assertive"
-        className={`mt-3 min-h-7 text-center text-base font-black sm:text-lg ${aviso?.tipo === 'ok' ? 'rc-verde' : aviso?.tipo === 'mal' ? 'rc-rojo' : 'text-suave'}`}
-      >
-        {aviso?.texto || ''}
-      </p>
-      {mostrar && eleccion !== p.correcta && p.explicacion && (
-        <p className="rc-entra mt-2 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900">💡 {p.explicacion}</p>
-      )}
-      {!tactil && (
-        <p className="mt-1 flex items-center justify-center gap-1.5 text-xs font-bold text-suave">
-          <Keyboard className="size-4" aria-hidden="true" /> Teclas: A-{LETRAS[opciones.length - 1]} o 1-{opciones.length}
-        </p>
-      )}
-
+      <style>{CSS_ESTANDAR}</style>
       <style>{ESTILOS}</style>
     </div>
   );
 }
 
 const ESTILOS = `
-.rc-circuito { background: linear-gradient(90deg, #ffedd5, #fef3c7 50%, #d1fae5); border: 2px solid #fb923c; box-shadow: 0 11px 24px -9px #c2410c; }
-:root.oscuro .rc-circuito { background: linear-gradient(90deg, #2a1708, #2a2410 50%, #0b2a20); border-color: #c2410c; box-shadow: 0 11px 24px -9px #7c2d12; }
-.rc-pista { background: #475569; box-shadow: inset 0 -4px 0 #334155; }
-:root.oscuro .rc-pista { background: #1e293b; box-shadow: inset 0 -4px 0 #0f172a; }
-.rc-marca { background: repeating-linear-gradient(#ffffff55 0 6px, transparent 6px 12px); }
-.rc-meta { background: repeating-conic-gradient(#0f172a 0 25%, #ffffff 0 50%) 0 0 / 12px 12px; }
-.rc-verde { color: #047857; }
-.rc-rojo { color: #b91c1c; }
-:root.oscuro .rc-verde { color: #6ee7b7; }
-:root.oscuro .rc-rojo { color: #fca5a5; }
-@keyframes rc-fuego { 0% { opacity: 1; transform: translateY(-50%) scaleX(1.4) } 100% { opacity: 0; transform: translateY(-50%) scaleX(.4) } }
-.rc-fuego { background: linear-gradient(90deg, #fde04700, #fde047, #f97316); animation: rc-fuego .9s ease-out forwards; transform-origin: right center; }
-@keyframes rc-tropiezo { 0%, 100% { transform: rotate(0) } 25% { transform: rotate(-12deg) translateY(3px) } 60% { transform: rotate(8deg) } }
-.rc-tropiezo { animation: rc-tropiezo .55s ease-in-out; }
-@keyframes rc-cuenta { 0% { transform: scale(2); opacity: 0 } 30% { transform: scale(1); opacity: 1 } 100% { transform: scale(.9); opacity: .9 } }
-.rc-cuenta { animation: rc-cuenta .7s ease-out; }
-@keyframes rc-bien { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.04) } }
-.rc-bien { animation: rc-bien .4s ease-out; }
+/* Tarjeta: llena el alto libre; el tablero es lo único que se ve (en la vista previa y en la evaluación queda transparente). */
+.modo-juego > .tarjeta.rc { --alto-juego: calc(100dvh - 7.5rem); height: var(--alto-juego) !important; min-height: 0 !important; display: flex !important; flex-direction: column; justify-content: stretch !important; overflow: hidden; padding: .45rem; border-radius: 1.6rem; }
+.ajuste-caja > .modo-juego > .tarjeta.rc { height: 100% !important; }
+@media (orientation: landscape) and (max-height: 500px) { .modo-juego > .tarjeta.rc { --alto-juego: calc(100dvh - 3.5rem); } }
+.tarjeta.rc { --std-color: #c2410c; background: #fff7ed; border: 2px solid #fed7aa; }
+:root.oscuro .tarjeta.rc { background: #1f1a17; border-color: #9a3412; }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta.rc { background: transparent !important; border: 0 !important; max-width: none !important; padding: .25rem; }
+
+.rc-grid { position: relative; flex: 1; min-height: 0; display: grid; gap: .55rem; container-type: size; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "pista" "pregunta" "opciones"; }
+@media (orientation: landscape) and (min-width: 600px) {
+  .rc-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "pista opciones" "pregunta opciones"; gap: .6rem .8rem; }
+}
+
+/* Pista: dos carriles */
+.rc-circuito { grid-area: pista; display: flex; flex-direction: column; gap: .4rem; padding: .5rem .6rem .6rem; border-radius: 1.4rem; background: #ffffffcc; box-shadow: inset 0 0 0 2px #fed7aa; }
+:root.oscuro .rc-circuito { background: #ffffff0d; box-shadow: inset 0 0 0 2px #9a3412; }
+.rc-hud { flex: none; }
+.rc-animo { flex: 1; min-width: 0; text-align: center; font-weight: 900; font-size: .95rem; color: #047857; min-height: 1.4em; }
+:root.oscuro .rc-animo { color: #6ee7b7; }
+.rc-carril { --rc-v: clamp(1.9rem, 8cqh, 2.6rem); position: relative; display: flex; align-items: center; gap: .5rem; height: calc(var(--rc-v) + .3rem); }
+.rc-nombre { flex: none; width: 3rem; font-size: .9rem; font-weight: 900; color: #475569; }
+:root.oscuro .rc-nombre { color: #cbd5e1; }
+.rc-via { position: relative; flex: 1; height: 100%; margin-left: 3px; border-radius: 999px; background: #e2e8f0; box-shadow: inset 0 0 0 2px #cbd5e1; }
+:root.oscuro .rc-via { background: #273449; box-shadow: inset 0 0 0 2px #334155; }
+.rc-relleno { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; transition: width var(--ms, .7s) linear; }
+.rc-marca { position: absolute; top: 0; width: var(--rc-v); height: 100%; border-radius: 50%; background: #ffffff; box-shadow: 0 0 0 3px var(--rc-c); transition: left var(--ms, .7s) linear; }
+.rc-yo { --rc-c: #c2410c; }
+.rc-robot { --rc-c: #475569; }
+.rc-yo .rc-relleno { background: #c2410c; }
+.rc-robot .rc-relleno { background: #475569; }
+:root.oscuro .rc-robot .rc-relleno { background: #94a3b8; }
+:root.oscuro .rc-robot { --rc-c: #94a3b8; }
+.rc-meta { flex: none; width: 1.4rem; height: 1.4rem; color: #0f172a; }
+:root.oscuro .rc-meta { color: #f1f5f9; }
+
+/* Pregunta */
+.rc-pregunta { grid-area: pregunta; flex-wrap: wrap; align-content: center; padding: .5rem .7rem .5rem .5rem; border-radius: 1.4rem; }
+.rc-pregunta .rc-texto { flex: 1 1 10rem; margin: 0; font-weight: 800; line-height: 1.25; text-wrap: auto; font-size: clamp(1.1rem, min(5cqw, 3.4cqh + 2cqw), 2.1rem); }
+.rc-explica { flex-basis: 100%; margin: 0; border-radius: .9rem; background: #ffffff; color: #7c2d12; padding: .4rem .7rem; font-size: clamp(.85rem, 2.6cqw, 1.05rem); font-weight: 700; line-height: 1.3; }
+@media (orientation: landscape) and (min-width: 600px) { .rc-pregunta .rc-texto { font-size: clamp(1.3rem, min(3.8cqw, 9cqh), 2.9rem); } }
+
+/* Respuestas: se reparten todo el alto que sobra */
+.rc-opciones { grid-area: opciones; min-height: 0; display: grid; gap: .55rem; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(3.4rem, 1fr); }
+@media (min-width: 560px) { .rc-opciones { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (orientation: landscape) and (min-width: 600px) { .rc-opciones { grid-template-columns: minmax(0, 1fr); } }
+@media (orientation: landscape) and (min-width: 1100px) and (min-height: 480px) { .rc-opciones { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.rc-op { --k: #2563eb; position: relative; display: flex; align-items: center; gap: .7rem; min-height: 3.4rem; padding: .4rem .8rem; border-radius: 1.2rem; text-align: left; cursor: pointer; color: var(--color-tinta, #0f172a);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--k) 10%, #ffffff), #ffffff); border: 2px solid color-mix(in srgb, var(--k) 45%, transparent); transition: transform .15s, box-shadow .15s, opacity .2s, border-color .15s; }
+:root.oscuro .rc-op { background: linear-gradient(160deg, color-mix(in srgb, var(--k) 18%, #1f2937), #1f2937); color: #f1f5f9; }
+.rc-op:not(:disabled):hover { transform: translateY(-2px); border-color: var(--k); }
+.rc-op:not(:disabled):active { transform: translateY(1px) scale(.98); box-shadow: none; }
+.rc-op:disabled { cursor: default; }
+.rc-icono { flex: none; display: grid; place-items: center; width: clamp(2rem, 9cqh, 2.8rem); aspect-ratio: 1; border-radius: 50%; background: var(--k); color: #ffffff; font-weight: 900; font-size: 1.05rem; }
+.rc-icono svg { width: 62%; height: 62%; }
+.rc-op-texto { flex: 1; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; font-size: clamp(1rem, min(4.4cqw, 4.4cqh), 1.5rem); }
+@media (orientation: landscape) and (min-width: 600px) { .rc-op-texto { font-size: clamp(1.05rem, min(2.6cqw, 6cqh), 1.7rem); } }
+.rc-op.rc-bien { background: linear-gradient(150deg, #059669, #047857); border-color: #047857; color: #ffffff; opacity: 1; }
+.rc-op.rc-bien .rc-icono { background: #ffffff33; }
+.rc-op.rc-mal { background: linear-gradient(150deg, #fecdd3, #fda4af); border-color: #e11d48; color: #881337; animation: rc-temblor .4s ease-in-out; opacity: 1; }
+:root.oscuro .rc-op.rc-mal { background: linear-gradient(150deg, #4c0519, #881337); color: #ffe4e6; }
+.rc-op.rc-apaga:not(.rc-mal) { opacity: .4; box-shadow: none; }
+@keyframes rc-temblor { 0%, 100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
 @keyframes rc-entra { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 .rc-entra { animation: rc-entra .25s ease-out; }
+
+/* Cuenta regresiva y cierre */
+.rc-cuenta-caja { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; border-radius: 1.4rem; background: #0f172a66; }
+.rc-cuenta { font-size: clamp(4rem, 30cqmin, 9rem); font-weight: 900; color: #ffffff; animation: rc-cuenta .7s ease-out; }
+@keyframes rc-cuenta { 0% { transform: scale(2); opacity: 0 } 30% { transform: scale(1); opacity: 1 } 100% { transform: scale(.9); opacity: .9 } }
+.rc-toast { position: absolute; z-index: 6; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: .6rem 1.4rem; border-radius: 999px; font-weight: 900; font-size: clamp(1.1rem, 5cqw, 1.9rem); background: #ffffff; box-shadow: 0 0 0 2px #e2e8f0; animation: rc-entra .25s ease-out; }
+.rc-toast-ok { color: #047857; }
+.rc-toast-mal { color: #b91c1c; }
+@media (max-width: 640px) { .tarjeta.rc { padding: .3rem; } }
 @media (prefers-reduced-motion: reduce) {
-  .rc-fuego, .rc-tropiezo, .rc-cuenta, .rc-bien, .rc-entra { animation: none; }
-  .rc-fuego { opacity: 0; }
+  .rc-cuenta, .rc-mal, .rc-entra, .rc-toast { animation: none; }
+  .rc-relleno, .rc-marca { transition: none; }
 }
 `;

@@ -132,7 +132,7 @@ export const GENERADORES = {
   'pesca': {
     grupo: 'Juegos', icono: '🎣', nombre: 'Pesca submarina', sub: 'Toca a tiempo para pescar la respuesta', unidad: 'rondas',
     ...juegoPreguntas('pesca', { maxLargo: 18, campo: 'rondas', extra: 'Preguntas muy cortas para niños pequeños; las opciones pueden llevar un emoji.' }),
-    armar: (j, ctx) => ({ ...juegoPreguntas('pesca', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Toca la pantalla en el momento justo para pescar el pez con la respuesta correcta.' }),
+    armar: (j, ctx) => ({ ...juegoPreguntas('pesca', { maxLargo: 18, campo: 'rondas' }).armar(j, ctx), instruccion: 'Mueve el anzuelo hasta el pez con la respuesta correcta y tócalo para pescarlo.' }),
   },
   'alimenta': {
     grupo: 'Juegos', icono: '👾', nombre: 'Alimenta al monstruo', sub: 'Arrastra a su boca la comida correcta', unidad: 'rondas',

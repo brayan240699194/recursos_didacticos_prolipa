@@ -169,3 +169,32 @@ test('hablar no mueve el barco; soplar sí', () => {
   assert.equal(r.voz, false);
   assert.ok(r.fuerza > 0.5);
 });
+
+test('tableroRio: el río llena la pantalla vertical u horizontal y los muelles caben en él', async () => {
+  const { tableroRio, puntoRio, posicionesMuelles } = await import('../src/dominio/juegos/soplido.js');
+  for (const [cw, ch] of [[390, 640], [360, 520], [740, 250], [1000, 540], [1366, 520], [900, 900]]) {
+    const t = tableroRio(cw, ch);
+    assert.equal(t.vertical, cw / ch < 0.95);
+    assert.ok(Math.abs(t.ancho / t.alto - cw / ch) < 0.01 || t.largo === 400, `${cw}×${ch}: forma del dibujo`);
+    assert.ok(t.largo >= 400 && t.k >= 1, 'el río nunca se encoge (los carteles no se montan)');
+    assert.ok(t.orilla >= 20, 'hay orilla para los carteles');
+    for (const u of [RIO.inicio, RIO.fin, ...posicionesMuelles(4)]) {
+      const p = puntoRio(t, u, t.cruce / 2);
+      assert.ok(p.x >= 0 && p.x <= t.ancho && p.y >= 0 && p.y <= t.alto, 'el punto cae dentro del dibujo');
+    }
+  }
+  // en vertical, la salida queda abajo y la meta arriba
+  const v = tableroRio(390, 640);
+  assert.ok(puntoRio(v, RIO.inicio, 100).y > puntoRio(v, RIO.fin, 100).y);
+});
+
+test('un soplido breve da un empuje y el barco sigue deslizándose hasta detenerse', () => {
+  let s = { x: RIO.inicio, v: 0 };
+  for (let i = 0; i < 18; i++) s = pasoBarco(s, 0.72, 0.016); // ~0,3 s de soplido (un toque breve en el botón)
+  const alSoltar = s.x;
+  assert.ok(s.v > 20, 'sale con velocidad');
+  for (let i = 0; i < 400; i++) s = pasoBarco(s, 0, 0.016);
+  assert.equal(s.v, 0);
+  assert.ok(s.x - alSoltar > 15, `sigue deslizándose tras soltar (${(s.x - alSoltar).toFixed(1)})`);
+  assert.ok(s.x < RIO.fin - 60, 'un toque breve no cruza todo el río');
+});

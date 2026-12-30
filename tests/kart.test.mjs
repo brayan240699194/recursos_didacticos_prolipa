@@ -2,9 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   INICIO_FILAS,
-  MONEDAS_OLA,
   SEP_FILA,
-  carrilMonedas,
   distanciaParaRepetir,
   filaTieneCorrecta,
   normalizarRondas,
@@ -75,11 +73,6 @@ test('resolver una fila', () => {
 test('reglas: la 1.ª pasada es gratis; posiciones de la ola', () => {
   assert.equal(pasadaQuitaVida(1), false);
   assert.equal(pasadaQuitaVida(2), true);
-  const ola = trazarOla(2);
-  assert.deepEqual(ola.filas, [INICIO_FILAS, INICIO_FILAS + SEP_FILA]);
-  assert.equal(ola.monedas.length, MONEDAS_OLA);
-  assert.ok(Math.max(...ola.monedas) < ola.filas[0], 'las monedas llegan antes que los ítems');
-  assert.deepEqual(trazarOla(1, { conMonedas: false }).monedas, []);
+  assert.deepEqual(trazarOla(2), [INICIO_FILAS, INICIO_FILAS + SEP_FILA]);
   assert.equal(distanciaParaRepetir(INICIO_FILAS + SEP_FILA), INICIO_FILAS + SEP_FILA - 1);
-  for (let s = 1; s < 20; s++) assert.notEqual(carrilMonedas(1, semilla(s)), 1);
 });

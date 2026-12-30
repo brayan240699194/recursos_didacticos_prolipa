@@ -2,14 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, Keyboard, Minus, Plus, X } from 'lucide-react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
-import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
 import { AvanceAuto, FinJuego, InicioJuego, Marcador, msAvance } from './comun.jsx';
+import { CSS_ESTANDAR, FilaEstandar } from './Estandar.jsx';
 import { INTENTOS_RONDA, puntosRonda } from '../../dominio/juegos/rondasComun.js';
+import { animoPorSeguidas } from '../../dominio/comun/animo.js';
 
 // Marco común de los juegos «de rondas». Se ocupa de todo lo que se repite:
 //   inicio → rondas (2 intentos, pista tras el primer error, explicación al terminar) → resultados,
-//   marcador, puntos y racha, confeti, teclado (Enter avanza) y un diseño sin scroll:
+//   marcador, teclado (Enter avanza) y un diseño sin scroll:
 //   escenario a la izquierda y controles a la derecha (celular vertical: uno debajo del otro).
 //
 // Cada juego solo aporta (objeto `juego`):
@@ -45,7 +46,6 @@ export default function MarcoRondas({ juego, onComplete }) {
   const [racha, setRacha] = useState(0);
   const [mejorRacha, setMejorRacha] = useState(0);
   const [fallos, setFallos] = useState(0);
-  const [confeti, setConfeti] = useState(0);
   const botonSeguir = useRef(null);
 
   const ronda = rondas[i];
@@ -65,10 +65,9 @@ export default function MarcoRondas({ juego, onComplete }) {
     if (s.intento === 1) setAciertos((a) => a + 1);
     setRacha(nuevaRacha);
     setMejorRacha((m) => Math.max(m, nuevaRacha));
-    if (nuevaRacha >= 3 && nuevaRacha % 3 === 0) setConfeti((c) => c + 1);
     sonar('correcto');
     vibrar([30, 30, 60]);
-    setS((x) => ({ ...x, aviso: null, resultado: { ok: true, texto: `¡Correcto!${nuevaRacha > 1 ? ` · ${nuevaRacha} seguidas` : ''}`, explicacion: juego.explicacion(ronda) } }));
+    setS((x) => ({ ...x, aviso: null, resultado: { ok: true, texto: animoPorSeguidas(nuevaRacha) || '¡Correcto!', explicacion: juego.explicacion(ronda) } }));
   };
 
   const perder = () => {
@@ -150,7 +149,7 @@ export default function MarcoRondas({ juego, onComplete }) {
         aciertos={aciertos}
         total={rondas.length}
         puntos={puntos}
-        mensaje={aciertos === rondas.length ? `¡Todas bien!${mejorRacha > 2 ? ` Mejor racha: ${mejorRacha}.` : ''}` : undefined}
+        mensaje={aciertos === rondas.length ? '¡Todas bien!' : undefined}
         onRepetir={reiniciar}
         onContinuar={() => onComplete({ aciertos, total: rondas.length, detalle: { puntos, mejorRacha, fallos, ...(juego.detalle || {}) } })}
       />
@@ -178,21 +177,41 @@ export default function MarcoRondas({ juego, onComplete }) {
   };
 
   return (
-    <div className={`tarjeta mj ${juego.clase || ''}`} style={{ '--mj-acento': juego.color }} key={partida}>
-      <Confetti key={confeti} activo={confeti > 0} />
-      <div className="mj-marcador [&>div]:mb-2!">
-        <Marcador puntos={puntos} combo={racha} progreso={`${i + 1}/${rondas.length}`} />
-      </div>
+    <div className={`tarjeta mj ${juego.clase || ''}`} style={{ '--mj-acento': juego.color, ...(juego.estandar ? { '--std-color': juego.estandar } : null) }} key={partida}>
+      {juego.estandar ? (
+        // Estándar visual de las plantillas (opt-in con `juego.estandar` = color): avance en segmentos y cinta de pregunta con parlante a la izquierda.
+        <>
+          <style>{CSS_ESTANDAR}</style>
+          <div className="mj-fila-std">
+            <FilaEstandar hechas={i} total={rondas.length} etiqueta={`Ejercicio ${i + 1} de ${rondas.length}`} />
+          </div>
+          <div className="std-pregunta mj-pregunta-std">
+            <BotonEscuchar texto={juego.voz ? juego.voz(ronda) : juego.pregunta(ronda)} lang={juego.lang || 'es-EC'} etiqueta="Escuchar la pregunta" className="std-oir" />
+            <h2>{juego.pregunta(ronda)}</h2>
+            {!juego.sinIntentos && (
+              <span className="mj-intento-std tabular-nums" aria-label={`Intento ${s.intento} de ${INTENTOS_RONDA}`}>
+                Intento {Math.min(s.intento, INTENTOS_RONDA)}/{INTENTOS_RONDA}
+              </span>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="mj-marcador [&>div]:mb-2!">
+            <Marcador puntos={puntos} combo={racha} progreso={`${i + 1}/${rondas.length}`} />
+          </div>
 
-      <div className="mj-pregunta flex items-center gap-2 rounded-2xl px-2.5 py-1.5">
-        <BotonEscuchar texto={juego.voz ? juego.voz(ronda) : juego.pregunta(ronda)} lang={juego.lang || 'es-EC'} etiqueta="Escuchar la pregunta" />
-        <p className="flex-1 text-lg font-black sm:text-xl">{juego.pregunta(ronda)}</p>
-        {!juego.sinIntentos && (
-          <span className="text-sm font-extrabold text-suave tabular-nums" aria-label={`Intento ${s.intento} de ${INTENTOS_RONDA}`}>
-            Intento {Math.min(s.intento, INTENTOS_RONDA)}/{INTENTOS_RONDA}
-          </span>
-        )}
-      </div>
+          <div className="mj-pregunta flex items-center gap-2 rounded-2xl px-2.5 py-1.5">
+            <BotonEscuchar texto={juego.voz ? juego.voz(ronda) : juego.pregunta(ronda)} lang={juego.lang || 'es-EC'} etiqueta="Escuchar la pregunta" />
+            <p className="flex-1 text-lg font-black sm:text-xl">{juego.pregunta(ronda)}</p>
+            {!juego.sinIntentos && (
+              <span className="text-sm font-extrabold text-suave tabular-nums" aria-label={`Intento ${s.intento} de ${INTENTOS_RONDA}`}>
+                Intento {Math.min(s.intento, INTENTOS_RONDA)}/{INTENTOS_RONDA}
+              </span>
+            )}
+          </div>
+        </>
+      )}
 
       <Ronda key={`${partida}-${i}`} ronda={ronda} ctx={ctx} />
 
@@ -224,7 +243,7 @@ export function EscenaJuego({ ctx, escena, ratio = 1, max = '30rem', ayuda, marc
             <p role="status" aria-live="assertive" className={`flex items-center justify-center gap-2 text-center text-base leading-tight font-black ${r.ok ? 'mj-verde' : 'mj-rojo'}`}>
               {r.ok ? <Check className="size-6 shrink-0" aria-hidden="true" /> : <X className="size-6 shrink-0" aria-hidden="true" />} {r.texto}
             </p>
-            <p className="mj-explica rounded-xl p-2 text-center text-sm font-bold">💡 {r.explicacion}</p>
+            <p className="mj-explica rounded-xl p-2 text-center text-sm font-bold">{r.explicacion}</p>
             <AvanceAuto ref={ctx.botonSeguir} ultima={ctx.ultima} ms={msAvance(r.explicacion, ctx.avance?.[0], ctx.avance?.[1])} onAvanzar={ctx.siguiente} />
           </div>
         ) : (
@@ -339,7 +358,7 @@ export function Paso({ etiqueta, onMenos, onMas, deshabilitado = false }) {
 }
 
 /** Botón verde «Comprobar» a todo el ancho. */
-export const Comprobar = ({ onClick, deshabilitado = false, texto = '✓ Comprobar' }) => (
+export const Comprobar = ({ onClick, deshabilitado = false, texto = 'Comprobar' }) => (
   <Boton tamano="lg" variante="exito" onClick={onClick} disabled={deshabilitado} className="w-full">{texto}</Boton>
 );
 
@@ -362,6 +381,10 @@ const ESTILOS = `
 .mj { --mj-lienzo: #f8fafc; --mj-borde: #cbd5e1; --mj-pregunta: #f1f5f9; --mj-tarjeta: #ffffff; --mj-tinta: #0f172a; --mj-suave: #64748b; --mj-verde: #047857; --mj-rojo: #b91c1c; --mj-explica: #fef3c7; --mj-off: #e2e8f0; }
 :root.oscuro .mj { --mj-lienzo: #1b1d21; --mj-borde: #3b4048; --mj-pregunta: #23262b; --mj-tarjeta: #23262b; --mj-tinta: #f1f5f9; --mj-suave: #94a3b8; --mj-verde: #6ee7b7; --mj-rojo: #fca5a5; --mj-explica: #3a2f12; --mj-off: #32363d; }
 .mj-pregunta { background: var(--mj-pregunta); }
+.mj-fila-std { margin-bottom: .45rem; }
+.mj-pregunta-std { margin-bottom: .1rem; }
+.mj-pregunta-std h2 { font-size: clamp(1.05rem, 3.4dvh, 1.6rem); text-wrap: auto; }
+.mj-intento-std { flex: none; font-size: .875rem; font-weight: 800; color: #fff; opacity: .9; }
 .mj-verde { color: var(--mj-verde); } .mj-rojo { color: var(--mj-rojo); }
 .mj-explica { background: var(--mj-explica); }
 .mj button:focus-visible, .mj [role="button"]:focus-visible { outline: 3px solid var(--mj-acento, #2563eb); outline-offset: 2px; }

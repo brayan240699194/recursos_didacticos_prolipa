@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CONTACTO, ESCENA, anzueloY, carriles, crearPeces, enContacto, pezEnAnzuelo, posicionPez, puntosPesca } from '../src/dominio/juegos/pesca.js';
+import { CONTACTO, ESCENA, acercarAnzuelo, anzueloInicial, carriles, limitarAnzuelo, crearPeces, enContacto, pezEnAnzuelo, posicionPez, mundoPesca, radiosToque, MIN_TOQUE_PX } from '../src/dominio/juegos/pesca.js';
 import {
   ESCENA_MONSTRUO,
   anchoEtiqueta,
@@ -10,7 +10,10 @@ import {
   esToque,
   lugaresComida,
   mirada,
-  puntosComida,
+  mundoMonstruo,
+  radioToqueBoca,
+  BOCA_MIN_PX,
+  RADIO_BOCA_MAX,
 } from '../src/dominio/juegos/alimenta.js';
 import { ajustarEtiqueta, anchoEm } from '../src/dominio/juegos/etiquetas.js';
 
@@ -22,19 +25,28 @@ const semilla = (s) => () => {
 
 // ---------------- Pesca ----------------
 
-test('el anzuelo empieza arriba, baja hasta el fondo a mitad del ciclo y vuelve', () => {
-  const p = ESCENA.periodoAnzuelo;
-  assert.equal(anzueloY(0), ESCENA.anzueloArriba);
-  assert.ok(Math.abs(anzueloY(p / 2) - ESCENA.anzueloAbajo) < 1e-9);
-  assert.ok(Math.abs(anzueloY(p) - ESCENA.anzueloArriba) < 1e-9);
-  // movimiento suave: nunca sale del recorrido y no da saltos grandes entre cuadros
-  let prev = anzueloY(0);
-  for (let t = 0; t < 3 * p; t += 1 / 60) {
-    const y = anzueloY(t);
-    assert.ok(y >= ESCENA.anzueloArriba - 1e-9 && y <= ESCENA.anzueloAbajo + 1e-9);
-    assert.ok(Math.abs(y - prev) < 5, `salto en t=${t}`);
-    prev = y;
+test('el anzuelo empieza centrado y el estudiante lo mueve sin salirse del agua', () => {
+  const ini = anzueloInicial();
+  assert.equal(ini.x, ESCENA.anzueloX);
+  assert.ok(ini.y > ESCENA.anzueloArriba && ini.y < ESCENA.anzueloAbajo);
+  assert.deepEqual(limitarAnzuelo({ x: -50, y: 0 }), { x: ESCENA.margenAnzuelo, y: ESCENA.anzueloArriba });
+  assert.deepEqual(limitarAnzuelo({ x: 9999, y: 9999 }), { x: ESCENA.ancho - ESCENA.margenAnzuelo, y: ESCENA.anzueloAbajo });
+  assert.deepEqual(limitarAnzuelo({ x: 200, y: 300 }), { x: 200, y: 300 });
+  assert.equal(limitarAnzuelo({ x: NaN, y: NaN }).x, ESCENA.anzueloX);
+});
+
+test('el anzuelo sigue al dedo con suavidad y llega sin pasarse', () => {
+  let a = { x: 100, y: 120 };
+  const meta = { x: 400, y: 440 };
+  let prev = Infinity;
+  for (let i = 0; i < 90; i++) {
+    a = acercarAnzuelo(a, meta, 1 / 60);
+    const d = Math.hypot(meta.x - a.x, meta.y - a.y);
+    assert.ok(d <= prev + 1e-9, 'siempre se acerca');
+    prev = d;
   }
+  assert.ok(prev < 2, 'llega en 1,5 s');
+  assert.deepEqual(acercarAnzuelo({ x: 5, y: 5 }, { x: 50, y: 50 }, 0), { x: 5, y: 5 });
 });
 
 test('los carriles están dentro del alcance del anzuelo y separados para no confundir peces', () => {
@@ -75,28 +87,17 @@ test('detección de contacto entre anzuelo y pez', () => {
   assert.equal(pezEnAnzuelo(anzuelo, [null, { x: 200, y: 290 }]), 1);
 });
 
-test('cada pez se puede pescar varias veces en un minuto (el juego es justo)', () => {
+test('con el anzuelo sobre un pez siempre se pesca, en cualquier momento', () => {
   for (let n = 2; n <= 4; n++) {
     const peces = crearPeces(n, semilla(n * 13));
-    const ventanas = peces.map(() => 0);
-    const enContactoAntes = peces.map(() => false);
-    for (let t = 0; t < 60; t += 1 / 30) {
-      const anzuelo = { x: ESCENA.anzueloX, y: anzueloY(t) };
-      const k = pezEnAnzuelo(anzuelo, peces.map((p) => posicionPez(p, t)));
-      peces.forEach((_, i) => {
-        const ahora = k === i;
-        if (ahora && !enContactoAntes[i]) ventanas[i] += 1;
-        enContactoAntes[i] = ahora;
+    for (let t = 0; t < 60; t += 1 / 5) {
+      const pos = peces.map((p) => posicionPez(p, t));
+      pos.forEach((p, i) => {
+        const anzuelo = limitarAnzuelo({ x: p.x, y: p.y });
+        assert.equal(pezEnAnzuelo(anzuelo, pos), i, `no pesca el pez ${i} en t=${t}`);
       });
     }
-    for (const v of ventanas) assert.ok(v >= 3, `pocas oportunidades: ${ventanas}`);
   }
-});
-
-test('puntos de pesca con racha', () => {
-  assert.equal(puntosPesca(1), 10);
-  assert.equal(puntosPesca(2), 15);
-  assert.equal(puntosPesca(10), 30);
 });
 
 test('la etiqueta más larga cabe en el cartel del pez', () => {
@@ -166,7 +167,72 @@ test('el arco del escupitajo empieza y termina en su sitio y sube en medio', () 
   assert.ok(medio.y < (a.y + b.y) / 2);
 });
 
-test('puntos por comida con racha', () => {
-  assert.equal(puntosComida(1), 10);
-  assert.equal(puntosComida(3), 20);
+test('mundoPesca: pantallas anchas ensanchan la escena y las altas la hacen más profunda', () => {
+  const ancha = mundoPesca(1.8);
+  assert.ok(ancha.ancho > ESCENA.ancho && ancha.ancho <= 780);
+  assert.equal(ancha.alto, ESCENA.alto);
+  const alta = mundoPesca(0.5);
+  assert.equal(alta.ancho, 400);
+  assert.ok(alta.alto > ESCENA.alto && alta.alto <= 780);
+  assert.equal(alta.anzueloAbajo, alta.alto - 52);
+  assert.equal(mundoPesca(NaN).ancho, ESCENA.ancho);
+  const baja = mundoPesca(3);
+  assert.ok(baja.alto < ESCENA.alto && baja.superficie < ESCENA.superficie && baja.anzueloArriba > baja.superficie);
+  for (const m of [ancha, alta, baja, mundoPesca(1)]) {
+    const peces = crearPeces(4, () => 0.3, m);
+    assert.equal(peces.length, 4);
+    for (const pz of peces) {
+      assert.ok(pz.min < pz.max && pz.min >= 0 && pz.max <= m.ancho);
+      assert.ok(pz.y > m.anzueloArriba && pz.y < m.anzueloAbajo);
+    }
+    const p = limitarAnzuelo({ x: -50, y: 9999 }, m);
+    assert.ok(p.x >= m.margenAnzuelo && p.y <= m.anzueloAbajo);
+  }
+});
+
+test('mundoMonstruo: pantalla alta = escena original; ancha = monstruo a la izquierda y comidas a la derecha', () => {
+  const alta = mundoMonstruo(0.5);
+  assert.equal(alta.ancho, ESCENA_MONSTRUO.ancho);
+  assert.equal(alta.ancha, false);
+  assert.deepEqual(alta.boca, ESCENA_MONSTRUO.boca);
+  assert.equal(mundoMonstruo(NaN).ancha, false);
+  const ancha = mundoMonstruo(1.8);
+  assert.equal(ancha.ancha, true);
+  assert.ok(ancha.ancho >= 560 && ancha.ancho <= 960);
+  assert.equal(ancha.boca.x, ESCENA_MONSTRUO.boca.x + ancha.dx);
+  for (const n of [2, 3, 4]) {
+    const lugares = lugaresComida(n, ancha);
+    assert.equal(lugares.length, n);
+    const ancho = anchoEtiqueta(n, ancha);
+    assert.ok(ancho >= 80, 'etiqueta legible');
+    for (const l of lugares) {
+      assert.ok(l.x - ancho / 2 > ancha.boca.x + ancha.radioBoca, 'las comidas quedan a la derecha de la boca');
+      assert.ok(l.x + ancho / 2 <= ancha.ancho && l.y + 90 < ancha.suelo + 20);
+    }
+    for (let a = 0; a < n; a++) {
+      for (let b = a + 1; b < n; b++) {
+        const lejos = Math.abs(lugares[a].x - lugares[b].x) >= ancho || Math.abs(lugares[a].y - lugares[b].y) >= 110;
+        assert.ok(lejos, `comidas ${a} y ${b} no se pisan (n=${n})`);
+      }
+    }
+  }
+});
+
+
+test('radiosToque: un pez pequeño o un mundo achicado nunca baja de la zona mínima de toque en pantalla', () => {
+  const normal = radiosToque(1, 1.4);
+  assert.equal(normal.rx, CONTACTO.rx);
+  assert.equal(normal.ry, CONTACTO.ry);
+  const chico = radiosToque(0.8, 0.6); // celular: pez al 80 % y mundo al 60 %
+  assert.ok(chico.rx * 0.6 >= MIN_TOQUE_PX.rx - 1e-9 && chico.ry * 0.6 >= MIN_TOQUE_PX.ry - 1e-9);
+  assert.ok(chico.rx > CONTACTO.rx * 0.8 && chico.ry > CONTACTO.ry * 0.8, 'mayor que la zona proporcional');
+  assert.deepEqual(radiosToque(0.8, NaN), radiosToque(0.8, 1));
+});
+
+test('radioToqueBoca: la boca mide al menos 2 cm en pantalla (radio ≥ 40 px) y tiene tope', () => {
+  assert.equal(radioToqueBoca(1.4), ESCENA_MONSTRUO.radioBoca); // pantalla grande: basta el radio normal
+  const r = radioToqueBoca(0.6); // celular horizontal: el mundo se ve al 60 %
+  assert.ok(r * 0.6 >= BOCA_MIN_PX - 1e-9);
+  assert.equal(radioToqueBoca(0.01), RADIO_BOCA_MAX);
+  assert.equal(radioToqueBoca(NaN), ESCENA_MONSTRUO.radioBoca);
 });

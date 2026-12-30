@@ -1,120 +1,121 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Heart, Lightbulb, Mic, MicOff } from 'lucide-react';
-import Confetti from '../../ui/componentes/Confetti.jsx';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, KeyRound, Lightbulb, Mic, MicOff } from 'lucide-react';
 import { useSpeechRecognition } from '../../ui/hooks/useSpeechRecognition.js';
 import { sonar, vibrar } from '../../ui/sonido.js';
-import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
+import { FinJuego, InicioJuego } from './comun.jsx';
+import { CSS_ESTANDAR, CintaPregunta, FilaEstandar } from './Estandar.jsx';
+import TableroLaberinto, { ESTILOS_LABERINTO } from './TableroLaberinto.jsx';
+import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
+import { enModoEvaluacion } from '../../dominio/comun/modoEvaluacion.js';
+import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 import {
-  ESTILOS_RESPUESTA, NOMBRE_ORDEN, ORDENES_MAX, PUNTOS_LLAVE, VIDAS_VOZ, aplicarOrden, armarPartida, configVoz, decirRespuesta, destinoDePista, ordenesDe, personajeDe, puntosLaberinto, respuestaDeVoz, siguienteOrden,
+  ESTILOS_RESPUESTA, NOMBRE_ORDEN, ORDENES_MAX, aplicarOrden, armarPartida, configVoz, decirRespuesta, destinoDePista, ordenesDe, personajeDe, respuestaDeVoz, siguienteOrden,
 } from '../../dominio/juegos/vozLaberintoLogica.js';
 
 // Laberinto de voz: el estudiante guía a un personaje DICIÉNDOLE «izquierda», «derecha», «arriba» o «abajo» (las palabras
 // que ve en los botones; no se entiende nada más). Son desde la vista del jugador: «izquierda» mueve al personaje a la
 // izquierda de la pantalla, sin importar hacia dónde mire.
-// La meta es una puerta que solo abre con todas las llaves 🔑 del laberinto; al pisar una llave sale una pregunta del docente
+// La meta es una puerta que solo abre con todas las llaves del laberinto; al pisar una llave sale una pregunta del docente
 // (se responde tocando o por voz) y la llave se recoge al responder bien. Cada error de pregunta o choque contra la pared quita una vida.
 // { tipo: "voz-laberinto", titulo, instruccion?, nivel?: "facil" | "medio" | "dificil" | "experto", laberintos?: 1 a 5, llaves?: 0 a 5,
 //   preguntas?: [{ pregunta, opciones, correcta }] (una por llave: laberintos × llaves), personaje?: "raton" | "gato" | "perro" | "conejo",
 //   personajeImagen?: data URL (imagen propia del docente), respuestas?: "numeros" | "letras" | "opcion" (cómo se dicen las respuestas) }
-// Sin micrófono (o si el navegador no entiende voz) se juega con los botones o las flechas del teclado.
-// Pantalla completa como «Dispara la respuesta»: en celular vertical todo va dentro de la escena; en pantallas anchas
-// el marcador y los controles van en la columna de la izquierda.
+// Sin micrófono (o si el navegador no entiende voz) se usa la cruceta táctil, grande y sin mencionar el micrófono, o las flechas del teclado.
+// Pantalla completa: en celular vertical todo va dentro de la escena; en pantallas anchas el laberinto va a la izquierda y la cruceta a la derecha.
 
 const COLOR = '#0f766e';
-const U = 10; // lado de una casilla en el dibujo
 const PASO_MS = 340; // pausa entre órdenes encadenadas («arriba izquierda abajo»)
+const ECO_MS = 500; // cuánto se ve la flecha de la orden entendida sobre la casilla destino
+const NIVEL_MS = 700; // cuánto dura encendido el indicador del micrófono tras oír algo
 const PAUSA_META_MS = 1800;
 const PAUSA_FALLO_MS = 1900;
 const PAUSA_LLAVE_MS = 1100; // se ve la respuesta correcta antes de cerrar la pregunta
 const MQ_VERTICAL = '(max-width: 640px) and (orientation: portrait)';
+const HAY_VOZ = () => typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
-// Cruceta: arriba y abajo en el centro, izquierda y derecha a los lados (como las flechas del teclado).
+// Un color sobrio por dirección (también el de la flecha que aparece al entender la orden).
+const COLOR_ORDEN = { arriba: '#0f766e', izquierda: '#1d4ed8', derecha: '#6d28d9', abajo: '#c2410c' };
+
+// Flechas como en el teclado: «arriba» sobre «abajo» y a los lados «izquierda» y «derecha» (en T invertida).
 const BOTONES = [
   { orden: 'arriba', Icono: ArrowUp, tecla: 'ArrowUp', celda: 'col-start-2 row-start-1' },
   { orden: 'izquierda', Icono: ArrowLeft, tecla: 'ArrowLeft', celda: 'col-start-1 row-start-2' },
+  { orden: 'abajo', Icono: ArrowDown, tecla: 'ArrowDown', celda: 'col-start-2 row-start-2' },
   { orden: 'derecha', Icono: ArrowRight, tecla: 'ArrowRight', celda: 'col-start-3 row-start-2' },
-  { orden: 'abajo', Icono: ArrowDown, tecla: 'ArrowDown', celda: 'col-start-2 row-start-3' },
 ];
 
-const ESTILOS = `
-  .vl-respira { transform-box: fill-box; transform-origin: 50% 100%; animation: vl-respira 1.8s ease-in-out infinite }
-  @keyframes vl-respira { 0%, 100% { transform: scale(1, 1) } 50% { transform: scale(1.04, .96) } }
-  .vl-camina { transform-box: fill-box; transform-origin: 50% 100%; animation: vl-camina .34s ease-in-out }
-  @keyframes vl-camina { 0%, 100% { transform: translateY(0) rotate(0) } 25% { transform: translateY(-1.6px) rotate(-8deg) } 50% { transform: translateY(0) scale(1.08, .92) } 75% { transform: translateY(-1.6px) rotate(8deg) } }
-  .vl-golpe { animation: vl-golpe .38s ease-in-out }
-  @keyframes vl-golpe { 0%, 100% { transform: translateX(0) } 20% { transform: translateX(-1.6px) } 40% { transform: translateX(1.6px) } 60% { transform: translateX(-1.1px) } 80% { transform: translateX(1.1px) } }
-  .vl-baila { transform-box: fill-box; transform-origin: 50% 100%; animation: vl-baila .6s ease-in-out infinite }
-  @keyframes vl-baila { 0%, 100% { transform: translateY(0) rotate(-12deg) } 50% { transform: translateY(-3px) rotate(12deg) scale(1.15) } }
-  .vl-meta { transform-box: fill-box; transform-origin: 50% 50%; animation: vl-latido 1.6s ease-in-out infinite }
-  @keyframes vl-latido { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.14) } }
-  .vl-escucha { animation: vl-pulso 1.3s ease-in-out infinite }
-  @keyframes vl-pulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .55) } 50% { box-shadow: 0 0 0 .9rem rgba(220, 38, 38, 0) } }
-  /* escena baja (celular en horizontal): el cuadro de pregunta se compacta y las respuestas van en dos columnas */
-  @container (max-height: 340px) {
-    .vl-pregunta { gap: .3rem !important; padding: .5rem !important }
-    .vl-pregunta .vl-cab { display: none }
-    .vl-pregunta .vl-texto { font-size: .95rem !important; line-height: 1.15 !important }
-    .vl-pregunta .vl-opciones { grid-template-columns: 1fr 1fr }
-    .vl-pregunta .vl-opcion { min-height: 2.5rem !important; padding: .25rem .5rem !important; font-size: .85rem !important }
-    .vl-pregunta .vl-num { width: 1.4rem !important; height: 1.4rem !important; font-size: .75rem !important }
-    .vl-pregunta .vl-nota { min-height: 0 !important; font-size: .75rem !important }
-  }
-  @media (prefers-reduced-motion: reduce) { .vl-respira, .vl-camina, .vl-golpe, .vl-baila, .vl-meta, .vl-escucha { animation: none } }
-`;
-
-// Estilo infantil (rosa) y animaciones: solo CSS, no tocan la lógica ni el laberinto. Cada palabra de la cruceta va de un
-// color (arriba, izquierda, derecha, abajo, en el orden de BOTONES) y se hunde al tocarla. En celular vertical la tarjeta va sin borde.
-const ESTILOS_TEMA = `${cssMarcoInfantil('ki-voz', PALETAS.rosa)}
-@media (max-width: 640px) and (orientation: portrait) {
-  .modo-juego > .tarjeta.ki-voz, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-voz { border-width: 0 !important; }
+// Estilo sobrio: la escena llena todo el espacio libre (sin marco ni bandas) y se queda clara en el modo nocturno.
+// En celular vertical todo va en columna (marcador, laberinto, controles); en pantallas anchas el laberinto va a la izquierda y los controles a la derecha.
+const ESTILOS = `${CSS_ESTANDAR}
+.modo-juego > .tarjeta.ki-voz, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-voz { padding: .25rem !important; background: transparent !important; border: 0 !important; box-shadow: none !important; display: flex !important; flex-direction: column; }
+@media (min-width: 640px) and (orientation: landscape) { .modo-juego .tarjeta.ki-voz > .esc-camara > .esc-area > .escenario.esc-ancha { width: 100cqw; height: 100cqh; } }
+.ki-voz .escenario { border-radius: 1rem; background: #ccfbf1; }
+.ki-voz .vl-aviso { position: absolute; z-index: 15; left: 50%; top: 3.6rem; transform: translateX(-50%); width: max-content; max-width: min(92%, 34rem); border-radius: 999px; padding: .5rem 1rem; text-align: center; font-size: .95rem; font-weight: 800; line-height: 1.2; color: #ffffff; pointer-events: none; }
+.ki-voz .vl-aviso.vl-temp { animation: vl-aviso 3s ease both; }
+@keyframes vl-aviso { 0% { opacity: 0; } 8% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+.ki-voz .vl-panel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7rem; padding: .5rem; }
+.ki-voz .vl-panel.vl-abajo { flex-direction: row; justify-content: center; gap: .9rem; padding: .25rem .5rem .6rem; }
+.ki-voz .vl-lado { display: flex; align-items: center; gap: .5rem; flex-direction: column; }
+.ki-voz .vl-cruceta { display: grid; grid-template-columns: repeat(3, auto); gap: .35rem; }
+.ki-voz .vl-dir { --k: #0f766e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; width: clamp(4.2rem, 19vw, 5.4rem); height: 4rem; border-radius: 1rem; border: 0; background: var(--k); color: #ffffff; font-size: .875rem; font-weight: 900; line-height: 1; transition: transform .1s; }
+.ki-voz .vl-dir svg { width: 2.1rem; height: 2.1rem; stroke-width: 3; }
+.ki-voz .vl-dir[data-orden="arriba"] { --k: ${COLOR_ORDEN.arriba}; } .ki-voz .vl-dir[data-orden="izquierda"] { --k: ${COLOR_ORDEN.izquierda}; } .ki-voz .vl-dir[data-orden="derecha"] { --k: ${COLOR_ORDEN.derecha}; } .ki-voz .vl-dir[data-orden="abajo"] { --k: ${COLOR_ORDEN.abajo}; }
+.ki-voz .vl-dir:active { transform: scale(.96); }
+.ki-voz .vl-dir.vl-pista { outline: .2rem solid #fde047; outline-offset: .12rem; }
+.ki-voz .vl-solo-toque .vl-dir { width: clamp(5rem, 24vw, 7rem); height: clamp(4.6rem, 12vh, 6rem); }
+.ki-voz .vl-solo-toque .vl-dir svg { width: 2.8rem; height: 2.8rem; }
+.ki-voz .vl-mic { display: flex; align-items: center; justify-content: center; width: 3.4rem; height: 3.4rem; border: 0; border-radius: 999px; color: #ffffff; background: #4338ca; transition: transform .1s, background-color .15s; }
+.ki-voz .vl-mic:active { transform: scale(.94); }
+.ki-voz .vl-mic.vl-escucha { background: #dc2626; }
+.ki-voz .vl-nivel { display: flex; align-items: flex-end; gap: .2rem; height: 1rem; }
+.ki-voz .vl-nivel i { display: block; width: .4rem; border-radius: .2rem; background: #cbd5e1; transition: background-color .1s; }
+.ki-voz .vl-nivel i:nth-child(1) { height: .4rem; } .ki-voz .vl-nivel i:nth-child(2) { height: .7rem; } .ki-voz .vl-nivel i:nth-child(3) { height: 1rem; }
+.ki-voz .vl-nivel[data-n="1"] i:nth-child(-n+1), .ki-voz .vl-nivel[data-n="2"] i:nth-child(-n+2), .ki-voz .vl-nivel[data-n="3"] i { background: #15803d; }
+.ki-voz .vl-pistab { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-height: 2.75rem; padding: 0 .9rem; border: 0; border-radius: 999px; background: #fef3c7; color: #78350f; font-size: .9rem; font-weight: 900; transition: transform .1s; }
+.ki-voz .vl-pistab:active { transform: scale(.95); }
+.ki-voz .vl-pregunta { border: 2px solid var(--std-color); }
+.ki-voz .vl-cab { display: flex; align-items: center; justify-content: center; gap: .35rem; color: #475569; font-size: .9rem; font-weight: 800; text-align: center; }
+.ki-voz .vl-opcion { --k: #1d4ed8; --kb: #dbeafe; }
+.ki-voz .vl-opcion:nth-child(2) { --k: #6d28d9; --kb: #ede9fe; }
+.ki-voz .vl-opcion:nth-child(3) { --k: #c2410c; --kb: #ffedd5; }
+.ki-voz .vl-opcion:nth-child(4) { --k: #be185d; --kb: #fce7f3; }
+.ki-voz .vl-opcion.vl-neutra { border-color: var(--k); background: var(--kb); }
+.ki-voz .vl-num { background: var(--k); }
+.ki-voz .vl-opcion:not(:disabled):active { transform: scale(.98); }
+.ki-voz .vl-opcion.vl-mal { animation: vl-tiembla .4s ease-in-out; }
+@keyframes vl-tiembla { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+/* escena baja (celular en horizontal): marcador en columna a la izquierda, controles compactos y la pregunta en dos columnas */
+@container (max-height: 300px) {
+  .ki-voz .vl-aviso { top: .4rem; }
+  .vl-hud { position: absolute; top: .4rem; left: .4rem; padding: 0; }
+  .vl-hud .std-fila { flex-direction: column; align-items: flex-start; gap: .3rem; }
+  .vl-hud .std-prog { width: 5.5rem; }
+  .vl-hud .std-vidas { margin-left: 0; }
+  .vl-tablero { padding: .25rem; }
+  .ki-voz .vl-panel { gap: .35rem; padding: .3rem; }
+  .ki-voz .vl-dir, .ki-voz .vl-solo-toque .vl-dir { width: 4.8rem; height: 2.9rem; font-size: .875rem; border-radius: .8rem; }
+  .ki-voz .vl-dir svg, .ki-voz .vl-solo-toque .vl-dir svg { width: 1.6rem; height: 1.6rem; }
+  .ki-voz .vl-mic { width: 2.75rem; height: 2.75rem; }
+  .ki-voz .vl-pistab { min-height: 2.75rem; }
 }
-.ki-voz .escenario { background: linear-gradient(180deg, #fbcfe8 0%, #fef9c3 55%, #fce7f3 100%); }
-.ki-voz .ki-chip { background: #fff; color: #3730a3; box-shadow: 0 7px 16px -5px #a5b4fc; }
-.ki-voz .vl-dir { --k: #db2777; background: var(--k) !important; border: 2px solid color-mix(in srgb, var(--k) 65%, #000); transition: transform .12s, box-shadow .12s; animation: ki-voz-pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
-.ki-voz .vl-dir:not(.ring-4) { box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 60%, #000); }
-.ki-voz .vl-dir:nth-child(2) { --k: #2563eb; animation-delay: .06s; } .ki-voz .vl-dir:nth-child(3) { --k: #16a34a; animation-delay: .12s; } .ki-voz .vl-dir:nth-child(4) { --k: #c2410c; animation-delay: .18s; }
-.ki-voz .vl-dir:active { transform: translateY(4px); box-shadow: none; }
-.ki-voz .vl-pistab { background: #fde047; color: #713f12; border: 2px solid #facc15; box-shadow: 0 7px 16px -5px #ca8a04; transition: transform .12s, box-shadow .12s; }
-.ki-voz .vl-pistab:active { transform: translateY(3px); box-shadow: none; }
-.ki-voz .vl-pregunta { border: 2px solid #f472b6; box-shadow: 0 11px 24px -9px #be185d, 0 14px 28px #0f172a66; animation: ki-voz-entra .5s cubic-bezier(.34,1.56,.64,1) backwards; }
-.ki-voz .vl-cab { background: #be185d; color: #ffffff; border-radius: 1rem; box-shadow: 0 8px 18px -6px #9d174d; padding: .35rem .6rem; }
-.ki-voz .vl-texto { animation: ki-voz-baja .45s cubic-bezier(.34,1.56,.64,1) .08s backwards; }
-.ki-voz .vl-opcion:not(.vl-bien):not(.vl-mal) { border-width: 2px; border-color: var(--k); background: color-mix(in srgb, var(--k) 12%, #ffffff); box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, #000); }
-.ki-voz .vl-opcion { --k: #db2777; animation: ki-voz-pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
-.ki-voz .vl-opcion:nth-child(2) { --k: #2563eb; animation-delay: .07s; } .ki-voz .vl-opcion:nth-child(3) { --k: #7c3aed; animation-delay: .14s; } .ki-voz .vl-opcion:nth-child(4) { --k: #0d9488; animation-delay: .21s; }
-.ki-voz .vl-opcion:not(:disabled):active { transform: translateY(4px); box-shadow: none; }
-.ki-voz .vl-opcion.vl-bien { border-width: 2px; box-shadow: 0 8px 18px -6px #047857; animation: ki-voz-salto .6s cubic-bezier(.34,1.56,.64,1); }
-.ki-voz .vl-opcion.vl-mal { animation: ki-voz-tiembla .45s ease-in-out; }
-@keyframes ki-voz-entra { from { opacity: 0; transform: scale(.7) translateY(18px); } 70% { opacity: 1; transform: scale(1.03); } to { opacity: 1; transform: none; } }
-@keyframes ki-voz-baja { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
-@keyframes ki-voz-pop { from { opacity: 0; transform: scale(.75) translateY(10px); } 70% { opacity: 1; transform: scale(1.04); } to { opacity: 1; transform: none; } }
-@keyframes ki-voz-salto { 0% { transform: none; } 30% { transform: translateY(-8px) scale(1.05); } 60% { transform: translateY(0) scale(.98); } 100% { transform: none; } }
-@keyframes ki-voz-tiembla { 0%, 100% { transform: none; } 20% { transform: translateX(-7px) rotate(-1.5deg); } 40% { transform: translateX(6px) rotate(1.5deg); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
-@media (prefers-reduced-motion: reduce) { .ki-voz :is(.vl-dir, .vl-pregunta, .vl-texto, .vl-opcion) { animation: none !important; } }
-`;
-
-/** Trazo de todas las paredes de un laberinto (un solo `path`). */
-function trazoParedes(lab) {
-  const partes = [];
-  for (let y = 0; y < lab.filas; y++) {
-    for (let x = 0; x < lab.cols; x++) {
-      const i = y * lab.cols + x;
-      const x0 = x * U;
-      const y0 = y * U;
-      if (y === 0) partes.push(`M${x0} ${y0}h${U}`);
-      if (x === 0) partes.push(`M${x0} ${y0}v${U}`);
-      if (x === lab.cols - 1 || !lab.pasos[i].includes(i + 1)) partes.push(`M${x0 + U} ${y0}v${U}`);
-      if (y === lab.filas - 1 || !lab.pasos[i].includes(i + lab.cols)) partes.push(`M${x0} ${y0 + U}h${U}`);
-    }
-  }
-  return partes.join('');
+@container (max-height: 340px) {
+  .vl-pregunta { gap: .3rem !important; padding: .5rem !important }
+  .vl-pregunta .vl-cab { display: none }
+  .vl-pregunta .std-pregunta h2 { font-size: 1rem !important; line-height: 1.15 !important }
+  .vl-pregunta .vl-opciones { grid-template-columns: 1fr 1fr }
+  .vl-pregunta .vl-opcion { min-height: 2.9rem !important; padding: .25rem .5rem !important; font-size: .95rem !important }
+  .vl-pregunta .vl-num { width: 1.6rem !important; height: 1.6rem !important; font-size: .875rem !important }
+  .vl-pregunta .vl-nota { min-height: 0 !important; font-size: .875rem !important }
 }
+@media (prefers-reduced-motion: reduce) { .ki-voz :is(.vl-opcion, .vl-aviso) { animation: none !important; } .ki-voz :is(.vl-mic, .vl-dir, .vl-nivel i) { transition: none; } }
+${ESTILOS_LABERINTO}
+`;
 
 function Juego({ actividad, onComplete, onRepetir }) {
+  const maxVidas = vidasJuego(actividad, 5);
   const cfgVoz = configVoz(actividad);
   const personaje = personajeDe(cfgVoz);
-  // Se decide al empezar (como «Dispara la respuesta»): girar el teléfono a mitad de partida no cambia el diseño.
+  // Se decide al empezar: girar el teléfono a mitad de partida no cambia el diseño.
   const [vertical] = useState(() => typeof matchMedia === 'function' && matchMedia(MQ_VERTICAL).matches);
   const partida = useMemo(() => armarPartida(actividad, Math.random, vertical), [actividad, vertical]);
   const n = partida.length;
@@ -123,21 +124,24 @@ function Juego({ actividad, onComplete, onRepetir }) {
   const [estado, setEstado] = useState({ i: partida[0].lab.inicio, dir: partida[0].dir });
   const [visitadas, setVisitadas] = useState(() => new Set([partida[0].lab.inicio]));
   const [choques, setChoques] = useState(0);
-  const [puntos, setPuntos] = useState(0);
   const [logrados, setLogrados] = useState(0);
-  const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal' | 'info', texto }
+  const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal' | 'info', texto, n }
+  const nAviso = useRef(0);
+  const avisar = (a) => setAviso({ ...a, n: (nAviso.current += 1) });
   const [pista, setPista] = useState(null);
-  const [accion, setAccion] = useState({ tipo: 'quieto', n: 0 }); // animación del personaje: camina | golpe | baila
-  const [confeti, setConfeti] = useState(0);
+  const [accion, setAccion] = useState({ tipo: 'quieto', n: 0 }); // animación del personaje: camina | golpe
+  const [eco, setEco] = useState(null); // orden entendida: flecha sobre la casilla destino { casilla, orden, color, n }
+  const nEco = useRef(0);
+  const [oyendo, setOyendo] = useState(0); // 0 = nada; 1 a 3 = cuánto se oye (palabras del texto provisional)
   const [tomadas, setTomadas] = useState(() => new Set()); // casillas de las llaves ya recogidas
-  const [pregunta, setPreguntaEstado] = useState(null); // { k, malas: [índices ya probados], ok }
+  const [pregunta, setPreguntaEstado] = useState(null); // { k, malas: [índices ya probados], ok, animo }
   const preguntaRef = useRef(null); // el mismo valor, para leerlo sin esperar a que React dibuje
   const setPregunta = (q) => {
     preguntaRef.current = q;
     setPreguntaEstado(q);
   };
 
-  const st = useRef({ idx: 0, estado: { i: partida[0].lab.inicio, dir: partida[0].dir }, choques: 0, ordenes: 0, cola: [], procesando: false, cerrado: false, fin: false, pausa: false, tomadas: new Set(), puntos: 0, logrados: 0, totalChoques: 0, totalOrdenes: 0, llaves: 0, fallosPregunta: 0, usoVoz: false });
+  const st = useRef({ idx: 0, estado: { i: partida[0].lab.inicio, dir: partida[0].dir }, choques: 0, ordenes: 0, cola: [], procesando: false, cerrado: false, fin: false, pausa: false, tomadas: new Set(), logrados: 0, totalChoques: 0, totalOrdenes: 0, llaves: 0, fallosPregunta: 0, seguidas: 0, usoVoz: false });
   const temporizadores = useRef([]);
   const agendar = (fn, ms) => temporizadores.current.push(setTimeout(fn, ms));
   useEffect(() => () => temporizadores.current.forEach(clearTimeout), []);
@@ -150,7 +154,6 @@ function Juego({ actividad, onComplete, onRepetir }) {
   else if (estado.dir === 3) mirar.current = 1;
 
   const { lab } = partida[idx];
-  const paredes = useMemo(() => trazoParedes(lab), [lab]);
 
   const siguiente = () => {
     const s = st.current;
@@ -175,8 +178,16 @@ function Juego({ actividad, onComplete, onRepetir }) {
     setVisitadas(new Set([p.lab.inicio]));
     setChoques(0);
     setPista(null);
+    setEco(null);
     setAviso(null);
     setAccion((a) => ({ tipo: 'quieto', n: a.n + 1 }));
+  };
+
+  // La orden entendida se ve como su flecha sobre la casilla destino durante ECO_MS.
+  const mostrarEco = (orden, casilla) => {
+    const k = (nEco.current += 1);
+    setEco({ casilla, orden, color: COLOR_ORDEN[orden], n: k });
+    agendar(() => setEco((e) => (e && e.n === k ? null : e)), ECO_MS);
   };
 
   // Ejecuta las órdenes de la cola de una en una, con una pausa corta para ver al personaje moverse.
@@ -190,13 +201,14 @@ function Juego({ actividad, onComplete, onRepetir }) {
         return;
       }
       s.procesando = true;
-      const { lab: laberinto, optimo, llaves: casillasLlaves } = partida[s.idx];
+      const { lab: laberinto, llaves: casillasLlaves } = partida[s.idx];
       const r = aplicarOrden(laberinto, s.estado, orden, s.tomadas.size >= casillasLlaves.length);
       s.estado = r.estado;
       s.ordenes += 1;
       s.totalOrdenes += 1;
       setEstado(r.estado);
       setPista(null);
+      mostrarEco(orden, r.estado.i);
       if (r.resultado === 'pared') {
         s.choques += 1;
         s.totalChoques += 1;
@@ -204,24 +216,23 @@ function Juego({ actividad, onComplete, onRepetir }) {
         setAccion((a) => ({ tipo: 'golpe', n: a.n + 1 }));
         sonar('choque');
         vibrar([80, 40, 80]);
-        if (s.choques >= VIDAS_VOZ) {
+        if (s.choques >= maxVidas) {
           s.cerrado = true;
           s.cola = [];
           s.procesando = false;
-          setAviso({ tipo: 'mal', texto: '¡Muchos choques! Probemos otro laberinto.' });
+          avisar({ tipo: 'mal', texto: 'Sin vidas' });
           agendar(siguiente, PAUSA_FALLO_MS);
           return;
         }
-        setAviso({ tipo: 'mal', texto: `¡Auch, una pared! Te ${VIDAS_VOZ - s.choques === 1 ? 'queda 1 vida' : `quedan ${VIDAS_VOZ - s.choques} vidas`}.` });
+        avisar({ tipo: 'mal', texto: 'Pared' });
       } else if (r.resultado === 'cerrada') {
-        // La puerta sigue cerrada: no cuesta vida, solo se avisa cuántas llaves faltan.
-        const faltan = casillasLlaves.length - s.tomadas.size;
+        // La puerta sigue cerrada: no cuesta vida, solo se avisa.
         s.cola = [];
         s.procesando = false;
         setAccion((a) => ({ tipo: 'golpe', n: a.n + 1 }));
         sonar('incorrecto');
         vibrar(60);
-        setAviso({ tipo: 'info', texto: `🔒 La puerta está cerrada: ${faltan === 1 ? 'falta 1 llave' : `faltan ${faltan} llaves`}.` });
+        avisar({ tipo: 'info', texto: 'Faltan llaves' });
         return;
       } else {
         setVisitadas((v) => new Set(v).add(r.estado.i));
@@ -234,23 +245,19 @@ function Juego({ actividad, onComplete, onRepetir }) {
           s.procesando = false;
           setAccion((a) => ({ tipo: 'camina', n: a.n + 1 }));
           sonar('click');
-          setPregunta({ k, malas: [], ok: false });
+          setPregunta({ k, malas: [], ok: false, animo: '' });
           return;
         }
         if (r.resultado === 'meta') {
-          const ganados = puntosLaberinto({ ordenes: s.ordenes, optimo, choques: s.choques });
           s.cerrado = true;
           s.cola = [];
           s.procesando = false;
-          s.puntos += ganados;
           s.logrados += 1;
-          setPuntos(s.puntos);
           setLogrados(s.logrados);
-          setConfeti((x) => x + 1);
-          setAccion((a) => ({ tipo: 'baila', n: a.n + 1 }));
+          setAccion((a) => ({ tipo: 'camina', n: a.n + 1 }));
           sonar('victoria');
           vibrar([90, 60, 160]);
-          setAviso({ tipo: 'ok', texto: `¡Lo lograste!` });
+          avisar({ tipo: 'ok', texto: '¡Lo lograste!' });
           agendar(siguiente, PAUSA_META_MS);
           return;
         }
@@ -297,7 +304,7 @@ function Juego({ actividad, onComplete, onRepetir }) {
         sonar('click');
         encolar(faltan);
       } else if (!ordenes.length) {
-        setAviso({ tipo: 'info', texto: `Escuché «${nuevoFinal}». Di solo: izquierda, derecha, arriba o abajo.` });
+        avisar({ tipo: 'info', texto: `Escuché «${nuevoFinal}». Di: izquierda, derecha, arriba o abajo.` });
       }
     }
     const parcial = voz.textoParcial;
@@ -315,6 +322,15 @@ function Juego({ actividad, onComplete, onRepetir }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voz.textoFinal, voz.textoParcial]);
 
+  // Indicador del micrófono: se enciende mientras el reconocedor oye algo (texto provisional) y se apaga solo.
+  useEffect(() => {
+    const parcial = voz.textoParcial.trim();
+    if (!parcial) return undefined;
+    setOyendo(Math.min(3, parcial.split(/\s+/).length));
+    const id = setTimeout(() => setOyendo(0), NIVEL_MS);
+    return () => clearTimeout(id);
+  }, [voz.textoParcial]);
+
   // Empieza a escuchar al abrir el juego y deja de hacerlo al salir.
   useEffect(() => {
     if (voz.soportado) {
@@ -328,6 +344,13 @@ function Juego({ actividad, onComplete, onRepetir }) {
     if (fase === 'fin') voz.detener();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fase]);
+
+  // Un error del micrófono (permiso negado…) se avisa una vez, sin tapar los controles.
+  const errorVoz = voz.error?.mensaje;
+  useEffect(() => {
+    if (errorVoz) avisar({ tipo: 'info', texto: errorVoz });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errorVoz]);
 
   const alternarMicrofono = () => {
     if (voz.escuchando) {
@@ -369,17 +392,13 @@ function Juego({ actividad, onComplete, onRepetir }) {
     const pr = lista[q.k];
     if (!pr || opcion >= pr.opciones.length) return;
     if (opcion === pr.correcta) {
-      const ganados = q.malas.length ? Math.round(PUNTOS_LLAVE / 2) : PUNTOS_LLAVE;
       s.tomadas = new Set(s.tomadas).add(casillas[q.k]);
-      s.puntos += ganados;
       s.llaves += 1;
+      s.seguidas = seguidasTras(s.seguidas, true);
       setTomadas(s.tomadas);
-      setPuntos(s.puntos);
       sonar('correcto');
       vibrar(40);
-      const faltan = casillas.length - s.tomadas.size;
-      setAviso({ tipo: 'ok', texto: faltan === 0 ? `🔑 ¡Última llave! ¡La puerta se abrió!` : `🔑 ¡Llave conseguida! ${faltan === 1 ? 'Falta 1' : `Faltan ${faltan}`}.` });
-      setPregunta({ ...q, ok: true });
+      setPregunta({ ...q, ok: true, animo: animoPorSeguidas(s.seguidas) });
       agendar(() => {
         s.pausa = false;
         setPregunta(null);
@@ -389,14 +408,15 @@ function Juego({ actividad, onComplete, onRepetir }) {
     s.choques += 1;
     s.totalChoques += 1;
     s.fallosPregunta += 1;
+    s.seguidas = seguidasTras(s.seguidas, false);
     setChoques(s.choques);
     sonar('incorrecto');
     vibrar([80, 40, 80]);
     setPregunta({ ...q, malas: [...q.malas, opcion], oyo: '' });
-    if (s.choques >= VIDAS_VOZ) {
+    if (s.choques >= maxVidas) {
       s.cerrado = true;
       s.cola = [];
-      setAviso({ tipo: 'mal', texto: '¡Sin vidas! Probemos otro laberinto.' });
+      avisar({ tipo: 'mal', texto: 'Sin vidas' });
       agendar(() => {
         s.pausa = false;
         setPregunta(null);
@@ -412,7 +432,6 @@ function Juego({ actividad, onComplete, onRepetir }) {
     const o = siguienteOrden(lab, st.current.estado, destinoDePista(lab, st.current.estado, partida[st.current.idx].llaves.filter((c) => !st.current.tomadas.has(c))));
     if (!o) return;
     setPista(o);
-    setAviso({ tipo: 'info', texto: `Pista: di «${NOMBRE_ORDEN[o].toLowerCase()}».` });
   };
 
   if (fase === 'fin') {
@@ -421,10 +440,9 @@ function Juego({ actividad, onComplete, onRepetir }) {
       <FinJuego
         aciertos={logrados}
         total={n}
-        puntos={puntos}
         mensaje={logrados === n ? (s.totalChoques === 0 ? '¡Sin un solo choque!' : `¡${personaje.nombre} salió por la puerta siempre!`) : logrados > 0 ? '¡Muy bien!' : '¡Buen intento!'}
         onRepetir={onRepetir}
-        onContinuar={() => onComplete({ aciertos: logrados, total: n, detalle: { puntos, choques: s.totalChoques, llaves: s.llaves, fallosPregunta: s.fallosPregunta, ordenes: s.totalOrdenes, modo: s.usoVoz ? 'voz' : 'botones' } })}
+        onContinuar={() => onComplete({ aciertos: logrados, total: n, detalle: { choques: s.totalChoques, llaves: s.llaves, fallosPregunta: s.fallosPregunta, ordenes: s.totalOrdenes, modo: s.usoVoz ? 'voz' : 'botones' } })}
       />
     );
   }
@@ -436,143 +454,109 @@ function Juego({ actividad, onComplete, onRepetir }) {
   const { llaves: casillasLlaves, preguntas } = partida[idx];
   const puertaAbierta = tomadas.size >= casillasLlaves.length;
   const preguntaActual = pregunta ? preguntas[pregunta.k] : null;
-  const chipLlaves = casillasLlaves.length > 0 && (
-    <span className="ki-chip flex items-center gap-1 rounded-full bg-[#0f172a]/70 px-3 py-1 text-sm font-extrabold tabular-nums text-[#ffffff]" aria-label={`${tomadas.size} de ${casillasLlaves.length} llaves`}>
-      🔑 {tomadas.size}/{casillasLlaves.length}
-    </span>
-  );
-  const ayuda = voz.soportado
-    ? voz.escuchando ? 'Di una de las palabras de abajo.' : 'Toca el micrófono para hablar, o toca una palabra.'
-    : 'Tu navegador no entiende la voz: toca las palabras (o usa las flechas).';
-  const estadoTexto = aviso?.texto || (voz.error ? voz.error.mensaje : voz.textoParcial ? `«${voz.textoParcial}»` : ayuda);
-  const vidas = Math.max(0, VIDAS_VOZ - choques);
+  const vidas = Math.max(0, maxVidas - choques);
+  const claseAviso = aviso?.tipo === 'ok' ? 'bg-[#047857]' : aviso?.tipo === 'mal' ? 'bg-[#be123c]' : 'bg-[#1e293b]';
+  // Lo que entiende la voz se ve mientras dura; los avisos del juego (y el error del micrófono) se apagan solos.
+  const vozTexto = voz.textoParcial ? `«${voz.textoParcial}»` : null;
 
-  // Micrófono, palabras y pista: dentro de la escena en celular vertical; en la columna izquierda en pantallas anchas.
   const controles = (
-    <div className={vertical ? 'relative z-10 flex flex-col gap-2 px-1 pb-1' : 'mt-3 [@media(max-height:520px)]:mt-1 [@media(max-height:520px)]:space-y-1'}>
-      <p role="status" aria-live="polite" className={`flex min-h-11 [@media(max-height:520px)]:min-h-7 items-center justify-center rounded-2xl px-3 text-center text-sm leading-tight font-extrabold ${vertical ? (aviso?.tipo === 'ok' ? 'bg-[#047857]/90 text-[#ffffff]' : aviso?.tipo === 'mal' ? 'bg-[#be123c]/90 text-[#ffffff]' : 'bg-[#0f172a]/75 text-[#ffffff]') : aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave'}`}>
-        <span className="line-clamp-2">{estadoTexto}</span>
-      </p>
-
-      <div className="flex items-center justify-center gap-3 [@media(max-height:520px)]:gap-2">
-        {/* micrófono y pista a un lado, la cruceta de palabras al otro */}
-        <div className="flex flex-col items-center gap-2">
-          {voz.soportado && (
+    <div className={`vl-panel ${vertical ? 'vl-abajo' : ''} ${voz.soportado ? '' : 'vl-solo-toque'}`}>
+      <div className="vl-lado">
+        {voz.soportado && (
+          <>
             <button
               type="button"
               onClick={alternarMicrofono}
               aria-pressed={voz.escuchando}
               aria-label={voz.escuchando ? 'Silenciar el micrófono' : 'Activar el micrófono'}
-              className={`flex size-14 shrink-0 items-center justify-center rounded-full text-[#ffffff] shadow-lg transition-transform active:scale-95 ${voz.escuchando ? 'vl-escucha bg-[#dc2626]' : 'bg-[#475569]'}`}
+              className={`vl-mic ${voz.escuchando ? 'vl-escucha' : ''}`}
             >
-              {voz.escuchando ? <Mic className="size-7" aria-hidden="true" /> : <MicOff className="size-7" aria-hidden="true" />}
+              {voz.escuchando ? <Mic className="size-6" aria-hidden="true" /> : <MicOff className="size-6" aria-hidden="true" />}
             </button>
-          )}
-          <button type="button" onClick={pedirPista} className="vl-pistab chip min-h-11 shrink-0 bg-amber-100 text-amber-900 hover:bg-amber-200">
-            <Lightbulb className="size-4" aria-hidden="true" /> Pista
+            <span className="vl-nivel" data-n={voz.escuchando ? oyendo : 0} aria-hidden="true"><i /><i /><i /></span>
+          </>
+        )}
+        <button type="button" onClick={pedirPista} className="vl-pistab">
+          <Lightbulb className="size-5" aria-hidden="true" /> Pista
+        </button>
+      </div>
+      <div className="vl-cruceta" role="group" aria-label="Flechas para guiar al personaje">
+        {BOTONES.map(({ orden, Icono, celda }) => (
+          <button key={orden} type="button" data-orden={orden} onClick={() => encolar([orden])} className={`vl-dir ${celda} ${pista === orden ? 'vl-pista' : ''}`}>
+            <Icono aria-hidden="true" />
+            {NOMBRE_ORDEN[orden]}
           </button>
-        </div>
-
-        <div className="grid grid-cols-3 gap-1" role="group" aria-label="Palabras para guiar al personaje">
-          {BOTONES.map(({ orden, Icono, celda }) => (
-            <button
-              key={orden}
-              type="button"
-              onClick={() => encolar([orden])}
-              className={`vl-dir ${celda} flex h-[2.9rem] [@media(max-height:520px)]:h-[2.15rem] w-[4.6rem] flex-col items-center justify-center rounded-2xl px-0.5 text-[0.78rem] leading-none font-black text-[#ffffff] shadow-md transition-transform active:scale-95 ${vertical ? 'h-[3.3rem]!' : ''} ${pista === orden ? 'ring-4 ring-[#fde047] ring-offset-2' : ''}`}
-              style={{ background: COLOR }}
-            >
-              <Icono className="size-5" aria-hidden="true" />
-              {NOMBRE_ORDEN[orden]}
-            </button>
-          ))}
-        </div>
+        ))}
       </div>
     </div>
   );
 
+  const hud = (
+    <div className="vl-hud relative z-10 shrink-0 px-2 pt-2">
+      <FilaEstandar hechas={Math.min(idx, n)} total={n} etiqueta={`Laberinto ${idx + 1} de ${n}`} vidas={vidas} maxVidas={maxVidas} />
+    </div>
+  );
+
+  const tablero = (
+    <div className="vl-tablero relative min-h-0 flex-1 px-1.5 pt-1 pb-1.5">
+      <TableroLaberinto
+        lab={lab}
+        casilla={estado.i}
+        visitadas={visitadas}
+        tomadas={tomadas}
+        llaves={casillasLlaves}
+        abierta={puertaAbierta}
+        personaje={personaje}
+        mirar={mirar.current}
+        accion={accion}
+        eco={eco}
+        tema="voz"
+        pasoMs={320}
+        etiqueta={`Laberinto de ${lab.cols} por ${lab.filas} casillas. ${personaje.nombre} está en la columna ${x + 1}, fila ${y + 1}; la puerta está en la columna ${metaX + 1}, fila ${metaY + 1} y está ${puertaAbierta ? 'abierta' : 'cerrada'}.${casillasLlaves.length ? ` Llaves: ${tomadas.size} de ${casillasLlaves.length}.` : ''}`}
+      />
+    </div>
+  );
+
   return (
-    <div className={`tarjeta ki-voz overflow-hidden ${vertical ? 'p-1.5!' : ''}`}>
-      <Confetti key={confeti} activo={confeti > 0} />
-      {!vertical && (
-        <>
-          <Marcador puntos={puntos} vidas={vidas} maxVidas={VIDAS_VOZ} progreso={`${idx + 1}/${n}`} />
-          {controles}
-        </>
-      )}
+    <div className="tarjeta ki-voz overflow-hidden" style={{ '--std-color': COLOR }}>
+      <style>{ESTILOS}</style>
+      <h2 className="sr-only">{actividad.titulo || 'Laberinto de voz'}</h2>
 
       <div className="esc-camara">
         <div className="esc-area">
-          <div
-            className={`escenario ${vertical ? 'esc-vertical' : '[--ratio:1.333] [--max:48rem] [--reservado:21rem] aspect-[4/3]'} relative mx-auto flex w-full touch-none flex-col overflow-hidden rounded-3xl bg-gradient-to-b from-lime-200 via-emerald-100 to-emerald-200 select-none`}
-            style={vertical ? { width: '100cqw', height: '100cqh', aspectRatio: 'auto' } : undefined}
-          >
-            {/* marcador dentro de la escena (celular vertical): sin texto fuera del juego */}
-            {vertical && (
-              <div className="relative z-10 flex shrink-0 items-center gap-2 px-2 pt-2 text-[#ffffff]">
-                <span className="flex items-center gap-0.5 rounded-full bg-[#0f172a]/70 px-2 py-1" aria-label={`${vidas} vidas`}>
-                  {Array.from({ length: VIDAS_VOZ }, (_, k) => (
-                    <Heart key={k} className={`size-4 ${k < vidas ? 'fill-rose-500 text-rose-500' : 'fill-slate-500 text-slate-500'}`} aria-hidden="true" />
-                  ))}
-                </span>
-                {chipLlaves}
-                <span className="flex-1" />
-                <span className="ki-chip rounded-full bg-[#0f172a]/70 px-3 py-1 text-sm font-extrabold tabular-nums" aria-label={`Laberinto ${idx + 1} de ${n}`}>
-                  {idx + 1}/{n}
-                </span>
-              </div>
+          <div className={`escenario ${vertical ? 'esc-llena [--ratio:.75]' : 'esc-ancha [--ratio:1.333]'} relative mx-auto flex w-full touch-none overflow-hidden select-none ${vertical ? 'flex-col' : 'flex-row'}`}>
+            {vertical ? (
+              <>
+                {hud}
+                {tablero}
+                {controles}
+              </>
+            ) : (
+              <>
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                  {hud}
+                  {tablero}
+                </div>
+                {controles}
+              </>
             )}
 
-            {!vertical && chipLlaves && <div className="absolute top-2 right-2 z-10">{chipLlaves}</div>}
-
-            {/* el laberinto: llena todo el espacio que sobra */}
-            <div className="relative min-h-0 flex-1 p-1.5">
-              <svg
-                viewBox={`-1 -1 ${lab.cols * U + 2} ${lab.filas * U + 2}`}
-                className="block size-full"
-                role="img"
-                aria-label={`Laberinto de ${lab.cols} por ${lab.filas} casillas. ${personaje.nombre} está en la columna ${x + 1}, fila ${y + 1}; la puerta está en la columna ${metaX + 1}, fila ${metaY + 1} y está ${puertaAbierta ? 'abierta' : 'cerrada'}.${casillasLlaves.length ? ` Llaves: ${tomadas.size} de ${casillasLlaves.length}.` : ''}`}
-              >
-                <rect x="-0.6" y="-0.6" width={lab.cols * U + 1.2} height={lab.filas * U + 1.2} rx="1.6" fill="#fefce8" stroke="#166534" strokeWidth=".5" />
-                {[...visitadas].map((i) => (
-                  <rect key={i} x={(i % lab.cols) * U} y={Math.floor(i / lab.cols) * U} width={U} height={U} fill="#bbf7d0" opacity=".85" />
-                ))}
-                {/* la puerta de salida: cerrada (con candado) hasta tener todas las llaves */}
-                <g className={puertaAbierta ? 'vl-meta' : ''}>
-                  {puertaAbierta && <rect x={metaX * U + 0.6} y={metaY * U + 0.6} width={U - 1.2} height={U - 1.2} rx="1.6" fill="#fde047" opacity=".55" />}
-                  <text x={metaX * U + U / 2} y={metaY * U + U / 2} fontSize="6.8" textAnchor="middle" dominantBaseline="central" opacity={puertaAbierta ? 1 : 0.85}>🚪</text>
-                  {!puertaAbierta && <text x={metaX * U + U * 0.74} y={metaY * U + U * 0.78} fontSize="3.6" textAnchor="middle" dominantBaseline="central">🔒</text>}
-                </g>
-                {casillasLlaves.map((c) => !tomadas.has(c) && (
-                  <g key={c} className="vl-meta">
-                    <text x={(c % lab.cols) * U + U / 2} y={Math.floor(c / lab.cols) * U + U / 2} fontSize="5.6" textAnchor="middle" dominantBaseline="central">🔑</text>
-                  </g>
-                ))}
-                <path d={paredes} fill="none" stroke="#166534" strokeWidth="1.15" strokeLinecap="round" />
-
-                {/* el personaje: camina, se golpea y baila; mira hacia el lado al que se movió */}
-                <g style={{ transform: `translate(${(x + 0.5) * U}px, ${(y + 0.5) * U}px)`, transition: 'transform .32s ease-in-out' }}>
-                  <g className="vl-respira">
-                    <g style={{ transform: personaje.imagen ? undefined : `scaleX(${mirar.current})` }}>
-                      <g key={accion.n} className={accion.tipo === 'camina' ? 'vl-camina' : accion.tipo === 'golpe' ? 'vl-golpe' : accion.tipo === 'baila' ? 'vl-baila' : ''}>
-                        {personaje.imagen
-                          ? <image href={personaje.imagen} x={-U * 0.4} y={-U * 0.4} width={U * 0.8} height={U * 0.8} preserveAspectRatio="xMidYMid meet" />
-                          : <text fontSize="6.2" textAnchor="middle" dominantBaseline="central" y=".3">{personaje.emoji}</text>}
-                      </g>
-                    </g>
-                  </g>
-                </g>
-              </svg>
-            </div>
-
-            {vertical && controles}
+            {/* aviso breve (se apaga solo) o lo que va entendiendo la voz; sin textos de instrucción fijos (están en la portada) */}
+            {aviso ? (
+              <p key={aviso.n} role="status" aria-live="polite" className={`vl-aviso vl-temp ${claseAviso}`}>{aviso.texto}</p>
+            ) : vozTexto ? (
+              <p role="status" aria-live="polite" className="vl-aviso bg-[#1e293b]/85">{vozTexto}</p>
+            ) : null}
 
             {/* la pregunta de la llave, dentro de la escena para que ocupe la pantalla del juego */}
             {pregunta && preguntaActual && (
-              <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0f172a]/70 p-2.5" role="dialog" aria-modal="true" aria-label="Pregunta para conseguir la llave">
-                <div className="vl-pregunta flex max-h-full w-full max-w-md flex-col gap-2 overflow-y-auto rounded-3xl bg-[#ffffff] p-3 shadow-2xl">
-                  <p className="vl-cab text-center text-sm font-extrabold text-[#b45309]">🔑 Responde para conseguir la llave · di «{preguntaActual.opciones.map((_, k) => decirRespuesta(cfgVoz.respuestas, k)).join('», «')}»</p>
-                  <p className="vl-texto text-center text-lg leading-snug font-black text-[#0f172a]">{preguntaActual.pregunta}</p>
+              <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0f172a]/55 p-2.5" role="dialog" aria-modal="true" aria-label="Pregunta para conseguir la llave">
+                <div className="vl-pregunta flex max-h-full w-full max-w-md flex-col gap-2 overflow-y-auto rounded-2xl bg-[#ffffff] p-3">
+                  <p className="vl-cab">
+                    <KeyRound className="size-5 shrink-0" aria-hidden="true" />
+                    <span>Llave {Math.min(tomadas.size + (pregunta.ok ? 0 : 1), casillasLlaves.length)} de {casillasLlaves.length}{enModoEvaluacion() || !voz.soportado ? '' : ` · di «${preguntaActual.opciones.map((_, k) => decirRespuesta(cfgVoz.respuestas, k)).join('», «')}»`}</span>
+                  </p>
+                  <CintaPregunta texto={preguntaActual.pregunta} etiqueta="Escuchar la pregunta" />
                   <div className="vl-opciones grid grid-cols-1 gap-2">
                     {preguntaActual.opciones.map((op, k) => {
                       const mala = pregunta.malas.includes(k);
@@ -583,16 +567,16 @@ function Juego({ actividad, onComplete, onRepetir }) {
                           type="button"
                           disabled={mala || pregunta.ok}
                           onClick={() => responder(k)}
-                          className={`vl-opcion ${buena ? 'vl-bien' : mala ? 'vl-mal' : ''} flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left text-base font-extrabold shadow-sm transition-transform active:scale-[.98] ${buena ? 'border-[#047857] bg-[#d1fae5] text-[#064e3b]' : mala ? 'border-[#be123c] bg-[#ffe4e6] text-[#9f1239] line-through opacity-80' : 'border-[#0f766e] bg-[#f0fdfa] text-[#0f172a]'}`}
+                          className={`vl-opcion ${mala ? 'vl-mal' : ''} flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left text-base font-extrabold ${buena ? 'border-[#047857] bg-[#d1fae5] text-[#064e3b]' : mala ? 'border-[#be123c] bg-[#ffe4e6] text-[#9f1239] line-through opacity-80' : 'vl-neutra text-[#0f172a]'}`}
                         >
-                          <span className="vl-num flex size-7 shrink-0 items-center justify-center rounded-full text-sm text-[#ffffff]" style={{ background: mala ? '#be123c' : buena ? '#047857' : COLOR }} aria-hidden="true">{ESTILOS_RESPUESTA[cfgVoz.respuestas].rotulo(k)}</span>
+                          <span className="vl-num flex size-8 shrink-0 items-center justify-center rounded-full text-sm text-[#ffffff]" style={mala ? { background: '#be123c' } : buena ? { background: '#047857' } : undefined} aria-hidden="true">{ESTILOS_RESPUESTA[cfgVoz.respuestas].rotulo(k)}</span>
                           <span className="min-w-0 flex-1 break-words">{op}</span>
                         </button>
                       );
                     })}
                   </div>
                   <p role="status" aria-live="polite" className="vl-nota min-h-5 text-center text-sm font-bold text-[#475569]">
-                    {pregunta.ok ? (preguntaActual.explicacion || '¡Correcto!') : pregunta.oyo ? `Escuché «${pregunta.oyo}». Di «${decirRespuesta(cfgVoz.respuestas, 0)}», «${decirRespuesta(cfgVoz.respuestas, 1)}»…` : pregunta.malas.length ? `Casi… prueba otra. Te ${VIDAS_VOZ - choques === 1 ? 'queda 1 vida' : `quedan ${Math.max(0, VIDAS_VOZ - choques)} vidas`}.` : ''}
+                    {pregunta.ok ? (pregunta.animo || preguntaActual.explicacion || '¡Correcto!') : pregunta.oyo ? `Escuché «${pregunta.oyo}». Di «${decirRespuesta(cfgVoz.respuestas, 0)}», «${decirRespuesta(cfgVoz.respuestas, 1)}»…` : pregunta.malas.length ? `Prueba otra. Te ${maxVidas - choques === 1 ? 'queda 1 vida' : `quedan ${Math.max(0, maxVidas - choques)} vidas`}.` : ''}
                   </p>
                 </div>
               </div>
@@ -600,28 +584,28 @@ function Juego({ actividad, onComplete, onRepetir }) {
           </div>
         </div>
       </div>
-      <style>{ESTILOS}</style>
-      <style>{ESTILOS_TEMA}</style>
     </div>
   );
 }
 
 export default function VozLaberinto({ actividad, onComplete }) {
+  const maxVidas = vidasJuego(actividad, 5); // configurable desde la plataforma (actividad.vidas)
   const [jugando, setJugando] = useState(false);
   const [partida, setPartida] = useState(0);
   const { llaves, ...cfgExterior } = configVoz(actividad);
   const personaje = personajeDe(cfgExterior);
-  const quien = `${personaje.nombre.toLowerCase()} ${personaje.emoji}`.trim();
+  const quien = personaje.nombre.toLowerCase();
+  const conVoz = HAY_VOZ();
   if (!jugando) {
     return (
-      <InicioJuego
-        icono={Mic}
+      <InicioJuego requiereGesto="ios"
+        icono={conVoz ? Mic : ArrowRight}
         titulo="Laberinto de voz"
-        instruccion={actividad.instruccion || (llaves > 0 ? `Guía a ${quien} para recoger las llaves 🔑 respondiendo y salir por la puerta 🚪.` : `Guía a ${quien} hasta la puerta 🚪 diciéndole hacia dónde ir en la pantalla.`)}
+        instruccion={actividad.instruccion || (llaves > 0 ? `Guía a ${quien} para recoger las llaves respondiendo y salir por la puerta.` : `Guía a ${quien} hasta la puerta diciéndole hacia dónde ir en la pantalla.`)}
         color={COLOR}
-        reglas={['Di: «izquierda», «derecha», «arriba» o «abajo»', ...(llaves > 0 ? [`Recoge ${llaves === 1 ? 'la llave' : `las ${llaves} llaves`} 🔑 respondiendo (tocando o con la voz): sin todas, la puerta no abre`] : ['Puedes decir varias seguidas']), `${VIDAS_VOZ} fallos por laberinto (choques o respuestas mal)`]}
+        reglas={[conVoz ? 'Di: «izquierda», «derecha», «arriba» o «abajo»' : 'Toca las flechas: izquierda, derecha, arriba o abajo', ...(llaves > 0 ? [`Recoge ${llaves === 1 ? 'la llave' : `las ${llaves} llaves`} respondiendo${conVoz ? ' (tocando o con la voz)' : ''}: sin todas, la puerta no abre`] : conVoz ? ['Puedes decir varias seguidas'] : []), `${maxVidas} fallos por laberinto (choques o respuestas mal)`, ...(conVoz ? ['Sin micrófono: toca las palabras o usa las flechas'] : [])]}
         onJugar={() => setJugando(true)}
-        extra={<p className="mx-auto mt-4 max-w-sm text-sm font-bold text-suave">Necesita permiso para usar el micrófono. Si no funciona, toca las palabras.</p>}
+        extra={enModoEvaluacion() || !conVoz ? null : <p className="mx-auto mt-4 max-w-sm text-sm font-bold text-suave">Necesita permiso para usar el micrófono. Si no funciona, toca las palabras.</p>}
       />
     );
   }

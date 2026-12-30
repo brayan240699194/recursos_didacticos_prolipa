@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, Hand, LoaderCircle, Repeat, RotateCcw } from 'lucide-react';
+import { Camera, Hand, LoaderCircle, Lock, Repeat } from 'lucide-react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import { sonar } from '../../ui/sonido.js';
@@ -8,6 +8,8 @@ import { estadoDedos } from '../../dominio/senas/handShape.js';
 import { acercar, crearFiltro } from '../../dominio/camara/filtro.js';
 import { gestoMano } from '../../dominio/camara/eleccionMano.js';
 import { precargarManos, useHandTracking } from '../signs/useHandTracking.js';
+import ErrorCamara from './ErrorCamara.jsx';
+import { enModoEvaluacion, publicarAyuda, reglasSinRacha } from '../../dominio/comun/modoEvaluacion.js';
 
 // ============================================================================
 //  Base común de los juegos con cámara (visión artificial en el navegador).
@@ -130,14 +132,17 @@ export function Escenario({ camara, onSinCamara, children, className = '', clase
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camara]);
 
-  // Cursor visual a 60 fps sin re-render de React: solo `transform` (lo mueve la tarjeta gráfica)
-  // y el fondo únicamente cuando cambia.
+  // Cursor visual a 60 fps sin re-render de React: `transform` (lo mueve la tarjeta gráfica), el estado
+  // (ausente, detectado o listo) y el avance del anillo solo cuando cambian.
+  const camaraRef = useRef(camara);
+  camaraRef.current = camara;
   useEffect(() => {
     let id;
     let tPrevio = performance.now();
     let ancho = 0;
     let alto = 0;
-    let fondoPrevio = '';
+    let estadoPrevio = '';
+    let gradosPrevios = -1;
     let opacidadPrevia = '';
     const medir = () => {
       ancho = escenaRef.current?.clientWidth || 0;
@@ -148,6 +153,10 @@ export function Escenario({ camara, onSinCamara, children, className = '', clase
     if (ro && escenaRef.current) ro.observe(escenaRef.current);
     const bucle = (t) => {
       id = requestAnimationFrame(bucle);
+      if (document.hidden) {
+        tPrevio = t;
+        return;
+      }
       const dt = t - tPrevio;
       tPrevio = t;
       const c = cursor.current;
@@ -155,17 +164,16 @@ export function Escenario({ camara, onSinCamara, children, className = '', clase
       c.sy = acercar(c.sy, c.y, dt);
       const el = punteroRef.current;
       if (!el) return;
-      const op = c.visible ? '1' : '0';
+      // Con cámara y sin mano, el anillo queda tenue donde estuvo; sin cámara solo se ve mientras se toca.
+      const op = c.visible ? '1' : camaraRef.current ? '.35' : '0';
       if (op !== opacidadPrevia) el.style.opacity = opacidadPrevia = op;
-      if (!c.visible) return;
-      el.style.transform = `translate3d(${c.sx * ancho}px,${c.sy * alto}px,0) translate(-50%,-50%) scale(${c.pinch ? 0.75 : 1})`;
-      const d = c.dwell || 0;
-      const fondo = c.pinch
-        ? 'rgba(16,185,129,.85)'
-        : d > 0
-          ? `conic-gradient(rgba(16,185,129,.95) ${Math.round(d * 36) * 10}deg, rgba(99,102,241,.4) 0)`
-          : 'rgba(99,102,241,.4)';
-      if (fondo !== fondoPrevio) el.style.background = fondoPrevio = fondo;
+      if (!c.visible && !camaraRef.current) return;
+      el.style.transform = `translate3d(${c.sx * ancho}px,${c.sy * alto}px,0) translate(-50%,-50%) scale(${c.pinch ? 0.8 : 1})`;
+      const d = Math.min(1, c.dwell || 0);
+      const estado = !c.visible ? 'ausente' : c.pinch || d >= 1 ? 'listo' : 'detectado';
+      if (estado !== estadoPrevio) el.dataset.estado = estadoPrevio = estado;
+      const grados = estado === 'detectado' ? Math.round(d * 36) * 10 : 0;
+      if (grados !== gradosPrevios) el.style.setProperty('--p', `${gradosPrevios = grados}deg`);
     };
     id = requestAnimationFrame(bucle);
     return () => {
@@ -213,10 +221,20 @@ export function Escenario({ camara, onSinCamara, children, className = '', clase
         }}
       >
         <div className="absolute inset-0 bg-gradient-to-br from-sky-200 via-sky-100 to-emerald-100" />
-        {/* La cámara es solo una vista pequeña de apoyo (esquina), no el fondo del juego */}
-        <video ref={videoRef} playsInline muted className={`pointer-events-none absolute right-1.5 bottom-1.5 z-20 w-[15%] min-w-16 max-w-28 -scale-x-100 rounded-xl object-cover opacity-35 ring-1 ring-white/70 ${camara && estado === 'activo' ? '' : 'hidden'}`} />
+        {/* Con cámara, el video llena la escena (nítido) y un velo suave deja leer lo que se dibuja encima. */}
+        <video ref={videoRef} playsInline muted className={`pointer-events-none absolute inset-0 h-full w-full -scale-x-100 object-cover ${camara && estado === 'activo' ? '' : 'hidden'}`} />
+        {camara && estado === 'activo' && <div className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(15,23,42,.38) 0%, rgba(15,23,42,.1) 30%, rgba(15,23,42,.1) 70%, rgba(15,23,42,.38) 100%)' }} aria-hidden="true" />}
         {children(cursor)}
-        <div ref={punteroRef} className="pointer-events-none absolute top-0 left-0 z-30 size-12 rounded-full shadow ring-4 ring-white transition-[opacity] duration-150 will-change-transform" style={{ opacity: 0 }} />
+        <div ref={punteroRef} className="esc-cur pointer-events-none absolute top-0 left-0 z-30" data-estado="ausente" style={{ opacity: 0 }} aria-hidden="true">
+          <span className="esc-cur-anillo" />
+          <span className="esc-cur-punto" />
+        </div>
+        {camara && estado === 'activo' && (
+          <span role="status" aria-live="polite" className="pointer-events-none absolute right-2 bottom-2 z-[35] grid size-9 place-items-center rounded-full text-[#ffffff] ring-2 ring-[#ffffff]/80" style={{ background: vistaMano ? '#047857' : '#b45309' }}>
+            <Hand className="size-5" aria-hidden="true" />
+            <span className="sr-only">{vistaMano ? 'Mano detectada' : 'Muestra tu mano a la cámara'}</span>
+          </span>
+        )}
         {camara && estado === 'cargando' && (
           <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-[#0f172a]/80 text-center text-lg font-extrabold text-[#ffffff]" role="status">
             <LoaderCircle className="size-10 animate-girar" aria-hidden="true" />
@@ -224,46 +242,43 @@ export function Escenario({ camara, onSinCamara, children, className = '', clase
             <span className="text-sm font-bold text-[#cbd5e1]">Si el navegador pregunta, elige «Permitir».</span>
           </div>
         )}
+        {camara && estado === 'error' && <ErrorCamara enEscena error={error} onReintentar={() => iniciar()} onTocar={onSinCamara} />}
       </div>
       </div>
-      {camara && estado === 'activo' && (
-        <p className={`mx-auto mt-2 w-fit rounded-full px-3 py-1 text-xs font-extrabold ${vistaMano ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`} aria-live="polite">
-          {vistaMano ? 'Te veo' : 'Muestra tu mano a la cámara'}
-        </p>
-      )}
-      {camara && estado === 'error' && (
-        <div role="alert" className="mt-3 rounded-2xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-bold text-amber-900">
-          <p className="flex items-start gap-2">
-            <Camera className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-            <span>
-              {error}
-              <span className="mt-1 block font-semibold">
-                Si negaste el permiso: toca el candado o el ícono de la cámara junto a la dirección de la página, elige «Permitir» y pulsa «Reintentar». También puedes seguir jugando sin cámara.
-              </span>
-            </span>
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Boton variante="secundario" onClick={() => iniciar()}>
-              <RotateCcw className="size-4" aria-hidden="true" /> Reintentar
-            </Boton>
-            <Boton onClick={onSinCamara}>
-              <Hand className="size-4" aria-hidden="true" /> Jugar tocando la pantalla
-            </Boton>
-          </div>
-        </div>
-      )}
+      <style>{ESTILOS_CURSOR}</style>
     </div>
   );
 }
+
+const ESTILOS_CURSOR = `
+.esc-cur { width: 3.25rem; height: 3.25rem; will-change: transform; transition: opacity .15s; --p: 0deg; --c: #2563eb; }
+.esc-cur::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid #fff; background: rgba(15, 23, 42, .18); box-shadow: 0 0 0 1.5px rgba(15, 23, 42, .55), inset 0 0 0 1.5px rgba(15, 23, 42, .35); }
+.esc-cur-anillo { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--c) var(--p), transparent 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); }
+.esc-cur-punto { position: absolute; inset: calc(50% - 4px); border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px rgba(15, 23, 42, .55); }
+.esc-cur[data-estado='ausente']::before { border-style: dashed; background: transparent; }
+.esc-cur[data-estado='ausente'] .esc-cur-punto { display: none; }
+.esc-cur[data-estado='listo'] { --c: #059669; --p: 360deg; }
+.esc-cur[data-estado='listo']::before { background: rgba(5, 150, 105, .3); }
+.esc-cur[data-estado='listo'] .esc-cur-punto { background: #34d399; }
+@media (prefers-reduced-motion: reduce) { .esc-cur { transition: none; } }
+`;
 
 /**
  * Pantalla de inicio: elegir cámara o pantalla táctil. `soloCamara`: sin alternativa táctil.
  * Opcionales: `icono` + `color` + `reglas` muestran la portada estilo minijuego (como InicioJuego);
  * `sinTarjeta`: el juego dibuja su propia `tarjeta` (para usar FinJuego sin tarjetas anidadas).
  */
-export default function ModoCamara({ actividad, etiqueta, instruccion, soloCamara = false, icono, color = 'var(--color-marca-600)', reglas = [], sinTarjeta = false, precargar = precargarManos, children }) {
+export default function ModoCamara({ actividad, etiqueta, instruccion, soloCamara = false, icono, color = 'var(--color-marca-600)', reglas: reglasBase = [], sinTarjeta = false, precargar = precargarManos, children }) {
+  const evaluando = enModoEvaluacion();
+  const reglas = evaluando ? reglasSinRacha(reglasBase) : reglasBase;
   const [modo, setModo] = useState(null); // null | 'camara' | 'toque'
   const hayCamara = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
+
+  // En una evaluación, la instrucción se muestra arriba, en la franja «Cómo se responde» de la plataforma.
+  const claveReglas = JSON.stringify(reglas);
+  useEffect(() => {
+    if (enModoEvaluacion()) publicarAyuda({ titulo: actividad?.titulo, instruccion, reglas: JSON.parse(claveReglas) });
+  }, [actividad?.titulo, instruccion, claveReglas]);
 
   // Mientras se lee la portada, se prepara el reconocimiento de manos (en un momento libre).
   useEffect(() => {
@@ -282,26 +297,35 @@ export default function ModoCamara({ actividad, etiqueta, instruccion, soloCamar
   if (icono) {
     const Icono = icono;
     return (
-      <div className="tarjeta text-center">
-        <span className="mx-auto flex size-20 animate-[rebote_.5s_ease-out] items-center justify-center rounded-3xl text-white shadow-lg" style={{ background: color }}>
+      <div className="tarjeta intro-camara text-center">
+        <div className="ic-izq">
+        <span className="mx-auto flex size-20 items-center justify-center rounded-3xl text-white shadow-lg" style={{ background: color }}>
           <Icono className="size-10" aria-hidden="true" />
         </span>
-        <p className="etiqueta mt-4">{etiqueta}</p>
-        <h2 className="mt-1 text-3xl font-black">{actividad.titulo || etiqueta}</h2>
-        <div className="mx-auto mt-3 flex max-w-md items-center justify-center gap-2">
-          <BotonEscuchar texto={instruccion} etiqueta="Escuchar instrucciones" />
-          <p className="text-lg font-bold text-suave">{instruccion}</p>
-        </div>
-        {reglas.length > 0 && (
+        {evaluando ? (
+          <h2 className="mt-4 text-2xl font-black">¿Cómo quieres responder?</h2>
+        ) : (
+          <>
+            <p className="etiqueta mt-4">{etiqueta}</p>
+            <h2 className="mt-1 text-3xl font-black">{actividad.titulo || etiqueta}</h2>
+            <div className="mx-auto mt-3 flex max-w-md items-center justify-center gap-2">
+              <BotonEscuchar texto={instruccion} etiqueta="Escuchar instrucciones" />
+              <p className="text-lg font-bold text-suave">{instruccion}</p>
+            </div>
+          </>
+        )}
+        {!evaluando && reglas.length > 0 && (
           <ul className="mx-auto mt-4 flex max-w-md flex-wrap justify-center gap-2">
             {reglas.map((r) => (
               <li key={r} className="chip bg-slate-100 text-suave">{r}</li>
             ))}
           </ul>
         )}
+        </div>
+        <div className="ic-der">
         <ul className="mx-auto mt-5 max-w-md space-y-1.5 rounded-2xl bg-sky-50 p-4 text-left text-sm font-semibold text-sky-900">
-          <li>📷 Apoya el equipo en un lugar firme, a unos 50 cm, con buena luz.</li>
-          <li>🔒 La cámara se usa solo en tu dispositivo: no se guarda ni se envía nada.</li>
+          <li className="flex items-start gap-2"><Camera className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Apoya el equipo en un lugar firme, a unos 50 cm, con buena luz.</li>
+          <li className="flex items-start gap-2"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> La cámara se usa solo en tu dispositivo: no se guarda ni se envía nada.</li>
         </ul>
         <div className="mx-auto mt-6 grid max-w-md gap-3 sm:grid-cols-2">
           <Boton tamano="lg" onClick={() => { sonar('correcto'); setModo('camara'); }} disabled={!hayCamara} autoFocus={hayCamara}>
@@ -315,9 +339,10 @@ export default function ModoCamara({ actividad, etiqueta, instruccion, soloCamar
         </div>
         {!hayCamara && (
           <p role="status" className="mx-auto mt-3 max-w-md rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900">
-            No encuentro una cámara disponible en este equipo o navegador (se necesita HTTPS o localhost). Puedes jugar tocando la pantalla.
+            No encuentro una cámara disponible en este equipo o navegador (se necesita HTTPS o localhost). Puedes responder tocando la pantalla.
           </p>
         )}
+        </div>
       </div>
     );
   }
@@ -331,8 +356,8 @@ export default function ModoCamara({ actividad, etiqueta, instruccion, soloCamar
         <li>La cámara se usa solo en tu dispositivo: no se guarda ni se envía nada.</li>
       </ul>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Boton tamano="lg" onClick={() => setModo('camara')} disabled={!hayCamara}>Jugar con la cámara</Boton>
-        {!soloCamara && <Boton tamano="lg" variante="secundario" onClick={() => setModo('toque')}>Jugar tocando la pantalla</Boton>}
+        <Boton tamano="lg" onClick={() => setModo('camara')} disabled={!hayCamara}>Responder con la cámara</Boton>
+        {!soloCamara && <Boton tamano="lg" variante="secundario" onClick={() => setModo('toque')}>Responder tocando la pantalla</Boton>}
       </div>
       {!hayCamara && <p className="mt-3 text-sm font-bold text-amber-800">No veo una cámara en este equipo (se necesita HTTPS o localhost).</p>}
     </div>

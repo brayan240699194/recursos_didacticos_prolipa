@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  NIVELES_PORTALES, armarPartidaPortales, salidasDe, colocarPortales, configPortales, ordenHacia, pasoConPortales, portalEn, problemasPortales, puntosLaberintoPortales,
+  NIVELES_PORTALES, armarPartidaPortales, salidasDe, colocarPortales, configPortales, ordenHacia, pasoConPortales, portalEn, problemasPortales,
 } from '../src/dominio/juegos/portalesLogica.js';
 import { camino, generarLaberinto } from '../src/dominio/juegos/robotLaberintoLogica.js';
 import { vecino } from '../src/dominio/juegos/vozLaberintoLogica.js';
@@ -105,8 +105,3 @@ test('problemasPortales avisa cuántas preguntas faltan y datos mal puestos', ()
   assert.equal(problemasPortales({ llaves: 0, personajeImagen: 'http://x/y.png' }).length, 1);
 });
 
-test('puntosLaberintoPortales resta por respuestas mal, con mínimo', () => {
-  assert.equal(puntosLaberintoPortales(0), 100);
-  assert.equal(puntosLaberintoPortales(2), 80);
-  assert.equal(puntosLaberintoPortales(9), 50);
-});

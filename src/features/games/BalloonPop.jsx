@@ -6,6 +6,7 @@ import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
 import { AvanceAuto, Chispas, FinJuego, InicioJuego, Marcador, msAvance, useCuentaRegresiva } from './comun.jsx';
 import { mezclar } from '../../dominio/comun/utilidades.js';
+import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 
 // ¡Explota el globo! Cada respuesta flota en un globo: revienta el correcto antes de que
 // se acabe el tiempo. 3 vidas, combos (racha) y bonificación por rapidez.
@@ -80,6 +81,7 @@ function Globo({ texto, color, estado, onClick, retraso, tecla, refBoton }) {
 }
 
 export default function BalloonPop({ actividad, onComplete }) {
+  const maxVidas = vidasJuego(actividad, 3); // configurable desde la plataforma (actividad.vidas)
   const preguntas = actividad.preguntas || [];
   const segundos = actividad.segundos ?? 15;
   const tactil = useMemo(esTactil, []);
@@ -87,7 +89,7 @@ export default function BalloonPop({ actividad, onComplete }) {
   const [fase, setFase] = useState('inicio'); // inicio | juego | fin
   const [etapa, setEtapa] = useState('jugar'); // jugar | resuelta | sinvidas
   const [i, setI] = useState(0);
-  const [vidas, setVidas] = useState(3);
+  const [vidas, setVidas] = useState(maxVidas);
   const [puntos, setPuntos] = useState(0);
   const [racha, setRacha] = useState(0);
   const [mejorRacha, setMejorRacha] = useState(0);
@@ -179,7 +181,7 @@ export default function BalloonPop({ actividad, onComplete }) {
       const rapidez = fallo ? 0 : Math.round((tiempo || 0) * 50);
       const extra = nuevaRacha > 1 ? Math.min(nuevaRacha, 5) * 20 : 0;
       const ganados = base + rapidez + extra;
-      sonar('moneda');
+      sonar('pop'); sonar('moneda');
       esperar(() => sonar('correcto'), 110);
       vibrar([30, 30, 60]);
       setEstados((s) => ({ ...s, [k]: 'reventado' }));
@@ -237,7 +239,7 @@ export default function BalloonPop({ actividad, onComplete }) {
     timers.current.forEach(clearTimeout);
     timers.current.clear();
     setI(0);
-    setVidas(3);
+    setVidas(maxVidas);
     setPuntos(0);
     setRacha(0);
     setMejorRacha(0);
@@ -264,7 +266,7 @@ export default function BalloonPop({ actividad, onComplete }) {
         titulo={actividad.titulo || '¡Explota el globo!'}
         instruccion={actividad.instruccion || 'Lee la pregunta y revienta el globo con la respuesta correcta.'}
         color="#be185d"
-        reglas={['3 vidas', `${segundos} s por pregunta`, 'Rápido = más puntos', 'Combos por rachas']}
+        reglas={[`${maxVidas} vidas`, `${segundos} s por pregunta`, 'Rápido = más puntos', 'Combos por rachas']}
         onJugar={() => setFase('juego')}
       />
     );
@@ -286,7 +288,7 @@ export default function BalloonPop({ actividad, onComplete }) {
   return (
     <div className="tarjeta ki-globo overflow-hidden" key={partida}>
       <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={vidas} combo={racha} tiempo={etapa === 'jugar' ? tiempo : resultado === 'tiempo' ? 0 : tiempo} progreso={`${i + 1}/${preguntas.length}`} />
+      <Marcador puntos={puntos} vidas={vidas} maxVidas={maxVidas} combo={racha} tiempo={etapa === 'jugar' ? tiempo : resultado === 'tiempo' ? 0 : tiempo} progreso={`${i + 1}/${preguntas.length}`} />
       <div className="gl-cinta flex items-center gap-3 rounded-2xl p-3">
         <BotonEscuchar texto={p.pregunta} lang={actividad.idioma} etiqueta="Escuchar pregunta" />
         <p className="flex-1 text-lg font-black sm:text-xl">{p.pregunta}</p>
@@ -334,7 +336,7 @@ export default function BalloonPop({ actividad, onComplete }) {
 
       {etapa === 'resuelta' && (resultado === 'tiempo' || p.explicacion) && (
         <div className="gl-entra gl-explica mx-auto mt-2 max-w-lg rounded-2xl p-3 text-center">
-          {p.explicacion && <p className="font-bold text-amber-900">💡 {p.explicacion}</p>}
+          {p.explicacion && <p className="font-bold text-amber-900">{p.explicacion}</p>}
           <AvanceAuto ref={botonSeguir} ultima={i + 1 >= preguntas.length} ms={msAvance(p.explicacion)} onAvanzar={avanzar} className="mt-2" />
         </div>
       )}

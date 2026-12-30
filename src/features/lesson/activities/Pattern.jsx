@@ -267,7 +267,7 @@ export default function Pattern({ actividad, onComplete }) {
             </span>
           )}
           {!ok && <span className="block">La respuesta era {reto.opciones[reto.correcta]}.</span>}
-          {reto.explicacion && <span className="block">💡 {reto.explicacion}</span>}
+          {reto.explicacion && <span className="block">{reto.explicacion}</span>}
         </Retroalimentacion>
       ) : (
         !tactil && (

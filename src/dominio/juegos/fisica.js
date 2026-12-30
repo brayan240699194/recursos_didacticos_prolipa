@@ -85,11 +85,6 @@ export function paso({ pos, vel }, entrada, dt, paredes = [], tablero = TABLERO)
   return { pos: { x, y }, vel: { x: vx, y: vy }, impacto };
 }
 
-/** Índice de la zona (rectángulo) que contiene el centro de la esfera, o -1. */
-export function zonaTocada(pos, zonas) {
-  return zonas.findIndex((z) => pos.x >= z.x && pos.x <= z.x + z.w && pos.y >= z.y && pos.y <= z.y + z.h);
-}
-
 /** Diferencia de ángulos en grados, normalizada a -180..180 (evita saltos al cruzar ±180). */
 const difAngulo = (a, b) => ((((a - b) % 360) + 540) % 360) - 180;
 
@@ -161,14 +156,6 @@ export function crearDetectorSacudida({ umbral = 10, umbralCambio = 13 } = {}) {
   };
 }
 
-/** Zonas de respuesta repartidas en la franja superior del tablero. */
-export function zonasRespuesta(n, tablero = TABLERO) {
-  const margen = 10;
-  const sep = 10;
-  const w = (tablero.ancho - margen * 2 - sep * (n - 1)) / n;
-  return Array.from({ length: n }, (_, i) => ({ x: margen + i * (w + sep), y: 14, w, h: 78 }));
-}
-
 /** Grosor de los postes de cada arco (px del tablero). */
 export const GROSOR_POSTE = 6;
 
@@ -187,29 +174,3 @@ export function postesDeArcos(zonas, g = GROSOR_POSTE) {
 export function golEn(pos, zonas, g = GROSOR_POSTE, margen = 8) {
   return zonas.findIndex((z) => pos.x > z.x + g && pos.x < z.x + z.w - g && pos.y < z.y + z.h - margen);
 }
-
-/** Puntos de un gol: base + precisión (pocos choques) + rapidez, multiplicado por la racha. */
-export function puntosGol({ toques = 0, segundos = 10, racha = 1 } = {}) {
-  const precision = Math.max(0, 50 - toques * 10);
-  const rapidez = Math.round(Math.max(0, Math.min(50, (12 - segundos) * 6)));
-  const multi = Math.min(3, 1 + (Math.max(1, racha) - 1) * 0.5);
-  return Math.round((100 + precision + rapidez) * multi);
-}
-
-/** Laberintos predefinidos (las paredes empiezan debajo de la franja de respuestas). */
-export const MAPAS = [
-  [
-    { x: 0, y: 190, w: 130, h: 16 },
-    { x: 230, y: 190, w: 130, h: 16 },
-    { x: 110, y: 300, w: 140, h: 16 },
-  ],
-  [
-    { x: 0, y: 220, w: 220, h: 16 },
-    { x: 150, y: 320, w: 210, h: 16 },
-  ],
-  [
-    { x: 70, y: 180, w: 16, h: 130 },
-    { x: 274, y: 180, w: 16, h: 130 },
-    { x: 130, y: 250, w: 100, h: 16 },
-  ],
-];

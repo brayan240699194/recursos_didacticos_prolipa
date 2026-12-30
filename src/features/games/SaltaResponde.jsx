@@ -1,90 +1,100 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowBigUp, ChevronLeft, ChevronRight, Keyboard } from 'lucide-react';
-import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import { ArrowBigUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { sonar, vibrar } from '../../ui/sonido.js';
-import { FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from './comun.jsx';
-import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
+import { FinJuego, InicioJuego, useCuentaRegresiva } from './comun.jsx';
+import { AvisoEscena, CabAccion, cssAccion, useBucle, useSeguidas } from './accionCompacta.jsx';
+import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 import {
-  LETRAS, VIDAS_PLATAFORMAS, cajaFicha, cajaPuerta, crearJugador, cuerpo, generarNivel, paso,
-  puntosPlataformas, rondasDe, segundosDe, solapa, teclaAAccion, textoFicha,
+  LETRAS, cajaFicha, cajaPuerta, crearJugador, cuerpo, generarNivel, lineasLetrero, paso,
+  rondasDe, segundosDe, solapa, teclaAAccion, ubicarLetrero,
 } from '../../dominio/juegos/plataformasLogica.js';
 
 // Salta y responde
 // El niño recorre plataformas, toma la ficha con la respuesta correcta y llega a la puerta antes de que se
-// acabe el tiempo. Una ficha equivocada quita una vida (y se apaga); si se acaba el tiempo se pierde una vida
-// y la misma pregunta vuelve con otro nivel. Sirve para cualquier materia y grado (formato de `rondas`).
-// Controles: A/D o flechas y W/↑/espacio; en pantallas táctiles, botones ◀ ▶ y «Saltar».
+// acabe el tiempo. Cada ficha lleva encima un letrero con su respuesta completa. Una ficha equivocada quita una vida
+// (y se apaga con borde rojo); la correcta se confirma con borde verde y abre la puerta. Si se acaba el tiempo se pierde
+// una vida y la misma pregunta vuelve con otro nivel. Sirve para cualquier materia y grado (formato de `rondas`).
+// Controles: A/D o flechas y W/↑/espacio; con el dedo, botones de izquierda, derecha y un botón grande de saltar.
 //
 // { tipo: "salta-responde", titulo?, instruccion?, segundos?: 15..90,
 //   rondas: [{ pregunta, opciones: [2..4], correcta, explicacion? }] }   (alias: preguntas)
 
-/** Celular en vertical: el juego usa un mundo alto y una distribución compacta. Se decide al empezar. */
+/** Celular en vertical: se usa un mundo alto (12×16). Se decide al empezar. */
 const esCelularVertical = () => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 640px) and (orientation: portrait)').matches;
 
 /** El dibujo del niño se ve un poco más grande que su caja de choque (que es más pequeña: perdona los roces). */
 const ESCALA_NINO = 1.2;
 
-const COLORES = ['#2563eb', '#db2777', '#16a34a', '#d97706'];
-const PAUSA_OK_MS = 1500;
+// Colores de las fichas (el verde queda para «correcta» y el rojo para «equivocada»)
+const COLORES = ['#2563eb', '#7c3aed', '#b45309', '#475569'];
+const VERDE = '#15803d';
+const ROJO = '#be123c';
+const PAUSA_OK_MS = 1400;
 const PAUSA_FALLO_MS = 1500;
 
-const ESTILOS = `
-@keyframes pp-flota { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-.12px) } }
-@keyframes pp-brilla { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
-.pp-ficha { animation: pp-flota 1.6s ease-in-out infinite; }
-.pp-brilla { animation: pp-brilla 1.1s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .pp-ficha, .pp-brilla { animation: none; } }
-`;
+/**
+ * Encuadre del mundo (de `AN`×`AL` unidades) dentro de la caja `w`×`h` px. Deja libre una franja a la izquierda (`rc`:
+ * la cabecera flotante y los botones) o abajo (`rb`: los botones en vertical) y alinea el mundo abajo; lo que sobra se
+ * rellena con fondo liso y no deja bandas vacías.
+ */
+function vistaDe(w, h, rc, rb, AN, AL) {
+  const S = Math.max(8, Math.min((w - rc - 24) / AN, (h - rb) / AL)); // 24 px de margen
+  const px = rc + (w - rc - AN * S) / 2;
+  const py = h - rb - AL * S;
+  const r = (n) => Math.round(n * 100) / 100;
+  return { x0: r(-px / S), y0: r(-py / S), w: r(w / S), h: r(h / S), S };
+}
 
-// Estilo infantil (naranja) y animaciones: solo CSS, no tocan la lógica ni el mundo SVG (el niño lo mueve el bucle).
-// La escena conserva su borde de 2 px (sin cambiar de tamaño) y suma el anillo de color de afuera.
-const ESTILOS_TEMA = `${cssMarcoInfantil('ki-salta', PALETAS.naranja)}
-.ki-salta .escenario { border-color: #fdba74; }
-.ki-salta .pp-consigna { animation: ki-salta-baja .45s cubic-bezier(.34,1.56,.64,1) backwards; }
-.ki-salta .pp-op { --k: #2563eb; animation: ki-salta-pop .42s cubic-bezier(.34,1.56,.64,1) backwards; }
-.ki-salta .pp-op:nth-child(2) { --k: #db2777; animation-delay: .06s; } .ki-salta .pp-op:nth-child(3) { --k: #16a34a; animation-delay: .12s; } .ki-salta .pp-op:nth-child(4) { --k: #d97706; animation-delay: .18s; }
-.ki-salta .pp-op:not(.pp-bien):not(.pp-mal) { border-width: 2px; border-color: var(--k); background: color-mix(in srgb, var(--k) 10%, var(--color-superficie)); box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 65%, transparent); }
-.ki-salta .pp-op.pp-bien { border-width: 2px; animation: ki-salta-salto .6s cubic-bezier(.34,1.56,.64,1); }
-.ki-salta .pp-op.pp-mal { animation: ki-salta-tiembla .45s ease-in-out; }
-.ki-salta .pp-mover { background: color-mix(in srgb, #ea580c 14%, var(--color-superficie)); color: #c2410c; border: 2px solid #ea580c; box-shadow: 0 8px 18px -6px #9a3412; transition: transform .1s, box-shadow .1s; }
-:root.oscuro .ki-salta .pp-mover { color: color-mix(in srgb, #ea580c 45%, #fff); }
-.ki-salta .pp-saltar { background: #c2410c; color: #ffffff; border: 2px solid #9a3412; box-shadow: 0 9px 20px -7px #9a3412; transition: transform .1s, box-shadow .1s; }
-.ki-salta :is(.pp-mover, .pp-saltar):active { transform: translateY(4px); box-shadow: none; }
-@keyframes ki-salta-baja { from { opacity: 0; transform: translateY(-12px) scale(.97); } to { opacity: 1; transform: none; } }
-@keyframes ki-salta-pop { from { opacity: 0; transform: scale(.8) translateY(8px); } 70% { opacity: 1; transform: scale(1.04); } to { opacity: 1; transform: none; } }
-@keyframes ki-salta-salto { 0% { transform: none; } 30% { transform: translateY(-7px) scale(1.05); } 60% { transform: translateY(0) scale(.98); } 100% { transform: none; } }
-@keyframes ki-salta-tiembla { 0%, 100% { transform: none; } 20% { transform: translateX(-7px) rotate(-1.5deg); } 40% { transform: translateX(6px) rotate(1.5deg); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
-@media (prefers-reduced-motion: reduce) { .ki-salta :is(.pp-consigna, .pp-op) { animation: none !important; } }
+const ESTILOS = `
+.ac-salta .ac-escena { background: #7dd3fc; }
+:root.oscuro .ac-salta .ac-escena { background: #10303f; }
+.ac-salta .pp-suelo { fill: #4ade80; }
+.ac-salta .pp-plat { fill: #0e7490; }
+:root.oscuro .ac-salta .pp-suelo { fill: #1e3a4a; }
+:root.oscuro .ac-salta .pp-plat { fill: #67e8f9; }
+.ac-salta .pp-tiempo { position: absolute; z-index: 3; left: 0; right: 0; top: 0; height: .3rem; background: rgba(15,23,42,.12); pointer-events: none; }
+.ac-salta .pp-tiempo i { display: block; width: 100%; height: 100%; transform-origin: left; background: #0e7490; border-radius: 0 .3rem .3rem 0; transition: transform .17s linear, background .3s; }
+.ac-salta .pp-tiempo[data-bajo="1"] i { background: #be123c; }
+.ac-salta .pp-ctl { position: absolute; z-index: 4; left: .6rem; right: .6rem; bottom: .6rem; display: grid; grid-template-columns: 1fr 2fr 1fr; gap: .5rem; }
+.ac-salta .pp-ctl .ac-tecla { width: 100%; height: 4.25rem; gap: .4rem; font-size: 1.1rem; font-weight: 900; touch-action: none; user-select: none; }
+.ac-salta .pp-ctl .ac-tecla svg { width: 2.1rem; height: 2.1rem; }
+@media (min-width: 640px) and (orientation: landscape) {
+  .ac-salta .pp-ctl { right: auto; left: .55rem; bottom: .55rem; width: var(--ac-col); grid-template-columns: 1fr 1fr; gap: .45rem; }
+  .ac-salta .pp-ctl .pp-salto { grid-column: 1 / -1; order: -1; height: 4rem; }
+  .ac-salta .pp-ctl .ac-tecla { height: 3.75rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) { .ac-salta .pp-ctl .pp-salto { height: 3.75rem; } .ac-salta .pp-ctl .ac-tecla { height: 3.5rem; } }
 `;
 
 export default function SaltaResponde({ actividad, onComplete }) {
+  const maxVidas = vidasJuego(actividad, 3); // configurable desde la plataforma (actividad.vidas)
   const rondas = useMemo(() => rondasDe(actividad), [actividad]);
   const segundos = useMemo(() => segundosDe(actividad), [actividad]);
+  const seguidas = useSeguidas();
   const [vertical] = useState(esCelularVertical);
 
   const [fase, setFase] = useState('inicio'); // inicio | juego | fin
   const [etapa, setEtapa] = useState('juego'); // juego | ok | perdida
   const [i, setI] = useState(0);
-  const [vidas, setVidas] = useState(VIDAS_PLATAFORMAS);
-  const [puntos, setPuntos] = useState(0);
+  const [vidas, setVidas] = useState(maxVidas);
   const [aciertos, setAciertos] = useState(0);
-  const [racha, setRacha] = useState(0);
-  const [mejorRacha, setMejorRacha] = useState(0);
   const [fallos, setFallos] = useState(0);
   const [agotadas, setAgotadas] = useState(0);
   const [nivel, setNivel] = useState(null);
-  const [tomadas, setTomadas] = useState([]); // opciones ya tomadas (equivocadas) en esta pregunta
+  const [tomadas, setTomadas] = useState([]); // opciones ya tomadas en esta pregunta (la correcta y las equivocadas)
   const [abierta, setAbierta] = useState(false);
-  const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal' | 'info', texto }
+  const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal' | 'info', texto, extra? }
   const [clave, setClave] = useState(0);
+  const [vista, setVista] = useState(null);
 
   const ronda = rondas[i];
+  const escena = useRef(null);
   const personaje = useRef(null);
-  const miembros = useRef({}); // brazos y piernas (se mueven al caminar y saltar)
   const jugador = useRef(crearJugador(1, 11));
   const entrada = useRef({ izq: false, der: false, salto: false });
-  const refs = useRef({ nivel: null, abierta: false, etapa: 'juego', tomadas: new Set(), errorEnRonda: false, tiempos: [], avisoPuerta: 0, vidas: VIDAS_PLATAFORMAS, racha: 0, plantilla: null });
+  const refs = useRef({ nivel: null, abierta: false, etapa: 'juego', tomadas: new Set(), errorEnRonda: false, tiempos: [], avisoPuerta: 0, vidas: maxVidas, plantilla: null });
   const timers = useRef(new Set());
+  const tAviso = useRef(0);
   const accion = useRef({});
 
   const esperar = (fn, ms) => {
@@ -95,6 +105,14 @@ export default function SaltaResponde({ actividad, onComplete }) {
     timers.current.add(id);
   };
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  /** Muestra un aviso y, si `ms`, lo quita pasado ese tiempo (un aviso nuevo cancela el borrado del anterior). */
+  const avisar = (a, ms = 0) => {
+    clearTimeout(tAviso.current);
+    setAviso(a);
+    if (ms) tAviso.current = setTimeout(() => setAviso(null), ms);
+  };
+  useEffect(() => () => clearTimeout(tAviso.current), []);
 
   const irA = (e) => {
     refs.current.etapa = e;
@@ -118,7 +136,7 @@ export default function SaltaResponde({ actividad, onComplete }) {
     setNivel(n);
     setTomadas([]);
     setAbierta(false);
-    setAviso(null);
+    avisar(null);
     setClave((c) => c + 1);
     irA('juego');
   };
@@ -127,15 +145,12 @@ export default function SaltaResponde({ actividad, onComplete }) {
     const s = refs.current;
     s.errorEnRonda = false;
     s.tiempos = [];
-    s.vidas = VIDAS_PLATAFORMAS;
-    s.racha = 0;
+    s.vidas = maxVidas;
     s.plantilla = null;
+    seguidas.fallo();
     setI(0);
-    setVidas(VIDAS_PLATAFORMAS);
-    setPuntos(0);
+    setVidas(maxVidas);
     setAciertos(0);
-    setRacha(0);
-    setMejorRacha(0);
     setFallos(0);
     setAgotadas(0);
     setFase('juego');
@@ -144,16 +159,14 @@ export default function SaltaResponde({ actividad, onComplete }) {
 
   const perderVida = (texto, despues) => {
     const s = refs.current;
-    s.racha = 0;
-    setRacha(0);
     s.vidas -= 1;
     setVidas(s.vidas);
     if (s.vidas <= 0) {
       irA('perdida');
-      setAviso({ tipo: 'mal', texto: 'Se acabaron las vidas.' });
+      avisar({ tipo: 'mal', texto: '¡Se acabaron las vidas!' });
       esperar(() => setFase('fin'), PAUSA_FALLO_MS);
     } else {
-      setAviso({ tipo: 'mal', texto });
+      avisar({ tipo: 'mal', texto }, PAUSA_FALLO_MS - 100);
       despues?.();
     }
   };
@@ -165,34 +178,34 @@ export default function SaltaResponde({ actividad, onComplete }) {
       if (refs.current.etapa !== 'juego') return;
       irA('perdida');
       refs.current.errorEnRonda = true;
+      seguidas.fallo();
       setAgotadas((a) => a + 1);
       sonar('choque');
       vibrar([90, 40, 90]);
-      perderVida('¡Se acabó el tiempo! −1 vida. Vuelve la misma pregunta.', () => esperar(() => prepararRonda(i, true), PAUSA_FALLO_MS));
+      perderVida('Se acabó el tiempo. Otra vez', () => esperar(() => prepararRonda(i, true), PAUSA_FALLO_MS));
     },
     clave,
   );
   const fr = fraccion ?? 1;
 
-  // Acciones que el bucle del juego llama (siempre ven el estado más reciente)
+  // Acciones que el bucle llama (siempre ven el estado más reciente)
   accion.current.recoger = (ficha) => {
     const s = refs.current;
     if (s.etapa !== 'juego' || s.tomadas.has(ficha.opcion)) return;
     s.tomadas.add(ficha.opcion);
+    setTomadas([...s.tomadas]);
     if (ficha.opcion === ronda.correcta) {
       s.abierta = true;
       setAbierta(true);
-      setTomadas([...s.tomadas]);
       sonar('moneda');
       vibrar(30);
-      setAviso({ tipo: 'ok', texto: '¡Esa es! Corre a la puerta.' });
     } else {
       s.errorEnRonda = true;
+      seguidas.fallo();
       setFallos((f) => f + 1);
-      setTomadas([...s.tomadas]);
       sonar('incorrecto');
       vibrar([60, 30, 60]);
-      perderVida('Esa no es. −1 vida. Busca otra ficha.');
+      perderVida('Esa no es');
     }
   };
   accion.current.llegar = () => {
@@ -203,23 +216,18 @@ export default function SaltaResponde({ actividad, onComplete }) {
       if (ahora - s.avisoPuerta > 1800) {
         s.avisoPuerta = ahora;
         sonar('click');
-        setAviso({ tipo: 'info', texto: 'La puerta está cerrada: primero toma la ficha con la respuesta correcta.' });
+        avisar({ tipo: 'info', texto: 'Falta la ficha correcta' }, 1400);
       }
       return;
     }
     irA('ok');
     const primerIntento = !s.errorEnRonda;
-    const nuevaRacha = s.racha + 1;
-    s.racha = nuevaRacha;
-    const p = puntosPlataformas({ fraccion: fr, racha: nuevaRacha, primerIntento });
     s.tiempos.push(Math.round((1 - fr) * segundos * 10) / 10);
-    setRacha(nuevaRacha);
-    setMejorRacha((m) => Math.max(m, nuevaRacha));
-    setPuntos((x) => x + p.total);
     if (primerIntento) setAciertos((a) => a + 1);
+    const animo = primerIntento ? seguidas.acierto() : '';
     sonar('correcto');
     vibrar([30, 30, 70]);
-    setAviso({ tipo: 'ok', texto: `¡Muy bien!${nuevaRacha > 1 ? ` · racha de ${nuevaRacha}` : ''}${ronda.explicacion ? ` — ${ronda.explicacion}` : ''}` });
+    avisar({ tipo: 'ok', texto: animo || '¡Correcto!', extra: ronda.explicacion });
     esperar(() => {
       if (i + 1 >= rondas.length) setFase('fin');
       else {
@@ -251,14 +259,34 @@ export default function SaltaResponde({ actividad, onComplete }) {
     };
   }, [fase]);
 
-  // Bucle del juego: la física y el dibujo del niño van directo al DOM (sin setState por cuadro)
+  // Encuadre: el mundo se acomoda a la caja (dejando libre la cabecera flotante o los botones) y el fondo llena el resto
+  const AN = nivel?.mundo.ancho;
+  const AL = nivel?.mundo.alto;
   useEffect(() => {
-    if (fase !== 'juego' || !nivel) return undefined;
-    let raf;
-    let antes = performance.now();
-    const cuadro = (t) => {
-      const dt = (t - antes) / 1000;
-      antes = t;
+    if (fase !== 'juego') return undefined;
+    const el = escena.current;
+    if (!el || !AN) return undefined;
+    const medir = () => {
+      if (el.clientWidth < 20 || el.clientHeight < 20) return;
+      const raiz = el.closest('.ac-raiz');
+      const cab = raiz?.querySelector('.ac-cab');
+      const ctl = raiz?.querySelector('.pp-ctl');
+      const flota = !!cab && getComputedStyle(cab).position === 'absolute';
+      const rc = flota ? cab.offsetWidth + 14 : 0;
+      const rb = !flota && ctl ? ctl.offsetHeight + 18 : 0;
+      const n = vistaDe(el.clientWidth, el.clientHeight, rc, rb, AN, AL);
+      setVista((a) => (a && a.x0 === n.x0 && a.y0 === n.y0 && a.w === n.w && a.h === n.h ? a : n));
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fase, AN, AL]);
+
+  // Bucle: la física y el dibujo del niño van directo al DOM (sin setState por cuadro)
+  useBucle(
+    fase === 'juego' && !!nivel,
+    (t, dt) => {
       const e = jugador.current;
       const s = refs.current;
       const nv = s.nivel; // siempre el nivel vigente (al reiniciar, el cuadro anterior aún tendría el viejo)
@@ -268,24 +296,10 @@ export default function SaltaResponde({ actividad, onComplete }) {
         for (const f of nv.fichas) if (!s.tomadas.has(f.opcion) && solapa(c, cajaFicha(f))) accion.current.recoger(f);
         if (solapa(c, cajaPuerta(nv.puerta))) accion.current.llegar();
       }
-      if (personaje.current) {
-        const camina = e.suelo && e.vx !== 0;
-        const rebote = camina ? Math.abs(Math.sin(t / 90)) * 0.05 : 0;
-        personaje.current.setAttribute('transform', `translate(${e.x.toFixed(3)} ${(e.y - rebote).toFixed(3)}) scale(${e.dir * ESCALA_NINO} ${ESCALA_NINO})`);
-        // Pasos al caminar; en el aire abre piernas y levanta los brazos
-        const m = miembros.current;
-        const paso = camina ? Math.sin(t / 90) * 28 : 0;
-        const aire = !e.suelo;
-        m.piernaA?.setAttribute('transform', `rotate(${aire ? -24 : -paso} 0.06 -0.26)`);
-        m.piernaB?.setAttribute('transform', `rotate(${aire ? 20 : paso} -0.06 -0.26)`);
-        m.brazoA?.setAttribute('transform', `rotate(${aire ? -150 : -paso * 0.9} 0.2 -0.58)`);
-        m.brazoB?.setAttribute('transform', `rotate(${aire ? -120 : paso * 0.9} -0.2 -0.58)`);
-      }
-      raf = requestAnimationFrame(cuadro);
-    };
-    raf = requestAnimationFrame(cuadro);
-    return () => cancelAnimationFrame(raf);
-  }, [fase, nivel]);
+      personaje.current?.setAttribute('transform', `translate(${e.x.toFixed(3)} ${e.y.toFixed(3)}) scale(${e.dir * ESCALA_NINO} ${ESCALA_NINO})`);
+    },
+    0.05,
+  );
 
   const sostener = (accionNombre) => ({
     onPointerDown: (e) => {
@@ -299,6 +313,26 @@ export default function SaltaResponde({ actividad, onComplete }) {
     onContextMenu: (e) => e.preventDefault(),
   });
 
+  const v = vista || (nivel ? { x0: 0, y0: 0, w: AN, h: AL, S: 30 } : null);
+
+  // Suelo y plataformas: solo cambian con el nivel o el encuadre (el reloj no los vuelve a dibujar)
+  const decorado = useMemo(() => {
+    if (!nivel || !v) return null;
+    const suelo = nivel.plataformas[0].y;
+    const izq = v.x0;
+    const der = v.x0 + v.w;
+    const abajo = v.y0 + v.h;
+    return (
+      <>
+        <rect x={izq - 2} y={suelo} width={der - izq + 4} height={abajo - suelo + 2} className="pp-suelo" />
+        <rect x={izq - 2} y={suelo} width={der - izq + 4} height="0.14" className="pp-plat" />
+        {nivel.plataformas.slice(1).map((p, k) => (
+          <rect key={k} x={p.x} y={p.y} width={p.w} height="0.34" rx="0.14" className="pp-plat" />
+        ))}
+      </>
+    );
+  }, [nivel, v, AN]);
+
   if (!rondas.length) return <p className="tarjeta text-center font-bold">Esta actividad no tiene preguntas configuradas.</p>;
 
   if (fase === 'inicio')
@@ -308,7 +342,7 @@ export default function SaltaResponde({ actividad, onComplete }) {
         titulo={actividad.titulo || 'Salta y responde'}
         instruccion={actividad.instruccion || 'Lee la pregunta, salta por las plataformas, toma la ficha con la respuesta correcta y llega a la puerta antes de que se acabe el tiempo.'}
         color="#0e7490"
-        reglas={[`${VIDAS_PLATAFORMAS} vidas`, `${segundos} s por pregunta`, 'Una ficha mala quita una vida']}
+        reglas={['Muévete con A y D o las flechas; salta con W, la flecha arriba o la barra espaciadora', 'En pantalla táctil usa los botones de izquierda, derecha y saltar', `${maxVidas} vidas · ${segundos} s por pregunta`]}
         onJugar={empezar}
       />
     );
@@ -318,14 +352,13 @@ export default function SaltaResponde({ actividad, onComplete }) {
       <FinJuego
         aciertos={aciertos}
         total={rondas.length}
-        puntos={puntos}
-        mensaje={vidas <= 0 ? '¡Se acabaron las vidas! Inténtalo otra vez.' : `¡Llegaste a la última puerta!${mejorRacha > 1 ? ` Mejor racha: ${mejorRacha}.` : ''}`}
+        mensaje={vidas <= 0 ? '¡Se acabaron las vidas! Inténtalo otra vez.' : '¡Llegaste a la última puerta!'}
         onRepetir={empezar}
         onContinuar={() =>
           onComplete({
             aciertos,
             total: rondas.length,
-            detalle: { puntos, mejorRacha, fallos, agotadas, tiempoMedio: refs.current.tiempos.length ? Math.round((refs.current.tiempos.reduce((a, b) => a + b, 0) / refs.current.tiempos.length) * 10) / 10 : 0 },
+            detalle: { fallos, agotadas, tiempoMedio: refs.current.tiempos.length ? Math.round((refs.current.tiempos.reduce((a, b) => a + b, 0) / refs.current.tiempos.length) * 10) / 10 : 0 },
           })
         }
       />
@@ -333,117 +366,83 @@ export default function SaltaResponde({ actividad, onComplete }) {
 
   if (!ronda || !nivel) return null;
 
-  const { ancho: AN, alto: AL } = nivel.mundo;
-  const VB = `0 0 ${AN} ${AL}`;
-  const hayLargas = ronda.opciones.some((o) => String(o).trim().length > 4);
-  const colorAviso = aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave';
+  const fLet = Math.min(0.75, Math.max(vertical ? 0.5 : 0.44, 14 / v.S)); // letra del letrero (unidades del mundo): ≥ 14 px
+  const maxCar = Math.max(9, Math.min(16, Math.round((vertical ? 11 : 14) * (vertical ? 0.5 : 0.44) / fLet)));
+  const puerta = cajaPuerta(nivel.puerta);
 
   return (
-    <div className="tarjeta ki-salta">
+    <div className="tarjeta ac ac-salta">
+      <style>{cssAccion('ac-salta', { acento: '#0e7490', fondo: 'linear-gradient(160deg,#ecfeff,#f0f9ff 60%,#ecfeff)', fondoOscuro: 'linear-gradient(160deg,#0b2027,#0d2230 60%,#0b2027)' })}</style>
       <style>{ESTILOS}</style>
-      <style>{ESTILOS_TEMA}</style>
-      <Marcador puntos={puntos} vidas={vidas} maxVidas={VIDAS_PLATAFORMAS} combo={racha} tiempo={fr} progreso={`${i + 1}/${rondas.length}`} />
+      <div className="ac-raiz">
+        <CabAccion progreso={{ actual: i + 1, total: rondas.length }} vidas={vidas} maxVidas={maxVidas} pregunta={ronda.pregunta} claveRonda={i} />
 
-      <div key={`c${i}`} className={`ki-consigna pp-consigna flex items-start gap-2 ${vertical ? 'mb-2' : 'mb-3'}`}>
-        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
-        <h2 className={`leading-snug font-black ${vertical ? 'text-base' : 'text-lg sm:text-xl'}`}>{ronda.pregunta}</h2>
+        <div className="ac-area">
+          <div ref={escena} className="ac-escena">
+            <svg viewBox={`${v.x0} ${v.y0} ${v.w} ${v.h}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label="Escenario con plataformas, fichas de respuesta y una puerta">
+              {decorado}
+              {/* puerta: gris mientras está cerrada; al tomar la ficha correcta se vuelve verde con borde blanco */}
+              <path
+                d={`M${puerta.x} ${puerta.y + puerta.h} V${puerta.y + puerta.w / 2} A${puerta.w / 2} ${puerta.w / 2} 0 0 1 ${puerta.x + puerta.w} ${puerta.y + puerta.w / 2} V${puerta.y + puerta.h} Z`}
+                fill={abierta ? VERDE : '#64748b'}
+                stroke={abierta ? '#ffffff' : '#334155'}
+                strokeWidth={abierta ? 0.14 : 0.1}
+                strokeLinejoin="round"
+              />
+              {/* fichas de respuesta: una ficha de color y, encima, un letrero con la respuesta completa */}
+              {nivel.fichas.map((f) => {
+                const c = cajaFicha(f);
+                const tomada = tomadas.includes(f.opcion);
+                const buena = tomada && f.opcion === ronda.correcta;
+                const mala = tomada && !buena;
+                const color = buena ? VERDE : mala ? ROJO : COLORES[f.opcion];
+                const cx = c.x + c.w / 2;
+                const lineas = lineasLetrero(ronda.opciones[f.opcion], maxCar);
+                const lw = Math.max(...lineas.map((l) => l.length), 2) * fLet * 0.62 + 0.55;
+                const lh = lineas.length * fLet * 1.25 + 0.3;
+                const { x: lx, y: ly } = ubicarLetrero(c, lw, lh, nivel.plataformas, AN);
+                return (
+                  <g key={f.opcion} opacity={mala ? 0.6 : 1}>
+                    <rect x={lx} y={ly} width={lw} height={lh} rx={0.24} fill="#ffffff" stroke={color} strokeWidth={tomada ? 0.16 : 0.08} />
+                    <text textAnchor="middle" fontSize={fLet} fontWeight="800" fill="#0f172a">
+                      {lineas.map((l, n) => (
+                        <tspan key={n} x={lx + lw / 2} y={ly + 0.15 + fLet * 0.95 + n * fLet * 1.25}>{l}</tspan>
+                      ))}
+                    </text>
+                    <rect x={cx - c.w * 0.42} y={c.y + c.h / 2 - c.w * 0.42} width={c.w * 0.84} height={c.w * 0.84} rx="0.26" fill={mala ? '#94a3b8' : color} stroke={tomada ? color : '#ffffff'} strokeWidth="0.12" />
+                  </g>
+                );
+              })}
+              {/* el niño: una ficha con un punto que mira hacia donde va */}
+              <g ref={personaje} transform={`translate(${nivel.inicio.x} ${nivel.inicio.y})`}>
+                <ellipse cx="0" cy="0" rx="0.3" ry="0.05" fill="#0f172a" opacity=".2" />
+                <rect x="-0.3" y="-0.8" width="0.6" height="0.8" rx="0.22" fill="#164e63" stroke="#ffffff" strokeWidth="0.07" />
+                <circle cx="0.12" cy="-0.56" r="0.08" fill="#ffffff" />
+              </g>
+            </svg>
+
+            {/* Tiempo de la pregunta: una barra fina arriba de la escena */}
+            <div className="pp-tiempo" data-bajo={fr < 0.25 ? '1' : '0'} role="img" aria-label={`Tiempo restante: ${Math.ceil(fr * segundos)} segundos`}>
+              <i style={{ transform: `scaleX(${fr.toFixed(3)})` }} />
+            </div>
+
+            <AvisoEscena aviso={aviso} />
+
+            {/* Izquierda, saltar y derecha: sostener para moverse (el teclado hace lo mismo) */}
+            <div className="pp-ctl" role="group" aria-label="Controles">
+              <button type="button" aria-label="Mover a la izquierda" className="ac-tecla" {...sostener('izq')}><ChevronLeft aria-hidden="true" /></button>
+              <button type="button" aria-label="Saltar" className="ac-tecla ac-tecla-llena pp-salto" {...sostener('salto')}><ArrowBigUp aria-hidden="true" /> Saltar</button>
+              <button type="button" aria-label="Mover a la derecha" className="ac-tecla" {...sostener('der')}><ChevronRight aria-hidden="true" /></button>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div className={`escenario escenario-lleno ${vertical ? '[--ratio:0.75]' : '[--ratio:1.3333]'} relative overflow-hidden rounded-3xl border-2 border-borde select-none`} style={{ aspectRatio: vertical ? '3 / 4' : '4 / 3', containerType: 'size', background: 'linear-gradient(#7dd3fc, #e0f2fe)' }}>
-        <svg viewBox={VB} className="absolute inset-0 size-full" role="img" aria-label="Escenario con plataformas, fichas de respuesta y una puerta">
-          {/* nubes */}
-          <g fill="#ffffff" opacity=".85">
-            <ellipse cx={AN * 0.2} cy="2.2" rx="1.5" ry=".5" />
-            <ellipse cx={AN * 0.2 + 0.9} cy="1.9" rx=".9" ry=".5" />
-            <ellipse cx={AN * 0.78} cy={vertical ? 5.5 : 1.4} rx="1.6" ry=".5" />
-            <ellipse cx={AN * 0.78 + 0.9} cy={vertical ? 5.2 : 1.1} rx=".9" ry=".45" />
-          </g>
-          {/* plataformas (la primera es el suelo) */}
-          {nivel.plataformas.map((p, k) => (
-            <g key={k}>
-              <rect x={p.x} y={p.y} width={p.w} height={k === 0 ? AL - p.y : 0.55} rx={k === 0 ? 0 : 0.18} fill="#92400e" />
-              <rect x={p.x} y={p.y} width={p.w} height="0.28" rx="0.14" fill="#22c55e" />
-            </g>
-          ))}
-          {/* puerta */}
-          {(() => {
-            const c = cajaPuerta(nivel.puerta);
-            return (
-              <g>
-                {abierta && <rect x={c.x - 0.2} y={c.y - 0.2} width={c.w + 0.4} height={c.h + 0.2} rx="0.5" fill="#fde047" className="pp-brilla" />}
-                <rect x={c.x} y={c.y} width={c.w} height={c.h} rx="0.45" fill={abierta ? '#fef3c7' : '#7c2d12'} stroke="#431407" strokeWidth="0.1" />
-                <text x={c.x + c.w / 2} y={c.y + c.h * 0.66} textAnchor="middle" fontSize="0.8">{abierta ? '🚪' : '🔒'}</text>
-              </g>
-            );
-          })()}
-          {/* fichas de respuesta */}
-          {nivel.fichas.map((f) => {
-            const c = cajaFicha(f);
-            const tomada = tomadas.includes(f.opcion);
-            const correcta = tomada && f.opcion === ronda.correcta;
-            if (correcta) return null;
-            const texto = textoFicha(ronda.opciones[f.opcion], f.opcion);
-            return (
-              <g key={f.opcion} className={tomada ? '' : 'pp-ficha'} opacity={tomada ? 0.45 : 1}>
-                <circle cx={c.x + c.w / 2} cy={c.y + c.h / 2} r={c.w / 2} fill={tomada ? '#94a3b8' : COLORES[f.opcion]} stroke="#ffffff" strokeWidth="0.1" />
-                <text x={c.x + c.w / 2} y={c.y + c.h / 2 + 0.26} textAnchor="middle" fontSize={texto.length > 3 ? 0.42 : texto.length > 2 ? 0.52 : 0.78} fontWeight="900" fill="#ffffff">{tomada ? '✕' : texto}</text>
-              </g>
-            );
-          })}
-          {/* el niño (dibujo propio, tema neutro): mochila, camisa, short y zapatos */}
-          <g ref={personaje} transform={`translate(${nivel.inicio.x} ${nivel.inicio.y})`}>
-            <ellipse cx="0" cy="0" rx="0.3" ry="0.05" fill="#0f172a" opacity=".18" />
-            <rect x="-0.4" y="-0.66" width="0.2" height="0.3" rx="0.07" fill="#16a34a" />
-            <g ref={(el) => (miembros.current.piernaB = el)}>
-              <rect x="-0.17" y="-0.28" width="0.12" height="0.22" rx="0.05" fill="#e8b48a" />
-              <rect x="-0.2" y="-0.08" width="0.2" height="0.08" rx="0.04" fill="#dc2626" />
-            </g>
-            <g ref={(el) => (miembros.current.brazoB = el)}>
-              <rect x="-0.26" y="-0.6" width="0.1" height="0.26" rx="0.05" fill="#e8b48a" />
-            </g>
-            <rect x="-0.25" y="-0.44" width="0.5" height="0.2" rx="0.07" fill="#1d4ed8" />
-            <rect x="-0.23" y="-0.66" width="0.46" height="0.28" rx="0.1" fill="#f97316" />
-            <g ref={(el) => (miembros.current.piernaA = el)}>
-              <rect x="0.04" y="-0.28" width="0.12" height="0.22" rx="0.05" fill="#e8b48a" />
-              <rect x="0.01" y="-0.08" width="0.22" height="0.08" rx="0.04" fill="#dc2626" />
-            </g>
-            <circle cx="0" cy="-0.8" r="0.2" fill="#f1c9a5" />
-            <path d="M-0.22 -0.82 Q-0.2 -1.02 0.02 -1.01 Q0.22 -1 0.21 -0.82 Q0.12 -0.9 0.02 -0.9 Q-0.1 -0.9 -0.22 -0.82 Z" fill="#4a2c17" />
-            <circle cx="0.07" cy="-0.79" r="0.03" fill="#1e293b" />
-            <circle cx="0.16" cy="-0.79" r="0.03" fill="#1e293b" />
-            <path d="M0.07 -0.7 Q0.12 -0.66 0.17 -0.7" fill="none" stroke="#9a3412" strokeWidth="0.03" strokeLinecap="round" />
-            <g ref={(el) => (miembros.current.brazoA = el)}>
-              <rect x="0.16" y="-0.6" width="0.1" height="0.26" rx="0.05" fill="#e8b48a" />
-            </g>
-          </g>
-        </svg>
-      </div>
-
-      <ul key={`r${i}`} className={`${vertical ? (hayLargas ? 'mt-2 grid grid-cols-2 gap-1.5' : 'sr-only') : 'mt-3 grid gap-2 sm:grid-cols-2'}`} aria-label="Respuestas">
-        {ronda.opciones.map((o, k) => {
-          const tomada = tomadas.includes(k);
-          const buena = tomada && k === ronda.correcta;
-          return (
-            <li key={k} className={`pp-op ${buena ? 'pp-bien' : tomada ? 'pp-mal' : ''} flex items-center gap-2 rounded-xl border-2 px-2 ${vertical ? 'py-1 text-xs' : 'py-1.5 text-sm'} font-bold ${buena ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : tomada ? 'border-borde text-suave line-through opacity-60' : 'border-borde'}`}>
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-black text-[#ffffff]" style={{ background: COLORES[k] }}>{LETRAS[k]}</span>
-              <span className="min-w-0">{o}</span>
-              {buena && <span aria-hidden="true">✓</span>}
-            </li>
-          );
-        })}
+      <ul className="sr-only" aria-label="Respuestas">
+        {ronda.opciones.map((o, k) => (
+          <li key={k}>{LETRAS[k]}: {o}{tomadas.includes(k) ? (k === ronda.correcta ? ' (correcta)' : ' (descartada)') : ''}</li>
+        ))}
       </ul>
-
-      <p className={`mt-1 text-center font-extrabold ${vertical ? 'min-h-5 text-xs' : 'mt-2 min-h-7 text-sm'} ${colorAviso}`} role="status" aria-live="polite">{aviso?.texto || ''}</p>
-
-      {/* Izquierda a la izquierda, derecha a la derecha y saltar al centro: los tres llenan el ancho */}
-      <div className="mt-1 grid grid-cols-[1fr_1.5fr_1fr] gap-2 select-none">
-        <button type="button" aria-label="Mover a la izquierda" className={`pp-mover flex w-full touch-none items-center justify-center rounded-2xl bg-slate-200 text-tinta active:bg-slate-300 ${vertical ? 'h-[4.5rem]' : 'h-16'}`} {...sostener('izq')}><ChevronLeft className="size-9" aria-hidden="true" /></button>
-        <button type="button" aria-label="Saltar" className={`pp-saltar flex w-full touch-none items-center justify-center gap-1 rounded-2xl bg-marca-600 px-2 text-base font-black text-[#ffffff] active:bg-marca-700 ${vertical ? 'h-[4.5rem]' : 'h-16'}`} {...sostener('salto')}><ArrowBigUp className="size-7" aria-hidden="true" /> Saltar</button>
-        <button type="button" aria-label="Mover a la derecha" className={`pp-mover flex w-full touch-none items-center justify-center rounded-2xl bg-slate-200 text-tinta active:bg-slate-300 ${vertical ? 'h-[4.5rem]' : 'h-16'}`} {...sostener('der')}><ChevronRight className="size-9" aria-hidden="true" /></button>
-      </div>
-      <p className="mt-2 hidden items-center justify-center gap-1.5 text-xs font-bold text-suave sm:flex">
-        <Keyboard className="size-4" aria-hidden="true" /> A / D o flechas para moverte · W, ↑ o espacio para saltar
-      </p>
     </div>
   );
 }

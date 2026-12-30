@@ -1,81 +1,108 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
-import { Check, Flame, Grid3x3, Keyboard, Lightbulb, Timer } from 'lucide-react';
-import Boton from '../../ui/componentes/Boton.jsx';
-import Confetti from '../../ui/componentes/Confetti.jsx';
+import { Check, Grid3x3, Lightbulb } from 'lucide-react';
 import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
-import { sonar } from '../../ui/sonido.js';
-import { Chispas, FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
+import { sonar, vibrar } from '../../ui/sonido.js';
+import { FinJuego, InicioJuego } from './comun.jsx';
+import { CSS_ESTANDAR, FilaEstandar } from './Estandar.jsx';
+import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
 import { generarSopa, lineaEntre, normalizarPalabra, palabraSeleccionada } from '../../dominio/juegos/sopa.js';
 
 // Sopa de letras: se genera automáticamente con las palabras del JSON. Se juega arrastrando
 // el dedo (o el mouse) desde la primera hasta la última letra; también tocando la primera y luego
 // la última letra, o con el teclado (flechas + Enter).
-// Aquí no hay vidas (buscar es exploración: equivocarse no debería expulsar al niño). En su lugar:
-// - Cronómetro y bonus por rapidez (encontrar la siguiente palabra pronto da más puntos).
-// - Racha: palabras seguidas sin selecciones fallidas → combo.
-// - 3 pistas: iluminan la primera letra de una palabra; esa palabra vale la mitad.
+// No hay vidas (buscar es exploración: equivocarse no debería expulsar al niño). 3 pistas: iluminan la primera letra de
+// una palabra. La puntuación es solo palabras encontradas / total.
 // { tipo: "sopa-letras", titulo, instruccion?, palabras: [...], nivel?: facil|medio|dificil, idioma?, pistas?: 3 }
+//
+// Diseño (pantalla completa): el tablero es cuadrado y toma todo el espacio que le deja la lista de palabras (abajo en
+// vertical, a la derecha en horizontal). Sin cronómetro ni textos de teclas: el «cómo se juega» lo dice la franja de ayuda.
+// Arriba del tablero un rótulo muestra las letras que se van eligiendo (el dedo no las tapa). La selección se dibuja como una
+// cápsula continua del color que tendrá la palabra. «Terminar» pide un segundo toque («¿Seguro?»).
+// Al encontrar 3 palabras seguidas sin fallar, el aviso dice una frase corta de ánimo (el contador es interno).
 const COLORES = ['#fde68a', '#bbf7d0', '#bfdbfe', '#fbcfe8', '#ddd6fe', '#fed7aa', '#a5f3fc', '#fecaca'];
-
-const esTactil = () =>
-  typeof window !== 'undefined' && (window.matchMedia?.('(any-pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0);
-
-function vibrar(patron) {
-  try {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(patron);
-  } catch {
-    /* sin vibración */
-  }
-}
+const CONSIGNA = 'Encuentra las palabras escondidas';
+const AVISO_MS = 2200;
+const CONFIRMAR_MS = 3000;
 
 const reloj = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const igual = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+
+/** Una letra del tablero. Solo se vuelve a dibujar cuando cambia algo de ELLA (no en cada movimiento del dedo). */
+const Celda = memo(function Celda({ x, y, letra, color, sel, pista, cursor, ancla }) {
+  return (
+    <span
+      data-celda={`${x},${y}`}
+      role="gridcell"
+      aria-selected={sel}
+      className={`sp-celda${pista && !sel ? ' sp-pista' : ''}${cursor ? ' sp-cursor' : ''}${ancla ? ' sp-ancla' : ''}`}
+      style={color ? { background: color } : undefined}
+    >
+      {letra}
+    </span>
+  );
+});
 
 export default function WordSearch({ actividad, onComplete }) {
   const [partida, setPartida] = useState(0);
   const sopa = useMemo(() => generarSopa(actividad.palabras, { nivel: actividad.nivel }), [actividad, partida]); // eslint-disable-line react-hooks/exhaustive-deps
   const maxPistas = Number.isInteger(actividad.pistas) && actividad.pistas >= 0 ? actividad.pistas : 3;
-  const tactil = useMemo(esTactil, []);
   const [fase, setFase] = useState('inicio');
   const [encontradas, setEncontradas] = useState([]); // [{ palabra, celdas, color }]
   const [seleccion, setSeleccion] = useState([]);
   const [ancla, setAncla] = useState(null); // primera letra elegida tocando (modo toque a toque)
   const [cursor, setCursor] = useState([0, 0]); // teclado
-  const [puntos, setPuntos] = useState(0);
   const [error, setError] = useState(false);
   const sacudida = useRef(null);
-  const [racha, setRacha] = useState(0);
-  const [mejorRacha, setMejorRacha] = useState(0);
   const [fallidos, setFallidos] = useState(0);
   const [pistas, setPistas] = useState([]); // [{ palabra, celda }]
-  const [segundos, setSegundos] = useState(0);
   const [aviso, setAviso] = useState(null); // { tipo, texto }
-  const [chispa, setChispa] = useState(null);
-  const [confeti, setConfeti] = useState(0);
-  const [ultima, setUltima] = useState(null); // palabra recién encontrada (animación)
+  const [seguro, setSeguro] = useState(false); // «Terminar» espera un segundo toque
+  const seguidas = useRef(0);
+  const confirmar = useRef(null);
   const gridRef = useRef(null);
-  const marcoRef = useRef(null);
   const anclaRef = useRef(null);
-  const ultimoHallazgo = useRef(0);
+  const t0 = useRef(performance.now());
+  const timers = useRef([]);
   const { hablar } = useSpeechSynthesis();
-  const visibles = Object.fromEntries(actividad.palabras.map((p) => [normalizarPalabra(p), p]));
+  const visibles = useMemo(() => Object.fromEntries(actividad.palabras.map((p) => [normalizarPalabra(p), p])), [actividad]);
   const total = sopa.ubicaciones.length;
 
-  // Cronómetro
-  useEffect(() => {
-    if (fase !== 'juego') return undefined;
-    const t0 = performance.now() - segundos * 1000;
-    const id = setInterval(() => setSegundos(Math.floor((performance.now() - t0) / 1000)), 500);
-    return () => clearInterval(id);
-  }, [fase, partida]); // eslint-disable-line react-hooks/exhaustive-deps
+  const agendar = (fn, ms) => timers.current.push(setTimeout(fn, ms));
+  useEffect(
+    () => () => {
+      timers.current.forEach(clearTimeout);
+      clearTimeout(sacudida.current);
+      clearTimeout(confirmar.current);
+    },
+    [],
+  );
 
   const sacudir = () => {
     setError(true);
     clearTimeout(sacudida.current);
     sacudida.current = setTimeout(() => setError(false), 350);
   };
-  useEffect(() => () => clearTimeout(sacudida.current), []);
+
+  // Los avisos se apagan solos (menos el que espera la última letra)
+  useEffect(() => {
+    if (!aviso || aviso.tipo === 'info') return undefined;
+    const id = setTimeout(() => setAviso(null), AVISO_MS);
+    return () => clearTimeout(id);
+  }, [aviso]);
+
+  const terminar = () => {
+    if (seguro) {
+      clearTimeout(confirmar.current);
+      setSeguro(false);
+      setFase('fin');
+      return;
+    }
+    setSeguro(true);
+    clearTimeout(confirmar.current);
+    confirmar.current = setTimeout(() => setSeguro(false), CONFIRMAR_MS);
+  };
 
   const fijarAncla = (c) => {
     anclaRef.current = c;
@@ -87,48 +114,25 @@ export default function WordSearch({ actividad, onComplete }) {
     return el ? el.dataset.celda.split(',').map(Number) : null;
   };
 
-  const centroDe = ([cx, cy]) => {
-    const el = gridRef.current?.querySelector(`[data-celda="${cx},${cy}"]`);
-    const marco = marcoRef.current?.getBoundingClientRect();
-    const r = el?.getBoundingClientRect();
-    return r && marco ? { x: r.left - marco.left + r.width / 2, y: r.top - marco.top + r.height / 2 } : null;
-  };
-
   const arriba = (sel) => {
     const palabra = palabraSeleccionada(sopa.ubicaciones, sel);
     if (palabra && !encontradas.some((f) => f.palabra === palabra)) {
-      const s = segundos - ultimoHallazgo.current;
-      ultimoHallazgo.current = segundos;
-      const nuevaRacha = racha + 1;
-      const base = palabra.length * 20;
-      const rapidez = Math.max(0, 60 - s * 2);
-      const extra = nuevaRacha > 1 ? Math.min(nuevaRacha - 1, 5) * 15 : 0;
-      const conPista = pistas.some((p) => p.palabra === palabra);
-      const ganados = Math.round((base + rapidez + extra) / (conPista ? 2 : 1));
       sonar('moneda');
-      setTimeout(() => sonar('correcto'), 100);
+      agendar(() => sonar('correcto'), 100);
       vibrar([30, 30, 60]);
       hablar(visibles[palabra] || palabra, { lang: actividad.idioma || 'es-EC' });
       const nuevas = [...encontradas, { palabra, celdas: sel, color: COLORES[encontradas.length % COLORES.length] }];
       setEncontradas(nuevas);
-      setUltima(palabra);
-      setPuntos((p) => p + ganados);
-      setRacha(nuevaRacha);
-      setMejorRacha((m) => Math.max(m, nuevaRacha));
-      const c = centroDe(sel[Math.floor(sel.length / 2)]);
-      if (c) setChispa({ ...c, texto: '¡Bien!', id: Date.now() });
-      setAviso({ tipo: 'ok', texto: `¡«${visibles[palabra] || palabra}»!` });
-      if (nuevas.length === total) {
-        setConfeti((n) => n + 1);
-        setTimeout(() => setFase('fin'), 1200);
-      } else if (nuevaRacha >= 3 && nuevaRacha % 3 === 0) setConfeti((n) => n + 1);
+      seguidas.current = seguidasTras(seguidas.current, true);
+      setAviso({ tipo: 'ok', texto: animoPorSeguidas(seguidas.current) || `¡${visibles[palabra] || palabra}!` });
+      if (nuevas.length === total) agendar(() => setFase('fin'), 1200);
     } else if (sel.length > 1) {
+      seguidas.current = 0;
       sonar('incorrecto');
       vibrar(60);
       sacudir();
-      setRacha(0);
       setFallidos((n) => n + 1);
-      setAviso({ tipo: 'mal', texto: palabra ? 'Esa palabra ya la encontraste.' : 'Ahí no hay una palabra de la lista. ¡Sigue buscando!' });
+      setAviso({ tipo: 'mal', texto: palabra ? 'Esa palabra ya la encontraste' : 'Ahí no hay una palabra de la lista' });
     }
     setSeleccion([]);
   };
@@ -140,7 +144,7 @@ export default function WordSearch({ actividad, onComplete }) {
       fijarAncla(c);
       setSeleccion([c]);
       sonar('click');
-      setAviso({ tipo: 'info', texto: 'Ahora toca la última letra de la palabra.' });
+      setAviso({ tipo: 'info', texto: 'Ahora toca la última letra' });
       return;
     }
     fijarAncla(null);
@@ -152,10 +156,11 @@ export default function WordSearch({ actividad, onComplete }) {
     const linea = lineaEntre(a, c);
     if (linea) arriba(linea);
     else {
+      seguidas.current = 0;
       sonar('incorrecto');
       sacudir();
       setSeleccion([]);
-      setAviso({ tipo: 'mal', texto: 'Las letras deben estar en línea recta (horizontal, vertical o diagonal).' });
+      setAviso({ tipo: 'mal', texto: 'Las letras deben estar en línea recta' });
     }
   };
 
@@ -186,9 +191,12 @@ export default function WordSearch({ actividad, onComplete }) {
       if (!c) return memo;
       const linea = lineaEntre(memo.inicio, c);
       if (!linea) return memo;
-      if (linea.length !== memo.sel.length) sonar('paso');
-      setSeleccion(linea);
-      return { ...memo, sel: linea };
+      if (linea.length !== memo.sel.length) {
+        sonar('paso');
+        setSeleccion(linea);
+        return { ...memo, sel: linea };
+      }
+      return memo;
     },
     { pointer: { capture: true, keys: false } },
   );
@@ -218,201 +226,264 @@ export default function WordSearch({ actividad, onComplete }) {
     const u = pendientesSinPista[Math.floor(Math.random() * pendientesSinPista.length)];
     setPistas((p) => [...p, { palabra: u.palabra, celda: u.celdas[0] }]);
     sonar('luz');
-    setAviso({ tipo: 'info', texto: `💡 Una palabra empieza en la letra que brilla: «${visibles[u.palabra] || u.palabra}». Valdrá la mitad.` });
+    setAviso({ tipo: 'info', texto: actividad.pistasPalabras ? 'Una respuesta empieza en la letra que brilla' : `Una palabra empieza en la letra que brilla: «${visibles[u.palabra] || u.palabra}»` });
   };
 
   const reiniciar = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
     setEncontradas([]);
     setSeleccion([]);
     fijarAncla(null);
-    setPuntos(0);
-    setRacha(0);
-    setMejorRacha(0);
     setFallidos(0);
     setPistas([]);
-    setSegundos(0);
     setAviso(null);
-    setChispa(null);
-    setUltima(null);
-    ultimoHallazgo.current = 0;
+    seguidas.current = 0;
+    t0.current = performance.now();
     setPartida((n) => n + 1);
     setFase('juego');
   };
 
-  const colorDe = (x, y) => encontradas.find((f) => f.celdas.some(([a, b]) => a === x && b === y));
-  const enSeleccion = (x, y) => seleccion.some(([a, b]) => a === x && b === y);
-  const pistaEn = (x, y) => pistas.some((p) => igual(p.celda, [x, y]) && !encontradas.some((f) => f.palabra === p.palabra));
+  // Mapas para que cada celda consulte su estado al instante (en vez de recorrer las listas por cada letra)
+  const porCelda = useMemo(() => {
+    const m = new Map();
+    for (const f of encontradas) f.celdas.forEach(([a, b], k) => m.set(`${a},${b}`, { color: f.color, palabra: f.palabra, orden: k }));
+    return m;
+  }, [encontradas]);
+  const enSel = useMemo(() => new Set(seleccion.map(([a, b]) => `${a},${b}`)), [seleccion]);
+  const enPista = useMemo(() => new Set(pistas.filter((p) => !encontradas.some((f) => f.palabra === p.palabra)).map((p) => `${p.celda[0]},${p.celda[1]}`)), [pistas, encontradas]);
 
   if (fase === 'inicio')
     return (
       <InicioJuego
         icono={Grid3x3}
         titulo={actividad.titulo || 'Sopa de letras'}
-        instruccion={actividad.instruccion || 'Encuentra las palabras escondidas. Arrastra el dedo desde la primera hasta la última letra.'}
+        instruccion={actividad.instruccion || 'Encuentra las palabras escondidas. Arrastra el dedo desde la primera hasta la última letra, o toca la primera y luego la última.'}
         color="#b45309"
-        reglas={[`${total} palabras`, actividad.nivel === 'dificil' ? 'También al revés' : 'Horizontal, vertical y diagonal', 'Rápido = más puntos', `${maxPistas} pistas`]}
-        onJugar={() => setFase('juego')}
+        reglas={[`${total} palabras`, actividad.nivel === 'dificil' ? 'También al revés' : 'Horizontal, vertical y diagonal', `${maxPistas} pistas`, 'Teclado: flechas y Enter en la primera y la última letra']}
+        onJugar={reiniciar}
       />
     );
 
-  if (fase === 'fin')
+  if (fase === 'fin') {
+    const segundos = Math.round((performance.now() - t0.current) / 1000);
     return (
       <FinJuego
         aciertos={encontradas.length}
         total={total}
-        puntos={puntos}
         mensaje={encontradas.length === total ? `¡Las encontraste todas en ${reloj(segundos)}!` : undefined}
         onRepetir={reiniciar}
-        onContinuar={() =>
-          onComplete({ aciertos: encontradas.length, total, detalle: { puntos, segundos, mejorRacha, pistasUsadas: pistas.length, intentosFallidos: fallidos } })
-        }
+        onContinuar={() => onComplete({ aciertos: encontradas.length, total, detalle: { segundos, pistasUsadas: pistas.length, intentosFallidos: fallidos } })}
       />
     );
+  }
 
-  const sinEncontrar = segundos - ultimoHallazgo.current;
-  const sugerirPista = sinEncontrar >= 40 && pistas.length < maxPistas && pendientesSinPista.length > 0;
-  const ultimaCeldas = encontradas.find((f) => f.palabra === ultima)?.celdas || [];
+  const letrasSel = seleccion.map(([x, y]) => sopa.grilla[y][x]).join(' ');
+  const capsula = (() => {
+    if (!seleccion.length) return null;
+    const [x0, y0] = seleccion[0];
+    const [x1, y1] = seleccion[seleccion.length - 1];
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    return { '--mx': (x0 + x1) / 2, '--my': (y0 + y1) / 2, '--largo': Math.hypot(dx, dy).toFixed(3), '--ang': `${Math.atan2(dy, dx)}rad`, '--cap': COLORES[encontradas.length % COLORES.length] };
+  })();
+  const quedanPistas = maxPistas - pistas.length;
+  const pistaLibre = quedanPistas > 0 && pendientesSinPista.length > 0;
 
   return (
-    <div className="tarjeta ki-sopa">
-      <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} combo={racha} progreso={`${encontradas.length}/${total} palabras`} />
-      <div className="mb-3 flex flex-wrap items-center gap-2 text-sm font-bold">
-        <span className="chip sp-chip tabular-nums" aria-label={`Tiempo: ${segundos} segundos`}>
-          <Timer className="size-4" aria-hidden="true" /> {reloj(segundos)}
-        </span>
-        {racha > 1 && (
-          <span key={racha} className="chip animate-pop bg-orange-100 text-orange-800">
-            <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidas!
-          </span>
-        )}
-        <span className="flex-1" />
-        {maxPistas > 0 && (
-          <button
-            type="button"
-            onClick={pedirPista}
-            disabled={pistas.length >= maxPistas || !pendientesSinPista.length}
-            className={`sp-btn-pista flex min-h-12 items-center gap-1.5 rounded-xl px-3 font-extrabold transition disabled:opacity-40 ${sugerirPista ? 'sp-sugerir' : ''}`}
-          >
-            <Lightbulb className="size-5" aria-hidden="true" /> Pista ({maxPistas - pistas.length})
-          </button>
-        )}
-      </div>
-
-      <div className="grid gap-5 md:grid-cols-[1fr_220px]">
-        <div className="escenario relative [--max:32.5rem] [--ratio:1] [--reservado:16rem]" ref={marcoRef}>
-          <div
-            ref={gridRef}
-            tabIndex={0}
-            onKeyDown={teclaGrid}
-            className={`sp-grid grid w-full touch-none gap-1 rounded-2xl bg-slate-100 p-2 select-none focus-visible:outline-4 focus-visible:outline-marca-400 ${error ? 'animate-temblor' : ''}`}
-            style={{ gridTemplateColumns: `repeat(${sopa.tamano}, minmax(0, 1fr))` }}
-            {...bind()}
-            role="grid"
-            aria-label="Sopa de letras. Con el teclado: flechas para moverte, Enter en la primera y en la última letra."
-          >
-            {sopa.grilla.map((fila, y) =>
-              fila.map((letra, x) => {
-                const f = colorDe(x, y);
-                const sel = enSeleccion(x, y);
-                const nueva = f && f.palabra === ultima;
-                const orden = nueva ? ultimaCeldas.findIndex(([a, b]) => a === x && b === y) : 0;
-                const esCursor = cursor[0] === x && cursor[1] === y;
-                return (
-                  <span
-                    key={`${x},${y}`}
-                    data-celda={`${x},${y}`}
-                    role="gridcell"
-                    aria-selected={sel}
-                    className={`flex aspect-square items-center justify-center rounded-lg text-base font-black transition sm:text-xl ${sel ? 'scale-110 bg-marca-600 text-white shadow' : 'bg-white'} ${nueva ? 'sp-nueva' : ''} ${pistaEn(x, y) && !sel ? 'sp-pista' : ''} ${esCursor ? 'sp-cursor' : ''} ${igual(ancla, [x, y]) ? 'sp-ancla' : ''}`}
-                    style={{ ...(!sel && f ? { background: f.color, color: '#1d2330' } : {}), ...(nueva ? { animationDelay: `${orden * 45}ms` } : {}) }}
-                  >
-                    {letra}
-                  </span>
-                );
-              }),
-            )}
+    <div className="tarjeta sp">
+      <h2 className="sr-only">{actividad.titulo || 'Sopa de letras'}</h2>
+      <div className="sp-fila">
+        <FilaEstandar hechas={encontradas.length} total={total} etiqueta={`${encontradas.length} de ${total} palabras`}>
+          {maxPistas > 0 && (
+            <button type="button" onClick={pedirPista} disabled={!pistaLibre} className="sp-btn-pista">
+              <Lightbulb className="size-5" aria-hidden="true" /> Pista ({quedanPistas})
+            </button>
+          )}
+          <div className="std-pregunta sp-consigna">
+            <BotonEscuchar texto={CONSIGNA} lang={actividad.idioma || 'es-EC'} etiqueta="Escuchar la consigna" className="std-oir" />
+            <h2>{CONSIGNA}</h2>
           </div>
-          {chispa && <Chispas key={chispa.id} x={chispa.x} y={chispa.y} texto={chispa.texto} color="#f59e0b" />}
+        </FilaEstandar>
+      </div>
+      <div className="sp-juego">
+        <div className="sp-tablero">
+          <p className={`sp-rotulo${!letrasSel && aviso ? ` sp-aviso sp-aviso-${aviso.tipo}` : ''}`} aria-hidden="true">
+            {letrasSel || aviso?.texto}
+          </p>
+          <div className="sp-area">
+            <div
+              ref={gridRef}
+              tabIndex={0}
+              onKeyDown={teclaGrid}
+              className={`sp-grid${actividad.nivel === 'facil' ? ' sp-facil' : ''}${error ? ' animate-temblor' : ''}`}
+              style={{ '--n': sopa.tamano, gridTemplateColumns: `repeat(${sopa.tamano}, minmax(0, 1fr))` }}
+              {...bind()}
+              role="grid"
+              aria-label="Sopa de letras. Con el teclado: flechas para moverte, Enter en la primera y en la última letra."
+            >
+              {capsula && <span className="sp-capsula" style={capsula} aria-hidden="true" />}
+              {sopa.grilla.map((fila, y) =>
+                fila.map((letra, x) => {
+                  const k = `${x},${y}`;
+                  return (
+                    <Celda
+                      key={k}
+                      x={x}
+                      y={y}
+                      letra={letra}
+                      color={porCelda.get(k)?.color}
+                      sel={enSel.has(k)}
+                      pista={enPista.has(k)}
+                      cursor={cursor[0] === x && cursor[1] === y}
+                      ancla={igual(ancla, [x, y])}
+                    />
+                  );
+                }),
+              )}
+            </div>
+            <p role="status" aria-live="polite" className="sr-only">
+              {aviso?.texto}
+            </p>
+          </div>
         </div>
-        <div className="sp-panel">
-          <p className="sp-cinta etiqueta mb-2">Busca estas palabras</p>
-          <ul className="flex flex-wrap gap-2 md:flex-col">
+
+        <aside className="sp-panel">
+          <ul className="sp-lista" aria-label="Palabras para buscar">
             {sopa.ubicaciones.map(({ palabra }) => {
               const f = encontradas.find((e) => e.palabra === palabra);
               const conPista = !f && pistas.some((p) => p.palabra === palabra);
               return (
-                <li
-                  key={palabra}
-                  className={`sp-palabra flex items-center gap-2 rounded-xl px-3 py-2 font-black ${f ? `line-through decoration-2 ${palabra === ultima ? 'animate-pop' : ''}` : 'bg-slate-50'}`}
-                  style={f ? { background: f.color, color: '#1d2330' } : undefined}
-                >
-                  {f && <Check className="size-4 text-[#047857]" aria-hidden="true" />}
-                  {conPista && <Lightbulb className="size-4 text-amber-600" aria-label="con pista" />}
-                  {visibles[palabra] || palabra}
+                <li key={palabra} className={`sp-palabra${f ? ' sp-hecha' : ''}`} style={f ? { background: f.color } : undefined}>
+                  {f && <Check className="size-4 shrink-0 text-[#047857]" strokeWidth={3.5} aria-hidden="true" />}
+                  {conPista && <Lightbulb className="size-4 shrink-0 text-amber-600" aria-label="con pista" />}
+                  <span>{f || !actividad.pistasPalabras?.[palabra] ? visibles[palabra] || palabra : actividad.pistasPalabras[palabra]}</span>
                 </li>
               );
             })}
           </ul>
-          <Boton variante="fantasma" className="mt-3" onClick={() => setFase('fin')}>
-            Terminar
-          </Boton>
-        </div>
+          <button type="button" className={`sp-terminar${seguro ? ' sp-seguro' : ''}`} onClick={terminar}>
+            {seguro ? '¿Seguro?' : 'Terminar'}
+          </button>
+        </aside>
       </div>
-
-      <p
-        role="status"
-        aria-live="polite"
-        className={`mt-3 min-h-7 text-center text-base font-black sm:text-lg ${aviso?.tipo === 'ok' ? 'sp-verde' : aviso?.tipo === 'mal' ? 'sp-rojo' : 'text-suave'}`}
-      >
-        {aviso?.texto || (sugerirPista ? '¿Te ayudo? Toca «Pista» para ver dónde empieza una palabra.' : '')}
-      </p>
-      {!tactil && (
-        <p className="mt-1 flex flex-wrap items-center justify-center gap-1.5 text-xs font-bold text-suave">
-          <Keyboard className="size-4" aria-hidden="true" /> Arrastra con el ratón o usa flechas + Enter (primera y última letra) · Esc cancela
-        </p>
-      )}
-
+      <style>{CSS_ESTANDAR}</style>
       <style>{ESTILOS}</style>
     </div>
   );
 }
 
 const ESTILOS = `
-/* Estilo infantil (celeste): fondo suave, chips amarillos, sopa enmarcada y lista de palabras de colores. */
-.tarjeta.ki-sopa, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-sopa { background: linear-gradient(160deg, #e0f2fe 0%, #fef9c3 60%, #fff7ed 100%) !important; border: 2px solid #bae6fd !important; }
-:root.oscuro .tarjeta.ki-sopa, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-sopa { background: linear-gradient(160deg, #172033 0%, #1e1b3a 60%, #2a2118 100%) !important; border-color: #1e4f7a !important; }
-.ki-sopa > .space-y-2 > div > span.tabular-nums, .ki-sopa .sp-chip { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; padding: .1rem .7rem; font-weight: 900; }
-.ki-sopa .sp-grid { background: #7dd3fc; border: 2px solid #38bdf8; border-radius: 1.5rem; box-shadow: 0 11px 24px -9px #0ea5e9; }
-:root.oscuro .ki-sopa .sp-grid { background: #0c4a6e; border-color: #0369a1; box-shadow: 0 11px 24px -9px #075985; }
-.ki-sopa .sp-grid > span:not([aria-selected="true"]) { color: #0c4a6e; box-shadow: 0 2px 0 #38bdf8; }
-:root.oscuro .ki-sopa .sp-grid > span:not([aria-selected="true"]) { background-color: #f0f9ff; }
-.ki-sopa .sp-grid > span[aria-selected="true"] { background: #b45309; color: #ffffff; }
-.ki-sopa .sp-panel { background: #ffffff; border: 2px solid #c7d2fe; border-radius: 1.5rem; box-shadow: 0 9px 20px -7px #c7d2fe; padding: .75rem; align-self: start; }
-:root.oscuro .ki-sopa .sp-panel { background: #23262b; border-color: #a16207; box-shadow: 0 9px 20px -7px #713f12; }
-.ki-sopa .sp-cinta { background: #0369a1; color: #ffffff; border-radius: 1rem; padding: .3rem .7rem; box-shadow: 0 8px 18px -6px #075985; width: fit-content; }
-.ki-sopa .sp-palabra:not([style]) { --k: #ef4444; border: 2px solid var(--k); background: color-mix(in srgb, var(--k) 14%, #ffffff); color: #1e293b; box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 65%, transparent); }
-:root.oscuro .ki-sopa .sp-palabra:not([style]) { background: color-mix(in srgb, var(--k) 22%, #23262b); color: #f1f5f9; }
-.ki-sopa .sp-palabra:nth-child(6n+2) { --k: #f97316; } .ki-sopa .sp-palabra:nth-child(6n+3) { --k: #eab308; } .ki-sopa .sp-palabra:nth-child(6n+4) { --k: #22c55e; }
-.ki-sopa .sp-palabra:nth-child(6n+5) { --k: #3b82f6; } .ki-sopa .sp-palabra:nth-child(6n+6) { --k: #a855f7; }
-.ki-sopa .sp-palabra[style] { border: 2px solid #15803d; }
-.ki-sopa .sp-btn-pista { background: #fde047; color: #713f12; border: 2px solid #facc15; box-shadow: 0 8px 18px -6px #ca8a04; }
-.ki-sopa .sp-btn-pista:not(:disabled):active { transform: translateY(3px); box-shadow: none; }
-@media (max-width: 640px) { .tarjeta.ki-sopa { padding: .5rem; border-width: 2px !important; } .ki-sopa .sp-grid { border-width: 2px; padding: .3rem; } .ki-sopa .sp-panel { padding: .5rem; } }
-.sp-verde { color: #047857; }
-.sp-rojo { color: #b91c1c; }
-:root.oscuro .sp-verde { color: #6ee7b7; }
-:root.oscuro .sp-rojo { color: #fca5a5; }
-@keyframes sp-nueva { 0% { transform: scale(1) } 40% { transform: scale(1.3) rotate(-6deg) } 100% { transform: scale(1) } }
-.sp-nueva { animation: sp-nueva .45s ease-out both; }
-@keyframes sp-pista { 0%, 100% { box-shadow: 0 0 0 3px #f59e0b } 50% { box-shadow: 0 0 0 6px #fbbf24, 0 0 18px #fbbf24 } }
-.sp-pista { animation: sp-pista 1s ease-in-out infinite; position: relative; z-index: 1; }
+/* Tarjeta: llena el alto libre; el tablero es lo único que se ve (en la vista previa y en la evaluación queda transparente). */
+.modo-juego > .tarjeta.sp { --alto-juego: calc(100dvh - 7.5rem); height: var(--alto-juego) !important; min-height: 0 !important; display: flex !important; flex-direction: column; justify-content: stretch !important; overflow: hidden; padding: .45rem; border-radius: 1.6rem; }
+.ajuste-caja > .modo-juego > .tarjeta.sp { height: 100% !important; }
+@media (orientation: landscape) and (max-height: 500px) { .modo-juego > .tarjeta.sp { --alto-juego: calc(100dvh - 3.5rem); } }
+.tarjeta.sp { --std-color: #7e22ce; background: linear-gradient(160deg, #e0f2fe 0%, #fef9c3 60%, #fff7ed 100%); border: 2px solid #bae6fd; }
+:root.oscuro .tarjeta.sp { background: linear-gradient(160deg, #172033 0%, #1e1b3a 60%, #2a2118 100%); border-color: #1e4f7a; }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta.sp { background: transparent !important; border: 0 !important; max-width: none !important; padding: .25rem; }
+
+.sp-fila { flex: none; margin-bottom: .4rem; }
+.sp-fila .std-vidas { display: none; }
+.sp-fila .std-fila { flex-wrap: wrap; row-gap: .4rem; }
+.sp-fila .sp-btn-pista { order: 2; margin-left: auto; }
+.sp-consigna { order: 5; flex: 1 1 100%; }
+.sp-consigna h2 { font-size: clamp(1rem, 3.2vmin, 1.35rem); text-wrap: auto; }
+.sp-juego { flex: 1; min-height: 0; display: grid; gap: .55rem; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+@media (orientation: landscape) and (min-width: 600px) {
+  .sp-juego { grid-template-columns: minmax(0, 1fr) clamp(11rem, 38%, 28rem); grid-template-rows: minmax(0, 1fr); gap: .8rem; }
+}
+
+/* Tablero cuadrado: toma el mayor cuadrado posible del espacio libre */
+.sp-tablero { min-height: 0; display: flex; flex-direction: column; gap: .3rem; }
+.sp-rotulo { flex: none; height: 2.5rem; margin: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; font-weight: 900; font-size: 1.5rem; letter-spacing: .12em; color: #0c4a6e; }
+:root.oscuro .sp-rotulo { color: #e0f2fe; }
+.sp-area { position: relative; flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+.sp-grid { position: relative; display: grid; width: min(100cqw, 100cqh); aspect-ratio: 1; gap: var(--gap); padding: var(--pad); border-radius: clamp(.9rem, 4cqmin, 1.6rem); background: #7dd3fc; box-shadow: inset 0 0 0 2px #38bdf8, 0 18px 36px -22px #0369a1; touch-action: none; user-select: none; font-size: calc(min(100cqw, 100cqh) / var(--n) * .52);
+  --pad: clamp(3px, 1.2cqmin, 10px); --gap: clamp(1px, .8cqmin, 4px); --c: calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--gap)) / var(--n)); }
+.sp-grid.sp-facil { font-size: calc(min(100cqw, 100cqh) / var(--n) * .62); }
+:root.oscuro .sp-grid { background: #0c4a6e; box-shadow: inset 0 0 0 2px #0369a1, 0 18px 36px -22px #000; }
+.sp-grid:focus-visible { outline: 4px solid var(--std-color); outline-offset: 3px; }
+.sp-celda { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 22%; background: #ffffff; color: #0c4a6e; font-weight: 900; line-height: 1; transition: transform .12s, background-color .12s; }
+:root.oscuro .sp-celda { background: #f0f9ff; }
+/* Selección: una cápsula continua, del color que tendrá la palabra, de la primera a la última letra (se superpone con «multiply» para que las letras se lean) */
+.sp-capsula { position: absolute; z-index: 3; pointer-events: none; mix-blend-mode: multiply; border-radius: 999px;
+  left: calc(var(--pad) + var(--mx) * (var(--c) + var(--gap)) + var(--c) / 2); top: calc(var(--pad) + var(--my) * (var(--c) + var(--gap)) + var(--c) / 2);
+  width: calc(var(--largo) * (var(--c) + var(--gap)) + var(--c)); height: var(--c); transform: translate(-50%, -50%) rotate(var(--ang));
+  background: var(--cap); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--cap) 45%, #0c4a6e); }
+.sp-pista { box-shadow: 0 0 0 3px #f59e0b; position: relative; z-index: 1; }
 .sp-ancla { box-shadow: 0 0 0 3px #7c3aed; }
 .sp-grid:focus-visible .sp-cursor { outline: 3px dashed #7c3aed; outline-offset: 1px; position: relative; z-index: 2; }
 :root.oscuro .sp-grid:focus-visible .sp-cursor { outline-color: #c4b5fd; }
-@keyframes sp-sugerir { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.08) } }
-.sp-sugerir { animation: sp-sugerir 1s ease-in-out infinite; box-shadow: 0 0 0 3px #fbbf24; }
-@media (prefers-reduced-motion: reduce) {
-  .sp-nueva, .sp-pista, .sp-sugerir { animation: none; }
+
+/* Aviso: ocupa el rótulo de arriba cuando no hay letras elegidas */
+.sp-rotulo.sp-aviso { letter-spacing: 0; font-size: 1.15rem; }
+.sp-aviso-ok { color: #047857; }
+.sp-aviso-mal { color: #b91c1c; }
+.sp-aviso-info { color: #0f4fb8; }
+:root.oscuro .sp-aviso-ok { color: #6ee7b7; }
+:root.oscuro .sp-aviso-mal { color: #fca5a5; }
+:root.oscuro .sp-aviso-info { color: #93c5fd; }
+
+/* Panel: progreso, pista y lista de palabras */
+.sp-panel { display: flex; flex-direction: column; gap: .5rem; min-height: 0; padding: .6rem; border-radius: 1.4rem; background: #ffffffcc; box-shadow: inset 0 0 0 2px #c7d2fe, 0 14px 28px -20px #4f46e5; container-type: inline-size; }
+:root.oscuro .sp-panel { background: #ffffff0d; box-shadow: inset 0 0 0 2px #3730a3; }
+.sp-btn-pista { margin-left: auto; }
+.sp-consigna { flex: none; margin-bottom: .45rem; }
+.sp-consigna h2 { font-size: clamp(1rem, 3.2vmin, 1.35rem); text-wrap: auto; }
+.sp-juego { flex: 1; min-height: 0; display: grid; gap: .55rem; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+@media (orientation: landscape) and (min-width: 600px) {
+  .sp-juego { grid-template-columns: minmax(0, 1fr) clamp(11rem, 38%, 28rem); grid-template-rows: minmax(0, 1fr); gap: .8rem; }
 }
+
+/* Tablero cuadrado: toma el mayor cuadrado posible del espacio libre */
+.sp-tablero { min-height: 0; display: flex; flex-direction: column; gap: .3rem; }
+.sp-rotulo { flex: none; height: 2.5rem; margin: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; font-weight: 900; font-size: 1.5rem; letter-spacing: .12em; color: #0c4a6e; }
+:root.oscuro .sp-rotulo { color: #e0f2fe; }
+.sp-area { position: relative; flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+.sp-grid { position: relative; display: grid; width: min(100cqw, 100cqh); aspect-ratio: 1; gap: var(--gap); padding: var(--pad); border-radius: clamp(.9rem, 4cqmin, 1.6rem); background: #7dd3fc; box-shadow: inset 0 0 0 2px #38bdf8, 0 18px 36px -22px #0369a1; touch-action: none; user-select: none; font-size: calc(min(100cqw, 100cqh) / var(--n) * .52);
+  --pad: clamp(3px, 1.2cqmin, 10px); --gap: clamp(1px, .8cqmin, 4px); --c: calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--gap)) / var(--n)); }
+.sp-grid.sp-facil { font-size: calc(min(100cqw, 100cqh) / var(--n) * .62); }
+:root.oscuro .sp-grid { background: #0c4a6e; box-shadow: inset 0 0 0 2px #0369a1, 0 18px 36px -22px #000; }
+.sp-grid:focus-visible { outline: 4px solid #1a76fa; outline-offset: 3px; }
+.sp-celda { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 22%; background: #ffffff; color: #0c4a6e; font-weight: 900; line-height: 1; transition: transform .12s, background-color .12s; }
+:root.oscuro .sp-celda { background: #f0f9ff; }
+/* Selección: una cápsula continua, del color que tendrá la palabra, de la primera a la última letra (se superpone con «multiply» para que las letras se lean) */
+.sp-capsula { position: absolute; z-index: 3; pointer-events: none; mix-blend-mode: multiply; border-radius: 999px;
+  left: calc(var(--pad) + var(--mx) * (var(--c) + var(--gap)) + var(--c) / 2); top: calc(var(--pad) + var(--my) * (var(--c) + var(--gap)) + var(--c) / 2);
+  width: calc(var(--largo) * (var(--c) + var(--gap)) + var(--c)); height: var(--c); transform: translate(-50%, -50%) rotate(var(--ang));
+  background: var(--cap); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--cap) 45%, #0c4a6e); }
+.sp-pista { box-shadow: 0 0 0 3px #f59e0b; position: relative; z-index: 1; }
+.sp-ancla { box-shadow: 0 0 0 3px #7c3aed; }
+.sp-grid:focus-visible .sp-cursor { outline: 3px dashed #7c3aed; outline-offset: 1px; position: relative; z-index: 2; }
+:root.oscuro .sp-grid:focus-visible .sp-cursor { outline-color: #c4b5fd; }
+
+/* Aviso: ocupa el rótulo de arriba cuando no hay letras elegidas */
+.sp-rotulo.sp-aviso { letter-spacing: 0; font-size: 1.15rem; }
+.sp-aviso-ok { color: #047857; }
+.sp-aviso-mal { color: #b91c1c; }
+.sp-aviso-info { color: #0f4fb8; }
+:root.oscuro .sp-aviso-ok { color: #6ee7b7; }
+:root.oscuro .sp-aviso-mal { color: #fca5a5; }
+:root.oscuro .sp-aviso-info { color: #93c5fd; }
+
+/* Panel: progreso, pista y lista de palabras */
+.sp-panel { display: flex; flex-direction: column; gap: .5rem; min-height: 0; padding: .6rem; border-radius: 1.4rem; background: #ffffffcc; box-shadow: inset 0 0 0 2px #c7d2fe, 0 14px 28px -20px #4f46e5; container-type: inline-size; }
+:root.oscuro .sp-panel { background: #ffffff0d; box-shadow: inset 0 0 0 2px #3730a3; }
+.sp-cab { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.sp-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: .1rem .8rem; background: #ffffff; color: #3730a3; font-weight: 900; font-size: 1rem; box-shadow: inset 0 0 0 2px #c7d2fe; }
+:root.oscuro .sp-pill { background: #ffffff14; color: #c7d2fe; }
+.sp-btn-pista { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; padding: 0 .9rem; border-radius: 999px; background: #fde047; color: #713f12; border: 2px solid #facc15; font-weight: 900; font-size: .95rem; transition: transform .15s, opacity .2s; }
+.sp-btn-pista:disabled { opacity: .4; }
+.sp-btn-pista:not(:disabled):active { transform: translateY(2px); }
+.sp-lista { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: .4rem; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+.sp-palabra { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .7rem; border-radius: .9rem; background: #ffffff; color: #1e293b; border: 2px solid #e0e7ff; font-weight: 800; font-size: clamp(.9rem, 3.4cqw, 1.2rem); }
+:root.oscuro .sp-palabra { background: #ffffff14; color: #f1f5f9; border-color: #3730a3; }
+.sp-palabra.sp-hecha { color: #1d2330; border-color: #15803d; text-decoration: line-through; text-decoration-thickness: 2px; }
+.sp-terminar { align-self: flex-end; min-height: 2.75rem; min-width: 6.5rem; padding: 0 1rem; border-radius: 999px; background: transparent; color: #475569; border: 2px solid #cbd5e1; font-weight: 800; font-size: .95rem; }
+.sp-terminar.sp-seguro { background: #b91c1c; border-color: #b91c1c; color: #ffffff; }
+.sp-terminar:not(.sp-seguro):hover { background: #e2e8f0; }
+:root.oscuro .sp-terminar:hover { background: #ffffff14; }
+@media (orientation: landscape) and (min-width: 600px) { .sp-lista { flex-direction: column; flex-wrap: nowrap; } .sp-palabra { font-size: clamp(.9rem, 6cqw, 1.3rem); } }
+@media (max-width: 640px) { .tarjeta.sp { padding: .3rem; } }
+@media (orientation: landscape) and (max-height: 500px) { .sp-consigna { order: 1; flex: 1 1 0; } .sp-fila .sp-btn-pista { order: 3; margin-left: 0; } .sp-rotulo { height: 1.9rem; font-size: 1.2rem; } }
 `;

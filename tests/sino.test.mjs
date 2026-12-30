@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { afirmacionesSino, cabeceoDe, crearLectorGesto, giroDe, leerGesto, pedirQuieto, problemasSino, vaivenes } from '../src/dominio/juegos/sinoLogica.js';
+import { CALIBRAR_MS, afirmacionesSino, cabeceoDe, crearLectorGesto, giroDe, leerGesto, pedirQuieto, problemasSino, vaivenes } from '../src/dominio/juegos/sinoLogica.js';
 
 // Cara de frente: ojos en (0.4, 0.4) y (0.6, 0.4); `dx` y `dy` mueven la nariz.
 const cara = (dx = 0, dy = 0) => [{ x: 0.4, y: 0.4 }, { x: 0.6, y: 0.4 }, { x: 0.5 + dx, y: 0.52 + dy }];
@@ -74,4 +74,42 @@ test('sí o no: tras un gesto hay que quedarse quieto; sin cara se reinicia', ()
   assert.equal(mover(l, 600, fijo(0), fijo(0.6), 700).ultimo.estado, 'listo');
   assert.equal(leerGesto(l, null, null, 1400).estado, 'sinCara');
   assert.equal(l.historial.length, 0);
+});
+
+test('sí o no: al empezar calibra ~1 s quieto, con el avance para el anillo', () => {
+  const l = crearLectorGesto(CALIBRAR_MS);
+  const ini = leerGesto(l, 0, 0.6, 0);
+  assert.equal(ini.estado, 'quieto');
+  assert.equal(ini.progreso, 0);
+  const mitad = mover(l, 400, fijo(0), fijo(0.6), 33).ultimo;
+  assert.equal(mitad.estado, 'quieto');
+  assert.ok(mitad.progreso > 0.3 && mitad.progreso < 0.7, `progreso ${mitad.progreso}`);
+  // Sigue quieto un segundo entero: se libera y ya se puede responder.
+  mover(l, 1000, fijo(0), fijo(0.6), 500);
+  assert.equal(l.quieto, false);
+  assert.equal(leerGesto(l, 0, 0.6, 1600).estado, 'listo');
+  // Un lector sin calibración (como antes) lee gestos desde el primer cuadro.
+  assert.equal(crearLectorGesto().quieto, false);
+});
+
+test('sí o no: moverse reinicia la calibración', () => {
+  const l = crearLectorGesto(CALIBRAR_MS);
+  mover(l, 600, fijo(0), fijo(0.6), 0);
+  const r = mover(l, 300, onda(0.3, 200), fijo(0.6), 700).ultimo;
+  assert.equal(r.estado, 'quieto');
+  assert.ok(r.progreso < 0.5);
+});
+
+test('sí o no: cuenta los cabeceos hechos (0 a 2) para el contador', () => {
+  const l = crearLectorGesto();
+  let max = 0;
+  let completo = null;
+  for (let t = 0; t <= 1600; t += 33) {
+    const r = leerGesto(l, 0, 0.6 + onda(0.14, 600)(t), t);
+    max = Math.max(max, r.pasos);
+    if (r.gesto) completo = r;
+  }
+  assert.equal(max, 2);
+  assert.equal(completo.pasos, 2);
+  assert.equal(leerGesto(crearLectorGesto(), 0, 0.6, 0).pasos, 0);
 });

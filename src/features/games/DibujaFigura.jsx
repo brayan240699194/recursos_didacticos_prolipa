@@ -3,6 +3,7 @@ import { ArrowRight, Download, Eraser, PaintBucket, Palette, Pencil, Shapes, Tra
 import Boton from '../../ui/componentes/Boton.jsx';
 import MarcoRondas, { Comprobar } from './MarcoRondas.jsx';
 import { AvanceAuto } from './comun.jsx';
+import { enModoEvaluacion } from '../../dominio/comun/modoEvaluacion.js';
 import {
   FIGURAS,
   INTENTOS_RONDA,
@@ -324,7 +325,7 @@ function Ronda({ ronda, ctx }) {
             {!libre && (
               <>
                 {ctx.ok && <p className="text-center text-sm font-bold text-suave">{r.texto}</p>}
-                <p className="mj-explica rounded-xl p-2 text-center text-sm font-bold">💡 {r.explicacion}</p>
+                <p className="mj-explica rounded-xl p-2 text-center text-sm font-bold">{r.explicacion}</p>
               </>
             )}
           </div>
@@ -486,7 +487,7 @@ export default function DibujaFigura({ actividad, onComplete }) {
     empezar: soloLibre,
     sinIntentos: libre,
     extraInicio:
-      base.modo !== 'libre' ? (
+      base.modo !== 'libre' && !enModoEvaluacion() ? (
         <Boton variante="secundario" tamano="lg" className="mt-3 w-full max-w-xs" onClick={() => setSoloLibre(true)}>
           <Palette className="size-5" aria-hidden="true" /> Dibujo libre
         </Boton>

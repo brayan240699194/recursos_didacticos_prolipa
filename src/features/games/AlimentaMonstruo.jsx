@@ -1,32 +1,43 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
-import { Cookie, Flame, Hand, Keyboard } from 'lucide-react';
+import { Cookie } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
-import Confetti from '../../ui/componentes/Confetti.jsx';
+import { CSS_ESTANDAR, ProgresoSeg, VidasCorazones } from './Estandar.jsx';
 import { sonar } from '../../ui/sonido.js';
-import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { FinJuego, InicioJuego } from './comun.jsx';
 import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
+import useAreaJuego, { iniciarBucle, pxPorUnidad } from './useAreaJuego.js';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
-import { ESCENA_MONSTRUO, acercar, anchoEtiqueta, aperturaBoca, dentroDeBoca, enArco, esToque, lugaresComida, mirada, puntosComida } from '../../dominio/juegos/alimenta.js';
+import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
+import { ESCENA_MONSTRUO, acercar, anchoEtiqueta, aperturaBoca, dentroDeBoca, enArco, esToque, lugaresComida, mirada, mundoMonstruo, radioToqueBoca } from '../../dominio/juegos/alimenta.js';
 import TextoSvg from './TextoSvg.jsx';
-import { mezclar } from '../../dominio/comun/utilidades.js';
+import { limitar, mezclar } from '../../dominio/comun/utilidades.js';
+import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 
 // Alimenta al monstruo (1.º de Básica)
-// Un monstruo hambriento hace la pregunta; abajo hay comidas con las respuestas.
-// Arrastra (o toca, o Tab + Enter) la comida correcta hasta su boca. Correcta → ñam ñam;
-// incorrecta → cara de asco, la escupe de vuelta y se pierde una vida.
+// Un monstruo hambriento; abajo (o a la derecha, en pantalla ancha) hay comidas con las respuestas.
+// Arrastra (o toca, o Tab + Enter) la comida correcta hasta su boca. Correcta → cara feliz y mastica;
+// incorrecta → cara de asco (el monstruo se pone verde), escupe la comida de vuelta y se pierde una vida. Sin textos
+// en la escena: la respuesta se ve en la cara y el color del monstruo.
+// Diseño «full page»: franja delgada arriba (avance con marcas, pregunta, vidas) y la escena ocupa todo el resto. El mundo se adapta
+// a la proporción del área libre (`mundoMonstruo`) y el decorado se dibuja más allá de él, sin bandas vacías. La zona de la boca
+// para soltar mide siempre al menos 2 cm en pantalla (`radioToqueBoca`). La instrucción vive en la franja de ayuda de la
+// plataforma (`InicioJuego` la publica con sus reglas).
 //
 // { tipo: "alimenta", titulo?, instruccion?,
-//   rondas: [{ pregunta, opciones: ["🍎 Manzana", "🧦 Media"], correcta: 0, explicacion? }] }
+//   rondas: [{ pregunta, opciones: ["Manzana", "Media"], correcta: 0, explicacion? }] }
 
-const { ancho: W, alto: H, boca: BOCA } = ESCENA_MONSTRUO;
+const BOCA_LOCAL = ESCENA_MONSTRUO.boca; // la boca en el dibujo del monstruo (que se dibuja a 360 de ancho)
 const OJOS = [
   { x: 136, y: 128 },
   { x: 224, y: 128 },
 ];
+const SUELO = 372; // donde empieza la mesa
+const EXTRA = 1400; // lo que se extiende el decorado más allá de la escena
 const DUR_A_BOCA = 380;
 const DUR_ESCUPIR = 760;
 const DUR_REGRESO = 340;
+const LETRA_MIN_PX = 14; // letra mínima efectiva en pantalla de la etiqueta de cada comida
 const VIBRA_OK = [50, 40, 50, 40, 120];
 const VIBRA_FALLO = [100, 50, 100];
 
@@ -38,38 +49,40 @@ function vibrar(patron) {
   }
 }
 
-const esTactil = () =>
-  typeof window !== 'undefined' && (window.matchMedia?.('(any-pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0);
-
 const suave = (p) => {
   const q = Math.max(0, Math.min(1, p));
   return q < 0.5 ? 2 * q * q : 1 - (-2 * q + 2) ** 2 / 2;
 };
 
 const ESTILOS = `
-@keyframes alm-respira { 0%,100% { transform: scale(1,1) } 50% { transform: scale(1.015,1.03) } }
-@keyframes alm-parpadeo { 0%,90%,100% { transform: scaleY(0) } 94% { transform: scaleY(1) } }
+@keyframes alm-aliento { 0%,100% { transform: scale(1) } 50% { transform: scale(1.03) } }
 @keyframes alm-mastica { 0%,100% { transform: scaleY(1) } 50% { transform: scaleY(.35) } }
 @keyframes alm-salta { 0%,100% { transform: translateY(0) } 25% { transform: translateY(-14px) } 50% { transform: translateY(0) } 70% { transform: translateY(-6px) } }
 @keyframes alm-tiembla { 0%,100% { transform: translateX(0) rotate(0) } 20%,60% { transform: translateX(-7px) rotate(-2deg) } 40%,80% { transform: translateX(7px) rotate(2deg) } }
-@keyframes alm-flota { 0% { transform: translateY(0) scale(.4); opacity: 0 } 25% { opacity: 1 } 100% { transform: translateY(-70px) scale(1.1); opacity: 0 } }
-@keyframes alm-pop { 0% { transform: scale(.3); opacity: 0 } 30% { transform: scale(1.15); opacity: 1 } 85% { transform: scale(1); opacity: 1 } 100% { transform: scale(1); opacity: 0 } }
-@keyframes alm-babas { 0%,100% { transform: scaleY(1) } 50% { transform: scaleY(1.6) } }
-.alm-respira { transform-box: fill-box; transform-origin: 50% 100%; animation: alm-respira 3.2s ease-in-out infinite }
-.alm-parpadeo { transform-box: fill-box; transform-origin: 50% 0%; animation: alm-parpadeo 4.6s ease-in-out infinite }
+@keyframes alm-aviso { from { opacity: 0; transform: translateY(-6px) scale(.96) } }
+.alm-aliento { transform-box: fill-box; transform-origin: center; animation: alm-aliento 3.6s ease-in-out infinite; animation-delay: var(--r, 0s) }
 .alm-mastica { transform-box: fill-box; transform-origin: 50% 50%; animation: alm-mastica .32s ease-in-out infinite }
 .alm-salta { animation: alm-salta .9s ease-out }
 .alm-tiembla { animation: alm-tiembla .5s ease-in-out }
-.alm-flota { transform-box: fill-box; transform-origin: center; animation: alm-flota 1.6s ease-out forwards; animation-delay: var(--r, 0s); opacity: 0 }
-.alm-pop { transform-box: fill-box; transform-origin: center; animation: alm-pop 1.4s ease-out forwards }
-.alm-babas { transform-box: fill-box; transform-origin: 50% 0%; animation: alm-babas 2.4s ease-in-out infinite }
-.globo-zona { --globo-fondo: #ffffff; --globo-borde: #7c3aed; --globo-texto: #0f172a; --globo-titulo: #7c3aed; }
-:root.oscuro .globo-zona { --globo-fondo: #1e1636; --globo-borde: #a78bfa; --globo-texto: #f8fafc; --globo-titulo: #c4b5fd; }
-.globo-monstruo { background-color: var(--globo-fondo); border-color: var(--globo-borde); color: var(--globo-texto); box-shadow: 0 9px 20px -7px var(--globo-borde); }
-.globo-monstruo-titulo { color: var(--globo-titulo); }
+.alm-aviso { animation: alm-aviso .25s ease-out }
+/* Tarjeta a pantalla completa: columna (franja delgada + escena), poco relleno, en cualquier tamaño. */
+.modo-juego > .tarjeta.ki-alimenta:has(> .esc-camara) { display: flex !important; flex-direction: column; padding: .4rem !important; gap: .4rem }
+.modo-juego > .tarjeta.ki-alimenta > .esc-camara { grid-column: auto; grid-row: auto }
+.alm-barra { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem }
+.alm-barra .alm-consigna { order: 3; flex: 1 1 100%; min-width: 0; margin: 0 }
+.modo-juego .tarjeta.ki-alimenta .alm-barra .alm-consigna h2 { font-size: clamp(.95rem, 4.2vw, 1.3rem) !important; line-height: 1.15 }
+.alm-prog { order: 1; display: flex }
+.alm-vidas { order: 2; margin-left: auto; display: flex }
+@media (min-width: 640px) {
+  .alm-barra .alm-consigna { order: 2; flex: 1 1 0 }
+  .alm-vidas { order: 3; margin-left: 0 }
+  .modo-juego .tarjeta.ki-alimenta .alm-barra .alm-consigna h2 { font-size: clamp(1rem, 2.6vh + .3rem, 1.5rem) !important }
+}
+.alm-escena { background: #ede9fe }
+.alm-aviso-caja { position: absolute; z-index: 10; left: 0; right: 0; top: .6rem; display: flex; justify-content: center; pointer-events: none; padding-inline: .6rem }
+.alm-aviso-caja > span { max-width: 36rem; border-radius: 999px; padding: .35rem .9rem; font-weight: 900; font-size: clamp(.95rem, 3.6vw, 1.15rem); line-height: 1.2; text-align: center; color: #fff; background: #047857; box-shadow: 0 8px 20px -10px #0f172a }
 @media (prefers-reduced-motion: reduce) {
-  .alm-respira, .alm-parpadeo, .alm-mastica, .alm-salta, .alm-tiembla, .alm-babas { animation: none }
-  .alm-flota, .alm-pop { animation: none; opacity: 1 }
+  .alm-aliento, .alm-mastica, .alm-salta, .alm-tiembla, .alm-aviso { animation: none }
 }
 `;
 
@@ -158,31 +171,34 @@ const COMIDAS = [
 ];
 
 export default function AlimentaMonstruo({ actividad, onComplete }) {
+  const maxVidas = vidasJuego(actividad, 3); // configurable desde la plataforma (actividad.vidas)
   const rondas = actividad.rondas || actividad.preguntas || [];
   const uid = useId().replace(/:/g, '');
-  const tactil = useMemo(esTactil, []);
   const [fase, setFase] = useState('inicio'); // inicio | juego | fin
+  const { ref: areaRef, tam, inicial } = useAreaJuego(fase === 'juego');
+  const mundo = useMemo(() => mundoMonstruo(inicial ? inicial.w / inicial.h : undefined), [inicial]);
+  const { ancho: W, alto: H, boca: BOCA, dx: DX } = mundo;
+  const ppu = pxPorUnidad(tam, W, H);
+  // Mundo con la zona de la boca ampliada para que mida ≥ 2 cm en pantalla (solo cambia el radio de soltar).
+  const zona = useMemo(() => ({ ...mundo, radioBoca: radioToqueBoca(ppu, mundo.radioBoca) }), [mundo, ppu]);
+  const kLetra = limitar(LETRA_MIN_PX / (18 * ppu), 1, 1.45); // en pantallas bajas la etiqueta de la comida crece para que se lea
   const [i, setI] = useState(0);
-  const [vidas, setVidas] = useState(3);
-  const [puntos, setPuntos] = useState(0);
+  const [vidas, setVidas] = useState(maxVidas);
   const [aciertos, setAciertos] = useState(0);
-  const [racha, setRacha] = useState(0);
-  const [mejorRacha, setMejorRacha] = useState(0);
   const [fallos, setFallos] = useState(0);
-  const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal' | 'info', texto }
+  const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal', texto }: solo el de acierto se ve; el otro es para el lector de pantalla
   const [cara, setCara] = useState('normal'); // normal | ñam | asco
   const [probadas, setProbadas] = useState([]); // comidas que escupió en esta ronda
   const [comida, setComida] = useState(null); // comida que se comió (se oculta)
   const [encima, setEncima] = useState(null); // comida que se dibuja por encima (la arrastrada)
   const [foco, setFoco] = useState(null);
   const [ocupado, setOcupado] = useState(false);
-  const [confeti, setConfeti] = useState(0);
   const [partida, setPartida] = useState(0);
 
   const ronda = rondas[i];
   const n = Math.min(4, Math.max(2, ronda?.opciones?.length || 2));
-  const lugares = useMemo(() => lugaresComida(n), [n]);
-  const anchoCartel = anchoEtiqueta(n);
+  const lugares = useMemo(() => lugaresComida(n, mundo), [n, mundo]);
+  const anchoCartel = anchoEtiqueta(n, mundo);
   const { orden, artes } = useMemo(
     () => ({ orden: mezclar(Array.from({ length: n }, (_, k) => k)), artes: mezclar(COMIDAS.map((_, k) => k)).slice(0, n) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -194,6 +210,7 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
   const anim = useRef([]); // tween activo de cada comida
   const arrastre = useRef(null); // { k, id, inicio, t0, dx, dy }
   const estado = useRef('jugar'); // jugar | ocupado
+  const seguidas = useRef(0); // aciertos seguidos (interno: solo decide la frase de ánimo)
   const caraRef = useRef('normal');
   caraRef.current = cara;
   const focoRef = useRef(null);
@@ -205,12 +222,13 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
   const bocaInterior = useRef(null);
   const bocaLengua = useRef(null);
   const bocaDientes = useRef(null);
+  const anillo = useRef(null);
   const svg = useRef(null);
   const temporizadores = useRef([]);
   const despues = (fn, ms) => temporizadores.current.push(setTimeout(fn, ms));
   useEffect(() => () => temporizadores.current.forEach(clearTimeout), []);
 
-  // Ronda nueva: todas las comidas a su sitio.
+  // Ronda nueva (o mundo nuevo): todas las comidas a su sitio.
   useEffect(() => {
     pos.current = lugares.map((l) => ({ x: l.x, y: l.y, s: 1, r: 0 }));
     anim.current = [];
@@ -233,7 +251,7 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
     setEncima(k);
     mover(k, BOCA, {
       dur: DUR_A_BOCA,
-      arco: dentroDeBoca(pos.current[k]) ? 0 : 50,
+      arco: dentroDeBoca(pos.current[k], zona) ? 0 : 50,
       s: 0.5,
       alFinal: () => resolver.current(k),
     });
@@ -244,17 +262,13 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
     if (orden[k] === ronda.correcta) {
       setComida(k);
       setCara('ñam');
-      sonar('correcto');
+      sonar('nam'); sonar('correcto');
       despues(() => sonar('moneda'), 380);
       vibrar(VIBRA_OK);
-      const nuevaRacha = racha + 1;
-      const ganados = puntosComida(nuevaRacha);
-      setRacha(nuevaRacha);
-      setMejorRacha((m) => Math.max(m, nuevaRacha));
-      setPuntos((p) => p + ganados);
+      seguidas.current = seguidasTras(seguidas.current, true);
       setAciertos((a) => a + 1);
-      setConfeti((c) => c + 1);
-      setAviso({ tipo: 'ok', texto: `¡Ñam, ñam! ¡Qué rico!${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
+      const explicacion = ronda.explicacion ? ` · ${ronda.explicacion}` : '';
+      setAviso({ tipo: 'ok', texto: `${animoPorSeguidas(seguidas.current) || '¡Correcto!'}${explicacion}` });
       despues(
         () => {
           setAviso(null);
@@ -266,17 +280,17 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
           if (i + 1 >= rondas.length) setFase('fin');
           else setI(i + 1);
         },
-        ronda.explicacion ? 2700 : 2000,
+        ronda.explicacion ? 2400 : 1300,
       );
     } else {
       setCara('asco');
       sonar('incorrecto');
       vibrar(VIBRA_FALLO);
-      setRacha(0);
+      seguidas.current = 0;
       setFallos((f) => f + 1);
       const v = vidas - 1;
       setVidas(v);
-      setAviso({ tipo: 'mal', texto: v > 0 ? '¡Puaj! Eso no era. ¡Prueba otra comida!' : '¡Se acabaron las vidas!' });
+      setAviso({ tipo: 'mal', texto: v > 0 ? 'Esa comida no era la respuesta.' : 'Se acabaron las vidas.' });
       // la escupe de vuelta a su sitio dando vueltas
       despues(() => {
         sonar('choque');
@@ -305,68 +319,72 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
   // ---------- Bucle de animación ----------
   useEffect(() => {
     if (fase !== 'juego') return undefined;
-    let raf;
     let anterior = performance.now();
-    const cuadro = (t) => {
-      const dt = Math.min(0.05, (t - anterior) / 1000);
-      anterior = t;
-      let objetivo = null; // lo que mira el monstruo
-      let cerca = null; // comida que se acerca a la boca
-      pos.current.forEach((p, k) => {
-        const a = anim.current[k];
-        if (a) {
-          const q = Math.min(1, (t - a.t0) / a.dur);
-          const e = suave(q);
-          const punto = enArco(a.desde, a.hasta, e, a.arco);
-          p.x = punto.x;
-          p.y = punto.y;
-          p.s = a.desde.s + (a.s - a.desde.s) * e;
-          p.r = a.giro ? a.giro * e : a.desde.r * (1 - e);
-          if (a.hasta === BOCA) cerca = p;
-          objetivo = p;
-          if (q >= 1) {
-            anim.current[k] = null;
-            if (a.giro) p.r = 0;
-            a.alFinal?.();
+    return iniciarBucle(
+      (t) => {
+        const dt = Math.min(0.05, (t - anterior) / 1000);
+        anterior = t;
+        let objetivo = null; // lo que mira el monstruo
+        let cerca = null; // comida que se acerca a la boca
+        pos.current.forEach((p, k) => {
+          const a = anim.current[k];
+          if (a) {
+            const q = Math.min(1, (t - a.t0) / a.dur);
+            const e = suave(q);
+            const punto = enArco(a.desde, a.hasta, e, a.arco);
+            p.x = punto.x;
+            p.y = punto.y;
+            p.s = a.desde.s + (a.s - a.desde.s) * e;
+            p.r = a.giro ? a.giro * e : a.desde.r * (1 - e);
+            if (a.hasta === BOCA) cerca = p;
+            objetivo = p;
+            if (q >= 1) {
+              anim.current[k] = null;
+              if (a.giro) p.r = 0;
+              a.alFinal?.();
+            }
           }
+          const g = refsComida.current[k];
+          if (g) g.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.r.toFixed(1)}) scale(${p.s.toFixed(3)})`);
+        });
+        const arr = arrastre.current;
+        if (arr && pos.current[arr.k]) {
+          objetivo = pos.current[arr.k];
+          cerca = objetivo;
+        } else if (!objetivo && focoRef.current != null && pos.current[focoRef.current]) {
+          objetivo = pos.current[focoRef.current];
         }
-        const g = refsComida.current[k];
-        if (g) g.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.r.toFixed(1)}) scale(${p.s.toFixed(3)})`);
-      });
-      const arr = arrastre.current;
-      if (arr && pos.current[arr.k]) {
-        objetivo = pos.current[arr.k];
-        cerca = objetivo;
-      } else if (!objetivo && focoRef.current != null && pos.current[focoRef.current]) {
-        objetivo = pos.current[focoRef.current];
-      }
-      if (!objetivo) objetivo = { x: W / 2 + Math.sin(t / 1400) * 140, y: 430 }; // mira la bandeja con hambre
+        if (!objetivo) objetivo = mundo.ancha ? { x: W * 0.7 + Math.sin(t / 1400) * 70, y: 220 } : { x: W / 2 + Math.sin(t / 1400) * 140, y: 430 }; // mira las comidas con hambre
+        // Anillo de la boca: aparece solo mientras se arrastra una comida (dónde soltarla)
+        anillo.current?.setAttribute('opacity', arr ? (dentroDeBoca(pos.current[arr.k], zona) ? '0.95' : '0.55') : '0');
 
-      // Boca: se abre más cuanto más cerca está la comida
-      if (caraRef.current === 'normal') {
-        const meta = cerca ? Math.max(0.2, aperturaBoca(cerca)) : 0.16 + 0.04 * Math.sin(t / 500);
-        apertura.current = acercar(apertura.current, meta, dt, 14);
-        const ry = 10 + 40 * apertura.current;
-        const rx = 42 + 10 * apertura.current;
-        bocaInterior.current?.setAttribute('ry', ry.toFixed(1));
-        bocaInterior.current?.setAttribute('rx', rx.toFixed(1));
-        bocaLengua.current?.setAttribute('cy', (BOCA.y + ry * 0.5).toFixed(1));
-        bocaLengua.current?.setAttribute('ry', Math.min(13, ry * 0.42).toFixed(1));
-        bocaDientes.current?.setAttribute('transform', `translate(0 ${(-ry + 1).toFixed(1)})`);
-      }
-      // Ojos: siguen a la comida
-      OJOS.forEach((ojo, k) => {
-        const m = mirada(ojo, objetivo, 12);
-        const p = pupilas.current[k];
-        p.x = acercar(p.x, m.x, dt, 10);
-        p.y = acercar(p.y, m.y, dt, 10);
-        refsPupila.current[k]?.setAttribute('transform', `translate(${(ojo.x + p.x).toFixed(1)} ${(ojo.y + p.y).toFixed(1)})`);
-      });
-      raf = requestAnimationFrame(cuadro);
-    };
-    raf = requestAnimationFrame(cuadro);
-    return () => cancelAnimationFrame(raf);
-  }, [fase]);
+        // Boca: se abre más cuanto más cerca está la comida
+        if (caraRef.current === 'normal') {
+          const meta = cerca ? Math.max(0.2, aperturaBoca(cerca, zona)) : 0.16;
+          apertura.current = acercar(apertura.current, meta, dt, 14);
+          const ry = 10 + 40 * apertura.current;
+          const rx = 42 + 10 * apertura.current;
+          bocaInterior.current?.setAttribute('ry', ry.toFixed(1));
+          bocaInterior.current?.setAttribute('rx', rx.toFixed(1));
+          bocaLengua.current?.setAttribute('cy', (BOCA_LOCAL.y + ry * 0.5).toFixed(1));
+          bocaLengua.current?.setAttribute('ry', Math.min(13, ry * 0.42).toFixed(1));
+          bocaDientes.current?.setAttribute('transform', `translate(0 ${(-ry + 1).toFixed(1)})`);
+        }
+        // Ojos: siguen a la comida
+        OJOS.forEach((ojo, k) => {
+          const m = mirada({ x: ojo.x + DX, y: ojo.y }, objetivo, 12);
+          const p = pupilas.current[k];
+          p.x = acercar(p.x, m.x, dt, 10);
+          p.y = acercar(p.y, m.y, dt, 10);
+          refsPupila.current[k]?.setAttribute('transform', `translate(${(ojo.x + p.x).toFixed(1)} ${(ojo.y + p.y).toFixed(1)})`);
+        });
+        return true;
+      },
+      () => {
+        anterior = performance.now();
+      },
+    );
+  }, [fase, mundo, zona, BOCA, DX, W]);
 
   // ---------- Arrastre con dedo / ratón ----------
   const puntoSvg = (e) => {
@@ -410,7 +428,7 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
     arrastre.current = null;
     const p = puntoSvg(e) || a.inicio;
     const actual = pos.current[a.k];
-    if (esToque(a.inicio, p, performance.now() - a.t0) || dentroDeBoca(actual)) {
+    if (esToque(a.inicio, p, performance.now() - a.t0) || dentroDeBoca(actual, zona)) {
       alimentar(a.k);
     } else {
       // soltada lejos: vuelve suavemente a su sitio
@@ -443,12 +461,10 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
   const reiniciar = () => {
     temporizadores.current.forEach(clearTimeout);
     temporizadores.current = [];
+    seguidas.current = 0;
     setI(0);
-    setVidas(3);
-    setPuntos(0);
+    setVidas(maxVidas);
     setAciertos(0);
-    setRacha(0);
-    setMejorRacha(0);
     setFallos(0);
     setAviso(null);
     setCara('normal');
@@ -460,6 +476,19 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
     setFase('juego');
   };
 
+  // Decorado fijo (pared, mesa): no cambia durante la partida → se memoriza.
+  const decorado = useMemo(
+    () => (
+      <>
+        <rect x={-EXTRA} y={-EXTRA} width={W + EXTRA * 2} height={SUELO + EXTRA} fill={`url(#${uid}-pared)`} />
+        <rect x={-EXTRA} y={SUELO} width={W + EXTRA * 2} height={H - SUELO + EXTRA} fill={`url(#${uid}-mesa)`} />
+        <rect x={-EXTRA} y={SUELO} width={W + EXTRA * 2} height="9" fill="#c2410c" opacity=".55" />
+        {mundo.ancha && <rect x={W * 0.5} y="54" width={W * 0.5 - 12} height={SUELO - 76} rx="26" fill="#ffffff" opacity=".55" stroke="#ddd6fe" strokeWidth="3" />}
+      </>
+    ),
+    [uid, W, H, mundo.ancha],
+  );
+
   if (!rondas.length) return <p className="tarjeta text-center font-bold">Esta actividad no tiene rondas configuradas.</p>;
 
   if (fase === 'inicio')
@@ -469,7 +498,7 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
         titulo={actividad.titulo || 'Alimenta al monstruo'}
         instruccion={actividad.instruccion || 'El monstruo tiene hambre. Arrastra hasta su boca la comida con la respuesta correcta.'}
         color="#0d9488"
-        reglas={['3 vidas', 'Arrastra o toca la comida', 'Racha = más puntos']}
+        reglas={[`${maxVidas} vidas`, 'Arrastra o toca la comida', 'Con teclado: Tab para elegir y Enter para darle']}
         onJugar={() => setFase('juego')}
       />
     );
@@ -479,329 +508,223 @@ export default function AlimentaMonstruo({ actividad, onComplete }) {
       <FinJuego
         aciertos={aciertos}
         total={rondas.length}
-        puntos={puntos}
-        mensaje={vidas <= 0 ? '¡Se acabaron las vidas!' : `¡El monstruo comió ${aciertos} ${aciertos === 1 ? 'vez' : 'veces'}! Está feliz.`}
+        mensaje={vidas <= 0 ? 'Se acabaron las vidas.' : `El monstruo comió ${aciertos} ${aciertos === 1 ? 'vez' : 'veces'}.`}
         onRepetir={reiniciar}
-        onContinuar={() => onComplete({ aciertos, total: rondas.length, detalle: { puntos, fallos, mejorRacha, vidas } })}
+        onContinuar={() => onComplete({ aciertos, total: rondas.length, detalle: { fallos, vidas } })}
       />
     );
 
   // La comida arrastrada se dibuja al final (por encima de las demás)
   const ordenDibujo = Array.from({ length: n }, (_, k) => k).sort((a, b) => (a === encima) - (b === encima));
+  const carasAsco = cara === 'asco';
+  const cuerpo = carasAsco ? `url(#${uid}-asco)` : `url(#${uid}-cuerpo)`;
+  const borde = carasAsco ? '#4d7c0f' : '#0f766e';
 
   return (
     <div className="tarjeta overflow-hidden ki-alimenta" key={partida}>
+      <style>{CSS_ESTANDAR}</style>
       <style>{cssMarcoInfantil('ki-alimenta', PALETAS.violeta)}</style>
       <style>{ESTILOS}</style>
-      <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />
 
-      {/* Globo de diálogo: el monstruo pide la respuesta */}
-      <div className="globo-zona relative mx-auto mb-1 max-w-sm">
-        {/* Colores con variables CSS (claro: globo blanco y texto casi negro · oscuro: globo azul noche y texto blanco).
-            Contraste del texto ≥ 12:1 en ambos temas. */}
-        <div className="globo-monstruo flex items-start gap-2 rounded-3xl border-[3px] p-3 shadow-md">
-          <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
-          <div className="flex-1">
-            <p className="globo-monstruo-titulo text-xs font-extrabold tracking-wide uppercase">¡Tengo hambre!</p>
-            <h2 className="text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
+      <div className="alm-barra" style={{ '--std-color': '#7c3aed' }}>
+        <span className="alm-prog">
+          <ProgresoSeg hechas={i} total={rondas.length} etiqueta={`Pregunta ${i + 1} de ${rondas.length}`} />
+        </span>
+        <div className="std-pregunta alm-consigna">
+          <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" className="std-oir" />
+          <h2>{ronda.pregunta}</h2>
+        </div>
+        <span className="alm-vidas">
+          <VidasCorazones vidas={vidas} maxVidas={maxVidas} />
+        </span>
+      </div>
+
+      <div className="esc-camara">
+        <div className="esc-area" ref={areaRef}>
+          <div className="escenario alm-escena relative touch-none overflow-hidden rounded-3xl select-none" style={{ width: '100cqw', height: '100cqh', aspectRatio: 'auto' }}>
+            <svg
+              ref={svg}
+              viewBox={`0 0 ${W} ${H}`}
+              preserveAspectRatio="xMidYMid meet"
+              className="block size-full touch-none select-none"
+              role="group"
+              aria-labelledby={`${uid}-desc`}
+            >
+              <title id={`${uid}-desc`}>{`Un monstruo con hambre y ${n} comidas para darle.`}</title>
+              <defs>
+                <linearGradient id={`${uid}-pared`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={SUELO}>
+                  <stop offset="0" stopColor="#e4defc" />
+                  <stop offset="1" stopColor="#fdf2fb" />
+                </linearGradient>
+                <linearGradient id={`${uid}-mesa`} gradientUnits="userSpaceOnUse" x1="0" y1={SUELO} x2="0" y2={H}>
+                  <stop offset="0" stopColor="#fdba74" />
+                  <stop offset="1" stopColor="#fb923c" />
+                </linearGradient>
+                <linearGradient id={`${uid}-cuerpo`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#5eead4" />
+                  <stop offset="1" stopColor="#14b8a6" />
+                </linearGradient>
+                <linearGradient id={`${uid}-asco`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#bef264" />
+                  <stop offset="1" stopColor="#84cc16" />
+                </linearGradient>
+              </defs>
+
+              {decorado}
+
+              {/* ---------- Monstruo (dibujado a 360 de ancho; DX lo corre a su lugar) ---------- */}
+              <g transform={`translate(${DX} 0)`}>
+                <g className={cara === 'ñam' ? 'alm-salta' : carasAsco ? 'alm-tiembla' : undefined}>
+                  <g>
+                    {/* pies */}
+                    <ellipse cx="128" cy="356" rx="30" ry="14" fill={borde} />
+                    <ellipse cx="232" cy="356" rx="30" ry="14" fill={borde} />
+                    {/* cuernos */}
+                    <path d="M104 74 Q 84 30 104 18 Q 112 44 128 60 Z" fill="#fb923c" stroke="#c2410c" strokeWidth="3" strokeLinejoin="round" />
+                    <path d="M256 74 Q 276 30 256 18 Q 248 44 232 60 Z" fill="#fb923c" stroke="#c2410c" strokeWidth="3" strokeLinejoin="round" />
+                    {/* brazos */}
+                    <path d="M68 214 Q 34 226 40 262 Q 50 270 58 260 Q 60 240 78 236 Z" fill={carasAsco ? '#84cc16' : '#14b8a6'} stroke={borde} strokeWidth="3" />
+                    <path d="M292 214 Q 326 226 320 262 Q 310 270 302 260 Q 300 240 282 236 Z" fill={carasAsco ? '#84cc16' : '#14b8a6'} stroke={borde} strokeWidth="3" />
+                    {/* cuerpo */}
+                    <path d="M180 46 C 266 46 300 110 300 200 C 300 296 258 352 180 352 C 102 352 60 296 60 200 C 60 110 94 46 180 46 Z" fill={cuerpo} stroke={borde} strokeWidth="4" />
+                    {/* mechón */}
+                    <path d="M160 52 Q 166 26 180 40 Q 188 20 198 48" fill={carasAsco ? '#bef264' : '#5eead4'} stroke={borde} strokeWidth="3" strokeLinejoin="round" />
+                    {/* barriga */}
+                    <ellipse cx="180" cy="302" rx="66" ry="40" fill={carasAsco ? '#ecfccb' : '#ccfbf1'} opacity=".75" />
+                    {/* mejillas */}
+                    <ellipse cx="102" cy="208" rx="18" ry="11" fill="#fb7185" opacity={cara === 'ñam' ? 0.9 : carasAsco ? 0 : 0.4} />
+                    <ellipse cx="258" cy="208" rx="18" ry="11" fill="#fb7185" opacity={cara === 'ñam' ? 0.9 : carasAsco ? 0 : 0.4} />
+
+                    {/* Ojos */}
+                    {cara === 'normal' &&
+                      OJOS.map((o, k) => (
+                        <g key={k}>
+                          <circle cx={o.x} cy={o.y} r="32" fill="#ffffff" stroke={borde} strokeWidth="4" />
+                          <g ref={(el) => (refsPupila.current[k] = el)} transform={`translate(${o.x} ${o.y})`}>
+                            <circle r="15" fill="#1e293b" />
+                            <circle r="7" fill="#0f172a" />
+                            <circle cx="-5" cy="-6" r="5" fill="#ffffff" />
+                          </g>
+                        </g>
+                      ))}
+                    {cara === 'ñam' &&
+                      OJOS.map((o, k) => (
+                        <path key={k} d={`M${o.x - 24} ${o.y + 8} Q ${o.x} ${o.y - 26} ${o.x + 24} ${o.y + 8}`} fill="none" stroke="#0f172a" strokeWidth="9" strokeLinecap="round" />
+                      ))}
+                    {carasAsco &&
+                      OJOS.map((o, k) => {
+                        const s = k === 0 ? 1 : -1; // > <
+                        return <path key={k} d={`M${o.x - 20 * s} ${o.y - 18} L ${o.x + 16 * s} ${o.y} L ${o.x - 20 * s} ${o.y + 18}`} fill="none" stroke="#0f172a" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />;
+                      })}
+                    {/* cejas */}
+                    <path d={carasAsco ? 'M104 80 L 162 94' : cara === 'ñam' ? 'M108 80 Q 136 62 162 80' : 'M108 84 Q 136 70 162 84'} stroke={borde} strokeWidth="7" strokeLinecap="round" fill="none" />
+                    <path d={carasAsco ? 'M256 80 L 198 94' : cara === 'ñam' ? 'M198 80 Q 224 62 252 80' : 'M198 84 Q 224 70 252 84'} stroke={borde} strokeWidth="7" strokeLinecap="round" fill="none" />
+
+                    {/* Boca */}
+                    {cara === 'normal' && (
+                      <g>
+                        <ellipse ref={bocaInterior} cx={BOCA_LOCAL.x} cy={BOCA_LOCAL.y} rx="44" ry="16" fill="#7f1d1d" stroke={borde} strokeWidth="4" />
+                        <ellipse ref={bocaLengua} cx={BOCA_LOCAL.x} cy={BOCA_LOCAL.y + 8} rx="24" ry="7" fill="#fb7185" />
+                        <g ref={bocaDientes} transform="translate(0 -15)">
+                          <path d={`M${BOCA_LOCAL.x - 26} ${BOCA_LOCAL.y} l 8 14 l 8 -14 Z`} fill="#ffffff" />
+                          <path d={`M${BOCA_LOCAL.x + 10} ${BOCA_LOCAL.y} l 8 14 l 8 -14 Z`} fill="#ffffff" />
+                        </g>
+                      </g>
+                    )}
+                    {cara === 'ñam' && (
+                      <g className="alm-mastica">
+                        <path
+                          d={`M${BOCA_LOCAL.x - 46} ${BOCA_LOCAL.y - 8} Q ${BOCA_LOCAL.x} ${BOCA_LOCAL.y + 50} ${BOCA_LOCAL.x + 46} ${BOCA_LOCAL.y - 8} Z`}
+                          fill="#7f1d1d"
+                          stroke={borde}
+                          strokeWidth="5"
+                          strokeLinejoin="round"
+                          strokeLinecap="round"
+                        />
+                      </g>
+                    )}
+                    {carasAsco && (
+                      <g>
+                        <path d={`M${BOCA_LOCAL.x - 40} ${BOCA_LOCAL.y + 4} q 10 -10 20 0 t 20 0 t 20 0 t 20 0`} fill="none" stroke={borde} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+                        {/* lengua afuera */}
+                        <path d={`M${BOCA_LOCAL.x + 2} ${BOCA_LOCAL.y + 6} h 26 v 18 a 13 13 0 0 1 -26 0 Z`} fill="#fb7185" stroke="#be123c" strokeWidth="3" strokeLinejoin="round" />
+                        <path d={`M${BOCA_LOCAL.x + 15} ${BOCA_LOCAL.y + 9} v 12`} stroke="#be123c" strokeWidth="2.5" strokeLinecap="round" />
+                      </g>
+                    )}
+                  </g>
+                </g>
+              </g>
+
+              {/* Zona de la boca: solo se ve mientras se arrastra una comida (dónde soltarla) */}
+              <circle ref={anillo} cx={BOCA.x} cy={BOCA.y} r={zona.radioBoca} fill="#ffffff" fillOpacity=".25" stroke="#ffffff" strokeWidth="4" strokeDasharray="10 8" opacity="0" pointerEvents="none" aria-hidden="true" />
+
+              {/* Platitos donde descansa cada comida */}
+              {lugares.map((l, k) => (
+                <ellipse key={k} cx={l.x} cy={l.y + 26} rx={Math.min(40, anchoCartel / 2)} ry="9" fill="#9a3412" opacity=".28" />
+              ))}
+
+              {/* ---------- Comidas ---------- */}
+              {ordenDibujo.map((k) => {
+                const texto = ronda.opciones[orden[k]] ?? '';
+                const Arte = COMIDAS[artes[k] ?? k % COMIDAS.length];
+                const ajuste = ajustarEtiqueta(texto, anchoCartel - 10, { altoMax: 46 * kLetra, max: 18 * kLetra, min: 9 });
+                const alto = Math.min(56 * kLetra, Math.max(30 * kLetra, ajuste.alto + 10));
+                const inter = ajuste.tam * 1.12;
+                const yCartel = 36;
+                const usada = probadas.includes(k);
+                const comida_ = comida === k;
+                return (
+                  <g
+                    key={`${i}-${k}`}
+                    ref={(el) => (refsComida.current[k] = el)}
+                    transform={`translate(${lugares[k].x} ${lugares[k].y})`}
+                    role="button"
+                    tabIndex={usada || comida_ ? -1 : 0}
+                    aria-disabled={usada || ocupado || undefined}
+                    aria-label={`Dar «${texto}» al monstruo${usada ? ' (ya la probó)' : ''}`}
+                    className={`outline-none ${usada ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'}`}
+                    opacity={comida_ ? 0 : usada ? 0.45 : 1}
+                    style={{ transition: 'opacity .3s' }}
+                    {...bindComida(k)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ' || e.code === 'Space') {
+                        e.preventDefault();
+                        if (!e.repeat) alimentar(k);
+                      }
+                    }}
+                    onFocus={() => setFoco(k)}
+                    onBlur={() => setFoco((f) => (f === k ? null : f))}
+                  >
+                    {/* zona táctil generosa (≥ 48 px) */}
+                    <rect x={-anchoCartel / 2} y="-38" width={anchoCartel} height={yCartel + alto + 42} fill="transparent" />
+                    {foco === k && <rect x={-anchoCartel / 2 - 2} y="-40" width={anchoCartel + 4} height={yCartel + alto + 46} rx="16" fill="none" stroke="#1d4ed8" strokeWidth="4" strokeDasharray="8 5" />}
+                    {/* en reposo la comida respira muy poco */}
+                    <g className={usada ? undefined : 'alm-aliento'} style={{ '--r': `${-k * 0.9}s` }}>
+                      <Arte />
+                    </g>
+                    <rect x={-anchoCartel / 2 + 3} y={yCartel} width={anchoCartel - 6} height={alto} rx="10" fill="#ffffff" stroke="#9a3412" strokeWidth="2.5" />
+                    <TextoSvg lineas={ajuste.lineas} tam={ajuste.tam} inter={inter} cy={yCartel + alto / 2} fill="#0f172a" />
+                    {usada && (
+                      <g transform={`translate(${anchoCartel / 2 - 14} -26)`}>
+                        <circle r="11" fill="#e11d48" stroke="#ffffff" strokeWidth="2" />
+                        <path d="M-4 -4 L4 4 M4 -4 L-4 4" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" />
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
+            </svg>
+
+            <div className="alm-aviso-caja" role="status" aria-live="polite">
+              {aviso && (
+                <span key={aviso.texto} className={aviso.tipo === 'ok' ? 'alm-aviso' : 'sr-only'}>
+                  {aviso.texto}
+                </span>
+              )}
+            </div>
           </div>
         </div>
-        <svg className="absolute -bottom-[13px] left-1/2 -translate-x-1/2" width="30" height="16" viewBox="0 0 30 16" aria-hidden="true">
-          <path d="M0 0 L15 15 L30 0" style={{ fill: 'var(--globo-fondo)', stroke: 'var(--globo-borde)' }} strokeWidth="3" />
-          <rect x="2" y="-2" width="26" height="3" style={{ fill: 'var(--globo-fondo)' }} />
-        </svg>
       </div>
-
-      <div className="mt-3 mb-2 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
-        {racha > 1 && (
-          <span key={racha} className="chip animate-pop bg-orange-100 text-orange-800">
-            <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidos!
-          </span>
-        )}
-        {tactil ? (
-          <span className="chip bg-violet-100 text-violet-800">
-            <Hand className="size-4" aria-hidden="true" /> Arrastra la comida a su boca · o tócala
-          </span>
-        ) : (
-          <span className="chip bg-violet-100 text-violet-800">
-            <Keyboard className="size-4" aria-hidden="true" /> Arrastra con el ratón · o Tab y Enter
-          </span>
-        )}
-      </div>
-
-      <div className="escenario relative" style={{ '--ratio': W / H }}>
-        <svg
-          ref={svg}
-          viewBox={`0 0 ${W} ${H}`}
-          className="mx-auto block w-full touch-none rounded-3xl select-none"
-          role="group"
-          aria-labelledby={`${uid}-desc`}
-        >
-          <title id={`${uid}-desc`}>{`Un monstruo con hambre y ${n} comidas para darle.`}</title>
-          <defs>
-            <radialGradient id={`${uid}-fondo`} cx=".5" cy=".35" r=".8">
-              <stop offset="0" stopColor="#fef9c3" />
-              <stop offset="1" stopColor="#fde68a" />
-            </radialGradient>
-            <linearGradient id={`${uid}-cuerpo`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#5eead4" />
-              <stop offset="1" stopColor="#14b8a6" />
-            </linearGradient>
-          </defs>
-
-          {/* Fondo: pared con lunares y mesa */}
-          <rect width={W} height={H} rx="24" fill={`url(#${uid}-fondo)`} />
-          {[
-            [30, 40],
-            [330, 60],
-            [24, 250],
-            [338, 280],
-            [300, 170],
-            [52, 150],
-          ].map(([x, y], k) => (
-            <circle key={k} cx={x} cy={y} r={k % 2 ? 7 : 10} fill="#fcd34d" opacity=".7" />
-          ))}
-          <rect x="0" y="372" width={W} height={H - 372} fill="#f97316" />
-          <rect x="0" y="372" width={W} height="10" fill="#c2410c" />
-          {Array.from({ length: 9 }, (_, k) => (
-            <rect key={k} x={k * 40} y="382" width="20" height={H - 382} fill="#fb923c" />
-          ))}
-
-          {/* ---------- Monstruo ---------- */}
-          <g className={cara === 'ñam' ? 'alm-salta' : cara === 'asco' ? 'alm-tiembla' : undefined}>
-            <g className="alm-respira">
-              {/* pies */}
-              <ellipse cx="128" cy="356" rx="30" ry="14" fill="#0f766e" />
-              <ellipse cx="232" cy="356" rx="30" ry="14" fill="#0f766e" />
-              {/* cuernos */}
-              <path d="M104 74 Q 84 30 104 18 Q 112 44 128 60 Z" fill="#fb923c" stroke="#c2410c" strokeWidth="3" strokeLinejoin="round" />
-              <path d="M256 74 Q 276 30 256 18 Q 248 44 232 60 Z" fill="#fb923c" stroke="#c2410c" strokeWidth="3" strokeLinejoin="round" />
-              {/* brazos */}
-              <path d="M68 214 Q 34 226 40 262 Q 50 270 58 260 Q 60 240 78 236 Z" fill="#14b8a6" stroke="#0f766e" strokeWidth="3" />
-              <path d="M292 214 Q 326 226 320 262 Q 310 270 302 260 Q 300 240 282 236 Z" fill="#14b8a6" stroke="#0f766e" strokeWidth="3" />
-              {/* cuerpo */}
-              <path
-                d="M180 46 C 266 46 300 110 300 200 C 300 296 258 352 180 352 C 102 352 60 296 60 200 C 60 110 94 46 180 46 Z"
-                fill={`url(#${uid}-cuerpo)`}
-                stroke="#0f766e"
-                strokeWidth="4"
-              />
-              {/* mechón */}
-              <path d="M160 52 Q 166 26 180 40 Q 188 20 198 48" fill="#5eead4" stroke="#0f766e" strokeWidth="3" strokeLinejoin="round" />
-              {/* manchas y barriga */}
-              <circle cx="92" cy="170" r="9" fill="#0d9488" opacity=".55" />
-              <circle cx="272" cy="160" r="12" fill="#0d9488" opacity=".55" />
-              <circle cx="262" cy="300" r="8" fill="#0d9488" opacity=".55" />
-              <ellipse cx="180" cy="302" rx="66" ry="40" fill="#ccfbf1" opacity=".75" />
-              {/* mejillas */}
-              <ellipse cx="102" cy="208" rx="16" ry="10" fill={cara === 'asco' ? '#84cc16' : '#fb7185'} opacity={cara === 'ñam' ? 0.85 : 0.45} />
-              <ellipse cx="258" cy="208" rx="16" ry="10" fill={cara === 'asco' ? '#84cc16' : '#fb7185'} opacity={cara === 'ñam' ? 0.85 : 0.45} />
-
-              {/* Ojos */}
-              {cara === 'normal' &&
-                OJOS.map((o, k) => (
-                  <g key={k}>
-                    <circle cx={o.x} cy={o.y} r="32" fill="#ffffff" stroke="#0f766e" strokeWidth="4" />
-                    <g ref={(el) => (refsPupila.current[k] = el)} transform={`translate(${o.x} ${o.y})`}>
-                      <circle r="15" fill="#1e293b" />
-                      <circle r="7" fill="#0f172a" />
-                      <circle cx="-5" cy="-6" r="5" fill="#ffffff" />
-                      <circle cx="5" cy="5" r="2" fill="#ffffff" opacity=".8" />
-                    </g>
-                    {/* párpado (parpadeo) */}
-                    <rect className="alm-parpadeo" x={o.x - 34} y={o.y - 34} width="68" height="68" rx="34" fill="#2dd4bf" stroke="#0f766e" strokeWidth="3" />
-                  </g>
-                ))}
-              {cara === 'ñam' &&
-                OJOS.map((o, k) => (
-                  <path key={k} d={`M${o.x - 22} ${o.y + 6} Q ${o.x} ${o.y - 22} ${o.x + 22} ${o.y + 6}`} fill="none" stroke="#0f172a" strokeWidth="7" strokeLinecap="round" />
-                ))}
-              {cara === 'asco' &&
-                OJOS.map((o, k) => {
-                  const s = k === 0 ? 1 : -1; // > <
-                  return (
-                    <path
-                      key={k}
-                      d={`M${o.x - 18 * s} ${o.y - 16} L ${o.x + 14 * s} ${o.y} L ${o.x - 18 * s} ${o.y + 16}`}
-                      fill="none"
-                      stroke="#0f172a"
-                      strokeWidth="7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  );
-                })}
-              {/* cejas */}
-              <path
-                d={cara === 'asco' ? 'M106 82 L 160 92' : 'M108 84 Q 136 70 162 84'}
-                stroke="#0f766e"
-                strokeWidth="6"
-                strokeLinecap="round"
-                fill="none"
-              />
-              <path
-                d={cara === 'asco' ? 'M254 82 L 200 92' : 'M198 84 Q 224 70 252 84'}
-                stroke="#0f766e"
-                strokeWidth="6"
-                strokeLinecap="round"
-                fill="none"
-              />
-
-              {/* Boca */}
-              {cara === 'normal' && (
-                <g>
-                  <ellipse ref={bocaInterior} cx={BOCA.x} cy={BOCA.y} rx="44" ry="16" fill="#7f1d1d" stroke="#0f766e" strokeWidth="4" />
-                  <ellipse ref={bocaLengua} cx={BOCA.x} cy={BOCA.y + 8} rx="24" ry="7" fill="#fb7185" />
-                  <g ref={bocaDientes} transform="translate(0 -15)">
-                    <path d={`M${BOCA.x - 26} ${BOCA.y} l 8 14 l 8 -14 Z`} fill="#ffffff" />
-                    <path d={`M${BOCA.x + 10} ${BOCA.y} l 8 14 l 8 -14 Z`} fill="#ffffff" />
-                  </g>
-                  {/* gotita de baba: tiene hambre */}
-                  <path className="alm-babas" d={`M${BOCA.x + 36} ${BOCA.y + 6} q 4 10 0 14 q -4 -4 0 -14 Z`} fill="#bae6fd" stroke="#38bdf8" strokeWidth="1.5" />
-                </g>
-              )}
-              {cara === 'ñam' && (
-                <g className="alm-mastica">
-                  <path
-                    d={`M${BOCA.x - 40} ${BOCA.y} Q ${BOCA.x - 20} ${BOCA.y + 22} ${BOCA.x} ${BOCA.y + 4} Q ${BOCA.x + 20} ${BOCA.y + 22} ${BOCA.x + 40} ${BOCA.y}`}
-                    fill="#7f1d1d"
-                    stroke="#0f766e"
-                    strokeWidth="5"
-                    strokeLinejoin="round"
-                    strokeLinecap="round"
-                  />
-                </g>
-              )}
-              {cara === 'asco' && (
-                <g>
-                  <path
-                    d={`M${BOCA.x - 40} ${BOCA.y + 4} q 10 -10 20 0 t 20 0 t 20 0 t 20 0`}
-                    fill="none"
-                    stroke="#0f766e"
-                    strokeWidth="5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  {/* lengua afuera */}
-                  <path d={`M${BOCA.x + 2} ${BOCA.y + 6} h 26 v 18 a 13 13 0 0 1 -26 0 Z`} fill="#fb7185" stroke="#be123c" strokeWidth="3" strokeLinejoin="round" />
-                  <path d={`M${BOCA.x + 15} ${BOCA.y + 9} v 12`} stroke="#be123c" strokeWidth="2.5" strokeLinecap="round" />
-                </g>
-              )}
-            </g>
-          </g>
-
-          {/* Corazones y estrellas al comer */}
-          {cara === 'ñam' && (
-            <g aria-hidden="true">
-              {[
-                { x: 70, y: 120, tipo: 'c', r: 0 },
-                { x: 290, y: 110, tipo: 'e', r: 0.15 },
-                { x: 100, y: 60, tipo: 'e', r: 0.3 },
-                { x: 262, y: 54, tipo: 'c', r: 0.45 },
-                { x: 180, y: 30, tipo: 'c', r: 0.6 },
-              ].map((d, k) => (
-                <g key={k} transform={`translate(${d.x} ${d.y})`}>
-                  {d.tipo === 'c' ? (
-                    <path className="alm-flota" style={{ '--r': `${d.r}s` }} d="M0 6 C -14 -4 -10 -16 0 -9 C 10 -16 14 -4 0 6 Z" fill="#f43f5e" stroke="#9f1239" strokeWidth="1.5" />
-                  ) : (
-                    <path
-                      className="alm-flota"
-                      style={{ '--r': `${d.r}s` }}
-                      d="M0 -12 L3.5 -4 12 -3.5 5.5 2 7.5 10.5 0 6 -7.5 10.5 -5.5 2 -12 -3.5 -3.5 -4 Z"
-                      fill="#facc15"
-                      stroke="#a16207"
-                      strokeWidth="1.5"
-                      strokeLinejoin="round"
-                    />
-                  )}
-                </g>
-              ))}
-              <text className="alm-pop" x={BOCA.x} y="38" textAnchor="middle" fontSize="30" fontWeight="900" fill="#be185d" stroke="#ffffff" strokeWidth="5" paintOrder="stroke">
-                ¡Ñam, ñam!
-              </text>
-            </g>
-          )}
-          {cara === 'asco' && (
-            <text className="alm-pop" x={BOCA.x + 92} y={BOCA.y - 20} textAnchor="middle" fontSize="26" fontWeight="900" fill="#4d7c0f" stroke="#ffffff" strokeWidth="5" paintOrder="stroke" aria-hidden="true">
-              ¡Puaj!
-            </text>
-          )}
-
-          {/* Platitos donde descansa cada comida */}
-          {lugares.map((l, k) => (
-            <ellipse key={k} cx={l.x} cy={l.y + 26} rx={Math.min(40, anchoCartel / 2)} ry="9" fill="#9a3412" opacity=".35" />
-          ))}
-
-          {/* ---------- Comidas ---------- */}
-          {ordenDibujo.map((k) => {
-            const texto = ronda.opciones[orden[k]] ?? '';
-            const Arte = COMIDAS[artes[k] ?? k % COMIDAS.length];
-            const ajuste = ajustarEtiqueta(texto, anchoCartel - 10, { altoMax: 46, max: 18, min: 9 });
-            const alto = Math.min(56, Math.max(30, ajuste.alto + 10));
-            const inter = ajuste.tam * 1.12;
-            const yCartel = 36;
-            const usada = probadas.includes(k);
-            const comida_ = comida === k;
-            return (
-              <g
-                key={`${i}-${k}`}
-                ref={(el) => (refsComida.current[k] = el)}
-                transform={`translate(${lugares[k].x} ${lugares[k].y})`}
-                role="button"
-                tabIndex={usada || comida_ ? -1 : 0}
-                aria-disabled={usada || ocupado || undefined}
-                aria-label={`Dar «${texto}» al monstruo${usada ? ' (ya la probó)' : ''}`}
-                className={`outline-none ${usada ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'}`}
-                opacity={comida_ ? 0 : usada ? 0.45 : 1}
-                style={{ transition: 'opacity .3s' }}
-                {...bindComida(k)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ' || e.code === 'Space') {
-                    e.preventDefault();
-                    if (!e.repeat) alimentar(k);
-                  }
-                }}
-                onFocus={() => setFoco(k)}
-                onBlur={() => setFoco((f) => (f === k ? null : f))}
-              >
-                {/* zona táctil generosa (≥ 48 px) */}
-                <rect x={-anchoCartel / 2} y="-38" width={anchoCartel} height={yCartel + alto + 42} fill="transparent" />
-                {foco === k && (
-                  <rect
-                    x={-anchoCartel / 2 - 2}
-                    y="-40"
-                    width={anchoCartel + 4}
-                    height={yCartel + alto + 46}
-                    rx="16"
-                    fill="none"
-                    stroke="#1d4ed8"
-                    strokeWidth="4"
-                    strokeDasharray="8 5"
-                  />
-                )}
-                <Arte />
-                <rect x={-anchoCartel / 2 + 3} y={yCartel} width={anchoCartel - 6} height={alto} rx="10" fill="#ffffff" stroke="#9a3412" strokeWidth="2.5" />
-                <TextoSvg lineas={ajuste.lineas} tam={ajuste.tam} inter={inter} cy={yCartel + alto / 2} fill="#0f172a" />
-                {usada && (
-                  <g transform={`translate(${anchoCartel / 2 - 14} -26)`}>
-                    <circle r="11" fill="#e11d48" stroke="#ffffff" strokeWidth="2" />
-                    <path d="M-4 -4 L4 4 M4 -4 L-4 4" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" />
-                  </g>
-                )}
-              </g>
-            );
-          })}
-        </svg>
-      </div>
-
-      <p
-        role="status"
-        aria-live="assertive"
-        className={`mt-3 min-h-7 text-center text-lg font-black ${aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave'}`}
-      >
-        {aviso?.texto || 'Dale al monstruo la comida con la respuesta correcta.'}
-      </p>
     </div>
   );
 }

@@ -74,7 +74,19 @@ function ContenidoDelCurso({ children }) {
   );
 }
 
+// Modo incrustado en la Plataforma Prolipa (#/embed): solo el juego, sin currículo ni login.
+const Embebido = lazy(() => import('../features/plataforma/Embebido.jsx'));
+const esEmbebido = () => window.location.hash.startsWith('#/embed');
+
 export default function App() {
+  if (esEmbebido())
+    return (
+      <ProgressProvider>
+        <Suspense fallback={<Cargando />}>
+          <Embebido />
+        </Suspense>
+      </ProgressProvider>
+    );
   return (
     // HashRouter: funciona en cualquier hosting estático, subcarpeta o servidor escolar sin configurar rutas.
     <HashRouter>

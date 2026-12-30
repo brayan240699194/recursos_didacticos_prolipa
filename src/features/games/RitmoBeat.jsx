@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Music2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { Circle, Diamond, Music2, Pause, Play, Square, Triangle, VolumeX } from 'lucide-react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
-import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
-import { Chispas, FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { FinJuego, InicioJuego } from './comun.jsx';
+import { CSS_ESTANDAR, FilaEstandar } from './Estandar.jsx';
+import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
+import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
 import {
   LETRAS,
   LINEA_IMPACTO,
-  NOMBRE_TECLA,
-  TIEMPOS_CAIDA,
   TIEMPOS_TRAS_RONDA,
   asignarCarriles,
   bpmValido,
@@ -21,7 +21,6 @@ import {
   notaPerdida,
   patronPista,
   posicionFila,
-  puntosGolpe,
 } from '../../dominio/juegos/ritmoLogica.js';
 
 // Beat del saber (juego de ritmo)
@@ -29,20 +28,22 @@ import {
 // aparece la pregunta y, tras un compás de lectura, baja UNA FILA de notas: una por carril (A-D), cada
 // una con su opción escrita. La fila cruza la línea brillante justo en el primer tiempo de un compás:
 // en ese momento se toca SOLO el carril correcto; las demás notas se dejan pasar.
-//  · ±110 ms = «¡Perfecto!», ±250 ms = «¡Bien!» (ventanas generosas). Toques muy anticipados no castigan.
+//  · ±130 ms = «perfecto» (doble borde dorado), ±300 ms = «bien» (borde verde): se distinguen solo por color y borde.
+//    Toques muy anticipados no castigan. Un aro se contrae sobre la línea para anticipar el golpe.
+//  · Cada carril tiene letra, color y forma propia (círculo, cuadrado, triángulo, rombo).
 //  · Carril incorrecto cerca de la línea o nota correcta perdida = una vida menos (una sola por ronda),
 //    se muestra la respuesta correcta y la música sigue con la próxima pregunta.
-//  · Combo = rondas seguidas acertadas; multiplica los puntos hasta ×2.
 // Controles: tocar el carril (toda la columna, con un botón grande abajo), teclas A S D F o D F J K
 // (se elige el esquema automáticamente al pulsar J/K o A/S) y 1-4. Espacio/Esc/P = pausa.
 //
 // { tipo: "ritmo", titulo?, instruccion?, bpm? (88-124, por defecto 96),
 //   rondas: [{ pregunta, opciones: [2..4], correcta, explicacion? }] }
 
-const COLORES = ['#22d3ee', '#f472b6', '#a3e635', '#fbbf24'];
-const TINTA_NOTA = '#0b1020';
-const ALTO_NOTA = 76;
+const COLORES = ['#67e8f9', '#f9a8d4', '#bef264', '#fcd34d'];
+const FORMAS = [Circle, Square, Triangle, Diamond];
+const TINTA_NOTA = '#111827';
 const VOLUMEN_MUSICA = 0.2;
+const TIEMPOS_ARO = 2; // el aro empieza a contraerse 2 tiempos antes del golpe
 
 function vibrar(patron) {
   try {
@@ -178,6 +179,7 @@ function cerrarMotor(m) {
 }
 
 export default function RitmoBeat({ actividad, onComplete }) {
+  const maxVidas = vidasJuego(actividad, 3); // configurable desde la plataforma (actividad.vidas)
   const rondas = actividad.rondas || actividad.preguntas || [];
   const bpm = bpmValido(actividad.bpm);
   const tiempo = duracionTiempo(bpm);
@@ -185,18 +187,13 @@ export default function RitmoBeat({ actividad, onComplete }) {
   const [pausado, setPausado] = useState(false);
   const [i, setI] = useState(0);
   const [carriles, setCarriles] = useState([]); // carriles[k] = índice de la opción en el carril k
-  const [vidas, setVidas] = useState(3);
-  const [puntos, setPuntos] = useState(0);
+  const [vidas, setVidas] = useState(maxVidas);
   const [aciertos, setAciertos] = useState(0);
-  const [combo, setCombo] = useState(0);
-  const [mejorCombo, setMejorCombo] = useState(0);
   const [conteo, setConteo] = useState({ perfectos: 0, bienes: 0, fallos: 0 });
   const [resultado, setResultado] = useState(null); // null | { tipo: 'ok' | 'mal', carril, correcto }
-  const [juicio, setJuicio] = useState(null); // { id, texto, tipo, carril }
-  const [chispas, setChispas] = useState([]);
+  const [flash, setFlash] = useState(null); // { id, tipo: 'perfecto' | 'bien' | 'mal' | 'pronto', carril }: aro de resultado en la línea
   const [pulsado, setPulsado] = useState({}); // carril → id del último toque (destello del botón)
   const [aviso, setAviso] = useState(null);
-  const [confeti, setConfeti] = useState(0);
   const [musica, setMusica] = useState(true);
   const [esquema, setEsquema] = useState('asdf');
   const [partida, setPartida] = useState(0);
@@ -209,27 +206,15 @@ export default function RitmoBeat({ actividad, onComplete }) {
   const rondaRef = useRef(null); // { indice, correcto, golpe, resuelta, siguienteEn, avanzando }
   const pistaRef = useRef(null);
   const filaRef = useRef(null);
-  const cuentaRef = useRef(null);
+  const aros = useRef([]); // aro que se contrae sobre la línea, uno por carril
   const altoPista = useRef(400);
+  const altoNota = useRef(64);
+  const seguidas = useRef(0); // aciertos seguidos (interno: no se muestra)
   const pausadoRef = useRef(false);
   const idEfecto = useRef(0);
-  const timers = useRef(new Set());
   const sinMovimiento = useRef(reducirMovimiento());
 
-  const esperar = (fn, ms) => {
-    const id = setTimeout(() => {
-      timers.current.delete(id);
-      fn();
-    }, ms);
-    timers.current.add(id);
-  };
-  useEffect(
-    () => () => {
-      timers.current.forEach(clearTimeout);
-      cerrarMotor(motor.current);
-    },
-    [],
-  );
+  useEffect(() => () => cerrarMotor(motor.current), []);
 
   const ahora = () => ahoraMotor(motor.current);
 
@@ -242,7 +227,7 @@ export default function RitmoBeat({ actividad, onComplete }) {
     setI(indice);
     setCarriles(orden);
     setResultado(null);
-    setJuicio(null);
+    setFlash(null);
     setAviso(null);
   };
 
@@ -257,13 +242,6 @@ export default function RitmoBeat({ actividad, onComplete }) {
     else prepararRonda(i + 1);
   };
 
-  const efecto = (carril, color) => {
-    if (sinMovimiento.current) return;
-    const id = ++idEfecto.current;
-    setChispas((c) => [...c, { id, carril, color }]);
-    esperar(() => setChispas((c) => c.filter((x) => x.id !== id)), 650);
-  };
-
   /** Resuelve la ronda una sola vez (acierto o error). */
   const resolver = useRef(() => {});
   resolver.current = (tipo, carril) => {
@@ -273,28 +251,23 @@ export default function RitmoBeat({ actividad, onComplete }) {
     const t = ahora();
     const id = ++idEfecto.current;
     if (tipo === 'perfecto' || tipo === 'bien') {
-      const nuevoCombo = combo + 1;
-      const ganados = puntosGolpe(tipo, nuevoCombo);
-      setCombo(nuevoCombo);
-      setMejorCombo((m) => Math.max(m, nuevoCombo));
-      setPuntos((p) => p + ganados);
       setAciertos((a) => a + 1);
       setConteo((c) => ({ ...c, [tipo === 'perfecto' ? 'perfectos' : 'bienes']: c[tipo === 'perfecto' ? 'perfectos' : 'bienes'] + 1 }));
       setResultado({ tipo: 'ok', carril, correcto: r.correcto });
-      setJuicio({ id, tipo, carril, texto: `${tipo === 'perfecto' ? '¡Perfecto!' : '¡Bien!'}` });
-      efecto(carril, COLORES[carril]);
-      if (nuevoCombo >= 3 && nuevoCombo % 3 === 0) setConfeti((c) => c + 1);
-      sonar(tipo === 'perfecto' ? 'racha' : 'luz');
+      setFlash({ id, tipo, carril });
+      sonar(tipo === 'perfecto' ? 'correcto' : 'luz');
       vibrar(tipo === 'perfecto' ? [25, 20, 45] : 30);
-      setAviso({ tipo: 'ok', texto: `${nuevoCombo > 1 ? `Combo ×${nuevoCombo}. ` : ''}${ronda.explicacion || '¡Respuesta correcta!'}` });
+      seguidas.current = seguidasTras(seguidas.current, true);
+      const animo = animoPorSeguidas(seguidas.current);
+      setAviso({ tipo: 'ok', texto: animo ? (ronda.explicacion ? `${animo} ${ronda.explicacion}` : animo) : ronda.explicacion || '¡Respuesta correcta!' });
       r.siguienteEn = Math.max(t, r.golpe) + TIEMPOS_TRAS_RONDA * tiempo;
     } else {
       const v = vidas - 1;
-      setCombo(0);
       setVidas(v);
       setConteo((c) => ({ ...c, fallos: c.fallos + 1 }));
       setResultado({ tipo: 'mal', carril, correcto: r.correcto });
-      setJuicio({ id, tipo: 'mal', carril: carril ?? r.correcto, texto: tipo === 'perdida' ? '¡Casi! Se pasó' : '¡Casi! 💪' });
+      setFlash({ id, tipo: 'mal', carril: carril ?? r.correcto });
+      seguidas.current = seguidasTras(seguidas.current, false);
       sonar('incorrecto');
       vibrar([90, 50, 90]);
       const correctaTxt = `${LETRAS[r.correcto]}: «${ronda.opciones[ronda.correcta]}»`;
@@ -317,7 +290,7 @@ export default function RitmoBeat({ actividad, onComplete }) {
     else if (res === 'error') resolver.current('error', carril);
     else if (res === 'pronto' || ahora() < r.golpe) {
       sonar('paso');
-      setJuicio({ id: ++idEfecto.current, tipo: 'info', carril, texto: res === 'pronto' ? '¡Muy pronto!' : 'Espera la línea' });
+      setFlash({ id: ++idEfecto.current, tipo: 'pronto', carril });
     }
   };
 
@@ -354,13 +327,17 @@ export default function RitmoBeat({ actividad, onComplete }) {
     if (m?.ctx && m.maestro) m.maestro.gain.setTargetAtTime(musica ? VOLUMEN_MUSICA : 0, m.ctx.currentTime, 0.05);
   }, [musica]);
 
-  // Altura de la pista (para convertir la posición de la fila a píxeles)
+  // Medidas de la pista y de la fila de notas (para convertir la posición a píxeles; la nota usa unidades relativas)
   useEffect(() => {
     if (fase !== 'juego' || !pistaRef.current) return undefined;
     const el = pistaRef.current;
-    altoPista.current = el.clientHeight;
+    const medir = () => {
+      altoPista.current = el.clientHeight;
+      altoNota.current = filaRef.current?.offsetHeight || altoNota.current;
+    };
+    medir();
     if (typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(() => (altoPista.current = el.clientHeight));
+    const ro = new ResizeObserver(medir);
     ro.observe(el);
     return () => ro.disconnect();
   }, [fase]);
@@ -372,25 +349,26 @@ export default function RitmoBeat({ actividad, onComplete }) {
     const cuadro = () => {
       raf = requestAnimationFrame(cuadro);
       const r = rondaRef.current;
-      if (!r || pausadoRef.current) return;
+      if (!r || pausadoRef.current || document.hidden) return;
       const t = ahora();
       const H = altoPista.current;
+      const alto = altoNota.current;
       const pos = posicionFila(t, r.golpe, bpm);
       if (filaRef.current) {
-        const y = pos == null ? -ALTO_NOTA : pos * H - ALTO_NOTA / 2;
+        const y = pos == null ? -alto : pos * H - alto / 2;
         filaRef.current.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
         filaRef.current.style.opacity = pos == null ? '0' : String(Math.max(0, Math.min(1, (1.08 - pos) / 0.18)));
       }
-      // Cuenta regresiva antes de que aparezca la fila
-      if (cuentaRef.current) {
-        const faltan = Math.ceil((r.golpe - TIEMPOS_CAIDA * tiempo - t) / tiempo);
-        const txt = pos == null && faltan >= 1 && faltan <= 3 ? String(faltan) : '';
-        if (cuentaRef.current.textContent !== txt) cuentaRef.current.textContent = txt;
-      }
-      // Pulso de la línea al ritmo (variable CSS)
-      if (pistaRef.current && !sinMovimiento.current) {
-        const fase01 = (((t / tiempo) % 1) + 1) % 1;
-        pistaRef.current.style.setProperty('--rit-pulso', (1 - fase01) ** 2 + '');
+      // Aro que se contrae sobre la línea: anticipa el golpe en todos los carriles por igual (no revela la respuesta)
+      const falta = (r.golpe - t) / tiempo; // tiempos que faltan para el golpe
+      const visible = !r.resuelta && falta > -0.3 && falta < TIEMPOS_ARO;
+      const avance = Math.max(0, Math.min(1, 1 - falta / TIEMPOS_ARO));
+      for (const aro of aros.current) {
+        if (!aro) continue;
+        if (visible) {
+          aro.style.opacity = String((0.25 + 0.75 * avance).toFixed(2));
+          aro.style.transform = `translate(-50%, -50%) scale(${(sinMovimiento.current ? 1 : 1 + (1 - avance) * 1.1).toFixed(3)})`;
+        } else if (aro.style.opacity !== '0') aro.style.opacity = '0';
       }
       if (!r.resuelta && notaPerdida(t, r.golpe)) resolver.current('perdida', null);
       if (r.resuelta && !r.avanzando && t >= r.siguienteEn) {
@@ -431,22 +409,16 @@ export default function RitmoBeat({ actividad, onComplete }) {
     motor.current = crearMotor(bpm, musica);
     arrancarSecuenciador(motor.current);
     pausadoRef.current = false;
+    seguidas.current = 0;
     setPausado(false);
     setFase('juego');
     prepararRonda(0);
   };
 
   const reiniciar = () => {
-    timers.current.forEach(clearTimeout);
-    timers.current.clear();
-    setVidas(3);
-    setPuntos(0);
+    setVidas(maxVidas);
     setAciertos(0);
-    setCombo(0);
-    setMejorCombo(0);
     setConteo({ perfectos: 0, bienes: 0, fallos: 0 });
-    setChispas([]);
-    setConfeti(0);
     setPartida((p) => p + 1);
     empezar();
   };
@@ -455,15 +427,15 @@ export default function RitmoBeat({ actividad, onComplete }) {
 
   if (fase === 'inicio')
     return (
-      <InicioJuego
+      <InicioJuego requiereGesto="ios"
         icono={Music2}
         titulo={actividad.titulo || 'Beat del saber'}
         instruccion={
           actividad.instruccion ||
           'Las notas bajan al ritmo de la música. Cuando la fila cruce la línea brillante, toca SOLO el carril con la respuesta correcta y deja pasar las demás.'
         }
-        color="linear-gradient(135deg,#7c3aed,#db2777)"
-        reglas={['3 vidas', 'Toca justo en la línea', tactil ? 'Toca el carril' : 'Teclas A S D F o 1-4', 'Sube el combo']}
+        color="#4f46e5"
+        reglas={[`${maxVidas} vidas`, 'Toca justo en la línea', tactil ? 'Toca el carril de la respuesta' : 'Teclas A S D F (o D F J K) o 1–4 · Espacio pausa']}
         onJugar={empezar}
       />
     );
@@ -473,148 +445,129 @@ export default function RitmoBeat({ actividad, onComplete }) {
       <FinJuego
         aciertos={aciertos}
         total={rondas.length}
-        puntos={puntos}
-        mensaje={vidas <= 0 ? '¡Se cortó la música!' : `¡Tema completo!${mejorCombo > 1 ? ` Mejor combo: ×${mejorCombo}.` : ''}`}
+        mensaje={vidas <= 0 ? '¡Se cortó la música!' : '¡Tema completo!'}
         onRepetir={reiniciar}
-        onContinuar={() => onComplete({ aciertos, total: rondas.length, detalle: { puntos, mejorCombo, ...conteo, bpm } })}
+        onContinuar={() => onComplete({ aciertos, total: rondas.length, detalle: { ...conteo, bpm } })}
       />
     );
 
-  const teclas = NOMBRE_TECLA[esquema];
   const opcionDe = (k) => ronda.opciones[carriles[k]] ?? '';
 
   return (
-    <div className="tarjeta overflow-hidden inf-beat" key={partida}>
+    <div className="tarjeta inf-beat" key={partida}>
+      <style>{CSS_ESTANDAR}</style>
       <style>{ESTILOS_INFANTIL}</style>
-      <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={vidas} combo={combo} progreso={`${i + 1}/${rondas.length}`}>
-        <button
-          type="button"
-          onClick={() => setMusica((v) => !v)}
-          className="flex size-10 shrink-0 items-center justify-center rounded-2xl border border-borde bg-superficie text-tinta transition hover:brightness-95"
-          aria-label={musica ? 'Silenciar música' : 'Activar música'}
-          aria-pressed={!musica}
-        >
-          {musica ? <Music2 className="size-5" aria-hidden="true" /> : <VolumeX className="size-5" aria-hidden="true" />}
-        </button>
-        <button
-          type="button"
-          onClick={() => pausar(!pausado)}
-          className="flex size-10 shrink-0 items-center justify-center rounded-2xl border border-borde bg-superficie text-tinta transition hover:brightness-95"
-          aria-label={pausado ? 'Reanudar' : 'Pausar'}
-        >
-          {pausado ? <Play className="size-5 fill-current" aria-hidden="true" /> : <Pause className="size-5 fill-current" aria-hidden="true" />}
-        </button>
-      </Marcador>
+      <h2 className="sr-only">{actividad.titulo || 'Beat del saber'}</h2>
 
-      <div className="inf-cinta mb-3 flex items-start gap-2">
-        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
-        <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
+      {/* Fila estándar: avance, música y pausa, vidas */}
+      <div className="rit-hud">
+        <FilaEstandar hechas={i} total={rondas.length} vidas={vidas} maxVidas={maxVidas} etiqueta={`Pregunta ${i + 1} de ${rondas.length}`}>
+          <span className="rit-herr">
+            <button type="button" onClick={() => setMusica((v) => !v)} className="rit-btn" aria-label={musica ? 'Silenciar música' : 'Activar música'} aria-pressed={!musica}>
+              {musica ? <Music2 className="size-5" aria-hidden="true" /> : <VolumeX className="size-5" aria-hidden="true" />}
+            </button>
+            <button type="button" onClick={() => pausar(!pausado)} className="rit-btn" aria-label={pausado ? 'Reanudar' : 'Pausar'}>
+              {pausado ? <Play className="size-5 fill-current" aria-hidden="true" /> : <Pause className="size-5 fill-current" aria-hidden="true" />}
+            </button>
+          </span>
+        </FilaEstandar>
       </div>
 
-      {/* Pista de neón (oscura en ambos temas) */}
-      <div
-        ref={pistaRef}
-        className="rit-pista escenario relative touch-none overflow-hidden rounded-3xl bg-[#070a16] select-none [--ratio:1.3] [--reservado:12rem]"
-        style={{ aspectRatio: 'var(--ratio)', '--rit-pulso': 0 }}
-      >
-        {/* Rejilla de fondo */}
-        <div className="rit-rejilla pointer-events-none absolute inset-0" aria-hidden="true" />
+      <div className="std-pregunta inf-cinta">
+        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" className="std-oir" />
+        <h2>{ronda.pregunta}</h2>
+      </div>
 
+      {/* Pista: llena todo el espacio que sobra */}
+      <div ref={pistaRef} className="rit-pista touch-none select-none" style={{ '--rit-n': n }}>
         {/* Carriles (toda la columna es zona de toque) */}
         <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
-          {Array.from({ length: n }, (_, k) => (
-            <button
-              key={k}
-              type="button"
-              tabIndex={-1}
-              aria-label={`Carril ${LETRAS[k]}: ${opcionDe(k)}`}
-              onPointerDown={(e) => {
-                e.preventDefault();
-                tocar(k);
-              }}
-              onContextMenu={(e) => e.preventDefault()}
-              className="relative h-full border-x border-[#ffffff14] outline-none"
-              style={{ background: `linear-gradient(180deg, transparent 0%, ${COLORES[k]}10 55%, ${COLORES[k]}26 100%)` }}
-            >
-              {/* Botón de impacto */}
-              <span
-                key={pulsado[k] || 0}
-                className={`absolute inset-x-2 bottom-2 flex h-[13%] min-h-12 flex-col items-center justify-center rounded-2xl border-2 ${pulsado[k] ? 'rit-pulsar' : ''}`}
-                style={{ borderColor: COLORES[k], background: `${COLORES[k]}22`, boxShadow: `0 0 18px ${COLORES[k]}55 inset` }}
+          {Array.from({ length: n }, (_, k) => {
+            const Forma = FORMAS[k];
+            return (
+              <button
+                key={k}
+                type="button"
+                tabIndex={-1}
+                aria-label={`Carril ${LETRAS[k]}: ${opcionDe(k)}`}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  tocar(k);
+                }}
+                onContextMenu={(e) => e.preventDefault()}
+                className="relative h-full border-x border-[#ffffff1a] outline-none"
+                style={{ background: `linear-gradient(180deg, transparent 0%, ${COLORES[k]}0d 55%, ${COLORES[k]}22 100%)` }}
               >
-                <span className="text-2xl leading-none font-black" style={{ color: COLORES[k] }}>
-                  {LETRAS[k]}
+                {/* Botón de impacto: letra y forma del carril */}
+                <span
+                  key={pulsado[k] || 0}
+                  className={`rit-impacto ${pulsado[k] ? 'rit-pulsar' : ''}`}
+                  style={{ borderColor: COLORES[k], background: `${COLORES[k]}22`, color: COLORES[k] }}
+                >
+                  <Forma className="rit-forma" aria-hidden="true" strokeWidth={2.5} />
+                  <span className="rit-letra">{LETRAS[k]}</span>
                 </span>
-                {!tactil && <span className="mt-0.5 text-[11px] font-extrabold text-[#cbd5e1]">tecla {teclas[k]}</span>}
-              </span>
-            </button>
-          ))}
+              </button>
+            );
+          })}
         </div>
 
         {/* Línea de impacto */}
-        <div className="rit-linea pointer-events-none absolute inset-x-0 h-1.5 rounded-full" style={{ top: `calc(${LINEA_IMPACTO * 100}% - 3px)` }} aria-hidden="true" />
+        <div className="rit-linea pointer-events-none absolute inset-x-0 h-1 rounded-full" style={{ top: `calc(${LINEA_IMPACTO * 100}% - 2px)` }} aria-hidden="true" />
 
         {/* Fila de notas (se mueve con transform desde el bucle) */}
-        <div ref={filaRef} className="pointer-events-none absolute inset-x-0 top-0 grid will-change-transform" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, opacity: 0 }} aria-hidden="true">
+        <div ref={filaRef} className="rit-fila pointer-events-none absolute inset-x-0 top-0 grid will-change-transform" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, opacity: 0 }} aria-hidden="true">
           {Array.from({ length: n }, (_, k) => {
+            const Forma = FORMAS[k];
             const esCorrecta = resultado && k === resultado.correcto;
             const oculta = resultado?.tipo === 'ok' && k === resultado.carril;
             const marcadaMal = resultado?.tipo === 'mal' && k === resultado.carril;
             return (
-              <div key={`${i}-${k}`} className="px-1 sm:px-1.5" style={{ height: ALTO_NOTA }}>
+              <div key={`${i}-${k}`} className="rit-celda">
                 <div
-                  className={`flex h-full flex-col items-center justify-center rounded-2xl px-1 text-center transition-[opacity,transform] duration-200 ${oculta ? 'scale-125 opacity-0' : ''} ${resultado && !esCorrecta && !marcadaMal ? 'opacity-40' : ''} ${resultado?.tipo === 'mal' && esCorrecta ? 'rit-revelar' : ''}`}
+                  className={`rit-nota ${oculta ? 'scale-110 opacity-0' : ''} ${resultado && !esCorrecta && !marcadaMal ? 'opacity-40' : ''} ${resultado?.tipo === 'mal' && esCorrecta ? 'rit-revelar' : ''}`}
                   style={{
-                    background: marcadaMal ? '#fb7185' : COLORES[k],
+                    background: marcadaMal ? '#fda4af' : COLORES[k],
                     color: TINTA_NOTA,
-                    boxShadow: `0 0 16px ${COLORES[k]}aa, inset 0 -4px 0 #00000033`,
                     outline: resultado?.tipo === 'mal' && esCorrecta ? '3px solid #ffffff' : 'none',
                   }}
                 >
-                  <span className="text-sm leading-none font-black">{LETRAS[k]}</span>
-                  <span className="mt-0.5 line-clamp-3 w-full text-[13px] leading-tight font-extrabold break-words sm:text-base">{opcionDe(k)}</span>
+                  <span className="rit-nota-ins">
+                    <Forma className="size-3.5" aria-hidden="true" strokeWidth={3} />
+                    {LETRAS[k]}
+                  </span>
+                  <span className="rit-nota-txt line-clamp-3 w-full font-extrabold break-words">{opcionDe(k)}</span>
                 </div>
               </div>
             );
           })}
         </div>
 
-        {/* Chispas en la línea */}
-        {chispas.map((c) => (
-          <Chispas key={c.id} x={`${((c.carril + 0.5) / n) * 100}%`} y={`${LINEA_IMPACTO * 100}%`} color={c.color} />
-        ))}
-
-        {/* Juicio («¡Perfecto!», «¡Casi!»…) */}
-        {juicio && (
+        {/* Aros que se contraen sobre la línea (anticipan el golpe) y aro de resultado */}
+        {Array.from({ length: n }, (_, k) => (
           <span
-            key={juicio.id}
-            className="rit-juicio pointer-events-none absolute z-20 -translate-x-1/2 text-xl font-black whitespace-nowrap sm:text-2xl"
-            style={{
-              left: `${Math.min(80, Math.max(20, ((juicio.carril + 0.5) / n) * 100))}%`,
-              top: `${LINEA_IMPACTO * 100 - 16}%`,
-              color: juicio.tipo === 'mal' ? '#fda4af' : juicio.tipo === 'info' ? '#e2e8f0' : juicio.tipo === 'perfecto' ? '#fde047' : '#86efac',
-              textShadow: '0 2px 10px #000000cc',
-            }}
+            key={`aro-${k}`}
+            ref={(el) => (aros.current[k] = el)}
+            className="rit-aro pointer-events-none"
+            style={{ left: `${((k + 0.5) / n) * 100}%`, top: `${LINEA_IMPACTO * 100}%`, borderColor: COLORES[k], opacity: 0 }}
             aria-hidden="true"
-          >
-            {juicio.texto}
-          </span>
+          />
+        ))}
+        {flash && (
+          <span
+            key={flash.id}
+            className={`rit-res rit-res-${flash.tipo} pointer-events-none`}
+            style={{ left: `${((flash.carril + 0.5) / n) * 100}%`, top: `${LINEA_IMPACTO * 100}%` }}
+            aria-hidden="true"
+          />
         )}
 
-        {/* Combo grande al fondo */}
-        {combo > 1 && (
-          <span key={`c-${combo}`} className="rit-combo pointer-events-none absolute inset-x-0 top-[30%] text-center text-5xl font-black text-[#ffffff1f]" aria-hidden="true">
-            ×{combo}
-          </span>
-        )}
-
-        {/* Cuenta regresiva antes de cada fila */}
-        <span ref={cuentaRef} className="pointer-events-none absolute inset-x-0 top-[22%] text-center text-6xl font-black text-[#e0e7ff]" style={{ textShadow: '0 0 24px #a78bfa' }} aria-hidden="true" />
+        {/* Resultado de la ronda: flota sobre la pista, no ocupa espacio */}
+        {aviso && <p className={`rit-aviso ${aviso.tipo === 'ok' ? 'rit-aviso-ok' : 'rit-aviso-mal'}`}>{aviso.texto}</p>}
 
         {/* Pausa */}
         {pausado && (
-          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-[#070a16e6] text-center">
+          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-[#1b2033f2] text-center">
             <p className="text-3xl font-black text-[#ffffff]">En pausa</p>
             <Boton tamano="lg" onClick={() => pausar(false)} autoFocus>
               <Play className="size-5 fill-current" aria-hidden="true" /> Seguir
@@ -623,68 +576,64 @@ export default function RitmoBeat({ actividad, onComplete }) {
         )}
       </div>
 
-
-
-      <p
-        role="status"
-        aria-live="polite"
-        className={`mt-2 min-h-7 text-center text-base font-black sm:text-lg ${aviso?.tipo === 'ok' ? 'text-emerald-700' : aviso?.tipo === 'mal' ? 'text-rose-700' : 'text-suave'}`}
-      >
-        {aviso?.texto || (pausado ? 'Juego en pausa.' : tactil ? 'Toca el carril cuando la nota cruce la línea.' : `Teclas ${teclas.slice(0, n).join(' ')} o 1-${n} cuando la nota cruce la línea · Espacio pausa`)}
+      <p role="status" aria-live="polite" className="sr-only">
+        {aviso?.texto || ''}
       </p>
-
-      <style>{`
-        .rit-rejilla {
-          background-image: linear-gradient(#ffffff0a 1px, transparent 1px);
-          background-size: 100% 36px;
-          mask-image: linear-gradient(180deg, transparent, #000 30%, #000 85%, transparent);
-        }
-        .rit-linea {
-          background: linear-gradient(90deg, #22d3ee, #f472b6, #a3e635, #fbbf24);
-          box-shadow: 0 0 calc(8px + 18px * var(--rit-pulso)) #f0abfc, 0 0 4px #ffffff;
-          opacity: calc(.7 + .3 * var(--rit-pulso));
-        }
-        @keyframes rit-pulsar { from { transform: scale(.92); filter: brightness(1.8) } to { transform: scale(1); filter: none } }
-        .rit-pulsar { animation: rit-pulsar .18s ease-out }
-        @keyframes rit-juicio { 0% { opacity: 0; transform: translate(-50%, 8px) scale(.7) } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.1) } 70% { opacity: 1 } 100% { opacity: 0; transform: translate(-50%, -18px) scale(1) } }
-        .rit-juicio { animation: rit-juicio .9s ease-out forwards }
-        @keyframes rit-combo { from { transform: scale(1.5); opacity: 0 } to { transform: scale(1); opacity: 1 } }
-        .rit-combo { animation: rit-combo .3s ease-out }
-        @keyframes rit-revelar { 0%,100% { filter: none } 50% { filter: brightness(1.35) drop-shadow(0 0 10px #fff) } }
-        .rit-revelar { animation: rit-revelar .5s ease-in-out 3 }
-        @media (prefers-reduced-motion: reduce) {
-          .rit-pulsar, .rit-juicio, .rit-combo, .rit-revelar { animation: none }
-          .rit-juicio { transform: translate(-50%, 0) }
-        }
-      `}</style>
     </div>
   );
 }
 
 const ESTILOS_INFANTIL = `
-/* Estilo infantil (violeta): fondo suave, cinta de la pregunta de color fuerte, chips amarillos, escena con borde y botones que se hunden. */
-.tarjeta.inf-beat, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-beat { background: linear-gradient(160deg, #f5f3ff 0%, #fce7f3 60%, #ede9fe 100%) !important; border: 2px solid #ddd6fe !important; }
-:root.oscuro .tarjeta.inf-beat, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-beat { background: linear-gradient(160deg, #1f1a33 0%, #2a1a2c 60%, #1e1b3a 100%) !important; border-color: #4c1d95 !important; }
-.inf-beat .inf-cinta { align-items: center; background: #7c3aed; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #5b21b6; padding: .45rem .7rem; }
-.inf-beat .inf-cinta h2 { color: #fff; }
-.inf-beat .inf-cinta > button { background: #fff; color: #7c3aed; }
-.inf-beat > .mb-3.space-y-2 .tabular-nums, .inf-beat .chip:not(button) { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; font-weight: 900; }
-.inf-beat > .mb-3.space-y-2 .tabular-nums { padding: .05rem .6rem; }
-.inf-beat > .mb-3.space-y-2 > div > div:first-child { flex: 1 1 auto; white-space: normal; }
-.inf-beat > .mb-3.space-y-2 > div > div:first-child .chip { white-space: normal; }
-.inf-beat .chip:not(button) :is(span, svg) { color: inherit; }
-.inf-beat :is(button.underline, button.chip, .mb-3.space-y-2 button) { --k: #7c3aed; display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .7rem; border: 2px solid var(--k); border-radius: 999px; background: color-mix(in srgb, var(--k) 14%, var(--color-superficie)); color: var(--k); font-weight: 900; text-decoration: none; box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 70%, transparent); transition: transform .1s, box-shadow .1s; }
-.inf-beat .mb-3.space-y-2 button { padding: 0; justify-content: center; border-radius: .9rem; }
-:root.oscuro .inf-beat :is(button.underline, button.chip, .mb-3.space-y-2 button) { color: #c4b5fd; border-color: #c4b5fd; }
-.inf-beat :is(button.underline, button.chip, .mb-3.space-y-2 button):hover { transform: translateY(-1px); }
-.inf-beat :is(button.underline, button.chip, .mb-3.space-y-2 button):active { transform: translateY(2px); box-shadow: none; }
-.inf-beat .escenario { border: 2px solid #a78bfa; border-radius: 1.6rem; box-shadow: 0 11px 24px -9px #6d28d9; }
-:root.oscuro .inf-beat .escenario { border-color: #6d28d9; box-shadow: 0 11px 24px -9px #4c1d95; }
-.inf-beat [role="status"].text-suave, .inf-beat [role="status"] .text-suave { color: #6d28d9; }
-:root.oscuro .inf-beat [role="status"].text-suave, :root.oscuro .inf-beat [role="status"] .text-suave { color: #c4b5fd; }
-@media (max-width: 640px) {
-  .tarjeta.inf-beat, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-beat { padding: .5rem !important; border-width: 2px !important; }
-  .inf-beat .escenario { border-width: 2px; border-radius: 1.25rem; box-shadow: 0 9px 20px -7px #6d28d9; }
-  .inf-beat .inf-cinta { padding: .35rem .5rem; }
+/* Pantalla completa: la tarjeta llena el alto libre; la pista ocupa todo lo que sobra. */
+.tarjeta.inf-beat, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-beat { --std-color: #be185d; background: #f1f3f9 !important; border: 2px solid #d5d9ea !important; border-radius: 1.75rem; padding: .6rem; display: flex !important; flex-direction: column; justify-content: stretch !important; gap: .5rem; min-height: 0; max-width: none; overflow: hidden; }
+:root.oscuro .tarjeta.inf-beat, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-beat { background: #1d2030 !important; border-color: #33385a !important; }
+.tarjeta.inf-beat { height: calc(100dvh - 8rem); }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-beat, .ajuste-caja > .modo-juego > .tarjeta.inf-beat { height: 100%; }
+.rit-hud { flex: none; }
+.rit-hud .std-fila { flex-wrap: wrap; row-gap: .25rem; }
+.rit-hud .std-vidas { margin-left: 0; }
+.rit-herr { margin-left: auto; display: inline-flex; gap: .4rem; }
+.rit-btn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .9rem; background: #fff; color: var(--std-color); box-shadow: inset 0 0 0 2px #d5d9ea; transition: transform .12s; }
+:root.oscuro .rit-btn { background: #ffffff14; color: #c7d2fe; box-shadow: inset 0 0 0 2px #3f4570; }
+.rit-btn:active { transform: scale(.94); }
+.inf-cinta { flex: none; }
+.inf-cinta h2 { font-size: clamp(1rem, 3.2vmin, 1.45rem); text-wrap: auto; }
+.rit-pista { position: relative; flex: 1; min-height: 8rem; overflow: hidden; container-type: size; border-radius: 1.4rem; background: #1f2740; box-shadow: 0 0 0 2px #5b6396; }
+:root.oscuro .rit-pista { box-shadow: 0 0 0 2px #3f4570; }
+.rit-linea { background: #e2e8f0; opacity: .9; }
+/* Medidas relativas al tamaño de la pista (cqmin): nota, aro y botón de impacto */
+.rit-fila { height: clamp(3.75rem, 19cqmin, 6rem); }
+.rit-celda { padding: 0 clamp(.2rem, .8cqw, .4rem); height: 100%; }
+.rit-nota { position: relative; display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; border-radius: 1rem; padding: 0 .3rem; text-align: center; transition: opacity .2s, transform .2s; }
+.rit-nota-ins { position: absolute; top: .2rem; left: .35rem; display: inline-flex; align-items: center; gap: .15rem; font-size: .875rem; font-weight: 900; opacity: .85; }
+.rit-nota-txt { font-size: clamp(.875rem, 4.6cqmin, 1.2rem); line-height: 1.15; padding-top: .55rem; }
+.rit-impacto { position: absolute; inset-inline: .35rem; bottom: .35rem; display: flex; height: 13%; min-height: 3.5rem; align-items: center; justify-content: center; gap: .4rem; border-radius: 1rem; border: 2px solid; }
+.rit-forma { width: 1.25rem; height: 1.25rem; }
+.rit-letra { font-size: 1.4rem; line-height: 1; font-weight: 900; }
+.rit-aro { position: absolute; width: min(calc(86cqw / var(--rit-n)), 30cqh, 5.5rem); aspect-ratio: 1; border: 3px solid; border-radius: 9999px; transform: translate(-50%, -50%); will-change: transform, opacity; }
+.rit-res { position: absolute; width: min(calc(86cqw / var(--rit-n)), 30cqh, 5.5rem); aspect-ratio: 1; border-radius: 9999px; transform: translate(-50%, -50%); animation: rit-res .7s ease-out forwards; }
+.rit-res-perfecto { border: 4px solid #fbbf24; box-shadow: 0 0 0 4px #1f2740, 0 0 0 7px #fff; }
+.rit-res-bien { border: 4px solid #4ade80; }
+.rit-res-mal { border: 4px solid #fb7185; }
+.rit-res-pronto { border: 3px dashed #94a3b8; }
+@keyframes rit-pulsar { from { transform: scale(.94); background-color: #ffffff40 } to { transform: scale(1) } }
+.rit-pulsar { animation: rit-pulsar .18s ease-out }
+@keyframes rit-res { 0% { opacity: 0 } 15% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes rit-revelar { 0%,100% { opacity: 1 } 50% { opacity: .6 } }
+.rit-revelar { animation: rit-revelar .5s ease-in-out 3 }
+.rit-aviso { position: absolute; left: .6rem; right: .6rem; top: 36%; z-index: 25; margin: 0; padding: .5rem .8rem; border-radius: .9rem; text-align: center; font-size: clamp(.9rem, 2.6vmin, 1.1rem); font-weight: 800; line-height: 1.25; color: #fff; }
+.rit-aviso-ok { background: #047857; } .rit-aviso-mal { background: #be123c; }
+@media (max-width: 640px) { .tarjeta.inf-beat, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-beat { padding: .4rem; } .rit-pista { border-radius: 1.2rem; } }
+/* Celular girado: la pregunta y la barra a la izquierda; la pista, con todo el alto, a la derecha */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 36rem) {
+  .tarjeta.inf-beat, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-beat { display: grid !important; grid-template-columns: minmax(14rem, 34%) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: .5rem; row-gap: .4rem; padding: .35rem; }
+  .inf-beat .rit-hud { grid-column: 1; grid-row: 1; }
+  .inf-beat .inf-cinta { grid-column: 1; grid-row: 2; align-self: start; }
+  .inf-beat .rit-pista { grid-column: 2; grid-row: 1 / span 2; min-height: 0; }
+  .rit-impacto { min-height: 2.75rem; height: 18%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rit-pulsar, .rit-revelar, .rit-res { animation: none }
+  .rit-res { opacity: 1; }
 }
 `;

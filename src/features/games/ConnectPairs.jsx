@@ -1,19 +1,24 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
-import { Cable, Check, Flame, Keyboard } from 'lucide-react';
-import Confetti from '../../ui/componentes/Confetti.jsx';
+import { Cable, Check } from 'lucide-react';
 import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
+import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
 import { sonar } from '../../ui/sonido.js';
-import { Chispas, FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { FinJuego, InicioJuego } from './comun.jsx';
+import { CSS_ESTANDAR, FilaEstandar } from './Estandar.jsx';
 import { mezclar } from '../../dominio/comun/utilidades.js';
+import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
+import { fichaMasCercana } from '../../dominio/juegos/unirLogica.js';
+import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
 
 // Conecta parejas: arrastra una línea desde un elemento de la izquierda hasta su pareja
-// de la derecha (o toca uno y luego el otro; en PC también con teclas 1-6 y A-F). Las líneas se dibujan en SVG.
+// de la derecha (suelta cerca de ella: se elige la ficha derecha más cercana dentro de un radio generoso; o toca uno y luego el otro; en PC también con teclas 1-6 y A-F). Las líneas se dibujan en SVG.
 // 3 vidas: cada conexión equivocada quita una; si se acaban, termina con las parejas logradas.
-// Puntos: base (menos si esa pareja ya se falló) + rapidez (unir pronto tras la anterior) + racha.
+// La nota es solo aciertos/total: parejas unidas sin haberlas fallado antes.
 // { tipo: "unir", titulo, instruccion?, idioma?, pares: [["cat", "🐱"], ...] }
 const COLORES = ['#6366f1', '#10b981', '#f59e0b', '#ec4899', '#0ea5e9', '#8b5cf6', '#ef4444', '#14b8a6'];
 const LETRAS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+const CONSIGNA = 'Une cada elemento con su pareja';
 
 const esTactil = () =>
   typeof window !== 'undefined' && (window.matchMedia?.('(any-pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0);
@@ -27,6 +32,7 @@ function vibrar(patron) {
 }
 
 export default function ConnectPairs({ actividad, onComplete }) {
+  const maxVidas = vidasJuego(actividad, 3); // configurable desde la plataforma (actividad.vidas)
   const [partida, setPartida] = useState(0);
   const izquierda = useMemo(() => mezclar(actividad.pares.map(([a], k) => ({ k, t: a }))), [actividad, partida]); // eslint-disable-line react-hooks/exhaustive-deps
   const derecha = useMemo(() => mezclar(actividad.pares.map(([, b], k) => ({ k, t: b }))), [actividad, partida]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -34,22 +40,29 @@ export default function ConnectPairs({ actividad, onComplete }) {
   const [fase, setFase] = useState('inicio');
   const [unidos, setUnidos] = useState([]); // k de pares resueltos
   const [fallos, setFallos] = useState(new Set());
-  const [vidas, setVidas] = useState(3);
-  const [arrastre, setArrastre] = useState(null); // { k, x, y }
+  const [vidas, setVidas] = useState(maxVidas);
+  const [origen, setOrigen] = useState(null); // k de la ficha izquierda que se está arrastrando
+  const [objetivo, setObjetivo] = useState(null); // k de la ficha derecha que recibiría el soltado
   const [seleccion, setSeleccion] = useState(null);
   const [errorLinea, setErrorLinea] = useState(null);
-  const [puntos, setPuntos] = useState(0);
-  const [racha, setRacha] = useState(0);
-  const [mejorRacha, setMejorRacha] = useState(0);
   const [errores, setErrores] = useState(0);
   const [aviso, setAviso] = useState(null); // { tipo, texto }
-  const [chispa, setChispa] = useState(null);
-  const [confeti, setConfeti] = useState(0);
-  const [nuevo, setNuevo] = useState(null); // k recién unido (animación)
+  const [nuevo, setNuevo] = useState(null); // k recién unido (animación del trazo)
   const [pos, setPos] = useState({});
   const cajaRef = useRef(null);
-  const ultimaUnion = useRef(0);
+  const lineaRef = useRef(null); // línea del arrastre: se mueve con refs, sin renderizar por cada movimiento
+  const objetivoRef = useRef(null);
+  const seguidas = useRef(0); // uniones correctas seguidas (interno: no se muestra)
   const terminado = useRef(false);
+  const timers = useRef(new Set());
+  const esperar = (fn, ms) => {
+    const id = setTimeout(() => {
+      timers.current.delete(id);
+      fn();
+    }, ms);
+    timers.current.add(id);
+  };
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const { hablar } = useSpeechSynthesis();
   const total = actividad.pares.length;
 
@@ -62,12 +75,14 @@ export default function ConnectPairs({ actividad, onComplete }) {
       const r = el.getBoundingClientRect();
       p[el.dataset.punto] = { x: r.left - caja.left + r.width / 2, y: r.top - caja.top + r.height / 2 };
     });
-    setPos(p);
+    setPos((antes) => {
+      const llaves = Object.keys(p);
+      return llaves.length === Object.keys(antes).length && llaves.every((k) => antes[k] && Math.abs(antes[k].x - p[k].x) < 0.5 && Math.abs(antes[k].y - p[k].y) < 0.5) ? antes : p;
+    });
   };
   useLayoutEffect(() => {
     if (fase !== 'juego') return undefined;
     medir();
-    ultimaUnion.current = performance.now();
     // ResizeObserver: también re-mide si cambia el alto de una tarjeta (fuentes, giro de pantalla…)
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => medir()) : null;
     if (ro && cajaRef.current) ro.observe(cajaRef.current);
@@ -81,48 +96,33 @@ export default function ConnectPairs({ actividad, onComplete }) {
   const conectar = (kIzq, kDer) => {
     if (terminado.current) return;
     if (kIzq === kDer) {
-      const fallada = fallos.has(kIzq);
-      const s = (performance.now() - ultimaUnion.current) / 1000;
-      ultimaUnion.current = performance.now();
-      const nuevaRacha = racha + 1;
-      const base = fallada ? 40 : 100;
-      const rapidez = Math.max(0, Math.round(50 - s * 5));
-      const extra = nuevaRacha > 1 ? Math.min(nuevaRacha, 5) * 20 : 0;
-      const ganados = base + rapidez + extra;
-      sonar('moneda');
-      setTimeout(() => sonar('correcto'), 100);
+      sonar('correcto');
       vibrar([30, 30, 60]);
       if (actividad.idioma) hablar(actividad.pares[kIzq][0], { lang: actividad.idioma });
       const nuevos = [...unidos, kIzq];
       setUnidos(nuevos);
       setNuevo(kIzq);
-      setPuntos((p) => p + ganados);
-      setRacha(nuevaRacha);
-      setMejorRacha((m) => Math.max(m, nuevaRacha));
-      const a = pos[`i${kIzq}`];
-      const b = pos[`d${kIzq}`];
-      if (a && b) setChispa({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, texto: '¡Bien!', id: Date.now() });
-      setAviso({ tipo: 'ok', texto: `¡Pareja! «${actividad.pares[kIzq][0]}» + «${actividad.pares[kIzq][1]}»` });
+      seguidas.current = seguidasTras(seguidas.current, true);
+      setAviso({ tipo: 'ok', texto: animoPorSeguidas(seguidas.current) || '¡Pareja!' });
       if (nuevos.length === total) {
         terminado.current = true;
-        setConfeti((c) => c + 1);
-        setTimeout(() => setFase('fin'), 1000);
-      } else if (nuevaRacha >= 3 && nuevaRacha % 3 === 0) setConfeti((c) => c + 1);
+        esperar(() => setFase('fin'), 1000);
+      }
     } else {
       sonar('incorrecto');
       vibrar([100, 50, 100]);
+      seguidas.current = 0;
       setFallos((f) => new Set(f).add(kIzq));
       setErrores((n) => n + 1);
-      setRacha(0);
       setErrorLinea({ a: kIzq, b: kDer });
-      setTimeout(() => setErrorLinea(null), 600);
+      esperar(() => setErrorLinea(null), 600);
       const v = vidas - 1;
       setVidas(v);
       if (v <= 0) {
         terminado.current = true;
         setAviso({ tipo: 'mal', texto: '¡Se acabaron las vidas!' });
-        setTimeout(() => setFase('fin'), 1200);
-      } else setAviso({ tipo: 'mal', texto: `«${actividad.pares[kIzq][0]}» no va con «${actividad.pares[kDer][1]}». −1 vida` });
+        esperar(() => setFase('fin'), 1200);
+      } else setAviso({ tipo: 'mal', texto: 'No es su pareja' });
     }
     setSeleccion(null);
   };
@@ -138,6 +138,45 @@ export default function ConnectPairs({ actividad, onComplete }) {
     sonar('click');
   };
 
+  /** Ficha derecha libre más cercana al punto (x, y) dentro del radio de soltado; null si no hay ninguna. */
+  const derechaCercana = (x, y) => {
+    const fichas = [];
+    cajaRef.current?.querySelectorAll('[data-derecha]').forEach((el) => {
+      const k = Number(el.dataset.derecha);
+      if (unidos.includes(k)) return;
+      const r = el.getBoundingClientRect();
+      fichas.push({ k, izquierda: r.left, derecha: r.right, arriba: r.top, abajo: r.bottom });
+    });
+    return fichaMasCercana(fichas, x, y);
+  };
+
+  const marcarObjetivo = (k) => {
+    if (objetivoRef.current === k) return;
+    objetivoRef.current = k;
+    setObjetivo(k);
+  };
+
+  const moverLinea = (desde, x, y, color) => {
+    const l = lineaRef.current;
+    if (!l) return;
+    const a = pos[`i${desde}`];
+    if (!a) return;
+    const meta = objetivoRef.current != null ? pos[`d${objetivoRef.current}`] : null;
+    l.setAttribute('x1', a.x);
+    l.setAttribute('y1', a.y);
+    l.setAttribute('x2', meta ? meta.x : x);
+    l.setAttribute('y2', meta ? meta.y : y);
+    l.setAttribute('stroke', color);
+    l.style.display = '';
+  };
+
+  const limpiarArrastre = () => {
+    if (lineaRef.current) lineaRef.current.style.display = 'none';
+    objetivoRef.current = null;
+    setObjetivo(null);
+    setOrigen(null);
+  };
+
   // Arrastre desde una tarjeta de la izquierda (bind(k)). filterTaps: un toque (≤ 3 px) no dibuja línea y
   // activa el modo clic a clic; el arrastre empieza al superar ese umbral.
   const bind = useDrag(
@@ -149,26 +188,26 @@ export default function ConnectPairs({ actividad, onComplete }) {
         return undefined;
       }
       // memo = k de la tarjeta arrastrada (vive en el gesto, no depende de cuándo se re-renderiza)
-      const origen = first ? k : memo;
-      if (origen == null) return memo;
+      const desde = first ? k : memo;
+      if (desde == null) return memo;
       if (last) {
-        if (!cancelado) {
-          const destino = document.elementFromPoint(x, y)?.closest('[data-derecha]');
-          if (destino && !unidos.includes(Number(destino.dataset.derecha))) conectar(origen, Number(destino.dataset.derecha));
-        }
-        setArrastre(null);
-        return origen;
+        const destino = cancelado ? null : derechaCercana(x, y);
+        limpiarArrastre();
+        if (destino != null) conectar(desde, destino);
+        return desde;
       }
-      setArrastre({ k: origen, ...local(x, y), movio: true });
-      return origen;
+      if (first) setOrigen(desde);
+      marcarObjetivo(derechaCercana(x, y));
+      const { x: lx, y: ly } = local(x, y);
+      moverLinea(desde, lx, ly, COLORES[desde % COLORES.length]);
+      return desde;
     },
     { filterTaps: true, pointer: { capture: true, keys: false } },
   );
 
   // Teclado: 1-8 elige a la izquierda · A-H une con la derecha · Esc cancela
-  useEffect(() => {
-    if (fase !== 'juego') return undefined;
-    const abajo = (e) => {
+  const teclas = useRef(null);
+  teclas.current = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select')) return;
       const t = e.key.toLowerCase();
       if (/^[1-8]$/.test(t)) {
@@ -185,22 +224,22 @@ export default function ConnectPairs({ actividad, onComplete }) {
         e.preventDefault();
         setSeleccion(null);
       }
-    };
+  };
+  useEffect(() => {
+    if (fase !== 'juego') return undefined;
+    const abajo = (e) => teclas.current(e);
     window.addEventListener('keydown', abajo);
     return () => window.removeEventListener('keydown', abajo);
-  });
+  }, [fase]);
 
   const reiniciar = () => {
     terminado.current = false;
     setUnidos([]);
     setFallos(new Set());
-    setVidas(3);
-    setPuntos(0);
-    setRacha(0);
-    setMejorRacha(0);
+    setVidas(maxVidas);
     setErrores(0);
+    seguidas.current = 0;
     setAviso(null);
-    setChispa(null);
     setNuevo(null);
     setSeleccion(null);
     setPartida((n) => n + 1);
@@ -214,7 +253,7 @@ export default function ConnectPairs({ actividad, onComplete }) {
         titulo={actividad.titulo || 'Conecta las parejas'}
         instruccion={actividad.instruccion || 'Arrastra una línea hasta su pareja, o toca uno y luego toca su pareja.'}
         color="#4f46e5"
-        reglas={[`${total} parejas`, '3 vidas', 'Rápido = más puntos', 'Arrastra o toca uno y luego su pareja']}
+        reglas={[`${total} parejas`, `${maxVidas} vidas`, 'Arrastra una línea o toca uno y luego su pareja', ...(tactil ? [] : [`Teclas: 1-${Math.min(total, 8)} elige · A-${LETRAS[Math.min(total, 8) - 1]} une · Esc cancela`])]}
         onJugar={() => setFase('juego')}
       />
     );
@@ -226,51 +265,46 @@ export default function ConnectPairs({ actividad, onComplete }) {
       <FinJuego
         aciertos={aciertos}
         total={total}
-        puntos={puntos}
-        mensaje={vidas <= 0 ? '¡Se acabaron las vidas!' : mejorRacha > 2 ? `¡Todas unidas! Mejor racha: ${mejorRacha}.` : undefined}
+        mensaje={vidas <= 0 ? '¡Se acabaron las vidas!' : undefined}
         onRepetir={reiniciar}
-        onContinuar={() => onComplete({ aciertos, total, detalle: { puntos, mejorRacha, errores, unidas: unidos.length } })}
+        onContinuar={() => onComplete({ aciertos, total, detalle: { errores, unidas: unidos.length } })}
       />
     );
   }
 
-  const linea = (a, b, color, extra = {}) =>
-    a && b ? <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth="6" strokeLinecap="round" {...extra} /> : null;
-  const tarjeta = 'cp-tarjeta relative flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl border-2 px-3 py-2 text-center font-black transition';
-  const tecla = (txt) =>
-    !tactil && (
-      <span className="cp-tecla absolute top-1 left-1 flex size-6 items-center justify-center rounded-md text-xs font-black" aria-hidden="true">
-        {txt}
-      </span>
-    );
+  const linea = (a, b, color, { key, ...extra } = {}) =>
+    a && b ? <line key={key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth="5" strokeLinecap="round" {...extra} /> : null;
+  const tarjeta = 'cp-tarjeta';
 
   return (
     <div className="tarjeta ki-unir">
-      <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={vidas} combo={racha} progreso={`${unidos.length}/${total}`} />
-      <div className="mb-3 flex items-center gap-2">
-        <p className={`cp-consigna flex-1 rounded-xl px-3 py-2 text-center text-sm font-extrabold ${seleccion != null ? 'cp-elige' : ''}`} aria-live="polite">
-          {seleccion != null ? '👉 Ahora toca su pareja en la otra columna' : 'Arrastra la línea, o toca un elemento y luego su pareja'}
-        </p>
-        {racha > 1 && (
-          <span key={racha} className="chip animate-pop bg-orange-100 text-orange-800">
-            <Flame className="size-4" aria-hidden="true" /> {racha}
+      <style>{CSS_ESTANDAR}</style>
+      <style>{ESTILOS}</style>
+      <div className="cp-cab">
+        <FilaEstandar hechas={unidos.length} total={total} vidas={vidas} maxVidas={maxVidas} etiqueta={`${unidos.length} de ${total} parejas`}>
+          <span role="status" aria-live="polite" className={`cp-estado ${aviso?.tipo === 'ok' ? 'cp-verde' : aviso?.tipo === 'mal' ? 'cp-rojo' : ''}`}>
+            {aviso?.texto || ''}
           </span>
-        )}
+          <div className="std-pregunta cp-consigna">
+            <BotonEscuchar texto={CONSIGNA} lang={actividad.idioma || 'es-EC'} etiqueta="Escuchar la consigna" className="std-oir" />
+            <h2>{CONSIGNA}</h2>
+          </div>
+        </FilaEstandar>
       </div>
-      <div ref={cajaRef} className="relative grid touch-none grid-cols-2 gap-x-16 gap-y-3 select-none sm:gap-x-28">
+
+      <div ref={cajaRef} className="cp-cols touch-none select-none" style={{ '--n': total }}>
         <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" aria-hidden="true">
           {unidos.map((k) => linea(pos[`i${k}`], pos[`d${k}`], COLORES[k % COLORES.length], { key: k, pathLength: 1, className: k === nuevo ? 'cp-traza' : undefined }))}
           {errorLinea && linea(pos[`i${errorLinea.a}`], pos[`d${errorLinea.b}`], '#ef4444', { strokeDasharray: '8 6', className: 'cp-error-linea' })}
-          {arrastre?.movio && linea(pos[`i${arrastre.k}`], arrastre, COLORES[arrastre.k % COLORES.length], { opacity: 0.7, strokeDasharray: '2 10' })}
+          <line ref={lineaRef} style={{ display: 'none' }} strokeWidth="5" strokeLinecap="round" strokeDasharray="2 10" opacity="0.7" />
         </svg>
 
-        <ul className="space-y-3">
+        <ul className="cp-col">
           {izquierda.map(({ k, t }, n) => {
             const hecho = unidos.includes(k);
             const color = COLORES[k % COLORES.length];
             return (
-              <li key={k} className="relative">
+              <li key={k} className="cp-fila">
                 <button
                   type="button"
                   {...bind(k)}
@@ -282,100 +316,92 @@ export default function ConnectPairs({ actividad, onComplete }) {
                   }}
                   aria-pressed={seleccion === k}
                   aria-label={`${tactil ? '' : `${n + 1}: `}${t}${hecho ? ' (unida)' : ''}`}
-                  className={`${tarjeta} ${!tactil && !hecho ? 'pl-8' : ''} touch-none ${[...t].length <= 3 ? 'text-3xl' : 'text-lg'} ${hecho ? `cp-hecho ${k === nuevo ? 'cp-pop' : ''}` : seleccion === k ? 'cp-sel' : errorLinea?.a === k ? 'animate-temblor border-rose-400 bg-rose-50' : 'border-borde bg-white hover:border-marca-300'}`}
-                  style={hecho ? { borderColor: color } : { '--k': color }}
+                  className={`${tarjeta} touch-none ${hecho ? 'cp-hecho' : seleccion === k || origen === k ? 'cp-sel' : errorLinea?.a === k ? 'cp-mala' : ''}`}
+                  style={{ '--k': color }}
+                  data-corto={[...t].length <= 3 ? '' : undefined}
                 >
-                  {!hecho && tecla(n + 1)}
-                  {hecho && <Check className="size-5 shrink-0" style={{ color }} aria-hidden="true" />}
-                  {t}
+                  {hecho && <Check className="cp-check" style={{ color }} aria-hidden="true" />}
+                  <span className="cp-txt">{t}</span>
                 </button>
-                <span data-punto={`i${k}`} className={`cp-punto absolute top-1/2 -right-2 size-4 -translate-y-1/2 rounded-full border-4 shadow ${seleccion === k ? 'cp-latido' : ''}`} style={{ background: color }} />
+                <span data-punto={`i${k}`} className="cp-punto cp-punto-i" style={{ background: color }} />
               </li>
             );
           })}
         </ul>
-        <ul className="space-y-3">
+        <ul className="cp-col">
           {derecha.map(({ k, t }, n) => {
             const hecho = unidos.includes(k);
             const color = COLORES[k % COLORES.length];
             return (
-              <li key={k} className="relative">
+              <li key={k} className="cp-fila">
                 <button
                   type="button"
                   data-derecha={k}
                   onClick={() => seleccion != null && !hecho && conectar(seleccion, k)}
                   aria-label={`${tactil ? '' : `${LETRAS[n]}: `}${t}${hecho ? ' (unida)' : ''}`}
-                  className={`${tarjeta} ${!tactil && !hecho ? 'pl-8' : ''} ${[...t].length <= 3 ? 'text-3xl' : 'text-lg'} ${hecho ? `cp-hecho ${k === nuevo ? 'cp-pop' : ''}` : errorLinea?.b === k ? 'animate-temblor border-rose-400 bg-rose-50' : seleccion != null ? 'animate-latido border-marca-400 bg-white hover:bg-marca-50' : 'border-borde bg-white'}`}
-                  style={hecho ? { borderColor: color } : undefined}
+                  className={`${tarjeta} ${hecho ? 'cp-hecho' : errorLinea?.b === k ? 'cp-mala' : objetivo === k ? 'cp-obj' : seleccion != null || origen != null ? 'cp-listo' : ''}`}
+                  style={{ '--k': color }}
+                  data-corto={[...t].length <= 3 ? '' : undefined}
                 >
-                  {!hecho && tecla(LETRAS[n])}
-                  {t}
+                  {hecho && <Check className="cp-check" style={{ color }} aria-hidden="true" />}
+                  <span className="cp-txt">{t}</span>
                 </button>
-                <span data-punto={`d${k}`} className="cp-punto absolute top-1/2 -left-2 size-4 -translate-y-1/2 rounded-full border-4 shadow" style={{ background: hecho ? color : '#cbd5e1' }} />
+                <span data-punto={`d${k}`} className="cp-punto cp-punto-d" style={{ background: hecho ? color : '#cbd5e1' }} />
               </li>
             );
           })}
         </ul>
-        {chispa && <Chispas key={chispa.id} x={chispa.x} y={chispa.y} texto={chispa.texto} color="#6366f1" />}
       </div>
-
-      <p
-        role="status"
-        aria-live="assertive"
-        className={`mt-4 min-h-7 text-center text-base font-black sm:text-lg ${aviso?.tipo === 'ok' ? 'cp-verde' : aviso?.tipo === 'mal' ? 'cp-rojo' : 'text-suave'}`}
-      >
-        {aviso?.texto || ''}
-      </p>
-      {!tactil && (
-        <p className="mt-1 flex flex-wrap items-center justify-center gap-1.5 text-xs font-bold text-suave">
-          <Keyboard className="size-4" aria-hidden="true" /> Teclas: 1-{izquierda.length} elige · A-{LETRAS[derecha.length - 1]} une · Esc cancela
-        </p>
-      )}
-
-      <style>{ESTILOS}</style>
     </div>
   );
 }
 
+// Conectar parejas a pantalla completa: dos columnas de fichas que se reparten todo el alto y líneas de color entre las unidas.
+// Sin cinta de consigna ni etiquetas de teclas: eso lo dice la portada o la franja «Cómo se responde» de la plataforma.
 const ESTILOS = `
-/* Estilo infantil (turquesa): fondo suave, consigna en cinta, chips amarillos y tarjetas de colores que se hunden. */
-.tarjeta.ki-unir, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-unir { background: linear-gradient(160deg, #ccfbf1 0%, #fef9c3 60%, #fff7ed 100%) !important; border: 2px solid #99f6e4 !important; }
-:root.oscuro .tarjeta.ki-unir, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-unir { background: linear-gradient(160deg, #0f2a2a 0%, #1e1b3a 60%, #2a2118 100%) !important; border-color: #115e59 !important; }
-.ki-unir > .space-y-2 > div > span.tabular-nums { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; padding: .1rem .7rem; font-weight: 900; }
-.ki-unir .cp-consigna { background: #0f766e; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #115e59; }
-.ki-unir .cp-consigna.cp-elige { background: #f59e0b; box-shadow: 0 8px 18px -6px #b45309; }
-.ki-unir .cp-tarjeta:not(.cp-hecho, .cp-sel, .animate-temblor) { --k: #ef4444; border-width: 2px; border-color: var(--k); background: color-mix(in srgb, var(--k) 14%, #ffffff); color: #1e293b; box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 70%, transparent); }
-:root.oscuro .ki-unir .cp-tarjeta:not(.cp-hecho, .cp-sel, .animate-temblor) { background: color-mix(in srgb, var(--k) 22%, #23262b); color: #f1f5f9; }
-/* La columna izquierda toma el color de su punto; la derecha va neutra (turquesa) para no delatar la pareja. */
-.ki-unir [data-derecha].cp-tarjeta { --k: #14b8a6; }
-.ki-unir .cp-tarjeta:not(.cp-hecho):active { transform: translateY(3px); box-shadow: none; }
-.ki-unir .cp-sel { border-width: 2px; border-color: #facc15; background: #fef9c3; color: #713f12; box-shadow: 0 0 0 4px #fde04788, 0 8px 18px -6px #ca8a04; }
-.ki-unir .cp-hecho { border-width: 2px; background: #15803d; color: #ffffff; box-shadow: 0 8px 18px -6px #15803d; }
-.ki-unir .cp-hecho svg { color: #ffffff !important; }
-:root.oscuro .ki-unir .cp-hecho { background: #15803d; color: #ffffff; }
-.ki-unir .cp-tecla { background: #ffffff; color: #0f766e; box-shadow: 0 2px 0 #99f6e4; }
-@media (max-width: 640px) { .tarjeta.ki-unir { padding: .5rem; border-width: 2px !important; } }
-.cp-verde { color: #047857; }
-.cp-rojo { color: #b91c1c; }
-:root.oscuro .cp-verde { color: #6ee7b7; }
-:root.oscuro .cp-rojo { color: #fca5a5; }
-.cp-punto { border-color: #ffffff; }
-:root.oscuro .cp-punto { border-color: #16233d; }
-.cp-tecla { background: #e2e8f0; color: #334155; }
-:root.oscuro .cp-tecla { background: #2c3d60; color: #e8eefb; }
-.cp-hecho { background: #f0fdf4; color: #14532d; }
-:root.oscuro .cp-hecho { background: #10291f; color: #bbf7d0; }
-.cp-sel { border-color: #6366f1; background: #eef2ff; color: #1e1b4b; box-shadow: 0 0 0 4px #6366f155; transform: translateY(-2px); }
-:root.oscuro .cp-sel { border-color: #a5b4fc; background: #1e1b4b; color: #e0e7ff; }
+.tarjeta.ki-unir, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-unir { display: flex; flex-direction: column; gap: .6rem; padding: clamp(.4rem, 1.6vmin, .75rem); --std-color: #b45309; background: #fffbeb !important; border: 0 !important; box-shadow: none; overflow: hidden; max-width: none; }
+:root.oscuro .tarjeta.ki-unir, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-unir { background: #1d1a14 !important; }
+.modo-juego > .tarjeta.ki-unir { --alto-juego: calc(100dvh - 7.5rem); height: var(--alto-juego); min-height: 0; }
+.ajuste-caja > .modo-juego > .tarjeta.ki-unir { --alto-juego: 100%; }
+.cp-cab { flex: none; }
+.cp-cab .std-fila { flex-wrap: wrap; row-gap: .4rem; }
+.cp-consigna { order: 5; flex: 1 1 100%; }
+.cp-cab .std-vidas { order: 2; }
+.cp-consigna h2 { font-size: clamp(1rem, 3.2vmin, 1.35rem); text-wrap: auto; }
+.cp-estado { flex: 1; min-width: 0; text-align: center; font-weight: 800; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-cols { position: relative; flex: 1 1 0; min-height: 12rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(2.75rem, 16%, 10rem); }
+.cp-col { list-style: none; margin: 0; padding: 0; display: grid; grid-template-rows: repeat(var(--n), minmax(0, 1fr)); row-gap: clamp(.35rem, 1.4vh, .8rem); min-height: 0; }
+.cp-fila { position: relative; min-height: 0; display: flex; align-items: center; }
+.cp-tarjeta { --k: #4f46e5; position: relative; width: 100%; height: 100%; max-height: 6.5rem; min-height: 2.75rem; display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .25rem .9rem; text-align: center; font-weight: 800; font-size: clamp(.95rem, 1.6vmin + .6rem, 1.45rem); line-height: 1.15; color: var(--color-tinta); background: var(--color-superficie); border: 2px solid #fcd34d; border-radius: 1rem; cursor: pointer; transition: border-color .12s, background-color .15s; -webkit-tap-highlight-color: transparent; }
+:root.oscuro .cp-tarjeta { border-color: #34405c; }
+.cp-tarjeta[data-corto] { font-size: clamp(1.6rem, 3.4vmin + .8rem, 2.6rem); }
+.cp-tarjeta:focus-visible { outline: 3px solid var(--std-color); outline-offset: 2px; }
+.cp-txt { min-width: 0; overflow-wrap: anywhere; }
+.cp-tarjeta:not(.cp-hecho):hover { border-color: var(--std-color); }
+.cp-sel { border-color: var(--std-color) !important; background: #fef3c7 !important; box-shadow: 0 0 0 4px rgb(180 83 9 / .25) !important; }
+:root.oscuro .cp-sel { background: #3a2a10 !important; }
+/* Con una ficha izquierda elegida (o arrastrándola), las derechas libres se ven claramente tocables; la que recibiría el soltado se resalta más. */
+.cp-listo { border: 2px dashed var(--std-color); background: #fffbeb; }
+:root.oscuro .cp-listo { background: #2a2110; }
+.cp-obj { border: 2px solid var(--std-color); background: #fde68a; box-shadow: 0 0 0 4px rgb(180 83 9 / .3); }
+:root.oscuro .cp-obj { background: #4a3510; }
+.cp-hecho { border-color: var(--k); background: color-mix(in srgb, var(--k) 13%, var(--color-superficie)); cursor: default; }
+.cp-check { flex: none; width: 1.2rem; height: 1.2rem; stroke-width: 3.5; }
+.cp-mala { border-color: #e11d48 !important; background: #fff1f2 !important; animation: cp-tiembla .4s ease-in-out; }
+:root.oscuro .cp-mala { background: #3a0f1c !important; }
+.cp-punto { position: absolute; top: 50%; width: 1rem; height: 1rem; margin-top: -.5rem; border-radius: 999px; border: 3px solid #fff; z-index: 2; }
+:root.oscuro .cp-punto { border-color: #1a1c21; }
+.cp-punto-i { right: -.5rem; } .cp-punto-d { left: -.5rem; }
+.cp-verde { color: #047857; } .cp-rojo { color: #be123c; }
+:root.oscuro .cp-verde { color: #6ee7b7; } :root.oscuro .cp-rojo { color: #fda4af; }
 @keyframes cp-traza { from { stroke-dasharray: 1; stroke-dashoffset: 1 } to { stroke-dasharray: 1; stroke-dashoffset: 0 } }
 .cp-traza { animation: cp-traza .35s ease-out; }
 @keyframes cp-error-linea { 0% { opacity: 1 } 100% { opacity: 0 } }
 .cp-error-linea { animation: cp-error-linea .6s ease-in forwards; }
-@keyframes cp-pop { 0% { transform: scale(1) } 40% { transform: scale(1.08) } 100% { transform: scale(1) } }
-.cp-pop { animation: cp-pop .35s ease-out; }
-@keyframes cp-latido { 0%, 100% { scale: 1 } 50% { scale: 1.5 } }
-.cp-latido { animation: cp-latido .8s ease-in-out infinite; }
+@keyframes cp-tiembla { 0%, 100% { transform: translateX(0) } 25%, 75% { transform: translateX(-6px) } 50% { transform: translateX(6px) } }
+@media (orientation: landscape) and (max-height: 520px) { .cp-consigna { order: 1; flex: 1 1 0; } .cp-cab .std-vidas { order: 3; } .tarjeta.ki-unir { padding: .4rem .6rem; gap: .3rem; } .cp-cols { min-height: 6rem; } .cp-tarjeta { min-height: 2.75rem; padding-block: .1rem; border-radius: .8rem; } .cp-col { row-gap: .25rem; } }
+@media (max-width: 420px) { .cp-cols { column-gap: 2.5rem; } .cp-tarjeta { padding-inline: .5rem; } }
 @media (prefers-reduced-motion: reduce) {
-  .cp-traza, .cp-error-linea, .cp-pop, .cp-latido { animation: none; }
+  .cp-traza, .cp-error-linea, .cp-mala { animation: none; }
 }
 `;

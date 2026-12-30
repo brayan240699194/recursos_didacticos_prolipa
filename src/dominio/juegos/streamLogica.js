@@ -15,12 +15,6 @@ export function velocidadChat(indiceRonda = 0, reducido = false) {
   return reducido ? v * FACTOR_REDUCIDO : v;
 }
 
-/** Puntos por fijar la correcta: base + rapidez (fracción de tiempo restante) + racha. */
-export function puntosFijado({ restante = 0, racha = 1 } = {}) {
-  const r = Math.min(1, Math.max(0, restante));
-  return 100 + Math.round(100 * r) + Math.min(4, Math.max(0, racha - 1)) * 25;
-}
-
 /** Normaliza las rondas: acepta `preguntas` como alias y `correcta` como índice o como texto de la opción. */
 /**
  * Quita el «Chat,» del inicio de la pregunta (las preguntas de ejemplo lo traen y el juego ya
@@ -50,12 +44,12 @@ export const PLANTILLAS = [
   'obvio {X}',
   '{X} 100%',
   'yo digo {X}',
-  'creo que es {X} 🤔',
+  'creo que es {X}',
   '{X}, fácil',
   'seguro es {X}',
   'respuesta: {X}',
   '{X} sin duda',
-  '{X}!!! 🔥',
+  '{X}, seguro',
   'jaja es {X}',
   'me la sé: {X}',
 ];
@@ -63,51 +57,44 @@ export const PLANTILLAS = [
 export const DISTRACTORES = [
   'jajaja',
   'primer comentario',
-  'saludos desde Quito 👋',
+  'saludos desde Quito',
   'saludos desde Cuenca',
   'holaaa desde Guayaquil',
   'buenas noches, chat',
   'GG',
-  '👀👀👀',
-  '🔥🔥🔥',
-  '😂😂😂',
-  '💯',
   'qué setup tan bonito',
   '¿qué música es esa?',
   'llegué tarde, ¿qué me perdí?',
   'el chat va rapidísimo',
-  '¿alguien más estudiando? 📚',
+  '¿alguien más estudiando?',
   'ni idea jaja',
-  'hmm 🤔',
+  'hmm',
   'la pregunta está difícil',
-  'clipeen eso 🎬',
   '¿a qué hora es el torneo?',
   'saludos a mi prima que está viendo',
   'no sé, pero saludos',
   '¿cuál era la pregunta?',
-  'Nova, ¿me saludas? 🙏',
-  'esas luces 😍',
   'lol',
-  'ayer no pude ver el directo 😭',
+  'ayer no pude ver el directo',
 ];
 
 export const USUARIOS = [
-  { nombre: 'pixel_andino', color: '#67e8f9', insignia: '🎧' },
-  { nombre: 'lunaRex', color: '#fda4af', insignia: '💎' },
-  { nombre: 'kevo.exe', color: '#fcd34d', insignia: '' },
-  { nombre: 'cami_sk8', color: '#93c5fd', insignia: '🛹' },
-  { nombre: 'ZetaMora', color: '#fdba74', insignia: '🧠' },
-  { nombre: 'nachito2011', color: '#86efac', insignia: '🌱' },
-  { nombre: 'vale.draws', color: '#f9a8d4', insignia: '🎨' },
-  { nombre: 'TioByte', color: '#a5f3fc', insignia: '🛰️' },
-  { nombre: 'majo_qtx', color: '#fecaca', insignia: '' },
-  { nombre: 'ElCondorGG', color: '#fde68a', insignia: '🦅' },
-  { nombre: 'sofi.wav', color: '#bae6fd', insignia: '🎵' },
-  { nombre: 'brunoPlay', color: '#fed7aa', insignia: '' },
-  { nombre: 'dani_lof1', color: '#bbf7d0', insignia: '☕' },
-  { nombre: 'Ari404', color: '#e9d5ff', insignia: '🌙' },
-  { nombre: 'mateo.tkd', color: '#99f6e4', insignia: '🥋' },
-  { nombre: 'paula_volcán', color: '#fca5a5', insignia: '🌋' },
+  { nombre: 'pixel_andino', color: '#67e8f9' },
+  { nombre: 'lunaRex', color: '#fda4af' },
+  { nombre: 'kevo.exe', color: '#fcd34d' },
+  { nombre: 'cami_sk8', color: '#93c5fd' },
+  { nombre: 'ZetaMora', color: '#fdba74' },
+  { nombre: 'nachito2011', color: '#86efac' },
+  { nombre: 'vale.draws', color: '#f9a8d4' },
+  { nombre: 'TioByte', color: '#a5f3fc' },
+  { nombre: 'majo_qtx', color: '#fecaca' },
+  { nombre: 'ElCondorGG', color: '#fde68a' },
+  { nombre: 'sofi.wav', color: '#bae6fd' },
+  { nombre: 'brunoPlay', color: '#fed7aa' },
+  { nombre: 'dani_lof1', color: '#bbf7d0' },
+  { nombre: 'Ari404', color: '#e9d5ff' },
+  { nombre: 'mateo.tkd', color: '#99f6e4' },
+  { nombre: 'paula_volcan', color: '#fca5a5' },
 ];
 
 /** Escribe una respuesta con una plantilla. */
@@ -126,9 +113,9 @@ function elegir(lista, aleatorio) {
  * - El resto son distractores sin respuesta.
  * - En el primer bloque (bloque 0) no hay respuestas en las 2 primeras posiciones (tiempo para leer)
  *   y la primera correcta llega entre las posiciones 2 y 6 (siempre hay una oportunidad pronto).
- * Devuelve [{ id, usuario, color, insignia, texto, tipo: 'correcta'|'incorrecta'|'distractor', indice }].
+ * Devuelve [{ id, usuario, color, texto, tipo: 'correcta'|'incorrecta'|'distractor', indice }].
  */
-export function generarBloque(ronda, { aleatorio = Math.random, bloque = 0, idInicial = 0, distractores = [], usuarios = USUARIOS, repCorrecta = 2, nDistractores = 7 } = {}) {
+export function generarBloque(ronda, { aleatorio = Math.random, bloque = 0, idInicial = 0, distractores = [], usuarios = USUARIOS, repCorrecta = 2, nDistractores = 4 } = {}) {
   const incorrectas = ronda.opciones.map((_, k) => k).filter((k) => k !== ronda.correcta);
   const repIncorrecta = incorrectas.length === 1 ? 2 : 1;
   const respuestas = [];
@@ -170,7 +157,7 @@ export function generarBloque(ronda, { aleatorio = Math.random, bloque = 0, idIn
     if (anterior && u.nombre === anterior.nombre) u = usuarios[(usuarios.indexOf(u) + 1) % usuarios.length];
     anterior = u;
     const texto = m.tipo === 'distractor' ? m.texto : escribirRespuesta(ronda.opciones[m.indice], plantilla(m.indice));
-    return { id: idInicial + idx, usuario: u.nombre, color: u.color, insignia: u.insignia, texto, tipo: m.tipo, indice: m.indice };
+    return { id: idInicial + idx, usuario: u.nombre, color: u.color, texto, tipo: m.tipo, indice: m.indice };
   });
 }
 
@@ -180,16 +167,4 @@ export function evaluarFijado(mensaje) {
   if (mensaje.tipo === 'correcta') return 'correcto';
   if (mensaje.tipo === 'incorrecta') return 'falso';
   return 'distractor';
-}
-
-/** Siguiente número de espectadores (paseo aleatorio acotado). */
-export function fluctuarEspectadores(actual, aleatorio = Math.random, impulso = 0) {
-  const delta = Math.round((aleatorio() - 0.45) * 40) + impulso;
-  return Math.max(120, Math.min(99999, actual + delta));
-}
-
-/** Tiempo medio (s, 1 decimal) de una lista de tiempos en segundos. */
-export function tiempoMedio(tiempos = []) {
-  if (!tiempos.length) return 0;
-  return Math.round((tiempos.reduce((a, b) => a + b, 0) / tiempos.length) * 10) / 10;
 }

@@ -413,7 +413,7 @@ export default function CofrePalmas({ actividad, onComplete }) {
 
   if (fase === 'inicio')
     return (
-      <InicioJuego
+      <InicioJuego requiereGesto="ios"
         icono={Music}
         titulo={actividad.titulo || 'Cofre de las palmas'}
         instruccion={

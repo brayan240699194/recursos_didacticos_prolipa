@@ -14,7 +14,8 @@ export const SEGUNDOS_CABEZA = 15; // por ronda
 export const UMBRAL_GIRO = 0.2; // giro (relativo al frente) para marcar un lado
 export const UMBRAL_CENTRO = 0.1; // por debajo de esto se considera «mirando al frente»
 export const SOSTENER_MS = 650; // hay que sostener el giro para confirmar (evita respuestas por accidente)
-const MUESTRAS_FRENTE = 6; // detecciones para saber dónde está «el frente» de cada persona
+export const CALIBRAR_MS = 1000; // mirando al frente este tiempo seguido se calibra dónde está «el frente» de cada persona
+const MUESTRAS_FRENTE = 6; // y con al menos estas detecciones
 
 /**
  * Rondas listas para jugar: pregunta + una respuesta a la izquierda y otra a la derecha.
@@ -46,7 +47,7 @@ export function giroDe(puntos) {
 }
 
 /** Estado del lector de giro (uno por partida). */
-export const crearLectorGiro = () => ({ frente: null, muestras: [], lado: null, desde: 0, centrado: true });
+export const crearLectorGiro = () => ({ frente: null, muestras: [], desdeCalibrar: 0, lado: null, desde: 0, centrado: true });
 
 /** Pide volver a mirar al frente antes de la siguiente respuesta (al cambiar de ronda). */
 export function pedirCentro(lector) {
@@ -57,17 +58,21 @@ export function pedirCentro(lector) {
 /**
  * Procesa una lectura del giro (o null si no hay cara) en el instante `t` (ms). Modifica `lector`.
  * @returns {{ estado: 'sinCara'|'calibrando'|'alCentro'|'listo', lado: 'izq'|'der'|null, progreso: number, posicion: number, elegido: 'izq'|'der'|null }}
+ *   En 'calibrando', `progreso` (0..1) es cuánto falta de CALIBRAR_MS mirando al frente.
  *   posicion: -1 (derecha) … 1 (izquierda) para dibujar el indicador; elegido: lado confirmado en esta lectura.
  */
 export function leerGiro(lector, giro, t) {
   const nada = { lado: null, progreso: 0, posicion: 0, elegido: null };
   if (giro == null || !Number.isFinite(giro)) {
     lector.lado = null;
+    if (lector.frente == null) lector.muestras = []; // calibrar exige mirar al frente de corrido
     return { ...nada, estado: 'sinCara' };
   }
   if (lector.frente == null) {
+    if (!lector.muestras.length) lector.desdeCalibrar = t;
     lector.muestras.push(giro);
-    if (lector.muestras.length < MUESTRAS_FRENTE) return { ...nada, estado: 'calibrando' };
+    const avance = Math.min(1, (t - lector.desdeCalibrar) / CALIBRAR_MS);
+    if (lector.muestras.length < MUESTRAS_FRENTE || avance < 1) return { ...nada, progreso: avance, estado: 'calibrando' };
     const orden = [...lector.muestras].sort((a, b) => a - b);
     lector.frente = orden[Math.floor(orden.length / 2)];
   }

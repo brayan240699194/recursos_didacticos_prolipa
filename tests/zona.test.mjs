@@ -9,14 +9,15 @@ import {
   RADIO_PUERTAS,
   alcanzado,
   asignarEsquinas,
+  centroRefugio,
   dentroDelMapa,
   moverDireccion,
   moverHacia,
   normalizarRondas,
   puntoExpulsion,
-  puntosRefugio,
   radioTormenta,
   refugioEn,
+  refugioTocado,
   refugios,
   sacarDe,
   tiempoMedio,
@@ -110,11 +111,7 @@ test('la expulsión devuelve al personaje hacia el centro y fuera del refugio', 
   }
 });
 
-test('puntos: más por rapidez y por racha', () => {
-  assert.equal(puntosRefugio({ fraccionRestante: 0, racha: 1 }), 100);
-  assert.equal(puntosRefugio({ fraccionRestante: 1, racha: 1 }), 150);
-  assert.ok(puntosRefugio({ fraccionRestante: 0.5, racha: 3 }) > puntosRefugio({ fraccionRestante: 0.5, racha: 1 }));
-  assert.equal(puntosRefugio({ fraccionRestante: 1, racha: 99 }), 300);
+test('tiempo medio', () => {
   assert.equal(tiempoMedio([]), 0);
   assert.equal(tiempoMedio([2, 3]), 2.5);
 });
@@ -124,4 +121,15 @@ test('normaliza datos: alias preguntas, límites de opciones y correcta inválid
   assert.equal(r.length, 2);
   assert.equal(r[0].opciones.length, 4);
   assert.equal(r[1].correcta, 0);
+});
+
+test('tocar un refugio (o cerca de él) elige ese refugio; el centro lleva dentro de él', () => {
+  const r = refugios();
+  const asig = [0, null, 1, 2];
+  assert.equal(refugioTocado(centroRefugio(r[0]), asig), 0);
+  assert.equal(refugioTocado({ x: r[2].x - 8, y: r[2].y + 10 }, asig), 2, 'tolera un toque algo fuera del borde');
+  assert.equal(refugioTocado(centroRefugio(r[1]), asig), -1, 'una esquina sin refugio no cuenta');
+  assert.equal(refugioTocado(centroRefugio(r[3]), asig, [3]), -1, 'un refugio cerrado no cuenta');
+  assert.equal(refugioTocado(CENTRO, asig), -1);
+  for (const q of r) assert.equal(refugioEn(centroRefugio(q), [0, 1, 2, 3]), q.esquina);
 });

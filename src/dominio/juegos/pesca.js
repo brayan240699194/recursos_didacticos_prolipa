@@ -2,25 +2,74 @@
 // Unidades: píxeles lógicos de la escena (viewBox) y segundos.
 
 export const ESCENA = {
-  ancho: 360,
+  ancho: 540,
   alto: 500,
   superficie: 92, // línea del agua
-  anzueloX: 180, // el anzuelo cuelga siempre en el centro
+  anzueloX: 270, // posición horizontal inicial del anzuelo (el estudiante lo mueve)
   anzueloArriba: 112, // punto más alto del recorrido (justo bajo el agua)
   anzueloAbajo: 448, // punto más bajo (sobre la arena)
-  periodoAnzuelo: 7, // s que tarda en bajar y volver a subir
+  margenAnzuelo: 30, // el anzuelo no sale de [margen, ancho - margen]
 };
+
+/**
+ * Escena (mundo) para un área de pantalla con proporción `ratio` = ancho / alto.
+ * - Pantalla ancha (ratio ≥ 1): alto fijo y más ancho (hasta 780): los peces nadan más lejos.
+ * - Pantalla muy ancha y baja (ratio ≥ 1,9: celular en horizontal): también menos alto (400), para que todo se vea más grande.
+ * - Pantalla alta (celular vertical): ancho 400 y más profundidad (hasta 780); los peces se dibujan al 80 % (`escalaPez`)
+ *   y nadan en un recorrido más corto (`margenPez`).
+ * Lo que sobre lo rellena el decorado, que se dibuja más allá de la escena.
+ */
+export function mundoPesca(ratio) {
+  const r = Number.isFinite(ratio) && ratio > 0 ? ratio : ESCENA.ancho / ESCENA.alto;
+  if (r >= 1.9) {
+    const ancho = Math.round(Math.max(ESCENA.ancho, Math.min(780, 400 * r)) / 2) * 2;
+    return { ...ESCENA, ancho, alto: 400, superficie: 72, anzueloX: ancho / 2, anzueloArriba: 92, anzueloAbajo: 348, escalaPez: 0.85, margenPez: MARGEN_PEZ };
+  }
+  if (r >= 1) {
+    const ancho = Math.round(Math.max(ESCENA.ancho, Math.min(780, ESCENA.alto * r)) / 2) * 2;
+    return { ...ESCENA, ancho, anzueloX: ancho / 2, escalaPez: 1, margenPez: MARGEN_PEZ };
+  }
+  const ancho = 400;
+  const alto = Math.round(Math.max(ESCENA.alto, Math.min(780, ancho / r)) / 2) * 2;
+  return { ...ESCENA, ancho, alto, anzueloX: ancho / 2, anzueloAbajo: alto - 52, escalaPez: 0.8, margenPez: 78 };
+}
 
 /** Mitad del ancho/alto de la zona de contacto de un pez (generosa para manos pequeñas). */
 export const CONTACTO = { rx: 64, ry: 34 };
 
-/** Margen horizontal: el centro del pez nunca sale de [margen, ancho - margen]. */
-export const MARGEN_PEZ = 72;
+/**
+ * Zona de toque de un pez (mitad del ancho y del alto, en unidades del mundo). Los peces se dibujan a `escalaPez` y en un
+ * celular el mundo se achica: la zona nunca baja de `MIN_TOQUE_PX` píxeles de pantalla, así un pez pequeño sigue fácil de tocar.
+ * `pxPorUnidad` = píxeles de pantalla por unidad del mundo.
+ */
+export const MIN_TOQUE_PX = { rx: 42, ry: 30 };
+export function radiosToque(escalaPez = 1, pxPorUnidad = 1) {
+  const px = Number.isFinite(pxPorUnidad) && pxPorUnidad > 0 ? pxPorUnidad : 1;
+  return {
+    rx: Math.max(CONTACTO.rx * escalaPez, MIN_TOQUE_PX.rx / px),
+    ry: Math.max(CONTACTO.ry * escalaPez, MIN_TOQUE_PX.ry / px),
+  };
+}
 
-/** Profundidad del anzuelo: baja y sube con suavidad (coseno), empezando arriba en t = 0. */
-export function anzueloY(t, escena = ESCENA) {
-  const { anzueloArriba: a, anzueloAbajo: b, periodoAnzuelo: p } = escena;
-  return a + ((b - a) * (1 - Math.cos((2 * Math.PI * t) / p))) / 2;
+/** Margen horizontal: el centro del pez nunca sale de [margen, ancho - margen]. */
+export const MARGEN_PEZ = 100;
+
+/** Posición inicial del anzuelo: centrado y a media profundidad. */
+export function anzueloInicial(escena = ESCENA) {
+  return { x: escena.anzueloX, y: Math.round((escena.anzueloArriba + escena.anzueloAbajo) / 2) };
+}
+
+/** El estudiante mueve el anzuelo: se mantiene dentro del agua y de los bordes de la escena. */
+export function limitarAnzuelo(p, escena = ESCENA) {
+  const x = Math.max(escena.margenAnzuelo, Math.min(escena.ancho - escena.margenAnzuelo, Number.isFinite(p.x) ? p.x : escena.anzueloX));
+  const y = Math.max(escena.anzueloArriba, Math.min(escena.anzueloAbajo, Number.isFinite(p.y) ? p.y : escena.anzueloArriba));
+  return { x, y };
+}
+
+/** El anzuelo sigue al dedo o al mouse con suavidad (vuelo rápido pero sin saltos). `dt` en segundos. */
+export function acercarAnzuelo(actual, objetivo, dt, rapidez = 18) {
+  const k = 1 - Math.exp(-Math.max(0, dt) * rapidez);
+  return { x: actual.x + (objetivo.x - actual.x) * k, y: actual.y + (objetivo.y - actual.y) * k };
 }
 
 /** Profundidad (y) de los carriles de `n` peces: más juntos cuando hay pocos, siempre al alcance del anzuelo. */
@@ -33,7 +82,10 @@ export function carriles(n, escena = ESCENA) {
   return Array.from({ length: k }, (_, i) => Math.round(arriba + ((abajo - arriba) * i) / (k - 1)));
 }
 
-const PERIODOS = [10, 12.5, 15, 17.5]; // s por ida y vuelta: velocidades tranquilas y distintas
+// s por ida y vuelta: velocidades tranquilas y distintas. Se escalan con el ancho para que la velocidad en pantalla
+// no se dispare con la escena más ancha.
+const ESCALA_NADO = 1.15; // recorrido más largo (340 en vez de 216): un poco más rápido, pero siempre tranquilo
+const PERIODOS = [10, 12.5, 15, 17.5].map((p) => p * ESCALA_NADO);
 
 /**
  * Crea los parámetros de `n` peces (uno por carril). `aleatorio` permite pruebas deterministas.
@@ -52,8 +104,8 @@ export function crearPeces(n, aleatorio = Math.random, escena = ESCENA) {
     periodo: periodos[i % periodos.length],
     // fases repartidas (+ algo de azar) para que no naden todos juntos
     fase: ((i / ys.length) + aleatorio() * 0.25) * 2 * Math.PI,
-    min: MARGEN_PEZ,
-    max: escena.ancho - MARGEN_PEZ,
+    min: escena.margenPez ?? MARGEN_PEZ,
+    max: escena.ancho - (escena.margenPez ?? MARGEN_PEZ),
     balanceo: aleatorio() * 2 * Math.PI,
   }));
 }
@@ -93,11 +145,6 @@ export function pezEnAnzuelo(anzuelo, posiciones, radios = CONTACTO) {
     }
   });
   return mejor;
-}
-
-/** Puntos por pez correcto: 10 base, la racha multiplica (×1, ×1.5, ×2… hasta ×3). */
-export function puntosPesca(racha) {
-  return Math.round(10 * Math.min(3, 1 + (Math.max(1, racha) - 1) * 0.5));
 }
 
 /** Suavizado de entrada-salida (0..1 → 0..1). */

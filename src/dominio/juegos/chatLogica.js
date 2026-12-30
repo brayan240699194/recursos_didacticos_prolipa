@@ -3,16 +3,17 @@
 export const SEGUNDOS_CHAT = 15; // tiempo para responder antes de que el contacto se desconecte
 export const VIDAS_CHAT = 3;
 
-export const PERSONAJE_DEFECTO = { nombre: 'Sofi', avatar: '🦊', color: '#7c3aed' };
+// `avatar` solo trae algo si el docente escribió un emoji; vacío = el juego muestra la inicial del nombre.
+export const PERSONAJE_DEFECTO = { nombre: 'Sofi', avatar: '', color: '#4338ca' };
 
 /** Primeros mensajes urgentes cuando la ronda no trae `contexto`. */
 export const APERTURAS = [
-  '¡Ayuda! Estoy atascada con la tarea 😰',
-  'Oye, ¿me echas una mano? Es urgente 🙏',
-  'Tengo prueba en 10 minutos y me surgió esta duda 😱',
-  'En el grupo no nos ponemos de acuerdo… ¿quién tiene razón? 🤔',
-  'Perdón por escribir tanto, pero esta no me sale 😅',
-  'Necesito tu cerebro un segundo 🧠⚡',
+  '¡Ayuda! Estoy atascada con la tarea.',
+  'Oye, ¿me echas una mano? Es urgente.',
+  'Tengo prueba en 10 minutos y me surgió esta duda.',
+  'En el grupo no nos ponemos de acuerdo… ¿quién tiene razón?',
+  'Perdón por escribir tanto, pero esta no me sale.',
+  'Necesito tu ayuda un segundo.',
 ];
 
 /** Rondas de la actividad (acepta `preguntas` como alias) y descarta las mal formadas. */
@@ -47,15 +48,6 @@ export function mensajesDeRonda(ronda, indice) {
 export function retrasoEscritura(texto = '', reducido = false) {
   if (reducido) return 250;
   return Math.round(Math.min(1700, Math.max(550, 380 + texto.length * 22)));
-}
-
-/** Puntos de una respuesta correcta: base + bonus por rapidez (fracción de tiempo restante) + racha. */
-export function puntosChat({ fraccion = 0, racha = 1, primerIntento = true }) {
-  const f = Math.max(0, Math.min(1, fraccion));
-  const base = primerIntento ? 100 : 50;
-  const rapidez = Math.round(f * 60);
-  const bonoRacha = Math.min(Math.max(racha - 1, 0), 5) * 15;
-  return base + rapidez + bonoRacha;
 }
 
 /** "HH:MM" con dos dígitos. */

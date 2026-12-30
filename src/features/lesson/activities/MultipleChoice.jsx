@@ -1,110 +1,123 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { ListChecks } from 'lucide-react';
-import Boton from '../../../ui/componentes/Boton.jsx';
-import { BotonEscuchar, Retroalimentacion } from '../../../ui/componentes/Comunes.jsx';
-import Confetti from '../../../ui/componentes/Confetti.jsx';
+import { lazy, Suspense, useMemo, useState } from 'react';
+import { Check, ListChecks, X } from 'lucide-react';
+import { BotonEscuchar } from '../../../ui/componentes/Comunes.jsx';
 import { sonar } from '../../../ui/sonido.js';
-import { AvanceAuto, FinJuego, InicioJuego, Marcador } from '../../games/comun.jsx';
-import { AvisoJuego, AyudasJuego, BarraBonus, EstilosArcade, PuntosFlotantes, enBoton, esTactil, prefiereReducido, useTeclado, vibrar } from './arcade.jsx';
-import { OBJETIVO_RAPIDEZ, letraOpcion, mediaSegundos, puntosAcierto, teclaAOpcion, vidasDe } from '../../../dominio/lecciones/arcadeLogica.js';
+import { AvanceAuto, FinJuego, InicioJuego } from '../../games/comun.jsx';
+import { CSS_ESTANDAR, FilaEstandar } from '../../games/Estandar.jsx';
+import { enBoton, esTactil, useTeclado, vibrar } from './arcade.jsx';
+import { letraOpcion, teclaAOpcion, vidasDe } from '../../../dominio/lecciones/arcadeLogica.js';
+import { animoPorSeguidas, seguidasTras } from '../../../dominio/comun/animo.js';
 const TestVision = lazy(() => import('../../camara/TestVision.jsx'));
-import TutorAyuda, { SelectorTutor, useTutorActivo } from './Tutor.jsx';
 
-// Color de la insignia de cada opción (tonos 600: no se invierten en modo oscuro; texto blanco ≥ 4.5:1).
-const COLORES = ['bg-violet-600', 'bg-blue-600', 'bg-pink-600', 'bg-slate-600'];
-
-// Estilo infantil de «Opción múltiple» (índigo + amarillo): cinta de la pregunta, respuestas de colores que se hunden.
+// «Opción múltiple» sobrio, a todo el alto y ancho: una línea de progreso, la pregunta en una franja azul Prolipa y las respuestas
+// como botones grandes (≥ 44 px). Cada opción lleva su letra y una forma geométrica además del color, para no depender solo del color.
+// Los estilos viajan con `Preguntas` porque también la usan lectura, escucha y test de visión (por eso todo cuelga de `.omq`).
 const ESTILOS_OM = `
-.tarjeta.ki-om, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-om { background: linear-gradient(160deg, #e0e7ff 0%, #fef9c3 60%, #eef2ff 100%) !important; border: 2px solid #a5b4fc !important; }
-:root.oscuro .tarjeta.ki-om, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-om { background: linear-gradient(160deg, #161a3a 0%, #211d36 60%, #14162a 100%) !important; border-color: #3730a3 !important; }
-.ki-om span.tabular-nums.font-extrabold { background: #fff; color: #3730a3; box-shadow: inset 0 0 0 2px #c7d2fe; border-radius: 999px; padding: .05rem .6rem; font-weight: 900; }
-.ki-om .chip { background: #fff; color: #3730a3; box-shadow: inset 0 0 0 2px #c7d2fe; font-weight: 900; }
-.ki-om .ki-om-preg { align-items: center; background: #4f46e5; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #3730a3; padding: .6rem .8rem; }
-.ki-om .ki-om-preg p { color: #fff; }
-.ki-om .ki-om-preg button { background: #fff; color: #4f46e5; border-color: transparent; }
-.ki-om .ki-om-op { --k: #ef4444; border: 2px solid var(--k); background: color-mix(in srgb, var(--k) 14%, var(--color-superficie)); color: var(--color-tinta); font-weight: 800; box-shadow: 0 9px 20px -7px color-mix(in srgb, var(--k) 75%, #000); transition: transform .12s, box-shadow .12s, opacity .2s; }
-.ki-om .ki-om-op:nth-child(4n+2) { --k: #3b82f6; } .ki-om .ki-om-op:nth-child(4n+3) { --k: #22c55e; } .ki-om .ki-om-op:nth-child(4n+4) { --k: #f59e0b; }
-.ki-om .ki-om-op > span:first-child { background: var(--k); box-shadow: 0 2px 0 color-mix(in srgb, var(--k) 70%, #000); }
-.ki-om .ki-om-op:not(:disabled):hover { transform: translateY(-3px); background: color-mix(in srgb, var(--k) 24%, var(--color-superficie)); }
-.ki-om .ki-om-op:not(:disabled):active { transform: translateY(4px); box-shadow: none; }
-.ki-om .ki-om-op.ki-ok { --k: #16a34a; background: #15803d; border-color: #15803d; color: #fff; box-shadow: 0 9px 20px -7px #15803d; opacity: 1; }
-.ki-om .ki-om-op.ki-mal { --k: #e11d48; background: #ffe4e6; border-color: #e11d48; color: #881337; }
-:root.oscuro .ki-om .ki-om-op.ki-mal { background: #4c0519; color: #fecdd3; }
-.ki-om .ki-om-op.ki-apagada { opacity: .4; box-shadow: none; }
-@keyframes om-pop { from { opacity: 0; transform: scale(.8) translateY(12px); } 70% { opacity: 1; transform: scale(1.04); } }
-@keyframes om-baja { from { opacity: 0; transform: translateY(-14px) scale(.97); } }
-.ki-om .ki-om-op.arc-entra:not(.ki-ok, .ki-mal) { animation: om-pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
-.ki-om .ki-om-preg.arc-entra { animation: om-baja .45s cubic-bezier(.34,1.56,.64,1) backwards; }
-@media (max-width: 640px) { .modo-juego > .tarjeta.ki-om { padding: .5rem; border-width: 2px !important; } }
-@media (prefers-reduced-motion: reduce) { .ki-om .ki-om-op.arc-entra, .ki-om .ki-om-preg.arc-entra { animation: none; } }
+.tarjeta.ki-om, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-om { display: flex; flex-direction: column; padding: clamp(.5rem, 1.6vmin, 1rem); background: #f6f9ff !important; border: 0 !important; box-shadow: none; max-width: none; }
+.ajuste-caja > .modo-juego > .tarjeta.ki-om { height: 100%; min-height: 0; }
+:root.oscuro .tarjeta.ki-om, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-om { background: #171b24 !important; }
+.omq { --std-color: #1d4ed8; --omq-azul: #1d4ed8; --omq-azul2: #1e3a8a; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: .65rem; width: 100%; }
+.omq-preg { flex: none; min-height: 4.25rem; padding: .5rem .75rem .5rem .5rem; border-radius: 1.1rem; }
+.omq-preg h2 { font-size: clamp(1.15rem, 2.2vmin + .75rem, 2rem); line-height: 1.25; overflow-wrap: anywhere; text-wrap: auto; }
+.omq-ops { flex: 1 1 0; min-height: 0; display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(3.5rem, 9rem); align-content: center; }
+.omq-op { --k: #4f46e5; position: relative; display: flex; align-items: center; gap: .65rem; min-width: 0; padding: .4rem .9rem .4rem .5rem; text-align: left; font-weight: 700; font-size: clamp(1rem, 1.6vmin + .65rem, 1.5rem); line-height: 1.2; color: var(--color-tinta); background: var(--color-superficie); border: 2px solid var(--color-borde); border-radius: 1rem; cursor: pointer; transition: border-color .12s, background-color .15s, opacity .15s; -webkit-tap-highlight-color: transparent; }
+.omq-op:nth-child(4n+2) { --k: #0f766e; } .omq-op:nth-child(4n+3) { --k: #c2410c; } .omq-op:nth-child(4n+4) { --k: #be185d; }
+.omq-op:not(:disabled):hover { border-color: var(--k); }
+.omq-op:not(:disabled):active { background: color-mix(in srgb, var(--k) 10%, var(--color-superficie)); }
+.omq-op:focus-visible { outline: 3px solid var(--omq-azul); outline-offset: 2px; }
+.omq-op:disabled { cursor: default; }
+.omq-op > .omq-letra { flex: none; display: grid; place-items: center; width: clamp(2.2rem, 5.2vmin, 2.9rem); aspect-ratio: 1; border-radius: .8rem; background: var(--k); color: #fff; font-weight: 900; font-size: 1.05rem; }
+.omq-op > .omq-forma { flex: none; width: 1.15rem; height: 1.15rem; color: var(--k); }
+.omq-op > .omq-texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.omq-op.omq-bien { background: #047857; border-color: #047857; color: #fff; opacity: 1; }
+.omq-op.omq-bien > .omq-letra { background: #fff; color: #047857; }
+.omq-op.omq-bien > .omq-forma { color: #fff; }
+.omq-op.omq-mala { background: #fff1f2; border-color: #e11d48; color: #881337; }
+.omq-op.omq-mala > .omq-letra { background: #e11d48; }
+.omq-op.omq-mala > .omq-forma { color: #e11d48; }
+:root.oscuro .omq-op.omq-mala { background: #3a0f1c; color: #fecdd3; }
+.omq-op.omq-revela { border: 3px solid #059669; background: color-mix(in srgb, #059669 8%, var(--color-superficie)); opacity: 1; animation: omq-pulso 1.1s ease-in-out 2; }
+.omq-op.omq-revela > .omq-letra { background: #059669; }
+.omq-op.omq-revela > .omq-forma { color: #059669; }
+.omq-op.omq-apagada { opacity: .45; }
+.omq-pie { flex: none; min-height: 2.75rem; display: flex; flex-direction: column; justify-content: flex-end; }
+.omq-fb { display: flex; flex-direction: column; gap: .1rem; padding: .45rem .8rem; border-radius: .9rem; font-weight: 800; line-height: 1.25; }
+.omq-fb small { font-weight: 600; font-size: .9rem; opacity: .9; }
+.omq-fb.omq-si { background: #d1fae5; color: #065f46; }
+.omq-fb.omq-no { background: #ffe4e6; color: #881337; }
+:root.oscuro .omq-fb.omq-si { background: #0b2a20; color: #a7f3d0; } :root.oscuro .omq-fb.omq-no { background: #3a0f1c; color: #fecdd3; }
+.omq-pie .avance-auto { padding-block: .45rem 0; }
+.omq-pie .avance-auto-barra { height: .3rem; box-shadow: none; }
+@keyframes omq-tiembla { 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+@keyframes omq-pulso { 50% { box-shadow: 0 0 0 5px rgb(5 150 105 / .28); } }
+.omq-op.omq-mala { animation: omq-tiembla .35s ease-in-out; }
+@media (min-width: 640px) and (min-height: 521px) {
+  .omq { gap: .9rem; }
+  .omq-ops { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(4.5rem, 7rem); gap: .75rem; }
+}
+/* Pantalla horizontal (celular, tableta o PC): la pregunta a la izquierda y las respuestas a la derecha, a todo el alto y el ancho. */
+@media (orientation: landscape) and (min-width: 700px) {
+  .tarjeta.ki-om { padding: clamp(.4rem, 1.6vh, 1rem) clamp(.6rem, 1.8vw, 1.5rem); }
+  .omq { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "cab cab" "preg ops" "pie ops"; gap: clamp(.4rem, 1.8vh, 1rem) clamp(.75rem, 2vw, 1.75rem); }
+  .omq .std-fila { grid-area: cab; } .omq-preg { grid-area: preg; min-height: 0; align-self: stretch; padding: clamp(.75rem, 3vh, 2rem) clamp(.9rem, 2.4vw, 2.2rem); }
+  .omq-ops { grid-area: ops; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(2.75rem, 7.5rem); align-content: center; gap: clamp(.3rem, 1.6vh, .9rem); }
+  .omq-pie { grid-area: pie; min-height: 2.4rem; }
+  .omq-preg h2 { font-size: clamp(1rem, 4.4vh, 2.4rem); } .omq-op { font-size: clamp(.95rem, 3.6vh, 1.6rem); padding-block: .2rem; } .omq-op > .omq-letra { width: clamp(1.85rem, 6.4vh, 3rem); border-radius: .6rem; font-size: clamp(.95rem, 3vh, 1.4rem); }
+}
+@media (prefers-reduced-motion: reduce) { .omq-op { animation: none !important; transition: none; } }
 `;
 
+/** Forma geométrica de la opción k (triángulo, rombo, círculo, cuadrado): acompaña al color para distinguir las opciones sin depender de él. */
+const FORMAS = [
+  <polygon key="t" points="10,2.5 18,17 2,17" />,
+  <polygon key="r" points="10,1.5 18.5,10 10,18.5 1.5,10" />,
+  <circle key="c" cx="10" cy="10" r="8" />,
+  <rect key="q" x="2.5" y="2.5" width="15" height="15" rx="1.5" />,
+];
+function Forma({ k }) {
+  return (
+    <svg className="omq-forma" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" focusable="false">
+      {FORMAS[k % FORMAS.length]}
+    </svg>
+  );
+}
+
 /**
- * Preguntas de opción múltiple con retroalimentación inmediata, puntos, racha y (opcional) vidas.
+ * Preguntas de opción múltiple con retroalimentación inmediata y (opcional) vidas. La nota es solo aciertos/total.
  * Se usa sola (tipo "opcion-multiple") o embebida en lectura, escucha y simuladores.
- * onFin({ aciertos, total, detalle: [{ pregunta, elegida, correcta }], puntos, mejorRacha, sinVidas, tiempoMedio })
- * Tocar una opción responde (también teclas 1-4 / A-D); Enter o «Continuar» pasa a la siguiente.
+ * onFin({ aciertos, total, detalle: [{ pregunta, elegida, correcta }], sinVidas })
+ * Tocar una opción responde (también teclas 1-4 / A-D); Enter o la barra de avance pasan a la siguiente.
+ * Tras un fallo, la opción correcta queda marcada con borde verde; la franja de resultado solo trae la explicación del docente.
+ * Al acertar 3 seguidas la franja dice una frase corta de ánimo (el conteo es interno y no se muestra).
+ * La ayuda de cómo se responde y las teclas viven en la portada (o en la franja «Cómo se responde» de la plataforma), no aquí.
  */
-export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = null, tutor = true }) {
-  const tactil = useMemo(esTactil, []);
-  const reducido = useMemo(prefiereReducido, []);
+export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = null }) {
   const [i, setI] = useState(0);
   const [eleccion, setEleccion] = useState(null);
   const [verificado, setVerificado] = useState(false);
   const [detalle, setDetalle] = useState([]);
-  const [puntos, setPuntos] = useState(0);
-  const [racha, setRacha] = useState(0);
-  const [mejorRacha, setMejorRacha] = useState(0);
   const [vidas, setVidas] = useState(maxVidas);
-  const [ganados, setGanados] = useState(0);
-  const [aviso, setAviso] = useState(null);
-  const [confeti, setConfeti] = useState(0);
-  const [tutorElegido, setConTutor] = useTutorActivo();
-  // El docente puede apagar el patito en la actividad (`tutor: false`); si no, elige el estudiante.
-  const conTutor = tutor && tutorElegido;
-  // Tras responder, lleva la retroalimentación al centro para que se vea el botón «Continuar».
-  const zonaRespuesta = useRef(null);
-  useEffect(() => {
-    if (!verificado || !conTutor) return;
-    const t = setTimeout(() => zonaRespuesta.current?.scrollIntoView({ block: 'center', behavior: prefiereReducido() ? 'auto' : 'smooth' }), 80);
-    return () => clearTimeout(t);
-  }, [verificado, conTutor]);
-  const inicio = useRef(performance.now());
-  const tiempos = useRef([]);
+  const [seguidas, setSeguidas] = useState(0);
   const p = preguntas[i];
   const correcta = eleccion === p.correcta;
   const conVidas = maxVidas != null;
   const sinVidas = conVidas && vidas <= 0;
+  const animo = verificado && correcta ? animoPorSeguidas(seguidas) : '';
 
   const responder = (k) => {
     if (verificado || k == null || k < 0 || k >= p.opciones.length) return;
-    const ms = performance.now() - inicio.current;
     const ok = k === p.correcta;
     setEleccion(k);
     setVerificado(true);
+    setSeguidas((s) => seguidasTras(s, ok));
     setDetalle((d) => [...d, { pregunta: p.pregunta, elegida: p.opciones[k], correcta: ok }]);
     if (ok) {
-      const nueva = racha + 1;
-      const pts = puntosAcierto({ ms, racha: nueva });
-      tiempos.current.push(ms);
-      setRacha(nueva);
-      setMejorRacha((m) => Math.max(m, nueva));
-      setPuntos((x) => x + pts);
-      setGanados(pts);
-      if (nueva % 3 === 0 || i + 1 === preguntas.length) setConfeti((c) => c + 1);
-      sonar(nueva > 2 ? 'racha' : 'correcto');
+      sonar('correcto');
       vibrar([30, 30, 60]);
-      setAviso({ tipo: 'ok', texto: `¡Correcto!${nueva > 1 ? ` · racha de ${nueva}` : ''}` });
     } else {
-      setRacha(0);
-      setGanados(0);
       sonar('incorrecto');
       vibrar([100, 50, 100]);
-      if (conVidas) {
-        const v = vidas - 1;
-        setVidas(v);
-        setAviso({ tipo: 'mal', texto: v <= 0 ? '¡Se acabaron las vidas!' : '¡Casi! Sigue intentando 💪' });
-      } else setAviso({ tipo: 'mal', texto: '¡Casi! ¡La próxima sale! 💪' });
+      if (conVidas) setVidas((v) => v - 1);
     }
   };
 
@@ -115,19 +128,13 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
         aciertos: detalle.filter((d) => d.correcta).length,
         total: preguntas.length,
         detalle,
-        puntos,
-        mejorRacha,
         sinVidas,
-        tiempoMedio: mediaSegundos(tiempos.current),
       });
       return;
     }
     setI(i + 1);
     setEleccion(null);
     setVerificado(false);
-    setAviso(null);
-    setGanados(0);
-    inicio.current = performance.now();
   };
 
   useTeclado((e) => {
@@ -144,47 +151,34 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
   });
 
   const maxTeclas = Math.min(p.opciones.length, 9);
+  const titulo = correcta ? animo || '¡Correcto!' : sinVidas ? 'Sin vidas' : '';
+  const explicacion = p.explicacion || '';
 
   return (
-    <div>
-      <EstilosArcade />
-      <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={conVidas ? vidas : null} maxVidas={maxVidas || 3} combo={racha} progreso={`${i + 1}/${preguntas.length}`} />
-      {preguntas.length <= 20 && (
-        <ol className="mb-3 flex flex-wrap gap-1.5" aria-label="Progreso de preguntas">
-          {preguntas.map((_, k) => {
-            const d = detalle[k];
-            return (
-              <li
-                key={k}
-                className={`h-2 flex-1 rounded-full transition-colors ${d ? (d.correcta ? 'bg-emerald-500' : 'bg-rose-500') : k === i ? 'bg-marca-400' : 'bg-slate-200'}`}
-                aria-label={`Pregunta ${k + 1}: ${d ? (d.correcta ? 'correcta' : 'incorrecta') : k === i ? 'actual' : 'pendiente'}`}
-              />
-            );
-          })}
-        </ol>
-      )}
-      <BarraBonus duracion={OBJETIVO_RAPIDEZ} reinicio={i} activo={!verificado} reducido={reducido} />
-      {tutor && <SelectorTutor activo={conTutor} onChange={setConTutor} />}
-      {conTutor && <TutorAyuda pregunta={p} eleccion={eleccion} verificado={verificado} lang={lang} />}
+    <div className="omq">
+      <style>{CSS_ESTANDAR}</style>
+      <style>{ESTILOS_OM}</style>
 
-      <div key={`p-${i}`} className="ki-om-preg arc-entra mb-4 flex items-start gap-2">
-        <BotonEscuchar texto={`${p.pregunta}. ${p.opciones.join('. ')}`} lang={lang} etiqueta="Escuchar pregunta" />
-        <p className="text-xl leading-snug font-bold sm:text-2xl">
+      <FilaEstandar hechas={i} total={preguntas.length} vidas={conVidas ? Math.max(0, vidas) : undefined} maxVidas={maxVidas ?? undefined} />
+
+      <div key={`p-${i}`} className="std-pregunta omq-preg">
+        <BotonEscuchar texto={`${p.pregunta}. ${p.opciones.join('. ')}`} lang={lang} etiqueta="Escuchar pregunta" className="std-oir" />
+        <h2>
           <span className="sr-only">
             Pregunta {i + 1} de {preguntas.length}:{' '}
           </span>
           {p.pregunta}
-        </p>
+        </h2>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label={`Opciones: ${p.pregunta}`}>
+      <div className="omq-ops" role="group" aria-label={`Opciones: ${p.pregunta}`}>
         {p.opciones.map((op, k) => {
-          // `ki-…`: marcas para el tema infantil (solo tienen estilo dentro de `.ki-om`, la tarjeta de «Opción múltiple»).
-          let estilo = 'ki-om-op border-borde bg-superficie hover:border-marca-400 hover:bg-marca-50 active:scale-[.98]';
-          if (verificado && k === p.correcta) estilo = `ki-om-op ki-ok border-emerald-500 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-300 ${eleccion === k ? 'arc-acierto' : ''}`;
-          else if (verificado && eleccion === k) estilo = 'ki-om-op ki-mal arc-tiembla border-rose-500 bg-rose-50 text-rose-900';
-          else if (verificado) estilo = 'ki-om-op ki-apagada border-borde bg-superficie opacity-60';
+          const esCorrecta = k === p.correcta;
+          const esElegida = eleccion === k;
+          let estado = '';
+          if (verificado && esCorrecta) estado = correcta ? 'omq-bien' : 'omq-revela';
+          else if (verificado && esElegida) estado = 'omq-mala';
+          else if (verificado) estado = 'omq-apagada';
           return (
             <button
               key={`${i}-${k}`}
@@ -192,43 +186,36 @@ export function Preguntas({ preguntas, onFin, lang = 'es-EC', vidas: maxVidas = 
               disabled={verificado}
               onClick={() => responder(k)}
               aria-keyshortcuts={k < maxTeclas ? `${k + 1} ${letraOpcion(k)}` : undefined}
-              aria-label={`${letraOpcion(k)}: ${op}${verificado && k === p.correcta ? ' (respuesta correcta)' : ''}${verificado && eleccion === k && !correcta ? ' (tu respuesta)' : ''}`}
-              className={`arc-boton arc-entra relative flex min-h-16 items-center gap-3 rounded-2xl border-2 border-b-4 p-4 text-left text-lg font-semibold transition disabled:cursor-default ${estilo}`}
-              style={{ animationDelay: reducido ? undefined : `${k * 50}ms` }}
+              aria-label={`${letraOpcion(k)}: ${op}${verificado && esCorrecta ? ' (respuesta correcta)' : ''}${verificado && esElegida && !correcta ? ' (tu respuesta)' : ''}`}
+              className={`omq-op ${estado}`}
             >
-              <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl text-base font-black text-[#ffffff] ${COLORES[k % COLORES.length]}`} aria-hidden="true">
-                {verificado && k === p.correcta ? '✓' : verificado && eleccion === k ? '✗' : letraOpcion(k)}
+              <span className="omq-letra" aria-hidden="true">
+                {verificado && esCorrecta ? <Check className="size-5" strokeWidth={3} /> : verificado && esElegida ? <X className="size-5" strokeWidth={3} /> : letraOpcion(k)}
               </span>
-              <span className="flex-1 break-words">{op}</span>
-              {!tactil && !verificado && k < maxTeclas && (
-                <kbd className="hidden rounded-md border border-borde px-1.5 text-xs font-bold text-suave sm:inline" aria-hidden="true">
-                  {k + 1}
-                </kbd>
-              )}
-              {verificado && eleccion === k && correcta && <PuntosFlotantes key={`g-${i}`} texto="¡Bien!" />}
+              <Forma k={k} />
+              <span className="omq-texto">{op}</span>
             </button>
           );
         })}
       </div>
 
-      <div ref={zonaRespuesta} className="scroll-mb-8">
-      {verificado ? (
-        <Retroalimentacion
-          tipo={correcta ? 'ok' : 'error'}
-          titulo={correcta ? aviso?.texto || '¡Correcto!' : `La respuesta era: ${p.opciones[p.correcta]}`}
-          accion={
-            <AvanceAuto ultima={sinVidas || i + 1 >= preguntas.length} ms={correcta ? 2400 : 3800} onAvanzar={siguiente} />
-          }
-        >
-          {!correcta && aviso?.texto && <p className="font-black">{aviso.texto}</p>}
-          {p.explicacion && <p>{p.explicacion}</p>}
-        </Retroalimentacion>
-      ) : (
-        <AvisoJuego aviso={null} porDefecto={tactil ? 'Toca la respuesta correcta.' : 'Haz clic en la respuesta o usa las teclas.'} />
-      )}
+      <div className="omq-pie">
+        {verificado && (
+          <>
+            {titulo || explicacion ? (
+              <div role="status" aria-live="assertive" className={`omq-fb ${correcta ? 'omq-si' : 'omq-no'}`}>
+                {titulo && <span>{titulo}</span>}
+                {explicacion && <small>{explicacion}</small>}
+              </div>
+            ) : (
+              <p role="status" aria-live="assertive" className="sr-only">
+                Incorrecta. La respuesta correcta es {p.opciones[p.correcta]}.
+              </p>
+            )}
+            <AvanceAuto ultima={sinVidas || i + 1 >= preguntas.length} ms={correcta ? 2000 : 3000} onAvanzar={siguiente} />
+          </>
+        )}
       </div>
-      <AyudasJuego racha={racha} tactil={tactil} teclas={verificado ? 'Enter para continuar' : `Teclas 1-${maxTeclas} o A-${letraOpcion(maxTeclas - 1)}`} />
-
     </div>
   );
 }
@@ -253,14 +240,16 @@ function PreguntasArcade({ actividad, onComplete }) {
 
   if (!preguntas.length) return <p className="tarjeta text-center font-bold">Esta actividad no tiene preguntas configuradas.</p>;
 
+  const maxOp = Math.min(4, Math.max(2, ...preguntas.map((q) => q.opciones?.length || 0)));
+
   if (fase === 'inicio')
     return (
       <InicioJuego
         icono={ListChecks}
         titulo={actividad.titulo || 'Preguntas'}
-        instruccion={actividad.instruccion || 'Lee cada pregunta y toca la respuesta correcta. ¡Responde rápido para ganar más puntos!'}
+        instruccion={actividad.instruccion || 'Lee cada pregunta y toca la respuesta correcta.'}
         color="#4f46e5"
-        reglas={[maxVidas ? `${maxVidas} vidas` : 'Sin vidas', `${preguntas.length} preguntas`, 'Rápido y en racha = más puntos', ...(tactil ? [] : ['Teclas 1-4 / A-D'])]}
+        reglas={[maxVidas ? `${maxVidas} vidas` : 'Sin vidas', `${preguntas.length} preguntas`, ...(tactil ? [] : [`Teclas 1-${maxOp} o A-${letraOpcion(maxOp - 1)} · Enter pasa a la siguiente`])]}
         onJugar={() => setFase('juego')}
       />
     );
@@ -270,8 +259,7 @@ function PreguntasArcade({ actividad, onComplete }) {
       <FinJuego
         aciertos={res.aciertos}
         total={res.total}
-        puntos={res.puntos}
-        mensaje={res.sinVidas ? 'Te quedaste sin vidas' : res.mejorRacha > 2 ? `¡Racha máxima de ${res.mejorRacha}!` : undefined}
+        mensaje={res.sinVidas ? 'Te quedaste sin vidas' : undefined}
         onRepetir={() => {
           setRes(null);
           setPartida((n) => n + 1);
@@ -281,7 +269,7 @@ function PreguntasArcade({ actividad, onComplete }) {
           onComplete({
             aciertos: res.aciertos,
             total: res.total,
-            detalle: { preguntas: res.detalle, puntos: res.puntos, mejorRacha: res.mejorRacha, sinVidas: res.sinVidas, tiempoMedio: res.tiempoMedio },
+            detalle: { preguntas: res.detalle, sinVidas: res.sinVidas },
           })
         }
       />
@@ -289,9 +277,7 @@ function PreguntasArcade({ actividad, onComplete }) {
 
   return (
     <div className="tarjeta ki-om">
-      <style>{ESTILOS_OM}</style>
       <Preguntas
-        tutor={actividad.tutor !== false}
         key={partida}
         preguntas={preguntas}
         lang={actividad.idioma}

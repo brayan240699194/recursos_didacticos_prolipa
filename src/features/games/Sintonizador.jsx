@@ -1,41 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGesture } from '@use-gesture/react';
-import { ChevronLeft, ChevronRight, Flame, Hand, Keyboard, Radio } from 'lucide-react';
-import Boton from '../../ui/componentes/Boton.jsx';
-import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
-import Confetti from '../../ui/componentes/Confetti.jsx';
+import { Check, ChevronLeft, ChevronRight, Radio, X } from 'lucide-react';
 import { sonar } from '../../ui/sonido.js';
-import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { FinJuego, InicioJuego } from './comun.jsx';
+import { Aviso, Cabecera, MarcoSensor, esTactil, iniciarBucle, mensajeAcierto, reducirMovimiento, vibrar } from './SensorUI.jsx';
 import { DIAL, anguloDesde, deltaAngulo, frecuenciaDe, girarDial, posicionesEmisoras, senal, volumenRuido } from '../../dominio/juegos/dial.js';
-import { mezclar } from '../../dominio/comun/utilidades.js';
+import { limitar, mezclar } from '../../dominio/comun/utilidades.js';
+import { seguidasTras } from '../../dominio/comun/animo.js';
+import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 
 // Sintoniza la radio (dial, 1.º de Básica)
 // Cada opción es una «emisora» escondida en el dial. El niño gira la perilla con el dedo (arrastre circular),
-// con las flechas/rueda del ratón o con los botones ◀ ▶. Cerca de una emisora el ruido estático baja y la
-// onda se vuelve limpia; sintonizada, la pantalla muestra su texto. «📻 ¡Sintonizar!» confirma la respuesta.
+// con las flechas/rueda del ratón o con los botones de flecha; también puede tocar o arrastrar la aguja sobre la escala
+// (con imán a las emisoras), más fácil para los más pequeños. Cerca de una emisora el ruido estático baja, la onda se
+// vuelve limpia y la aguja pasa de azul (frío) a rojo (caliente); sintonizada, la pantalla muestra su texto.
+// El botón «Sintonizar» confirma la respuesta.
+// La radio llena toda la pantalla: en vertical se apila (pantalla, escala, perilla, botón) y en horizontal va en dos columnas.
 // Todas las emisoras suenan y se ven igual de limpias: la señal no delata la respuesta correcta.
 //
 // { tipo: "sintonizador", titulo?, instruccion?,
-//   rondas: [{ pregunta, opciones: ["🐶 Perro", "🐱 Gato"], correcta: 0, explicacion? }] }
+//   rondas: [{ pregunta, opciones: ["Perro", "Gato"], correcta: 0, explicacion? }] }
 
 const VALOR_INICIAL = 0;
 const PUNTOS_ONDA = 64;
-const VEL_BOTON = 14; // unidades del dial por segundo con ◀ ▶ presionados
+const VEL_BOTON = 14; // unidades del dial por segundo con los botones de flecha presionados
 const MELODIA = [523, 659, 784, 659, 587, 698, 880, 698];
 const TONO_EMISORA = [1, 1.122, 0.891, 1.26]; // cada emisora con su propia «canción» (según su lugar, no si es correcta)
 
-function vibrar(patron) {
-  try {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(patron);
-  } catch {
-    /* sin vibración */
-  }
-}
-
-const esTactil = () =>
-  typeof window !== 'undefined' && (window.matchMedia?.('(any-pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0);
-
-const reducirMovimiento = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+/** Color de la aguja y del brillo de la pantalla según la claridad de la señal: azul = frío (lejos), rojo = caliente (cerca). */
+const colorCalor = (c) => `hsl(${Math.round(215 * (1 - c))} 85% 48%)`;
 
 /** Ruido estático real: buffer de ruido blanco en bucle → pasa banda → volumen. Debe crearse en un clic. */
 function crearRadio() {
@@ -83,24 +76,20 @@ function tocarNota(radio, frecuencia, cuando, volumen) {
 }
 
 export default function Sintonizador({ actividad, onComplete }) {
+  const maxVidas = vidasJuego(actividad, 3); // configurable desde la plataforma (actividad.vidas)
   const rondas = actividad.rondas || actividad.preguntas || [];
   const [tactil] = useState(esTactil);
   const [fase, setFase] = useState('inicio'); // inicio | juego | fin
   const [i, setI] = useState(0);
   const [estado, setEstado] = useState('jugar'); // jugar | pausa
-  const [vidas, setVidas] = useState(3);
-  const [puntos, setPuntos] = useState(0);
+  const [vidas, setVidas] = useState(maxVidas);
   const [aciertos, setAciertos] = useState(0);
-  const [racha, setRacha] = useState(0);
-  const [mejorRacha, setMejorRacha] = useState(0);
   const [fallos, setFallos] = useState(0);
   const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal', texto }
   const [posiciones, setPosiciones] = useState([]); // posiciones[k] = lugar de la emisora k en el dial
   const [orden, setOrden] = useState([]); // orden[k] = índice de la opción que transmite la emisora k
   const [probadas, setProbadas] = useState([]);
   const [sintonia, setSintonia] = useState(-1); // emisora sintonizada o -1
-  const [celebra, setCelebra] = useState(false);
-  const [confeti, setConfeti] = useState(0);
 
   const ronda = rondas[i];
 
@@ -108,13 +97,16 @@ export default function Sintonizador({ actividad, onComplete }) {
   const iman = useRef(null); // valor hacia el que se desliza la perilla al soltarla cerca de una emisora
   const arrastre = useRef(false); // true mientras el dedo gira la perilla (lo lee el bucle de animación)
   const finRueda = useRef(null);
-  const direccion = useRef(0); // -1 | 0 | 1 con los botones ◀ ▶
+  const direccion = useRef(0); // -1 | 0 | 1 con los botones de flecha
   const sintoniaRef = useRef(-1);
   const estadoRef = useRef(estado);
   const posRef = useRef(posiciones);
   posRef.current = posiciones;
   const radio = useRef(null);
   const temporizadores = useRef([]);
+  const seguidas = useRef(0); // aciertos seguidos (solo para la frase de ánimo; nunca se muestra)
+  const escala = useRef(null);
+  const arrastreEscala = useRef(false); // true mientras el dedo arrastra la aguja sobre la escala
   // Elementos que el bucle actualiza directamente
   const perilla = useRef(null);
   const slider = useRef(null);
@@ -179,7 +171,6 @@ export default function Sintonizador({ actividad, onComplete }) {
     setPosiciones(posicionesEmisoras(r.opciones.length));
     setOrden(mezclar(r.opciones.map((_, j) => j)));
     setProbadas([]);
-    setCelebra(false);
     iman.current = null;
   };
 
@@ -202,15 +193,9 @@ export default function Sintonizador({ actividad, onComplete }) {
     if (orden[k] === ronda.correcta) {
       vibrar([60, 40, 120]);
       sonar('victoria');
-      const nuevaRacha = racha + 1;
-      const ganados = 100 + Math.min(3, nuevaRacha - 1) * 25 + (probadas.length === 0 ? 25 : 0);
-      setRacha(nuevaRacha);
-      setMejorRacha((m) => Math.max(m, nuevaRacha));
-      setPuntos((p) => p + ganados);
       setAciertos((a) => a + 1);
-      setCelebra(true);
-      setConfeti((c) => c + 1);
-      setAviso({ tipo: 'ok', texto: `¡Muy bien!${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
+      seguidas.current = seguidasTras(seguidas.current, true);
+      setAviso({ tipo: 'ok', texto: mensajeAcierto(seguidas.current, ronda.explicacion) });
       despues(ronda.explicacion ? 2800 : 2000, () => {
         setAviso(null);
         if (i + 1 >= rondas.length) return setFase('fin');
@@ -220,12 +205,12 @@ export default function Sintonizador({ actividad, onComplete }) {
     } else {
       vibrar([100, 50, 100]);
       sonar('incorrecto');
-      setRacha(0);
       setFallos((f) => f + 1);
+      seguidas.current = 0;
       setProbadas((p) => [...p, k]);
       const v = vidas - 1;
       setVidas(v);
-      setAviso({ tipo: 'mal', texto: v > 0 ? '¡Esa emisora no era! Gira y busca otra.' : '¡Se acabaron las vidas!' });
+      setAviso({ tipo: 'mal', texto: v > 0 ? 'Esa no era. Busca otra.' : 'Se acabaron las vidas.' });
       despues(1300, () => {
         if (v <= 0) return setFase('fin');
         setAviso(null);
@@ -238,16 +223,11 @@ export default function Sintonizador({ actividad, onComplete }) {
   useEffect(() => {
     if (fase !== 'juego') return undefined;
     const quieto = reducirMovimiento();
-    let raf;
-    let anterior = performance.now();
     let ultimoRuido = 0;
     let ruidoOnda = Array.from({ length: PUNTOS_ONDA }, () => Math.random() - 0.5);
-    const cuadro = (t) => {
-      const dt = Math.min(0.05, (t - anterior) / 1000);
-      anterior = t;
-
+    return iniciarBucle((t, dt) => {
       if (direccion.current) valor.current = girarDial(valor.current, direccion.current * VEL_BOTON * dt * DIAL.gradosPorUnidad);
-      else if (!arrastre.current && iman.current != null) {
+      else if (!arrastre.current && !arrastreEscala.current && iman.current != null) {
         valor.current += (iman.current - valor.current) * Math.min(1, dt * 9);
         if (Math.abs(iman.current - valor.current) < 0.02) {
           valor.current = iman.current;
@@ -270,9 +250,15 @@ export default function Sintonizador({ actividad, onComplete }) {
       // Dibujo directo
       const frec = frecuenciaDe(v);
       perilla.current?.setAttribute('transform', `rotate(${(v * DIAL.gradosPorUnidad).toFixed(1)})`);
-      aguja.current?.setAttribute('transform', `translate(${(14 + (v / DIAL.max) * 272).toFixed(1)} 0)`);
+      if (aguja.current) {
+        aguja.current.setAttribute('transform', `translate(${(14 + (v / DIAL.max) * 272).toFixed(1)} 0)`);
+        aguja.current.style.color = colorCalor(c); // azul = frío (lejos de una emisora), rojo = caliente (cerca)
+      }
       if (frecuencia.current) frecuencia.current.textContent = `${frec.toFixed(1)} FM`;
-      if (brillo.current) brillo.current.style.opacity = (0.25 + c * 0.75).toFixed(2);
+      if (brillo.current) {
+        brillo.current.style.opacity = (0.2 + c * 0.8).toFixed(2);
+        brillo.current.style.color = colorCalor(c);
+      }
       if (slider.current) {
         slider.current.setAttribute('aria-valuenow', frec.toFixed(1));
         slider.current.setAttribute('aria-valuetext', `${frec.toFixed(1)} FM${s.indice >= 0 ? ', emisora sintonizada' : c > 0.05 ? ', se escucha algo cerca' : ', solo ruido'}`);
@@ -307,11 +293,12 @@ export default function Sintonizador({ actividad, onComplete }) {
           }
         } else r.nota = 0;
       }
+    }, 0.05);
+  }, [fase]);
 
-      raf = requestAnimationFrame(cuadro);
-    };
-    raf = requestAnimationFrame(cuadro);
-    return () => cancelAnimationFrame(raf);
+  // En PC el dial recibe el foco al empezar: las flechas y Enter funcionan sin tocar nada.
+  useEffect(() => {
+    if (fase === 'juego' && !esTactil()) slider.current?.focus({ preventScroll: true });
   }, [fase]);
 
   // ---------- Perilla: arrastre circular (dedo / ratón) y rueda del ratón con @use-gesture ----------
@@ -369,8 +356,7 @@ export default function Sintonizador({ actividad, onComplete }) {
     const pasos = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 };
     if (e.key in pasos) {
       e.preventDefault();
-      mover(pasos[e.key] * (e.shiftKey ? 5 : 1));
-      imantar();
+      mover(pasos[e.key] * (e.shiftKey ? 5 : 1)); // con teclas no hay imán: se podría quedar atrapado junto a una emisora
     } else if (e.key === 'Home' || e.key === 'End') {
       e.preventDefault();
       iman.current = null;
@@ -381,10 +367,14 @@ export default function Sintonizador({ actividad, onComplete }) {
     }
   };
 
-  // Botones ◀ ▶ (mantener presionado = girar)
+  // Botones de flecha (mantener presionado = girar)
   const flechaInicio = (dir) => (e) => {
     e.preventDefault();
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* puntero sin captura */
+    }
     iman.current = null;
     direccion.current = dir;
   };
@@ -394,17 +384,41 @@ export default function Sintonizador({ actividad, onComplete }) {
     imantar();
   };
 
+  // Aguja sobre la escala: tocar o arrastrar la mueve directo y, al soltar, se imanta a la emisora más cercana.
+  const valorEnEscala = (e) => {
+    const caja = escala.current?.getBoundingClientRect();
+    if (!caja || !caja.width) return valor.current;
+    return limitar((((e.clientX - caja.left) / caja.width) * 300 - 14) / 272, 0, 1) * DIAL.max;
+  };
+  const escalaInicio = (e) => {
+    e.preventDefault();
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* puntero sin captura */
+    }
+    arrastreEscala.current = true;
+    iman.current = null;
+    valor.current = valorEnEscala(e);
+  };
+  const escalaMover = (e) => {
+    if (arrastreEscala.current) valor.current = valorEnEscala(e);
+  };
+  const escalaFin = () => {
+    if (!arrastreEscala.current) return;
+    arrastreEscala.current = false;
+    imantar();
+  };
+
   const reiniciarPartida = () => {
     temporizadores.current.forEach(clearTimeout);
     temporizadores.current = [];
-    setVidas(3);
-    setPuntos(0);
+    setVidas(maxVidas);
     setAciertos(0);
-    setRacha(0);
-    setMejorRacha(0);
     setFallos(0);
     setAviso(null);
     valor.current = VALOR_INICIAL;
+    seguidas.current = 0;
     iman.current = null;
     sintoniaRef.current = -1;
     setSintonia(-1);
@@ -424,11 +438,16 @@ export default function Sintonizador({ actividad, onComplete }) {
   if (fase === 'inicio')
     return (
       <InicioJuego
+        requiereGesto="ios"
         icono={Radio}
         titulo={actividad.titulo || 'Sintoniza la radio'}
-        instruccion={actividad.instruccion || 'Gira la perilla para buscar las emisoras. Cuando escuches la respuesta correcta, toca ¡Sintonizar!'}
-        color="#b45309"
-        reglas={['3 vidas', 'Gira la perilla', 'Escucha cuando el ruido baja']}
+        instruccion={actividad.instruccion || 'Gira la perilla o mueve la aguja para buscar las emisoras. Cuando aparezca la respuesta correcta, toca «Sintonizar».'}
+        color="#0a62e0"
+        reglas={[
+          `${maxVidas} vidas`,
+          tactil ? 'Mueve la aguja con el dedo o gira la perilla: azul es frío y rojo es caliente' : 'Arrastra la aguja o la perilla, usa las flechas del teclado o la rueda del ratón',
+          tactil ? 'Cuando aparezca la respuesta, toca «Sintonizar»' : 'Cuando aparezca la respuesta, toca «Sintonizar» o pulsa Enter',
+        ]}
         onJugar={empezar}
       />
     );
@@ -438,245 +457,204 @@ export default function Sintonizador({ actividad, onComplete }) {
       <FinJuego
         aciertos={aciertos}
         total={rondas.length}
-        puntos={puntos}
         mensaje={vidas <= 0 ? '¡Se acabaron las vidas!' : `¡Sintonizaste ${aciertos} ${aciertos === 1 ? 'emisora correcta' : 'emisoras correctas'}!`}
         onRepetir={empezar}
-        onContinuar={() => onComplete({ aciertos, total: rondas.length, detalle: { puntos, mejorRacha, fallos } })}
+        onContinuar={() => onComplete({ aciertos, total: rondas.length, detalle: { fallos } })}
       />
     );
 
   const textoEmisora = sintonia >= 0 ? ronda.opciones[orden[sintonia]] : null;
   const yaProbada = sintonia >= 0 && probadas.includes(sintonia);
   const puedeConfirmar = estado === 'jugar' && sintonia >= 0 && !yaProbada;
+  const estadoRadio = aviso || (yaProbada ? { tipo: 'info', texto: 'Esa ya la probaste.' } : null);
 
   return (
-    <div className="tarjeta overflow-hidden inf-radio">
-      <style>{ESTILOS_INFANTIL}</style>
-      <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />
+    <MarcoSensor clase="sin-marco">
+      <style>{ESTILOS_RADIO}</style>
+      <Cabecera actual={i} total={rondas.length} vidas={vidas} maxVidas={maxVidas} pregunta={ronda.pregunta} />
 
-      <div className="inf-cinta mb-3 flex items-start gap-2">
-        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
-        <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
-      </div>
-
-      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
-        {racha > 1 && (
-          <span key={racha} className="chip animate-pop bg-orange-100 text-orange-800">
-            <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidos!
-          </span>
-        )}
-        {tactil ? (
-          <span className="chip bg-amber-100 text-amber-800">
-            <Hand className="size-4" aria-hidden="true" /> Gira la perilla con el dedo
-          </span>
-        ) : (
-          <span className="chip bg-amber-100 text-amber-800">
-            <Keyboard className="size-4" aria-hidden="true" /> Arrastra en círculo · flechas ← → · rueda del ratón · Enter
-          </span>
-        )}
-        <span className="chip bg-slate-100 text-suave">📻 {ronda.opciones.length} emisoras escondidas</span>
-      </div>
-
-      {/* Radio retro */}
-      <div className="escenario [--ratio:0.62] [@media(orientation:landscape)_and_(max-height:820px)]:[--ratio:0.78] [--reservado:16rem] [--max:28rem] rounded-[2rem] bg-linear-to-b from-[#c2410c] to-[#7c2d12] p-3 shadow-lg ring-4 ring-[#431407]/30 sm:p-4">
-        {/* Asa y parlante decorativo */}
-        <div className="mb-2 flex items-center justify-between px-2" aria-hidden="true">
-          <div className="grid grid-cols-6 gap-1">
-            {Array.from({ length: 12 }, (_, k) => (
-              <span key={k} className="size-1.5 rounded-full bg-[#431407]/60" />
-            ))}
-          </div>
-          <span className="text-xs font-black tracking-[0.25em] text-[#fed7aa]">RADIO SABER</span>
-        </div>
-
-        {/* Pantalla */}
-        <div className="relative h-36 overflow-hidden rounded-2xl bg-[#052e16] ring-4 ring-[#1c1917] sm:h-40 [@media(orientation:landscape)_and_(max-height:820px)]:h-28">
-          <div ref={brillo} className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,#22c55e55,transparent_70%)] opacity-25" aria-hidden="true" />
-          <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
-            <path d="M0 50 H300" stroke="#166534" strokeWidth="1" />
-            <path ref={onda} d="M0 50 H300" fill="none" stroke="#4ade80" strokeWidth="2.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity=".75" />
-          </svg>
-          <span ref={frecuencia} className="absolute top-2 left-3 font-mono text-sm font-black text-[#86efac] tabular-nums" aria-hidden="true">
-            88.0 FM
-          </span>
-          {sintonia >= 0 && (
-            <span className="absolute top-2 right-3 rounded-full bg-[#22c55e] px-2 py-0.5 text-[11px] font-black text-[#052e16]" aria-hidden="true">
-              ● EN EL AIRE
+      <div className="sx-escena sin-escena">
+        <div className="sin-radio">
+          {/* Pantalla: onda, frecuencia y el texto de la emisora sintonizada */}
+          <div className="sin-pantalla">
+            <div ref={brillo} className="sin-brillo" aria-hidden="true" />
+            <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="sin-onda" aria-hidden="true">
+              <path d="M0 50 H300" stroke="#1e4a7a" strokeWidth="1" />
+              <path ref={onda} d="M0 50 H300" fill="none" stroke="#5eead4" strokeWidth="2.4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity=".85" />
+            </svg>
+            <span ref={frecuencia} className="sin-frec" aria-hidden="true">
+              88.0 FM
             </span>
-          )}
-          <div className="absolute inset-0 flex items-center justify-center px-4 pt-5 text-center">
-            {textoEmisora ? (
-              <span
-                key={`${i}-${sintonia}`}
-                className={`animate-pop text-2xl leading-tight font-black break-words text-[#dcfce7] [text-shadow:0_0_12px_#22c55e,0_2px_0_#052e16] sm:text-3xl ${yaProbada ? 'line-through opacity-50' : ''} ${celebra ? 'gol-texto text-[#FACC15]' : ''}`}
-              >
-                {textoEmisora}
-              </span>
-            ) : (
-              <span className="text-4xl font-black tracking-widest text-[#4ade80]/70" aria-hidden="true">
-                …
-              </span>
-            )}
+            <div className="sin-texto">
+              {textoEmisora ? (
+                <span key={`${i}-${sintonia}`} className={`sin-emisora${yaProbada ? ' sin-probada' : ''}`}>
+                  {textoEmisora}
+                </span>
+              ) : (
+                <span className="sin-puntos" aria-hidden="true">
+                  …
+                </span>
+              )}
+            </div>
+            <Aviso aviso={estadoRadio} />
           </div>
-        </div>
 
-        {/* Escala de frecuencias con la aguja */}
-        <svg viewBox="0 0 300 46" className="mt-3 block w-full rounded-xl bg-[#fef3c7] ring-2 ring-[#431407]/40" aria-hidden="true">
-          {Array.from({ length: 21 }, (_, k) => {
-            const x = 14 + (k / 20) * 272;
-            const grande = k % 4 === 0;
-            return <line key={k} x1={x} x2={x} y1="4" y2={grande ? 18 : 11} stroke="#78350f" strokeWidth={grande ? 2 : 1} />;
-          })}
-          {[88, 92, 96, 100, 104, 108].map((f, k) => (
-            <text key={f} x={14 + (k / 5) * 272} y="31" textAnchor="middle" fontSize="10" fontWeight="800" fill="#78350f">
-              {f}
-            </text>
-          ))}
-          {/* Marcas de emisoras (todas iguales; las ya probadas se tachan) */}
-          {posiciones.map((p, k) => {
-            const x = 14 + (p / DIAL.max) * 272;
-            return probadas.includes(k) ? (
-              <text key={k} x={x} y="42" textAnchor="middle" fontSize="10" fontWeight="900" fill="#94a3b8">
-                ✕
-              </text>
-            ) : (
-              <circle key={k} cx={x} cy="39" r="3.2" fill="#15803d" />
-            );
-          })}
-          <g ref={aguja} transform="translate(14 0)">
-            <rect x="-1.5" y="1" width="3" height="40" rx="1.5" fill="#dc2626" />
-            <circle cy="3" r="3" fill="#dc2626" />
-          </g>
-        </svg>
-
-        {/* Perilla y botones de ajuste fino */}
-        <div className="mt-4 flex items-center justify-center gap-2 sm:gap-4 [@media(orientation:landscape)_and_(max-height:820px)]:mt-2">
-          <button
-            type="button"
-            className="flex size-14 shrink-0 touch-none items-center justify-center rounded-full bg-[#fed7aa] text-[#7c2d12] shadow-[0_3px_0_0_#431407] select-none active:translate-y-[2px] active:shadow-none"
-            aria-label="Bajar frecuencia"
-            onPointerDown={flechaInicio(-1)}
-            onPointerUp={flechaFin}
-            onPointerCancel={flechaFin}
-            onLostPointerCapture={flechaFin}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                mover(-1);
-                imantar();
-              }
-            }}
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            <ChevronLeft className="size-8" aria-hidden="true" />
-          </button>
-
+          {/* Escala de frecuencias con la aguja: se toca o se arrastra */}
           <div
-            ref={slider}
-            role="slider"
-            tabIndex={0}
-            aria-label="Perilla del dial: gira para buscar emisoras"
-            aria-valuemin={88}
-            aria-valuemax={108}
-            aria-valuenow={88}
-            aria-valuetext="88.0 FM, solo ruido"
-            aria-orientation="horizontal"
-            className="relative size-40 [@media(orientation:landscape)_and_(max-height:820px)]:size-32 shrink-0 cursor-grab touch-none rounded-full select-none focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-[#FACC15] active:cursor-grabbing sm:size-48"
-            onKeyDown={teclas}
+            className="sin-escala-caja"
+            onPointerDown={escalaInicio}
+            onPointerMove={escalaMover}
+            onPointerUp={escalaFin}
+            onPointerCancel={escalaFin}
+            onLostPointerCapture={escalaFin}
             onContextMenu={(e) => e.preventDefault()}
           >
-            <svg viewBox="-100 -100 200 200" className="block h-full w-full" aria-hidden="true">
-              <defs>
-                <radialGradient id="perilla-tapa" cx="40%" cy="35%" r="70%">
-                  <stop offset="0" stopColor="#f5f5f4" />
-                  <stop offset="1" stopColor="#a8a29e" />
-                </radialGradient>
-              </defs>
-              {/* Flechas de «gira» alrededor */}
-              <g fill="none" stroke="#fed7aa" strokeWidth="5" strokeLinecap="round" opacity=".85">
-                <path d="M-70 -70 A99 99 0 0 1 70 -70" />
-                <path d="M62 -78 L72 -68 L58 -64" strokeLinejoin="round" />
+            <svg ref={escala} viewBox="0 0 300 40" className="sin-escala" aria-hidden="true">
+              {Array.from({ length: 21 }, (_, k) => {
+                const x = 14 + (k / 20) * 272;
+                const grande = k % 4 === 0;
+                return <line key={k} x1={x} x2={x} y1="4" y2={grande ? 17 : 10} stroke="#4b6a99" strokeWidth={grande ? 2 : 1} />;
+              })}
+              {[88, 92, 96, 100, 104, 108].map((f, k) => (
+                <text key={f} x={14 + (k / 5) * 272} y="29" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#2f4a78">
+                  {f}
+                </text>
+              ))}
+              {/* Marcas de emisoras (todas iguales; las ya probadas llevan una equis) */}
+              {posiciones.map((p, k) => {
+                const x = 14 + (p / DIAL.max) * 272;
+                return probadas.includes(k) ? (
+                  <X key={k} x={x - 4} y="31" width="8" height="8" stroke="#94a3b8" strokeWidth="3.5" />
+                ) : (
+                  <circle key={k} cx={x} cy="35" r="2.8" fill="#1d4ed8" />
+                );
+              })}
+              <g ref={aguja} transform="translate(14 0)" style={{ color: colorCalor(0) }}>
+                <rect x="-1.5" y="1" width="3" height="34" rx="1.5" fill="currentColor" />
+                <circle cy="5" r="5.5" fill="currentColor" stroke="#fff" strokeWidth="1.5" />
               </g>
-              <circle r="84" fill="#1c1917" />
-              <g ref={perilla}>
-                {Array.from({ length: 24 }, (_, k) => (
-                  <rect key={k} x="-4" y="-84" width="8" height="14" rx="3" fill="#44403c" transform={`rotate(${k * 15})`} />
-                ))}
-                <circle r="68" fill="url(#perilla-tapa)" stroke="#57534e" strokeWidth="3" />
-                <circle r="50" fill="none" stroke="#d6d3d1" strokeWidth="2" />
-                <circle cy="-50" r="9" fill="#dc2626" stroke="#7f1d1d" strokeWidth="2" />
-              </g>
-              <circle r="14" fill="#78716c" opacity=".35" />
             </svg>
           </div>
 
-          <button
-            type="button"
-            className="flex size-14 shrink-0 touch-none items-center justify-center rounded-full bg-[#fed7aa] text-[#7c2d12] shadow-[0_3px_0_0_#431407] select-none active:translate-y-[2px] active:shadow-none"
-            aria-label="Subir frecuencia"
-            onPointerDown={flechaInicio(1)}
-            onPointerUp={flechaFin}
-            onPointerCancel={flechaFin}
-            onLostPointerCapture={flechaFin}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                mover(1);
-                imantar();
-              }
-            }}
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            <ChevronRight className="size-8" aria-hidden="true" />
-          </button>
+          {/* Perilla, ajuste fino y confirmar */}
+          <div className="sin-lado">
+            <div className="sin-mando">
+              <button
+                type="button"
+                className="sin-flecha"
+                aria-label="Bajar frecuencia"
+                onPointerDown={flechaInicio(-1)}
+                onPointerUp={flechaFin}
+                onPointerCancel={flechaFin}
+                onLostPointerCapture={flechaFin}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    mover(-1);
+                  }
+                }}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                <ChevronLeft className="size-7" aria-hidden="true" />
+              </button>
+
+              <div
+                ref={slider}
+                role="slider"
+                tabIndex={0}
+                aria-label="Perilla del dial: gira para buscar emisoras"
+                aria-valuemin={88}
+                aria-valuemax={108}
+                aria-valuenow={88}
+                aria-valuetext="88.0 FM, solo ruido"
+                aria-orientation="horizontal"
+                className="sin-perilla"
+                onKeyDown={teclas}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                <svg viewBox="-100 -100 200 200" className="block h-full w-full" aria-hidden="true">
+                  <defs>
+                    <radialGradient id="perilla-tapa" cx="40%" cy="35%" r="70%">
+                      <stop offset="0" stopColor="#f8fafc" />
+                      <stop offset="1" stopColor="#94a3b8" />
+                    </radialGradient>
+                  </defs>
+                  <g fill="none" stroke="#0a62e0" strokeWidth="5" strokeLinecap="round" opacity=".55">
+                    <path d="M-70 -70 A99 99 0 0 1 70 -70" />
+                    <path d="M62 -78 L72 -68 L58 -64" strokeLinejoin="round" />
+                  </g>
+                  <circle r="84" fill="#1e293b" />
+                  <g ref={perilla}>
+                    {Array.from({ length: 24 }, (_, k) => (
+                      <rect key={k} x="-4" y="-84" width="8" height="14" rx="3" fill="#475569" transform={`rotate(${k * 15})`} />
+                    ))}
+                    <circle r="68" fill="url(#perilla-tapa)" stroke="#64748b" strokeWidth="3" />
+                    <circle r="50" fill="none" stroke="#cbd5e1" strokeWidth="2" />
+                    <circle cy="-50" r="9" fill="#0a62e0" stroke="#0850b8" strokeWidth="2" />
+                  </g>
+                  <circle r="14" fill="#64748b" opacity=".3" />
+                </svg>
+              </div>
+
+              <button
+                type="button"
+                className="sin-flecha"
+                aria-label="Subir frecuencia"
+                onPointerDown={flechaInicio(1)}
+                onPointerUp={flechaFin}
+                onPointerCancel={flechaFin}
+                onLostPointerCapture={flechaFin}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    mover(1);
+                  }
+                }}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                <ChevronRight className="size-7" aria-hidden="true" />
+              </button>
+            </div>
+
+            <button type="button" className="sx-cta sin-cta" disabled={!puedeConfirmar} onClick={() => confirmar.current()}>
+              <Check className="size-7" strokeWidth={3} aria-hidden="true" />
+              Sintonizar
+            </button>
+          </div>
         </div>
-
-        <Boton variante="cta" tamano="xl" className="mt-4 w-full [@media(orientation:landscape)_and_(max-height:820px)]:mt-2" disabled={!puedeConfirmar} onClick={() => confirmar.current()}>
-          📻 ¡Sintonizar!
-        </Boton>
       </div>
-
-      <p
-        role="status"
-        aria-live="polite"
-        className={`mt-3 min-h-7 text-center text-lg font-black ${aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave'}`}
-      >
-        {aviso?.texto ||
-          (yaProbada
-            ? 'Esa emisora ya la probaste. ¡Busca otra!'
-            : textoEmisora
-              ? '¿Es la respuesta? ¡Toca Sintonizar!'
-              : 'Gira la perilla para buscar una emisora.')}
-      </p>
-    </div>
+    </MarcoSensor>
   );
 }
 
-const ESTILOS_INFANTIL = `
-/* Estilo infantil (rosa): fondo suave, cinta de la pregunta de color fuerte, chips amarillos, escena con borde y botones que se hunden. */
-.tarjeta.inf-radio, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-radio { background: linear-gradient(160deg, #fdf2f8 0%, #fef9c3 60%, #fce7f3 100%) !important; border: 2px solid #fbcfe8 !important; }
-:root.oscuro .tarjeta.inf-radio, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-radio { background: linear-gradient(160deg, #2c1825 0%, #2a2418 60%, #2e1a26 100%) !important; border-color: #831843 !important; }
-.inf-radio .inf-cinta { align-items: center; background: #be185d; color: #fff; border-radius: 1.25rem; box-shadow: 0 8px 18px -6px #9d174d; padding: .45rem .7rem; }
-.inf-radio .inf-cinta h2 { color: #fff; }
-.inf-radio .inf-cinta > button { background: #fff; color: #db2777; }
-.inf-radio > .mb-3.space-y-2 .tabular-nums, .inf-radio .chip:not(button) { background: #fff; color: #3730a3; border: 2px solid #c7d2fe; border-radius: 999px; font-weight: 900; }
-.inf-radio > .mb-3.space-y-2 .tabular-nums { padding: .05rem .6rem; }
-.inf-radio > .mb-3.space-y-2 > div > div:first-child { flex: 1 1 auto; white-space: normal; }
-.inf-radio > .mb-3.space-y-2 > div > div:first-child .chip { white-space: normal; }
-.inf-radio .chip:not(button) :is(span, svg) { color: inherit; }
-.inf-radio :is(button.underline, button.chip, .mb-3.space-y-2 button) { --k: #db2777; display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .7rem; border: 2px solid var(--k); border-radius: 999px; background: color-mix(in srgb, var(--k) 14%, var(--color-superficie)); color: var(--k); font-weight: 900; text-decoration: none; box-shadow: 0 7px 16px -5px color-mix(in srgb, var(--k) 70%, transparent); transition: transform .1s, box-shadow .1s; }
-.inf-radio .mb-3.space-y-2 button { padding: 0; justify-content: center; border-radius: .9rem; }
-:root.oscuro .inf-radio :is(button.underline, button.chip, .mb-3.space-y-2 button) { color: #f9a8d4; border-color: #f9a8d4; }
-.inf-radio :is(button.underline, button.chip, .mb-3.space-y-2 button):hover { transform: translateY(-1px); }
-.inf-radio :is(button.underline, button.chip, .mb-3.space-y-2 button):active { transform: translateY(2px); box-shadow: none; }
-.inf-radio .escenario { border: 2px solid #f472b6; border-radius: 1.6rem; box-shadow: 0 11px 24px -9px #be185d; }
-:root.oscuro .inf-radio .escenario { border-color: #be185d; box-shadow: 0 11px 24px -9px #831843; }
-.inf-radio [role="status"].text-suave, .inf-radio [role="status"] .text-suave { color: #be185d; }
-:root.oscuro .inf-radio [role="status"].text-suave, :root.oscuro .inf-radio [role="status"] .text-suave { color: #f9a8d4; }
-@media (max-width: 640px) {
-  .tarjeta.inf-radio, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.inf-radio { padding: .5rem !important; border-width: 2px !important; }
-  .inf-radio .escenario { border-width: 2px; border-radius: 1.25rem; box-shadow: 0 9px 20px -7px #be185d; }
-  .inf-radio .inf-cinta { padding: .35rem .5rem; }
+const ESTILOS_RADIO = `
+.sin-escena { background: #e8f0fb; }
+:root.oscuro .sin-escena { background: #1d2a45; }
+.sin-radio { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; gap: .5rem; padding: .6rem; }
+.sin-pantalla { position: relative; min-height: 0; overflow: hidden; border-radius: 1rem; background: #0b1f3a; box-shadow: inset 0 0 0 3px #1b3a66, 0 12px 24px -16px rgb(11 31 58 / .9); container-type: size; }
+.sin-brillo { position: absolute; inset: 0; opacity: .2; color: hsl(215 85% 48%); pointer-events: none; background: radial-gradient(circle at 50% 45%, currentColor, transparent 75%); }
+.sin-onda { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sin-frec { position: absolute; top: .5rem; left: .7rem; font: 800 clamp(.8rem, 3.6cqw, 1.1rem) ui-monospace, monospace; color: #99f6e4; font-variant-numeric: tabular-nums; }
+.sin-texto { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1.6rem .8rem .8rem; text-align: center; }
+.sin-emisora { font-weight: 900; line-height: 1.1; font-size: clamp(1.4rem, 9cqmin, 3.2rem); color: #ecfeff; overflow-wrap: anywhere; text-shadow: 0 0 14px rgb(94 234 212 / .8), 0 2px 0 #042f2e; }
+.sin-probada { text-decoration: line-through; opacity: .5; }
+.sin-puntos { font-weight: 900; font-size: clamp(2rem, 14cqmin, 4rem); letter-spacing: .2em; color: rgb(94 234 212 / .6); }
+.sin-escala-caja { padding: .35rem 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.sin-escala { display: block; width: 100%; height: auto; border-radius: .8rem; background: #f4f8ff; box-shadow: inset 0 0 0 2px #cfe1ff; }
+:root.oscuro .sin-escala { background: #dbe7fb; }
+.sin-lado { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; min-height: 0; }
+.sin-mando { display: flex; align-items: center; justify-content: center; gap: clamp(.4rem, 3cqw, 1.4rem); }
+.sin-perilla { flex: none; width: clamp(6.5rem, min(34cqh, 60cqw), 17rem); aspect-ratio: 1; border-radius: 50%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; filter: drop-shadow(0 12px 14px rgb(15 23 42 / .35)); }
+.sin-perilla:active { cursor: grabbing; }
+.sin-perilla:focus-visible { outline: 4px solid #FACC15; outline-offset: 4px; }
+.sin-flecha { flex: none; display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; border: 2px solid #cbd5e1; background: #fff; color: var(--sx-azul2); touch-action: none; user-select: none; -webkit-user-select: none; }
+.sin-flecha:active { background: #dbeafe; }
+.sin-cta { width: min(100%, 24rem); min-height: 3.75rem; font-size: 1.25rem; }
+@container (min-aspect-ratio: 13/10) and (min-width: 520px) {
+  .sin-radio { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; column-gap: .8rem; }
+  .sin-pantalla { grid-column: 1; grid-row: 1; }
+  .sin-escala-caja { grid-column: 1; grid-row: 2; }
+  .sin-lado { grid-column: 2; grid-row: 1 / 3; }
+  .sin-perilla { width: clamp(6.5rem, min(58cqh, 26cqw), 17rem); }
 }
 `;

@@ -11,7 +11,6 @@ import {
   intervaloAparicion,
   moverNave,
   planificarAparicion,
-  puntosAtrapada,
   tocaNave,
   velocidadCaida,
   velocidadHaciaDedo,
@@ -154,8 +153,18 @@ test('una incorrecta en el carril vecino no golpea a la nave que atrapa', () => 
   assert.ok(!tocaNave({ x: xs[0], y: ESPACIO.naveY }, xs[1], false));
 });
 
-test('puntosAtrapada premia no chocar y la racha', () => {
-  assert.equal(puntosAtrapada({ choques: 0, racha: 1 }), 150);
-  assert.equal(puntosAtrapada({ choques: 5, racha: 1 }), 100);
-  assert.equal(puntosAtrapada({ choques: 0, racha: 3 }), 300);
+test('tableroEspacio: se adapta a la forma de la escena y deja pasar a la nave', async () => {
+  const { tableroEspacio, carriles, moverNave } = await import('../src/dominio/juegos/espacio.js');
+  const v = tableroEspacio(390, 700);
+  assert.equal(v.ancho, 360);
+  assert.ok(v.alto > v.ancho);
+  const h = tableroEspacio(1366, 520);
+  assert.ok(Math.abs(h.ancho / h.alto - 1366 / 520) < 0.01, 'llena todo el ancho sin bandas');
+  for (const t of [v, h, tableroEspacio(740, 250), tableroEspacio(0, 0)]) {
+    assert.ok(t.naveY + t.naveAlto / 2 < t.alto, 'la nave cabe dentro del tablero');
+    assert.ok(carriles(t.ancho, t.radioPieza).length >= 3, 'hay al menos 3 carriles');
+    assert.ok(t.kx >= 1 && t.ky > 0);
+    const n = moverNave({ x: t.ancho, vx: 0 }, 1000, 0.05, t);
+    assert.ok(n.x <= t.ancho - t.naveAncho / 2);
+  }
 });

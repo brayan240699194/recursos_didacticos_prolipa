@@ -14,7 +14,17 @@ export const ANCHO_DIANA = 132;
 export const ALTO_DIANA = 48;
 export const VISIBLE_MIN = 0.55; // una diana que asoma solo se puede acertar si se ve al menos esta fracción
 export const MUNDO = { ancho: 400, alto: 300 };
-export const MUNDO_VERTICAL = { ancho: 400, alto: 560 }; // celular en vertical: más rieles a lo alto
+/**
+ * Campo de tiro para un área de pantalla con proporción `ratio` = ancho / alto:
+ * - ancha (ratio ≥ 1,2): alto 300 y más ancho (hasta 700), así los carteles recorren más campo;
+ * - alta o casi cuadrada: ancho 400 y más alto (300–600), con más rieles a lo alto.
+ * Lo que sobre lo rellena el decorado, que se dibuja más allá del campo.
+ */
+export function mundoFranco(ratio) {
+  const r = Number.isFinite(ratio) && ratio > 0 ? ratio : MUNDO.ancho / MUNDO.alto;
+  if (r >= 1.2) return { ancho: Math.round(limitar(MUNDO.alto * r, MUNDO.ancho, 700) / 2) * 2, alto: MUNDO.alto };
+  return { ancho: MUNDO.ancho, alto: Math.round(limitar(MUNDO.ancho / r, MUNDO.alto, 600) / 2) * 2 };
+}
 const BORDE = 10; // margen lateral de los rieles
 const CIELO = 46; // franja de arriba sin rieles (y en el mundo vertical, más)
 
@@ -98,6 +108,21 @@ export function posicionDiana(d, t, caida = null) {
   }
   return { x, y, visible, giro: 0 };
 }
+
+export const FALLOS_PARA_AYUDA = 2; // fallos de una pregunta tras los que el vaivén baja más y la correcta se resalta
+
+/**
+ * Cuánto del vaivén normal queda (0..1): baja mucho cuando la mira está sobre un cartel (se puede apuntar con calma) y baja más
+ * tras `FALLOS_PARA_AYUDA` fallos en la pregunta. Con «reducir movimiento» nunca pasa de 0,3.
+ */
+export function fuerzaVaiven({ sobreCartel = false, fallos = 0, quieto = false } = {}) {
+  let f = fallos >= FALLOS_PARA_AYUDA ? 0.5 : 1;
+  if (sobreCartel) f *= 0.4;
+  return quieto ? Math.min(f, 0.3) : f;
+}
+
+/** ¿Se resalta la respuesta correcta con un pulso de luz? Tras el segundo fallo de la pregunta. */
+export const resaltarCorrecta = (fallos) => fallos >= FALLOS_PARA_AYUDA;
 
 /** Vaivén de la mira (respiración): un leve movimiento en forma de ocho, en unidades del mundo. */
 export function vaivenMira(t, fuerza = 1) {

@@ -9,7 +9,7 @@ import { EstilosArcade, esTactil, prefiereReducido, useTeclado } from '../lesson
 
 // Comprensión auditiva: reproduce un diálogo (audio grabado opcional o voces sintetizadas
 // con distinto tono por personaje) y luego hace preguntas.
-// Fases: escuchar → preguntas (con puntos y racha) → fin (estrellas). Sin vidas: se puede volver a
+// Fases: escuchar → preguntas → fin (estrellas). Sin vidas: se puede volver a
 // escuchar las veces que haga falta, porque castigar la escucha repetida no ayuda a comprender.
 const BASE = import.meta.env.BASE_URL;
 
@@ -115,7 +115,6 @@ export default function ListeningQuiz({ actividad, onComplete }) {
       <FinJuego
         aciertos={res.aciertos}
         total={res.total}
-        puntos={res.puntos}
         mensaje={res.aciertos === res.total ? '¡Oído de campeón!' : undefined}
         onRepetir={() => {
           setRes(null);
@@ -126,7 +125,7 @@ export default function ListeningQuiz({ actividad, onComplete }) {
           onComplete({
             aciertos: res.aciertos,
             total: res.total,
-            detalle: { preguntas: res.detalle, puntos: res.puntos, mejorRacha: res.mejorRacha, vecesEscuchado: veces, tiempoMedio: res.tiempoMedio },
+            detalle: { preguntas: res.detalle, vecesEscuchado: veces },
           })
         }
       />

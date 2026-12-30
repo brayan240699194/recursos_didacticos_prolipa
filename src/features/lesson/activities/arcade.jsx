@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Flame, Keyboard } from 'lucide-react';
+import { enModoEvaluacion, quitarRacha } from '../../../dominio/comun/modoEvaluacion.js';
 
 // Piezas de interfaz compartidas por las actividades clásicas en «modo arcade»:
 // detección de táctil / movimiento reducido, vibración, teclado global, avisos y estilos (prefijo arc-).
@@ -38,19 +39,21 @@ export function useTeclado(alPulsar, activo = true) {
 
 /** Aviso del juego (lectores de pantalla lo anuncian). */
 export function AvisoJuego({ aviso, porDefecto = '' }) {
+  const texto = enModoEvaluacion() ? quitarRacha(aviso?.texto) : aviso?.texto;
   return (
     <p
       role="status"
       aria-live="polite"
       className={`mt-3 min-h-7 text-center text-lg font-black ${aviso?.texto ? '' : 'enfoque-oculto'} ${aviso?.tipo === 'ok' ? 'text-emerald-700' : aviso?.tipo === 'mal' ? 'text-rose-700' : 'text-suave'}`}
     >
-      {aviso?.texto || porDefecto}
+      {texto || porDefecto}
     </p>
   );
 }
 
 /** Fila de ayudas: racha visible y, en PC, las teclas disponibles. */
-export function AyudasJuego({ racha = 0, teclas, tactil }) {
+export function AyudasJuego({ racha: rachaBase = 0, teclas, tactil }) {
+  const racha = enModoEvaluacion() ? 0 : rachaBase;
   if (racha < 2 && (tactil || !teclas)) return null;
   return (
     <div className="enfoque-oculto mt-3 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">

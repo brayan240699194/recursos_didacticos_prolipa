@@ -26,7 +26,6 @@ export const LABERINTOS_POR_DEFECTO = 2;
 export const LLAVES_MIN = 0; // 0 = la puerta ya está abierta
 export const LLAVES_MAX = 5;
 export const LLAVES_POR_DEFECTO = 2;
-export const PUNTOS_LLAVE = 50;
 export const ORDENES_MAX = 12; // tope por frase: evita que el ruido del salón dispare muchas órdenes
 
 // Personajes que el docente puede elegir.
@@ -191,27 +190,6 @@ export function colocarLlaves(lab, cantidad, r = Math.random) {
   return elegidas;
 }
 
-/** Órdenes mínimas para recoger todas las llaves (en el mejor orden) y llegar a la puerta. */
-export function recorridoOptimo(lab, llaves = []) {
-  const memo = new Map();
-  const d = (a, b) => {
-    const clave = a * 10000 + b;
-    if (!memo.has(clave)) memo.set(clave, Math.max(0, camino(lab, a, b).length - 1));
-    return memo.get(clave);
-  };
-  let mejor = Infinity;
-  const recorrer = (resto, desde, acumulado) => {
-    if (acumulado >= mejor) return;
-    if (!resto.length) {
-      mejor = Math.min(mejor, acumulado + d(desde, lab.meta));
-      return;
-    }
-    resto.forEach((c, k) => recorrer([...resto.slice(0, k), ...resto.slice(k + 1)], c, acumulado + d(desde, c)));
-  };
-  recorrer(llaves, lab.inicio, 0);
-  return mejor;
-}
-
 /** Configuración del docente con valores seguros: { nivel, laberintos, personaje, personajeImagen, llaves, respuestas }. */
 export function configVoz(actividad = {}) {
   const nivel = Object.hasOwn(NIVELES_VOZ, actividad.nivel) ? actividad.nivel : 'facil';
@@ -269,14 +247,8 @@ export function armarPartida(actividad = {}, r = Math.random, vertical = false) 
     const lab = vertical ? generarLaberinto(filas, cols, r) : generarLaberinto(cols, filas, r);
     const preguntas = reparto.slice(n * cuantas, (n + 1) * cuantas);
     const llaves = colocarLlaves(lab, preguntas.length, r);
-    return { lab, dir: direccionInicial(lab), llaves, preguntas, optimo: recorridoOptimo(lab, llaves) };
+    return { lab, dir: direccionInicial(lab), llaves, preguntas };
   });
-}
-
-/** Puntos por salir por la puerta: 100 + hasta 100 por ir directo − 10 por cada fallo (nunca menos de 50). */
-export function puntosLaberinto({ ordenes, optimo, choques }) {
-  const eficiencia = ordenes > 0 ? limitar(optimo / ordenes, 0, 1) : 0;
-  return Math.max(50, Math.round(100 + 100 * eficiencia - 10 * choques));
 }
 
 /** Problemas de una actividad «voz-laberinto» (lista vacía = datos buenos). */

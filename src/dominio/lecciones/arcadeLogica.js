@@ -87,6 +87,12 @@ export function medallaDe(correcto, intentos) {
 }
 
 /** Vidas configurables por actividad: `vidas` entero 1-9, o false/0 para jugar sin vidas. Por defecto 3. */
+/** Vidas de un juego: `actividad.vidas` (entero de 1 a 9, lo fija quien arma el recurso) o, si no hay, `defecto`. */
+export function vidasJuego(actividad = {}, defecto = VIDAS_ARCADE) {
+  const v = Number(actividad?.vidas);
+  return Number.isInteger(v) && v >= 1 && v <= 9 ? v : defecto;
+}
+
 export function vidasDe(actividad = {}) {
   const v = actividad?.vidas;
   if (v === false || v === 0) return null;

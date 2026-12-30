@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Heart, LoaderCircle, Mountain } from 'lucide-react';
-import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
-import Confetti from '../../ui/componentes/Confetti.jsx';
+import { ArrowUp, Flag, Hand, HandFist, LoaderCircle, Mountain, X } from 'lucide-react';
 import { sonar, vibrar } from '../../ui/sonido.js';
-import { FinJuego, Marcador } from '../games/comun.jsx';
-import { PALETAS, cssMarcoInfantil } from '../games/marcoInfantil.js';
+import { FinJuego } from '../games/comun.jsx';
+import { CintaPregunta } from '../games/Estandar.jsx';
 import ErrorCamara from './ErrorCamara.jsx';
-import ModoCamara, { BotonCambiarModo } from './Escenario.jsx';
+import ModoRostro, { ESTILOS_BASE, Estado, MarcadorEscena } from './RostroComun.jsx';
 import { useHandTracking } from '../signs/useHandTracking.js';
-import { aciertosNetos, puntosAcierto, rapidezDe } from '../../dominio/camara/puntuacion.js';
-import { ABIERTA_MIN_MS, PUNO_INICIAL, avanzarPuno, baldosaConHisteresis, gestoMano, posicionMano, suavizar } from '../../dominio/camara/eleccionMano.js';
-import { SEG_REFERENCIA, VIDAS_ESCALADA, armarPartida, resbalar, rondasDe, subir } from '../../dominio/juegos/escaladaLogica.js';
+import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
+import { enModoEvaluacion } from '../../dominio/comun/modoEvaluacion.js';
+import { aciertosNetos } from '../../dominio/camara/puntuacion.js';
+import { ABIERTA_MIN_MS, PUNO_INICIAL, avanzarPuno, gestoMano, posicionMano, suavizar } from '../../dominio/camara/eleccionMano.js';
+import { armarPartida, resbalar, rondasDe, subir } from '../../dominio/juegos/escaladaLogica.js';
+import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 
 // Escalada del conocimiento (con la mano)
 // Un escalador sube una montaña, un tramo por cada respuesta correcta. Con cámara: pasa la MANO ABIERTA sobre la
@@ -21,63 +22,42 @@ import { SEG_REFERENCIA, VIDAS_ESCALADA, armarPartida, resbalar, rondasDe, subir
 // Vidas: 3. Una respuesta equivocada es un resbalón: quita una vida y esa opción se descarta (la pregunta sigue).
 // aciertos = tramos subidos − resbalones (nunca negativo); total = número de preguntas de la partida.
 // Pensada para el proyector, por turnos con toda la clase.
+//
+// Diseño: la escena ocupa toda la pantalla (sin cabecera de texto): marcador mínimo y pregunta arriba, a la izquierda la
+// pista de avance (un nodo por tramo) y a la derecha las respuestas (2 columnas en pantallas anchas, una columna en el
+// celular vertical). La mano que elige se detecta por el lugar real de cada respuesta en pantalla: mientras está abierta
+// sobre una, un anillo azul se llena y pasa a verde cuando ya se puede cerrar el puño. Si se pierde la mano, su marca
+// queda tenue donde estaba.
 
-const COLOR = '#0f766e';
-const ROCAS = ['#92400e', '#9a3412', '#854d0e', '#7c2d12']; // marrones oscuros: el texto blanco pasa el contraste
+const COLOR = '#c2410c'; // naranja vivo (-700: texto blanco con contraste ≥ 4,5:1)
+const ACENTOS = ['#1d4ed8', '#6d28d9', '#0f766e', '#be185d']; // uno por respuesta: el número va en blanco (contraste ≥ 4,5:1)
 const PAUSA_ACIERTO_MS = 1500;
 const PAUSA_FIN_MS = 1200;
 const PERDIDO_MS = 700; // sin ver la mano tanto tiempo: se avisa
-// Celular en vertical: la escena llena la pantalla (sin cabecera de texto) y las respuestas se apilan en filas.
-const MQ_VERTICAL = '(max-width: 640px) and (orientation: portrait)';
-const FILAS = { arriba: 0.31, abajo: 0.91 }; // zona de las respuestas, como fracción del alto de la escena
-
-// Estilo infantil (verde) y animaciones: solo CSS, no tocan la lógica. El escalador y la mano los mueve el juego: no se animan aquí.
-// En celular vertical la escena llena la pantalla: la tarjeta va sin borde para no quitarle espacio.
-const ESTILOS_TEMA = `${cssMarcoInfantil('ki-esc', PALETAS.verde)}
-@media (max-width: 640px) and (orientation: portrait) {
-  .modo-juego > .tarjeta.ki-esc, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-esc { border-width: 0 !important; }
-}
-.ki-esc .ki-chip { background: #fff; color: #3730a3; box-shadow: 0 7px 16px -5px #a5b4fc; }
-.ki-esc .esc-preg { background: #15803d; color: #ffffff; border: calc(.5*var(--u)) solid #4ade80; box-shadow: 0 calc(1*var(--u)) 0 #166534, 0 calc(1.5*var(--u)) calc(3*var(--u)) #0f172a55; animation: ki-esc-baja .5s cubic-bezier(.34,1.56,.64,1) backwards; }
-.ki-esc .ki-consigna.esc-baja { animation: ki-esc-baja .45s cubic-bezier(.34,1.56,.64,1) backwards; }
-.ki-esc .esc-roca { animation: ki-esc-pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
-.ki-esc .esc-roca:nth-child(2) { animation-delay: .07s; } .ki-esc .esc-roca:nth-child(3) { animation-delay: .14s; } .ki-esc .esc-roca:nth-child(4) { animation-delay: .21s; }
-.ki-esc .esc-roca:not(:disabled):active { transform: translateY(calc(.6*var(--u))); }
-.ki-esc .esc-roca.esc-bien { animation: ki-esc-salto .6s cubic-bezier(.34,1.56,.64,1); }
-.ki-esc .esc-roca.esc-mal { animation: ki-esc-tiembla .45s ease-in-out; }
-.ki-esc .esc-bandera { transform-origin: 20% 100%; animation: ki-esc-ondea 1.6s ease-in-out infinite; }
-@keyframes ki-esc-pop { from { opacity: 0; transform: scale(.7) translateY(12px); } 70% { opacity: 1; transform: scale(1.04); } to { opacity: 1; transform: none; } }
-@keyframes ki-esc-baja { from { opacity: 0; transform: translateY(-14px) scale(.96); } to { opacity: 1; transform: none; } }
-@keyframes ki-esc-salto { 0% { transform: none; } 30% { transform: translateY(-12px) scale(1.08) rotate(-2deg); } 60% { transform: translateY(0) scale(.97) rotate(1deg); } 100% { transform: none; } }
-@keyframes ki-esc-tiembla { 0%, 100% { transform: none; } 20% { transform: translateX(-8px) rotate(-2deg); } 40% { transform: translateX(7px) rotate(2deg); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
-@keyframes ki-esc-ondea { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-8deg) scale(1.06); } }
-@media (prefers-reduced-motion: reduce) { .ki-esc :is(.esc-preg, .esc-baja, .esc-roca, .esc-bandera) { animation: none !important; } }
-`;
+const MARGEN_PX = 14; // la respuesta que ya tiene la mano encima no se suelta hasta salir un poco de su borde
 
 function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }) {
+  const maxVidas = vidasJuego(actividad, 3);
+  const evaluacion = enModoEvaluacion();
   const partida = useMemo(() => armarPartida(actividad), [actividad]);
   const n = partida.length;
   const [fase, setFase] = useState('juego'); // juego | fin
   const [idx, setIdx] = useState(0);
   const [altura, setAltura] = useState(0);
-  const [vidas, setVidas] = useState(VIDAS_ESCALADA);
-  const [puntos, setPuntos] = useState(0);
-  const [racha, setRacha] = useState(0);
-  const [mejorRacha, setMejorRacha] = useState(0);
+  const [vidas, setVidas] = useState(maxVidas);
   const [errores, setErrores] = useState(0);
   const [descartadas, setDescartadas] = useState([]);
   const [acertada, setAcertada] = useState(null); // índice de la respuesta correcta ya agarrada
   const [sobre, setSobre] = useState(null); // respuesta bajo la mano abierta
   const [armada, setArmada] = useState(false); // ya se puede cerrar la mano para agarrarla
   const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal', texto }
-  const [resbalon, setResbalon] = useState(0);
-  const [confeti, setConfeti] = useState(0);
   const [manoVisible, setManoVisible] = useState(true);
-  // Se decide al empezar (al empezar): girar el teléfono a mitad de partida no cambia el diseño.
-  const [vertical] = useState(() => typeof matchMedia === 'function' && matchMedia(MQ_VERTICAL).matches);
 
-  const st = useRef({ idx: 0, descartadas: [], bloqueado: false, fin: false, vidas: VIDAS_ESCALADA, racha: 0, altura: 0, tRonda: null, vertical, puno: PUNO_INICIAL, mano: null, armada: false, gesto: null, xs: null, ys: null, visto: 0, cuerpo: true, sobre: null, camActiva: false });
+  const seguidas = useRef(0); // aciertos seguidos (interno: solo decide cuándo mostrar una frase de ánimo)
+  const st = useRef({ idx: 0, descartadas: [], bloqueado: false, fin: false, vidas: maxVidas, altura: 0, puno: PUNO_INICIAL, mano: null, armada: false, gesto: null, xs: null, ys: null, visto: 0, cuerpo: true, sobre: null, camActiva: false });
   const nodos = useRef({}); // anillo de «mano abierta» de cada respuesta
+  const botones = useRef({}); // botón de cada respuesta (para saber cuál queda bajo la mano)
+  const escena = useRef(null);
   const figura = useRef(null);
   const responderRef = useRef(() => {});
   const temporizadores = useRef([]);
@@ -107,22 +87,16 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     const s = st.current;
     if (s.bloqueado || s.fin || !ronda || s.descartadas.includes(k)) return;
     sonar('agarre');
+    seguidas.current = seguidasTras(seguidas.current, k === ronda.correcta);
     if (k === ronda.correcta) {
       s.bloqueado = true;
-      const r = s.racha + 1;
-      s.racha = r;
-      const ganados = puntosAcierto({ base: 100, rapidez: rapidezDe(((performance.now() - (s.tRonda ?? performance.now())) / 1000), SEG_REFERENCIA), racha: r });
       s.altura = subir(s.altura, n);
-      agendar(() => sonar(s.altura >= n ? 'cima' : r >= 3 ? 'racha' : 'escalada'), 140);
+      agendar(() => sonar(s.altura >= n ? 'cima' : 'escalada'), 140);
       if (s.altura < n) agendar(() => sonar('correcto'), 420);
       vibrar([90, 60, 160]);
       setAcertada(k);
       setAltura(s.altura);
-      setPuntos((p) => p + ganados);
-      setRacha(r);
-      setMejorRacha((m) => Math.max(m, r));
-      setAviso({ tipo: 'ok', texto: `¡Subes un tramo!${r > 1 ? ` · racha ×${r}` : ''}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
-      if (r % 3 === 0 || s.altura >= n) setConfeti((x) => x + 1);
+      setAviso({ tipo: 'ok', texto: `${s.altura >= n ? '¡Llegaste a la cima!' : animoPorSeguidas(seguidas.current) || '¡Subes un tramo!'}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
       if (s.altura >= n) {
         s.fin = true;
         agendar(() => setFase('fin'), PAUSA_ACIERTO_MS);
@@ -134,7 +108,6 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
           s.puno = PUNO_INICIAL;
           s.sobre = null;
           s.armada = false;
-          s.tRonda = performance.now();
           setIdx(s.idx);
           setDescartadas([]);
           setAcertada(null);
@@ -146,16 +119,13 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     } else {
       const r = resbalar({ vidas: s.vidas });
       s.vidas = r.vidas;
-      s.racha = 0;
       s.descartadas = [...s.descartadas, k];
       s.puno = PUNO_INICIAL;
       agendar(() => sonar('resbalon'), 120);
       vibrar([100, 50, 100]);
       setVidas(r.vidas);
-      setRacha(0);
       setErrores((e) => e + 1);
       setDescartadas(s.descartadas);
-      setResbalon((x) => x + 1);
       setAviso({ tipo: 'mal', texto: r.termina ? '¡Resbalaste y se acabaron las vidas!' : `¡Resbalaste! Esa no era. Te ${r.vidas === 1 ? 'queda 1 vida' : `quedan ${r.vidas} vidas`}.` });
       if (r.termina) {
         s.fin = true;
@@ -166,10 +136,18 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   };
   responderRef.current = responder;
 
-  // Reloj de rapidez: arranca al empezar cada pregunta (y no corre mientras la cámara se prepara)
-  useEffect(() => {
-    st.current.tRonda = performance.now();
-  }, [idx, camara && estado === 'activo']);
+  // Respuesta que queda bajo un punto de la pantalla (con un margen para la que ya tiene la mano encima).
+  const opcionEn = (px, py, actual, descartadasAhora, previa) => {
+    for (let k = 0; k < actual.opciones.length; k++) {
+      if (descartadasAhora.includes(k)) continue;
+      const el = botones.current[k];
+      if (!el) continue;
+      const b = el.getBoundingClientRect();
+      const m = k === previa ? MARGEN_PX : 0;
+      if (px >= b.left - m && px <= b.right + m && py >= b.top - m && py <= b.bottom + m) return k;
+    }
+    return null;
+  };
 
   // Bucle a 60 fps: mueve la mano en pantalla, detecta la respuesta bajo ella y el gesto abrir → cerrar sin re-render por cuadro.
   useEffect(() => {
@@ -180,6 +158,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       id = requestAnimationFrame(bucle);
       const dt = t - previo;
       previo = t;
+      if (document.hidden) return;
       const s = st.current;
       if (!s.camActiva || s.fin) return;
       const visible = performance.now() - s.visto < PERDIDO_MS;
@@ -194,25 +173,18 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       }
       const actual = partida[s.idx];
       let indice = null;
-      if (m && s.xs != null && actual && !s.bloqueado) {
-        // en vertical las respuestas son filas: manda la altura de la mano (solo dentro de la zona de respuestas)
-        const eje = s.vertical ? (s.ys - FILAS.arriba) / (FILAS.abajo - FILAS.arriba) : s.xs;
-        if (eje >= -0.04 && eje <= 1.04) {
-          const k = baldosaConHisteresis(Math.min(1, Math.max(0, eje)), actual.opciones.length, s.sobre);
-          if (!s.descartadas.includes(k)) indice = k;
-        }
+      const caja = escena.current?.getBoundingClientRect();
+      if (m && s.xs != null && actual && !s.bloqueado && caja) {
+        indice = opcionEn(caja.left + s.xs * caja.width, caja.top + (s.ys ?? 0.5) * caja.height, actual, s.descartadas, s.sobre);
       }
       s.puno = avanzarPuno(s.puno, { gesto: m ? m.gesto : null, indice }, dt);
       if (figura.current) {
-        figura.current.style.opacity = m ? '1' : '0';
-        if (s.xs != null) {
-          figura.current.style.left = `${s.xs * 100}%`;
-          figura.current.style.top = `${(s.ys ?? 0.5) * 100}%`;
-        }
-        const g = m?.gesto === 'puno' ? '✊' : '🖐️';
+        figura.current.style.opacity = m ? '1' : s.xs != null ? '.4' : '0';
+        if (s.xs != null && caja) figura.current.style.transform = `translate3d(${s.xs * caja.width}px, ${(s.ys ?? 0.5) * caja.height}px, 0) translate(-50%, -50%)`;
+        const g = !m ? 'perdida' : m.gesto === 'puno' ? 'puno' : 'abierta';
         if (g !== s.gesto) {
           s.gesto = g;
-          figura.current.textContent = g;
+          figura.current.dataset.gesto = g;
         }
       }
       if (indice !== s.sobre) {
@@ -225,7 +197,11 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         setArmada(s.puno.armado);
       }
       Object.entries(nodos.current).forEach(([k, el]) => {
-        if (el) el.style.setProperty('--prog', `${Math.round((Number(k) === indice ? Math.min(1, s.puno.abiertaMs / ABIERTA_MIN_MS) : 0) * 360)}deg`);
+        const grados = `${Math.round((Number(k) === indice ? Math.min(1, s.puno.abiertaMs / ABIERTA_MIN_MS) : 0) * 360)}deg`;
+        if (el && el.dataset.grados !== grados) {
+          el.dataset.grados = grados;
+          el.style.setProperty('--prog', grados);
+        }
       });
       if (s.puno.listo && s.puno.elegida != null) {
         const k = s.puno.elegida;
@@ -235,6 +211,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     };
     id = requestAnimationFrame(bucle);
     return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fase, partida]);
 
   // Teclado: 1 a 4
@@ -258,233 +235,198 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       <FinJuego
         aciertos={aciertos}
         total={n}
-        puntos={puntos}
         mensaje={cima ? (errores === 0 ? '¡Llegaste a la cima sin resbalar!' : '¡Llegaste a la cima!') : vidas <= 0 ? '¡Resbalaste! Inténtalo otra vez.' : '¡Buen intento!'}
         onRepetir={onRepetir}
-        onContinuar={() => onComplete({ aciertos, total: n, detalle: { puntos, mejorRacha, errores, tramos: altura, vidas, modo: camara ? 'camara' : 'toque' } })}
+        onContinuar={() => onComplete({ aciertos, total: n, detalle: { errores, tramos: altura, vidas, modo: camara ? 'camara' : 'toque' } })}
       />
     );
   }
 
-  const nOp = ronda.opciones.length;
   const cargando = camara && estado === 'cargando';
   const camaraViva = camara && estado === 'activo';
-  const instruccion = actividad.instruccion || 'Sube a la cima respondiendo bien cada pregunta.';
-  const ayuda = camara
-    ? 'Abre la mano sobre la respuesta correcta y ciérrala para agarrarla.'
-    : 'Toca la respuesta correcta para subir (o usa las teclas 1 a 4).';
-  const estadoTexto = camaraViva && !manoVisible ? 'Muestra tu mano abierta a la cámara.' : aviso?.texto || ayuda;
-  const tipoEstado = camaraViva && !manoVisible ? 'info' : aviso?.tipo;
-
-  // La mano del estudiante: abierta 🖐️ o cerrada ✊, sigue a la mano real.
-  const manoEnPantalla = camara && (
-    <span ref={figura} className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 text-[length:clamp(2.2rem,calc(11*var(--u)),5.5rem)] leading-none drop-shadow-lg transition-opacity duration-150" style={{ opacity: 0, left: '50%', top: '50%' }} aria-hidden="true">
-      🖐️
-    </span>
-  );
+  const ayuda = camara ? 'Abre la mano sobre la respuesta y ciérrala para elegirla.' : 'Toca la respuesta correcta (o usa las teclas 1 a 4).';
+  const sinMano = camaraViva && !manoVisible;
+  const texto = sinMano ? 'No veo tu mano. Muéstrala abierta.' : aviso?.texto || (camaraViva && armada && sobre != null ? 'Cierra el puño para elegir.' : evaluacion ? '' : ayuda);
+  const tipo = sinMano ? 'info' : aviso?.tipo || (texto ? 'info' : null);
 
   return (
-    <div className={`tarjeta ki-esc overflow-hidden ${vertical ? 'p-1.5!' : ''}`}>
-      <Confetti key={confeti} activo={confeti > 0} />
-      {vertical ? (
-        <h2 className="sr-only">{ronda.pregunta}</h2>
-      ) : (
-        <>
-          <Marcador puntos={puntos} vidas={vidas} combo={racha} progreso={`${altura}/${n}`} />
+    <div className="tarjeta rs-carta overflow-hidden" style={{ '--std-color': COLOR, '--rs-fondo': '#ffedd5' }}>
+      <h2 className="sr-only">{actividad.titulo || 'Escalada del conocimiento'}</h2>
 
-          <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
-            <span className="chip bg-teal-100 text-teal-800" aria-label={`Tramo ${altura} de ${n}`}>
-              <Mountain className="size-4" aria-hidden="true" /> {altura} de {n} tramos
-            </span>
-            <span className="flex-1" />
-            <BotonCambiarModo onConfirmar={volver} />
-          </div>
-
-          <div key={`c${idx}`} className="ki-consigna esc-baja mb-3 flex items-center gap-2">
-            <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
-            <h2 className="flex-1 text-lg leading-snug font-black sm:text-xl">{ronda.pregunta}</h2>
-          </div>
-        </>
-      )}
-
+      {/* La escena es lo único que se ve: index.css le da todo el alto libre. */}
       <div className="esc-camara">
         <div className="esc-area">
-          <div
-            className={`escenario ${vertical ? 'esc-vertical' : 'esc-ancha [--ratio:1.333] [--max:48rem] [--reservado:21rem] aspect-[4/3]'} relative mx-auto w-full touch-none overflow-hidden rounded-3xl bg-slate-900 select-none`}
-            style={vertical ? { width: 'calc(100*var(--u))', height: '100cqh', aspectRatio: 'auto' } : undefined}
-          >
-            {/* cielo y montaña (sin cámara); con cámara se ve la imagen nítida del estudiante */}
-            <div className="absolute inset-0 bg-gradient-to-b from-sky-400 via-sky-200 to-emerald-100" />
-            <video ref={videoRef} playsInline muted className={`pointer-events-none absolute inset-0 size-full -scale-x-100 object-cover ${camaraViva ? '' : 'hidden'}`} />
-            {camaraViva ? (
+          <div ref={escena} className="escenario rs-escena rs-esc">
+            {camara && (
               <>
-                <div className="pointer-events-none absolute inset-x-0 top-0 h-[30%] bg-gradient-to-b from-[#0f172a]/60 to-transparent" aria-hidden="true" />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[16%] bg-gradient-to-t from-[#0f172a]/60 to-transparent" aria-hidden="true" />
+                <video ref={videoRef} playsInline muted className={`rs-video ${camaraViva ? '' : 'invisible'}`} aria-hidden="true" />
+                {camaraViva && <div className="rs-velo" aria-hidden="true" />}
               </>
-            ) : (
-              <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] w-full" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-                <polygon points="0,40 18,14 34,40" fill="#64748b" opacity=".55" />
-                <polygon points="22,40 48,8 76,40" fill="#475569" opacity=".6" />
-                <polygon points="48,8 41,17 48,15 54,18" fill="#ffffff" opacity=".9" />
-              </svg>
             )}
 
-            {/* marcador dentro de la escena (celular vertical): sin texto fuera del juego */}
-            {vertical && (
-              <div className="absolute inset-x-[3%] top-[1.5%] z-20 flex h-[7%] items-center gap-[calc(2*var(--u))] text-[#ffffff]">
-                <span className="flex items-center gap-[calc(0.5*var(--u))] rounded-full bg-[#0f172a]/70 px-[calc(2*var(--u))] py-[calc(1*var(--u))]" aria-label={`${vidas} vidas`}>
-                  {Array.from({ length: VIDAS_ESCALADA }, (_, k) => (
-                    <Heart key={k} className={`size-[clamp(.9rem,calc(4.2*var(--u)),1.3rem)] ${k < vidas ? 'fill-rose-500 text-rose-500' : 'fill-slate-500 text-slate-500'}`} aria-hidden="true" />
-                  ))}
-                </span>
-                {racha > 1 && <span className="rounded-full bg-[#f59e0b] px-[calc(2*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.7rem,calc(3.2*var(--u)),1rem)] font-extrabold text-[#1e293b]">×{racha}</span>}
-                <span className="flex-1" />
-                <span className="ki-chip rounded-full bg-[#0f172a]/70 px-[calc(2.5*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.75rem,calc(3.6*var(--u)),1.1rem)] font-extrabold tabular-nums" aria-label={`Tramo ${altura} de ${n}`}>
-                  <Mountain className="mr-[calc(0.8*var(--u))] inline size-[1.1em]" aria-hidden="true" />{altura}/{n}
-                </span>
-                <BotonCambiarModo onConfirmar={volver} compacto />
+            <div className="rs-dentro">
+              <div className="rs-top">
+                <MarcadorEscena hechas={altura} total={n} vidas={vidas} maxVidas={maxVidas} etiquetaProgreso={`Tramo ${altura} de ${n}`} volver={volver} sobreVideo={camaraViva} />
+                <CintaPregunta key={`p${idx}`} texto={ronda.pregunta} className="rs-preg" />
               </div>
-            )}
 
-            {/* pista de ascenso: cuerda con un tramo por pregunta, a la derecha */}
-            <div className={`pointer-events-none absolute ${vertical ? 'top-[10%] right-[1.5%] bottom-[9%] w-[11%]' : 'top-[6%] right-[3%] bottom-[8%] w-[15%]'}`} aria-hidden="true">
-              <div className="absolute inset-y-0 left-1/2 w-[calc(0.7*var(--u))] -translate-x-1/2 rounded-full bg-[#ffffff]/90 shadow" />
-              {Array.from({ length: n + 1 }, (_, k) => (
-                <span key={k} className="absolute left-1/2 size-[calc(1.8*var(--u))] -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[#ffffff] bg-[#0f766e]" style={{ bottom: `${(k / n) * 100}%`, opacity: k <= altura ? 1 : 0.55 }} />
-              ))}
-              <span className="esc-bandera absolute -top-[calc(1*var(--u))] left-1/2 -translate-x-1/2 text-[length:clamp(1.4rem,calc(6*var(--u)),3rem)] leading-none drop-shadow">🚩</span>
-              <span
-                key={resbalon}
-                className={`absolute left-1/2 -translate-x-1/2 translate-y-1/2 text-[length:clamp(1.8rem,calc(8*var(--u)),4.2rem)] leading-none drop-shadow transition-[bottom] duration-700 ease-out ${resbalon ? 'esc-resbala' : ''}`}
-                style={{ bottom: `${(altura / n) * 100}%` }}
-              >
-                {altura >= n ? '🏆' : '🧗'}
-              </span>
-            </div>
-
-            {/* la pregunta, grande: se lee desde el fondo del salón */}
-            <div
-              key={`p${idx}`}
-              className={`esc-preg absolute flex items-center justify-center gap-[calc(1.5*var(--u))] rounded-[calc(2.5*var(--u))] bg-[#ffffff]/92 px-[calc(2*var(--u))] text-center font-black text-[#1e293b] shadow-lg ${vertical ? 'top-[10%] left-[3%] h-[19%] w-[84%]' : 'top-[3%] left-[3%] h-[18%] w-[76%]'}`}
-            >
-              {vertical && (
-                <span className="pointer-events-auto shrink-0">
-                  <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
-                </span>
-              )}
-              <span className="leading-tight" aria-hidden="true" style={{ fontSize: `clamp(1rem, calc(${vertical ? (ronda.pregunta.length > 60 ? 4.4 : ronda.pregunta.length > 30 ? 5.2 : 6) : ronda.pregunta.length > 60 ? 2.6 : ronda.pregunta.length > 30 ? 3.2 : 4} * var(--u)), 2.6rem)` }}>{ronda.pregunta}</span>
-            </div>
-
-            {/* respuestas: «agarres» de la pared (en vertical, filas apiladas) */}
-            <div
-              className={`absolute flex gap-[calc(1.5*var(--u))] ${vertical ? 'top-[31%] bottom-[9%] left-[3%] w-[84%] flex-col items-stretch' : 'top-[24%] bottom-[8%] left-[3%] w-[76%] items-stretch'}`}
-              role="group"
-              aria-label="Respuestas"
-            >
-              {ronda.opciones.map((o, k) => {
-                const descartada = descartadas.includes(k);
-                const ok = acertada === k;
-                const activa = sobre === k;
-                const lista = activa && armada; // mano abierta el tiempo suficiente: ya se puede cerrar
-                const largo = o.length;
-                return (
-                  <button
-                    key={`${idx}-${k}`}
-                    type="button"
-                    disabled={descartada || acertada != null}
-                    onClick={() => responder(k)}
-                    aria-label={`Respuesta ${k + 1}: ${o}${descartada ? ' (descartada)' : ''}`}
-                    className={`esc-roca ${ok ? 'esc-bien' : ''} ${descartada ? 'esc-mal' : ''} relative flex min-w-0 flex-1 ${vertical ? 'flex-row justify-start gap-[calc(2.5*var(--u))] px-[calc(2.5*var(--u))] text-left' : 'flex-col justify-center text-center'} items-center rounded-[calc(3*var(--u))] border-[calc(0.6*var(--u))] p-[calc(1*var(--u))] font-black text-[#ffffff] shadow-xl transition-[transform,opacity,box-shadow] duration-150 ${
-                      ok ? 'border-[#4ade80] ring-[calc(0.8*var(--u))] ring-[#4ade80]' : lista ? 'scale-[1.03] border-[#fde047] ring-[calc(1*var(--u))] ring-[#fde047] brightness-125' : activa ? 'scale-[1.01] border-[#fde047] ring-[calc(0.5*var(--u))] ring-[#fde047]/70' : 'border-[#fcd34d]/70'
-                    } ${descartada ? 'scale-95 opacity-40' : ''}`}
-                    style={{ background: `${ok ? '#15803d' : ROCAS[k % ROCAS.length]}e0` }}
-                  >
-                    <span className={`flex shrink-0 items-center justify-center rounded-full bg-[#fde047] text-[#1e293b] ${vertical ? 'size-[calc(8*var(--u))] text-[length:calc(4.6*var(--u))]' : 'mb-[calc(1*var(--u))] size-[clamp(1.6rem,calc(5*var(--u)),3rem)] text-[length:clamp(.9rem,calc(3*var(--u)),1.8rem)]'}`} aria-hidden="true">{k + 1}</span>
-                    <span
-                      className="min-w-0 leading-tight break-words"
-                      style={{ fontSize: vertical ? `clamp(.95rem, calc(${largo > 40 ? 4.2 : largo > 22 ? 4.8 : largo > 10 ? 6 : 7.5} * var(--u)), 2.4rem)` : `clamp(1rem, calc(${(nOp > 3 ? 4.4 : nOp > 2 ? 5.6 : 7) * (largo > 40 ? 0.55 : largo > 24 ? 0.7 : largo > 12 ? 0.85 : 1)} * var(--u)), 4rem)` }}
-                    >
-                      {o}
+              <div className="rs-esc-cuerpo">
+                {/* pista de avance: un nodo por tramo; la marca sube con cada acierto */}
+                <div className="rs-esc-pista" role="img" aria-label={`Tramo ${altura} de ${n}`}>
+                  <Flag className="rs-esc-bandera" strokeWidth={2.4} aria-hidden="true" />
+                  <div className="rs-esc-riel">
+                    <span className="rs-esc-cuerda" />
+                    {Array.from({ length: n + 1 }, (_, k) => (
+                      <span key={k} className={`rs-esc-nodo ${k <= altura ? 'rs-hecho' : ''}`} style={{ bottom: `${(k / n) * 100}%` }} />
+                    ))}
+                    <span className="rs-esc-sube" style={{ bottom: `${(altura / n) * 100}%` }}>
+                      <ArrowUp className="size-3/5" strokeWidth={3} aria-hidden="true" />
                     </span>
-                    {lista && <span className={`absolute rounded-full bg-[#fde047] px-[calc(2*var(--u))] py-[calc(0.6*var(--u))] text-[length:clamp(.7rem,calc(2.8*var(--u)),1.5rem)] text-[#1e293b] ${vertical ? 'top-[calc(-1.2*var(--u))] right-[calc(3*var(--u))]' : 'bottom-[5%]'}`}>¡Cierra la mano!</span>}
-                    {descartada && <span className="absolute inset-0 flex items-center justify-center text-[length:clamp(2rem,calc(9*var(--u)),5rem)] text-[#fecaca]" aria-hidden="true">✖</span>}
-                    {/* anillo de espera: se llena mientras mantienes la mano abierta sobre la respuesta */}
-                    <span
-                      ref={(el) => { if (el) nodos.current[k] = el; else delete nodos.current[k]; }}
-                      className="pointer-events-none absolute inset-0 rounded-[calc(2.4*var(--u))]"
-                      style={{ '--prog': '0deg', background: 'conic-gradient(rgba(253,224,71,.45) var(--prog), transparent 0)', opacity: activa ? 1 : 0 }}
-                      aria-hidden="true"
-                    />
-                  </button>
-                );
-              })}
-              {!vertical && manoEnPantalla}
+                  </div>
+                </div>
+
+                {/* respuestas: «agarres» de la pared */}
+                <div className="rs-esc-ops" role="group" aria-label="Respuestas">
+                  {ronda.opciones.map((o, k) => {
+                    const descartada = descartadas.includes(k);
+                    const ok = acertada === k;
+                    const activa = sobre === k;
+                    const lista = activa && armada; // mano abierta el tiempo suficiente: ya se puede cerrar
+                    const largo = o.length;
+                    return (
+                      <button
+                        key={`${idx}-${k}`}
+                        ref={(el) => {
+                          if (el) botones.current[k] = el;
+                          else delete botones.current[k];
+                        }}
+                        type="button"
+                        disabled={descartada || acertada != null}
+                        onClick={() => responder(k)}
+                        aria-label={`Respuesta ${k + 1}: ${o}${descartada ? ' (descartada)' : ''}`}
+                        className={`rs-esc-op ${ok ? 'rs-ok' : ''} ${descartada ? 'rs-desc' : ''} ${lista ? 'rs-lista' : activa ? 'rs-sobre' : ''}`}
+                        style={{ '--a': ACENTOS[k % ACENTOS.length], '--k': largo > 40 ? 3.2 : largo > 22 ? 3.9 : largo > 10 ? 4.8 : 6.2 }}
+                      >
+                        <span className="rs-esc-num" aria-hidden="true">{descartada ? <X className="size-full" strokeWidth={4} /> : k + 1}</span>
+                        <span className="rs-esc-txt">{o}</span>
+                        {/* anillo de espera: se llena (azul) mientras mantienes la mano abierta y pasa a verde cuando ya puedes cerrar el puño */}
+                        {camara && (
+                          <span
+                            ref={(el) => {
+                              if (el) nodos.current[k] = el;
+                              else delete nodos.current[k];
+                            }}
+                            className="rs-esc-anillo"
+                            style={{ '--prog': '0deg', opacity: activa ? 1 : 0 }}
+                            aria-hidden="true"
+                          >
+                            <HandFist strokeWidth={2.6} />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <Estado tipo={tipo} texto={texto} />
             </div>
-            {vertical && manoEnPantalla}
 
-            {/* estado: una línea corta dentro de la escena (en vertical); fuera de ella en pantallas anchas */}
-            {vertical && (
-              <p
-                role="status"
-                aria-live="assertive"
-                className={`absolute inset-x-[3%] bottom-[1.2%] z-20 flex h-[6.5%] items-center justify-center rounded-full px-[calc(3*var(--u))] text-center text-[length:clamp(.7rem,calc(3.3*var(--u)),1rem)] leading-tight font-extrabold text-[#ffffff] ${
-                  tipoEstado === 'ok' ? 'bg-[#047857]/90' : tipoEstado === 'mal' ? 'bg-[#be123c]/90' : 'bg-[#0f172a]/75'
-                }`}
-              >
-                <span className="line-clamp-2">{estadoTexto}</span>
-              </p>
+            {/* La mano del estudiante: abierta o cerrada, sigue a la mano real. */}
+            {camaraViva && (
+              <span ref={figura} className="rs-esc-mano" data-gesto="abierta" style={{ opacity: 0 }} aria-hidden="true">
+                <Hand className="rs-esc-abierta" strokeWidth={2.4} />
+                <HandFist className="rs-esc-puno" strokeWidth={2.4} />
+              </span>
             )}
 
-            {!vertical && camaraViva && !manoVisible && (
-              <div className="absolute inset-x-[3%] top-[3%] z-20 rounded-2xl bg-[#0f172a]/80 p-[calc(1.5*var(--u))] text-center text-[length:clamp(.8rem,calc(2.6*var(--u)),1.4rem)] font-extrabold text-[#ffffff]" role="status">
-                Muestra tu mano abierta a la cámara.
-              </div>
-            )}
             {cargando && (
-              <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-[#0f172a]/80 text-center text-lg font-extrabold text-[#ffffff]" role="status">
-                <LoaderCircle className="size-10 animate-girar" aria-hidden="true" />
-                Preparando la cámara…
-                <span className="text-sm font-bold text-[#cbd5e1]">Si el navegador pregunta, elige «Permitir».</span>
+              <div className="rs-cubre" role="status">
+                <p className="flex flex-col items-center gap-2 text-lg font-extrabold">
+                  <LoaderCircle className="size-10 animate-girar" aria-hidden="true" />
+                  Preparando la cámara…
+                  <span className="text-sm font-bold text-[#cbd5e1]">Si el navegador pregunta, elige «Permitir».</span>
+                </p>
               </div>
             )}
+            {camara && estado === 'error' && <ErrorCamara enEscena error={error} onReintentar={() => iniciar()} onTocar={pasarATocar} />}
           </div>
         </div>
-        {camara && estado === 'error' && <ErrorCamara error={error} onReintentar={() => iniciar()} onTocar={pasarATocar} />}
       </div>
 
-      {!vertical && (
-        <p role="status" aria-live="assertive" className={`mt-3 min-h-7 text-center text-lg font-black ${aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave'}`}>
-          {aviso?.texto || ayuda}
-        </p>
-      )}
-      <p className="sr-only">{instruccion}</p>
-
-      <style>{ESTILOS_TEMA}</style>
-      <style>{`
-        @keyframes esc-resbala { 0% { transform: translate(-50%, 50%) rotate(0) } 25% { transform: translate(-50%, 50%) rotate(-18deg) } 55% { transform: translate(-50%, 50%) rotate(14deg) } 100% { transform: translate(-50%, 50%) rotate(0) } }
-        .esc-resbala { animation: esc-resbala .5s ease-in-out }
-        @media (prefers-reduced-motion: reduce) { .esc-resbala { animation: none } }
-      `}</style>
+      <style>{ESTILOS_BASE}</style>
+      <style>{ESTILOS}</style>
     </div>
   );
 }
 
+const ESTILOS = `
+.rs-esc-cuerpo { position: relative; flex: 1; min-height: 0; display: flex; gap: max(.4rem, calc(1.6 * var(--u))); }
+
+/* Pista de avance: cuerda con un nodo por tramo, la bandera arriba y la marca que sube. */
+.rs-esc-pista { position: relative; flex: none; width: clamp(2.9rem, calc(11 * var(--u)), 5rem); border-radius: 1.1rem; background: rgba(255, 255, 255, .92); box-shadow: 0 12px 24px -14px rgba(15, 42, 92, .6); }
+.rs-esc-bandera { position: absolute; top: .45rem; left: 50%; width: clamp(1.3rem, calc(5 * var(--u)), 2.1rem); height: clamp(1.3rem, calc(5 * var(--u)), 2.1rem); transform: translateX(-50%); color: var(--std-color); }
+.rs-esc-riel { position: absolute; inset: clamp(2.2rem, calc(8.5 * var(--u)), 3.4rem) 0 clamp(1.3rem, calc(4.4 * var(--u)), 1.8rem); }
+.rs-esc-cuerda { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; border-radius: 4px; background: #fed7aa; }
+.rs-esc-nodo { position: absolute; left: 50%; width: clamp(.6rem, calc(2.2 * var(--u)), .9rem); height: clamp(.6rem, calc(2.2 * var(--u)), .9rem); margin: 0 0 calc(clamp(.6rem, calc(2.2 * var(--u)), .9rem) / -2) calc(clamp(.6rem, calc(2.2 * var(--u)), .9rem) / -2); border-radius: 50%; background: #fff; border: 3px solid #fdba74; transition: background .3s, border-color .3s; }
+.rs-esc-nodo.rs-hecho { background: var(--std-color); border-color: var(--std-color); }
+.rs-esc-sube { position: absolute; left: 50%; display: grid; place-items: center; width: clamp(1.9rem, calc(7.5 * var(--u)), 3rem); aspect-ratio: 1; transform: translate(-50%, 50%); border-radius: 50%; background: var(--std-color); color: #fff; border: 3px solid #fff; box-shadow: 0 0 0 1.5px rgba(15, 42, 92, .45); transition: bottom .4s ease-out; }
+
+/* Respuestas: 2 columnas en pantallas anchas, una columna en el celular vertical. */
+.rs-esc-ops { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: max(.4rem, calc(1.6 * var(--u))); }
+.rs-esc-ops > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+@container (max-aspect-ratio: 11/10) { .rs-esc-ops { grid-template-columns: minmax(0, 1fr); } .rs-esc-ops > :last-child:nth-child(odd) { grid-column: auto; } .rs-esc-txt { font-size: clamp(1rem, calc(var(--k) * 1.3 * var(--u)), 2.2rem); } }
+.rs-esc-op { --a: #1a76fa; position: relative; overflow: hidden; display: flex; align-items: center; gap: max(.5rem, calc(2.4 * var(--u))); padding: .4rem max(.6rem, calc(2.4 * var(--u))); min-height: 3rem; border-radius: calc(3.4 * var(--u)); border: 3px solid var(--a); background: #fff; color: #0f2a5c; font-weight: 900; text-align: left; box-shadow: 0 12px 24px -16px rgba(15, 42, 92, .6); cursor: pointer; transition: box-shadow .15s, background .2s, border-color .2s, opacity .2s; }
+.rs-esc-op:not(:disabled):active { transform: scale(.99); }
+.rs-esc-op:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+.rs-esc-num { flex: none; display: grid; place-items: center; width: clamp(1.9rem, calc(7 * var(--u)), 3rem); height: clamp(1.9rem, calc(7 * var(--u)), 3rem); border-radius: 50%; background: var(--a); color: #fff; font-size: clamp(.95rem, calc(3.6 * var(--u)), 1.6rem); font-weight: 900; }
+.rs-esc-num > svg { padding: 22%; }
+.rs-esc-txt { position: relative; flex: 1; min-width: 0; font-size: clamp(.95rem, calc(var(--k) * var(--u)), 2.2rem); line-height: 1.12; overflow-wrap: anywhere; hyphens: auto; }
+.rs-esc-op.rs-sobre { border-color: var(--std-color); box-shadow: 0 0 0 4px color-mix(in srgb, var(--std-color) 40%, transparent), 0 12px 24px -16px rgba(15, 42, 92, .6); }
+.rs-esc-op.rs-lista { border-color: #047857; background: #ecfdf5; box-shadow: 0 0 0 4px rgba(4, 120, 87, .4), 0 12px 24px -16px rgba(15, 42, 92, .6); }
+.rs-esc-op.rs-ok { background: #047857; border-color: #047857; color: #fff; }
+.rs-esc-op.rs-ok .rs-esc-num { background: #fff; color: #047857; }
+.rs-esc-op.rs-desc { opacity: .42; box-shadow: none; }
+.rs-esc-op.rs-desc .rs-esc-num { background: #be123c; }
+.rs-esc-op.rs-desc .rs-esc-txt { text-decoration: line-through; }
+
+/* Anillo de espera sobre la respuesta: azul mientras se llena, verde cuando ya se puede cerrar el puño. */
+.rs-esc-anillo { --prog: 0deg; flex: none; position: relative; display: grid; place-items: center; width: clamp(2.5rem, calc(9 * var(--u)), 3.6rem); aspect-ratio: 1; border-radius: 50%; color: var(--std-color); background: conic-gradient(var(--std-color) var(--prog), #fed7aa 0); transition: opacity .1s; pointer-events: none; }
+.rs-esc-anillo::before { content: ''; position: absolute; inset: 17%; border-radius: 50%; background: #fff; }
+.rs-esc-anillo > svg { position: relative; width: 52%; height: 52%; }
+.rs-esc-op.rs-lista .rs-esc-anillo { color: #047857; background: #047857; }
+
+/* La mano del estudiante: abierta, cerrada o perdida (tenue y con borde punteado donde estaba). */
+.rs-esc-mano { position: absolute; left: 0; top: 0; will-change: transform; z-index: 30; display: grid; place-items: center; width: clamp(2.6rem, calc(10 * var(--u)), 4rem); height: clamp(2.6rem, calc(10 * var(--u)), 4rem); transform: translate(-50%, -50%); border-radius: 50%; background: #fff; color: #0f2a5c; border: 3px solid var(--std-color); box-shadow: 0 0 0 1.5px rgba(15, 42, 92, .5), 0 8px 16px -8px rgba(15, 42, 92, .7); pointer-events: none; transition: opacity .15s; }
+.rs-esc-mano > svg { width: 58%; height: 58%; grid-area: 1 / 1; }
+.rs-esc-mano[data-gesto='abierta'] .rs-esc-puno, .rs-esc-mano[data-gesto='puno'] .rs-esc-abierta, .rs-esc-mano[data-gesto='perdida'] .rs-esc-puno { display: none; }
+.rs-esc-mano[data-gesto='puno'] { background: var(--std-color); color: #fff; border-color: #fff; }
+.rs-esc-mano[data-gesto='perdida'] { border-style: dashed; }
+@media (prefers-reduced-motion: reduce) { .rs-esc-sube, .rs-esc-op, .rs-esc-mano, .rs-esc-anillo { transition: none; } }
+@container (max-height: 330px) {
+  .rs-esc-pista { width: 2.6rem; }
+  .rs-esc-bandera { width: 1.2rem; height: 1.2rem; }
+  .rs-esc-riel { top: 1.9rem; bottom: 1rem; }
+  .rs-esc-op { min-height: 2.4rem; }
+}
+`;
+
 export default function EscaladaConocimiento({ actividad, onComplete }) {
+  const maxVidas = vidasJuego(actividad, 3); // configurable desde la plataforma (actividad.vidas)
   const [partida, setPartida] = useState(0);
   if (!rondasDe(actividad).length) {
     return <p className="tarjeta text-center font-bold">Esta actividad no tiene preguntas completas configuradas.</p>;
   }
   return (
-    <ModoCamara
+    <ModoRostro
       actividad={actividad}
       etiqueta="Escalada del conocimiento"
       instruccion={actividad.instruccion || 'Sube a la cima respondiendo bien cada pregunta.'}
       icono={Mountain}
       color={COLOR}
-      reglas={['3 vidas', 'Mano abierta + puño = elegir', 'Racha = combo']}
-      sinTarjeta
+      reglas={[`${maxVidas} vidas`, 'Cámara: mano abierta sobre la respuesta y puño para elegir', 'Tocando: toca la respuesta o usa las teclas 1 a 4']}
     >
       {(p) => <Juego key={partida} actividad={actividad} onComplete={onComplete} onRepetir={() => setPartida((x) => x + 1)} {...p} />}
-    </ModoCamara>
+    </ModoRostro>
   );
 }

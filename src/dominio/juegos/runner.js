@@ -4,9 +4,8 @@ import { limitar } from '../comun/utilidades.js';
 
 export const ESCENA_RUNNER = { ancho: 360, alto: 480, horizonte: 120, piso: 420, anchoCarril: 112 };
 export const CARRILES = 3;
-export const VEL_BASE = 0.2; // z por segundo: un portal tarda ~5 s en llegar (tiempo para leer)
-export const VEL_MIN = 0.17;
-export const VEL_MAX = 0.32;
+export const LLEGADA_MIN = 6; // s que tarda en llegar una respuesta corta (tiempo para leer)
+export const LLEGADA_MAX = 18;
 
 /** Factor de perspectiva: 1 en el corredor, 0.25 en el horizonte. */
 export const perspectiva = (z) => 1 / (1 + 3 * limitar(z, 0, 1));
@@ -47,13 +46,13 @@ export function direccionDeslizamiento(dx, dy, umbral = 30) {
 /** Cambia de carril sin salirse de la pista. */
 export const moverCarril = (carril, dir) => limitar(carril + dir, 0, CARRILES - 1);
 
-/** Velocidad tras atravesar un portal: el correcto da turbo, el incorrecto frena. */
-export function nuevaVelocidad(vel, acierto) {
-  return limitar(vel + (acierto ? 0.025 : -0.03), VEL_MIN, VEL_MAX);
-}
-
-/** Puntos por portal correcto: base + bonus de velocidad, multiplicado por la racha (máx. ×3). */
-export function puntosPortal({ vel = VEL_BASE, racha = 1 } = {}) {
-  const bonus = Math.round(((vel - VEL_MIN) / (VEL_MAX - VEL_MIN)) * 50);
-  return Math.round((100 + bonus) * Math.min(3, 1 + (Math.max(1, racha) - 1) * 0.5));
+/**
+ * Segundos que tardan en llegar las respuestas: más tiempo si el texto más largo es largo y tras cada fallo,
+ * para que quien lee despacio no pierda por falta de tiempo. Entre LLEGADA_MIN y LLEGADA_MAX.
+ */
+export function segundosDeLlegada(opciones, fallos = 0) {
+  const largo = Math.max(0, ...(opciones || []).map((o) => String(o ?? '').trim().length));
+  const porTexto = Math.min(largo, 60) * 0.12;
+  const porFallos = Math.min(Math.max(0, fallos), 4) * 1.2;
+  return limitar(LLEGADA_MIN + porTexto + porFallos, LLEGADA_MIN, LLEGADA_MAX);
 }

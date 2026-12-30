@@ -5,12 +5,9 @@ import {
   VEL_CHAT_MAX,
   FACTOR_REDUCIDO,
   evaluarFijado,
-  fluctuarEspectadores,
   generarBloque,
   normalizarRondas,
   sinVocativo,
-  puntosFijado,
-  tiempoMedio,
   velocidadChat,
 } from '../src/dominio/juegos/streamLogica.js';
 
@@ -41,7 +38,7 @@ test('cada bloque trae la correcta, las incorrectas y distractores', () => {
       assert.ok(correctas.every((m) => m.texto.includes(r.opciones[r.correcta])));
       assert.notEqual(correctas[0].texto, correctas[1].texto, 'la correcta se escribe de formas distintas');
       for (let k = 0; k < n; k++) if (k !== r.correcta) assert.ok(b.some((m) => m.tipo === 'incorrecta' && m.indice === k));
-      assert.ok(b.filter((m) => m.tipo === 'distractor').length >= 5);
+      assert.ok(b.filter((m) => m.tipo === 'distractor').length >= 4);
       assert.equal(new Set(b.map((m) => m.id)).size, b.length);
       assert.equal(b[0].id, 100);
       for (let k = 1; k < b.length; k++) assert.notEqual(b[k].usuario, b[k - 1].usuario, 'sin usuario repetido seguido');
@@ -76,22 +73,6 @@ test('velocidad sube poco a poco con tope y se reduce con movimiento reducido', 
   assert.ok(velocidadChat(1) > velocidadChat(0));
   assert.equal(velocidadChat(100), VEL_CHAT_MAX);
   assert.equal(velocidadChat(0, true), VEL_CHAT_BASE * FACTOR_REDUCIDO);
-});
-
-test('puntos por rapidez y racha', () => {
-  assert.equal(puntosFijado({ restante: 0, racha: 1 }), 100);
-  assert.equal(puntosFijado({ restante: 1, racha: 1 }), 200);
-  assert.ok(puntosFijado({ restante: 0.5, racha: 3 }) > puntosFijado({ restante: 0.5, racha: 1 }));
-  assert.equal(puntosFijado({ restante: 1, racha: 50 }), 300);
-});
-
-test('espectadores acotados y tiempo medio', () => {
-  let v = 150;
-  const al = semilla(9);
-  for (let k = 0; k < 500; k++) v = fluctuarEspectadores(v, al);
-  assert.ok(v >= 120);
-  assert.equal(tiempoMedio([]), 0);
-  assert.equal(tiempoMedio([2, 3, 4.5]), 3.2);
 });
 
 test('sinVocativo: quita «Chat,» del inicio para no repetirlo en cada ronda', () => {

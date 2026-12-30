@@ -1,66 +1,112 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Grid2x2, Heart, LoaderCircle, Users } from 'lucide-react';
-import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
-import Confetti from '../../ui/componentes/Confetti.jsx';
+import { Grid2x2, Hand, LoaderCircle, X } from 'lucide-react';
 import { sonar, vibrar } from '../../ui/sonido.js';
-import { FinJuego, Marcador } from '../games/comun.jsx';
-import { PALETAS, cssMarcoInfantil } from '../games/marcoInfantil.js';
+import { FinJuego } from '../games/comun.jsx';
+import { CSS_ESTANDAR, CintaPregunta, FilaEstandar } from '../games/Estandar.jsx';
 import ErrorCamara from './ErrorCamara.jsx';
 import ModoCamara, { BotonCambiarModo } from './Escenario.jsx';
 import { useHandTracking } from '../signs/useHandTracking.js';
-import { aciertosNetos, puntosAcierto, rapidezDe } from '../../dominio/camara/puntuacion.js';
+import { aciertosNetos } from '../../dominio/camara/puntuacion.js';
 import { resbalar } from '../../dominio/juegos/escaladaLogica.js';
-import { ABIERTA_MIN_MS, PUNO_INICIAL, avanzarPuno, baldosaConHisteresis, gestoMano, posicionMano, suavizar } from '../../dominio/camara/eleccionMano.js';
+import { ABIERTA_MIN_MS, PUNO_INICIAL, avanzarPuno, gestoMano, posicionMano, suavizar } from '../../dominio/camara/eleccionMano.js';
+import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
+import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
 import {
-  EQUIPOS, SEG_REFERENCIA, VIDAS_BALDOSAS, armarPartida, equipoDeTurno, equiposDe, ganadorEquipos, rondasDe,
+  EQUIPOS, armarPartida, dianaBajo, equipoDeTurno, equiposDe, ganadorEquipos, rondasDe,
 } from '../../dominio/juegos/baldosasLogica.js';
 
 // Dispara la respuesta (tipo «camara-baldosas», con la mano)
 // Las respuestas son dianas grandes. Con cámara: la MANO ABIERTA es la mira (apunta a la respuesta que crees correcta) y
-// el PUÑO dispara: un proyectil vuela hasta la diana y explota. Sin cámara: toca la diana (o teclas 1 a 4). Para el proyector.
+// el PUÑO dispara: un proyectil vuela hasta la diana y la respuesta se aplica al impactar. Sin cámara: toca la diana (o teclas 1 a 4). Para el proyector.
+// La mira tiene un anillo que se cierra durante la espera (ABIERTA_MIN_MS) y se ilumina cuando ya se puede cerrar el puño.
 //
 // { tipo: "camara-baldosas", titulo, instruccion?, equipos?: 1 | 2, rondas: [{ pregunta, opciones: [2-4], correcta, explicacion? }] }
 //
 // equipos 1 (por defecto): un jugador con 3 vidas; una baldosa equivocada quita una vida y se descarta (la pregunta sigue).
 // equipos 2: dos equipos por turnos (sin vidas): cada pregunta se juega una sola vez; si falla, se muestra la correcta.
 // aciertos = (1 jugador) baldosas correctas − errores, nunca negativo; (2 equipos) respuestas correctas; total = preguntas de la partida.
+// Pantalla completa: todo (marcador, pregunta, dianas y lanzador) va dentro de la escena, que llena el espacio libre.
 
-const COLOR = '#7c3aed';
-const COLORES_EQUIPO = ['#2563eb', '#ea580c'];
-const BALDOSAS = ['#7c3aed', '#0e7490', '#be185d', '#b45309']; // oscuras: el texto blanco pasa el contraste
+const COLOR = '#4338ca';
+const COLORES_EQUIPO = ['#1d4ed8', '#c2410c']; // tonos -700: texto blanco con contraste ≥ 4,5:1
 const PAUSA_MS = 1600;
 const PAUSA_FIN_MS = 1200;
 const PERDIDO_MS = 700;
 const DISPARO_MS = 240; // vuelo del proyectil: el resultado se aplica al impactar
-// Celular en vertical: la escena llena la pantalla (sin cabecera de texto) y las baldosas se apilan en filas.
+// Celular en vertical: las dianas se apilan en filas que llenan la pantalla.
 const MQ_VERTICAL = '(max-width: 640px) and (orientation: portrait)';
-const FILAS = { arriba: 0.3, abajo: 0.82 }; // zona de las dianas, como fracción del alto de la escena
-// El lanzador (flecha) está abajo, al centro: de su punta sale el disparo. Fracción del alto donde queda su centro.
-const ORIGEN_Y = { vertical: 0.885, ancho: 0.925 };
 const ANGULO_MAX = 75; // hasta dónde puede girar la flecha (grados a cada lado)
-// Estilo infantil (índigo) y animaciones: solo CSS, no tocan la lógica. La mira, el lanzador y la flecha disparada los mueve
-// el juego: no se animan aquí. Las dianas entran solo con escala (su centro no cambia: el disparo apunta a él).
-const ESTILOS_TEMA = `${cssMarcoInfantil('ki-dis', PALETAS.indigo)}
-@media (max-width: 640px) and (orientation: portrait) {
-  .modo-juego > .tarjeta.ki-dis, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-dis { border-width: 0 !important; }
+
+// Estilo sobrio: la escena llena todo el espacio libre y se queda clara también en el modo nocturno. Todo se mide con
+// `--u` (1 % del ancho en 4:3) y con `cqh`; no hay alturas fijas. Solo CSS: no toca la lógica.
+const ESTILOS_TEMA = `${CSS_ESTANDAR}
+.modo-juego > .tarjeta.ki-dis, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.ki-dis { padding: .25rem !important; background: transparent !important; border: 0 !important; box-shadow: none !important; display: flex !important; flex-direction: column; }
+@media (min-width: 640px) and (orientation: landscape) { .modo-juego .tarjeta.ki-dis > .esc-camara > .esc-area > .escenario.esc-ancha { width: 100cqw; height: 100cqh; } }
+.ki-dis .escenario { --lanz: clamp(2.6rem, 11cqh, 5.2rem); --preg: clamp(3.6rem, 17cqh, 8rem); border-radius: 1rem; }
+.ki-dis .escenario.dis-v { --lanz: 2.6rem; --preg: clamp(3.4rem, 13cqh, 6.5rem); }
+.ki-dis .dis-fondo { background: #e0e7ff; }
+.ki-dis .dis-hud { position: absolute; z-index: 20; top: .5rem; left: 2%; right: 2%; }
+.ki-dis .ab-modo { position: relative; flex: 1 1 0; min-width: 3rem; height: 3rem; }
+.ki-dis .ab-modo > button { position: absolute; right: 0; top: 50%; translate: 0 -50%; white-space: nowrap; }
+.ki-dis .dis-chip { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-height: 2.75rem; border-radius: 999px; background: #ffffff; color: #1e293b; padding: 0 .8rem; font-size: .95rem; font-weight: 800; border: 1px solid #cbd5e1; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; text-transform: capitalize; }
+.ki-dis .escenario.dis-v .dis-chip { padding: 0 .55rem; gap: .25rem; }
+.ki-dis .dis-chip.dis-turno { color: #ffffff; border-color: #ffffff; }
+.ki-dis .dis-chip.dis-espera { opacity: .8; }
+.ki-dis .dis-preg { position: absolute; z-index: 10; left: 2%; right: 2%; top: 3.8rem; height: var(--preg); display: flex; }
+.ki-dis .dis-preg .std-pregunta { width: 100%; }
+.ki-dis .dis-preg .std-pregunta h2 { font-size: clamp(1rem, calc(var(--fs) * var(--u)), 2.8rem); }
+.ki-dis .dis-zona { position: absolute; z-index: 10; left: 2%; right: 2%; top: calc(3.8rem + var(--preg) + .5rem); bottom: calc(var(--lanz) + .5rem); display: flex; gap: calc(1.2*var(--u)); align-items: stretch; }
+.ki-dis .dis-zona.dis-filas { flex-direction: column; gap: .5rem; }
+.ki-dis .dis-diana { --c: #1d4ed8; position: relative; display: flex; min-width: 0; flex: 1; align-items: stretch; overflow: hidden; border: 0; border-radius: calc(2.4*var(--u)); padding: calc(1*var(--u)); color: #ffffff; font-weight: 900; background: var(--c); transition: transform .12s, scale .12s, opacity .2s; }
+.ki-dis .dis-diana:not(:disabled):active { transform: scale(.98); }
+.ki-dis .dis-diana:nth-child(2) { --c: #6d28d9; }
+.ki-dis .dis-diana:nth-child(3) { --c: #c2410c; }
+.ki-dis .dis-diana:nth-child(4) { --c: #be185d; }
+.ki-dis .dis-diana.dis-bien { --c: #15803d; }
+.ki-dis .dis-diana.dis-mal { --c: #b91c1c; }
+.ki-dis .dis-int { position: relative; display: flex; width: 100%; align-items: center; justify-content: center; flex-direction: column; gap: calc(1*var(--u)); text-align: center; }
+.ki-dis .dis-filas .dis-int { flex-direction: row; justify-content: flex-start; gap: calc(2.5*var(--u)); padding-inline: calc(1.5*var(--u)); text-align: left; }
+.ki-dis .dis-num { display: flex; flex: none; align-items: center; justify-content: center; border-radius: 999px; background: #ffffff; color: var(--c); font-weight: 900; line-height: 1; width: clamp(2rem, calc(6.4*var(--u)), 3.4rem); height: clamp(2rem, calc(6.4*var(--u)), 3.4rem); font-size: clamp(1rem, calc(3*var(--u)), 1.6rem); }
+.ki-dis .dis-filas .dis-num { width: clamp(2.2rem, calc(9*var(--u)), 3.2rem); height: clamp(2.2rem, calc(9*var(--u)), 3.2rem); font-size: clamp(1rem, calc(4.2*var(--u)), 1.5rem); }
+.ki-dis .dis-tacha { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fecaca; }
+.ki-dis .dis-tacha svg { width: clamp(2rem, calc(9*var(--u)), 4.5rem); height: auto; aspect-ratio: 1; }
+.ki-dis .dis-sacude { animation: dis-golpe .4s ease-in-out; animation-delay: ${DISPARO_MS}ms; }
+.ki-dis .dis-lanz { position: absolute; z-index: 20; left: 50%; bottom: .4rem; height: var(--lanz); aspect-ratio: 1; translate: -50% 0; pointer-events: none; }
+.ki-dis .dis-lanz-base { position: absolute; inset-inline: -14%; bottom: 0; height: 42%; border-radius: 999px 999px 0 0; background: var(--std-color); box-shadow: 0 0 0 .15rem #ffffffb3; }
+.ki-dis .dis-aviso { position: absolute; z-index: 25; left: 50%; bottom: .3rem; translate: -50% 0; width: max-content; max-width: min(92%, 34rem); min-height: 2.5rem; display: flex; align-items: center; justify-content: center; border-radius: 1rem; padding: .2rem .9rem; text-align: center; font-size: .95rem; font-weight: 800; line-height: 1.15; color: #ffffff; pointer-events: none; }
+.ki-dis .dis-aviso.dis-temp { animation: dis-aviso 3s ease both; }
+.ki-dis .dis-velo { position: absolute; inset: 0; z-index: 15; display: flex; align-items: center; justify-content: center; background: rgb(15 23 42 / .35); pointer-events: none; }
+.ki-dis .dis-velo-ico { display: flex; align-items: center; justify-content: center; width: clamp(4rem, 18cqmin, 7rem); aspect-ratio: 1; border-radius: 999px; border: .25rem dashed #ffffff; background: rgb(15 23 42 / .45); color: #ffffff; }
+.ki-dis .dis-velo svg { width: 50%; height: 50%; }
+.ki-dis .dis-mira { position: absolute; z-index: 30; top: 0; left: 0; width: clamp(3.2rem, calc(12*var(--u)), 6.4rem); aspect-ratio: 1; margin: calc(clamp(3.2rem, calc(12*var(--u)), 6.4rem) / -2) 0 0 calc(clamp(3.2rem, calc(12*var(--u)), 6.4rem) / -2); pointer-events: none; opacity: 0; will-change: transform; }
+.ki-dis .dis-mira .dis-mira-aro { transition: fill .1s, stroke .1s; }
+.ki-dis .dis-mira .dis-mira-prog { fill: none; stroke: #ffffff; stroke-dasharray: 119.4; stroke-dashoffset: calc(119.4 * (1 - var(--p, 0))); transition: stroke .1s; }
+.ki-dis .dis-mira[data-lista="1"] .dis-mira-aro { fill: rgb(253 224 71 / .4); stroke: #fde047; }
+.ki-dis .dis-mira[data-lista="1"] .dis-mira-prog { stroke: #fde047; }
+.ki-dis .dis-mira[data-puno="1"] .dis-mira-aro { fill: rgb(239 68 68 / .35); stroke: #ef4444; }
+@container (max-height: 300px) {
+  .ki-dis .escenario { --lanz: 2.3rem; --preg: 3.4rem; }
+  .ki-dis .dis-hud { top: .3rem; }
+  .ki-dis .dis-chip { min-height: 2.5rem; padding: 0 .6rem; }
+  .ki-dis .dis-preg { top: 3.4rem; left: 1%; right: 1%; }
+  .ki-dis .dis-zona { top: calc(3.4rem + var(--preg) + .35rem); left: 1%; right: 1%; bottom: calc(var(--lanz) + .4rem); }
+  .ki-dis .dis-lanz { bottom: .2rem; }
+  .ki-dis .dis-aviso { left: 1%; translate: none; bottom: .4rem; min-height: 0; max-width: 36%; padding: .3rem .7rem; }
 }
-.ki-dis .ki-chip { background: #fff; color: #3730a3; box-shadow: 0 7px 16px -5px #a5b4fc; }
-.ki-dis .dis-preg { background: #4f46e5; color: #ffffff; box-shadow: 0 calc(1*var(--u)) 0 #3730a3, 0 calc(1.5*var(--u)) calc(3*var(--u)) #0f172a55; animation: ki-dis-baja .5s cubic-bezier(.34,1.56,.64,1) backwards; }
-.ki-dis .ki-consigna.dis-baja { animation: ki-dis-baja .45s cubic-bezier(.34,1.56,.64,1) backwards; }
-.ki-dis .dis-diana { animation: ki-dis-pop .45s cubic-bezier(.34,1.56,.64,1) backwards; }
-.ki-dis .dis-diana:nth-child(2) { animation-delay: .07s; } .ki-dis .dis-diana:nth-child(3) { animation-delay: .14s; } .ki-dis .dis-diana:nth-child(4) { animation-delay: .21s; }
-.ki-dis .dis-diana.dis-bien { animation: ki-dis-salto .6s cubic-bezier(.34,1.56,.64,1); }
-@keyframes ki-dis-pop { from { opacity: 0; transform: scale(.55); } 70% { opacity: 1; transform: scale(1.05); } to { opacity: 1; transform: none; } }
-@keyframes ki-dis-baja { from { opacity: 0; transform: translateY(-14px) scale(.96); } to { opacity: 1; transform: none; } }
-@keyframes ki-dis-salto { 0% { transform: none; } 30% { transform: translateY(-12px) scale(1.08) rotate(-2deg); } 60% { transform: translateY(0) scale(.97) rotate(1deg); } 100% { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .ki-dis :is(.dis-preg, .dis-baja, .dis-diana) { animation: none !important; } }
+@keyframes dis-vuelo { 0% { transform: translate(-50%, -50%) rotate(var(--ang)) scale(1.1); opacity: 1; } 90% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--ang)) scale(.55); opacity: 0; } }
+@keyframes dis-retroceso { 0% { transform: translateY(0); } 25% { transform: translateY(14%); } 100% { transform: translateY(0); } }
+@keyframes dis-golpe { 0%, 100% { translate: 0 0; } 20% { translate: calc(-2.2*var(--u)) 0; } 40% { translate: calc(2.2*var(--u)) 0; } 60% { translate: calc(-1.4*var(--u)) 0; } 80% { translate: calc(1.4*var(--u)) 0; } }
+@keyframes dis-aviso { 0% { opacity: 0; } 8% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+.ki-dis .dis-bala { position: absolute; z-index: 30; display: block; pointer-events: none; animation: dis-vuelo ${DISPARO_MS}ms ease-in forwards; }
+.ki-dis .dis-retro { animation: dis-retroceso .28s ease-out; }
+@media (prefers-reduced-motion: reduce) { .ki-dis :is(.dis-bala, .dis-sacude, .dis-retro, .dis-aviso) { animation-duration: 1ms; animation-iteration-count: 1; } .ki-dis :is(.dis-diana, .dis-mira .dis-mira-aro, .dis-mira .dis-mira-prog) { transition: none; } }
 `;
 const anguloHacia = (dx, dy) => Math.max(-ANGULO_MAX, Math.min(ANGULO_MAX, (Math.atan2(dx, -dy) * 180) / Math.PI)); // dy hacia arriba es negativo
 
 /** Flecha apuntando hacia arriba (se gira con CSS). */
-function FlechaSvg({ brillo = false }) {
+function FlechaSvg() {
   return (
-    <svg viewBox="0 0 20 60" className="size-full overflow-visible" style={{ filter: brillo ? 'drop-shadow(0 0 6px #fde047)' : 'drop-shadow(0 2px 2px #0006)' }}>
+    <svg viewBox="0 0 20 60" className="size-full overflow-visible">
       <rect x="9" y="14" width="2" height="38" rx="1" fill="#f8fafc" />
       <polygon points="10,0 18,18 10,14 2,18" fill="#fde047" stroke="#b45309" strokeWidth="1" strokeLinejoin="round" />
       <polygon points="10,44 17,60 10,55 3,60" fill="#ef4444" stroke="#7f1d1d" strokeWidth="0.8" strokeLinejoin="round" />
@@ -69,18 +115,30 @@ function FlechaSvg({ brillo = false }) {
   );
 }
 
+/** La mira que sigue a la mano abierta: un anillo se cierra durante la espera y se ilumina al estar lista; con el puño cerrado se pone roja. */
+function Mira({ refMira }) {
+  return (
+    <svg ref={refMira} className="dis-mira" viewBox="-24 -24 48 48" aria-hidden="true">
+      <circle className="dis-mira-aro" r="15" fill="rgb(255 255 255 / .22)" stroke="#ffffff" strokeWidth="3" />
+      <circle r="15" fill="none" stroke="#312e81" strokeWidth="1" opacity=".55" />
+      <circle className="dis-mira-prog" r="19" strokeWidth="3" strokeLinecap="round" transform="rotate(-90)" />
+      <path d="M-22 0H-9M9 0H22M0 -22V-9M0 9V22" stroke="#312e81" strokeWidth="4.6" strokeLinecap="round" opacity=".5" />
+      <path d="M-22 0H-9M9 0H22M0 -22V-9M0 9V22" stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" />
+      <circle r="2.6" fill="#ef4444" />
+    </svg>
+  );
+}
+
 function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }) {
+  const maxVidas = vidasJuego(actividad, 3);
   const partida = useMemo(() => armarPartida(actividad), [actividad]);
   const equipos = equiposDe(actividad);
   const n = partida.length;
   const [fase, setFase] = useState('juego'); // juego | fin
   const [idx, setIdx] = useState(0);
-  const [vidas, setVidas] = useState(VIDAS_BALDOSAS);
-  const [puntos, setPuntos] = useState([0, 0]); // por equipo (con 1 jugador solo cuenta el 0)
-  // Lo que se muestra por equipo: respuestas correctas (los puntos internos pasan de 10; el puntaje visible es sobre 10).
+  const [vidas, setVidas] = useState(maxVidas);
+  // Respuestas correctas por equipo (con 1 jugador solo cuenta el 0): con dos equipos gana quien tenga más.
   const [aciertosEq, setAciertosEq] = useState([0, 0]);
-  const [racha, setRacha] = useState(0);
-  const [mejorRacha, setMejorRacha] = useState(0);
   const [correctas, setCorrectas] = useState(0);
   const [errores, setErrores] = useState(0);
   const [descartadas, setDescartadas] = useState([]);
@@ -89,22 +147,24 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const [sobre, setSobre] = useState(null); // baldosa bajo la mano abierta
   const [armada, setArmada] = useState(false); // ya se puede cerrar la mano para elegir
   const [aviso, setAviso] = useState(null);
-  const [confeti, setConfeti] = useState(0);
   const [manoVisible, setManoVisible] = useState(true);
-  const [bala, setBala] = useState(null); // disparo en vuelo / impacto: { id, k, dx, dy }
-  // Se decide al empezar (al empezar): girar el teléfono a mitad de partida no cambia el diseño.
+  const [bala, setBala] = useState(null); // disparo en vuelo / impacto: { id, k, dx, dy, ang, ox, oy }
+  // Se decide al empezar: girar el teléfono a mitad de partida no cambia el diseño.
   const [vertical] = useState(() => typeof matchMedia === 'function' && matchMedia(MQ_VERTICAL).matches);
 
-  const st = useRef({ idx: 0, descartadas: [], bloqueado: false, fin: false, vidas: VIDAS_BALDOSAS, rachas: [0, 0], puntos: [0, 0], aciertosEq: [0, 0], correctas: 0, tRonda: null, vertical, puno: PUNO_INICIAL, mano: null, visto: 0, visible: true, sobre: null, armada: false, gesto: null, xs: null, ys: null, camActiva: false, disparando: false });
-  const nodos = useRef({}); // anillo de «mano abierta» de cada diana
+  const st = useRef({ idx: 0, descartadas: [], bloqueado: false, fin: false, vidas: maxVidas, aciertosEq: [0, 0], seguidas: [0, 0], correctas: 0, puno: PUNO_INICIAL, mano: null, visto: 0, visible: true, sobre: null, armada: false, gesto: null, lista: null, progreso: -1, xs: null, ys: null, camActiva: false, disparando: false, geo: null, angulo: 0, nAviso: 0 });
   const escenaRef = useRef(null);
+  const zonaRef = useRef(null);
+  const lanzBase = useRef(null);
   const botones = useRef({});
   const lanzador = useRef(null);
   const figura = useRef(null);
+  const medirRef = useRef(() => {});
   const responderRef = useRef(() => {});
   const temporizadores = useRef([]);
   const agendar = (fn, ms) => temporizadores.current.push(setTimeout(fn, ms));
   useEffect(() => () => temporizadores.current.forEach(clearTimeout), []);
+  const avisar = (a) => setAviso({ ...a, n: (st.current.nAviso += 1) });
 
   const alMano = useCallback((lm) => {
     const s = st.current;
@@ -122,6 +182,42 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     return () => detener();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camara]);
+
+  // Medidas de la escena (dianas y origen del lanzador, en fracciones): se calculan al cambiar el tamaño o la pregunta, no por cuadro.
+  useEffect(() => {
+    const e = escenaRef.current;
+    if (!e) return undefined;
+    const medir = () => {
+      const er = e.getBoundingClientRect();
+      const z = zonaRef.current?.getBoundingClientRect();
+      const l = lanzBase.current?.getBoundingClientRect();
+      if (!er.width || !z || !l) return;
+      const escala = er.width / e.offsetWidth || 1;
+      const rects = [];
+      for (const k in botones.current) {
+        const b = botones.current[k];
+        const x0 = (z.left - er.left + b.offsetLeft * escala) / er.width;
+        const y0 = (z.top - er.top + b.offsetTop * escala) / er.height;
+        rects[Number(k)] = { x0, y0, x1: x0 + (b.offsetWidth * escala) / er.width, y1: y0 + (b.offsetHeight * escala) / er.height };
+      }
+      st.current.geo = {
+        escala,
+        rects,
+        ox: (l.left + l.width / 2 - er.left) / er.width,
+        oy: (l.top + l.height * 0.8 - er.top) / er.height,
+        W: er.width,
+        H: er.height,
+      };
+    };
+    medirRef.current = medir;
+    medir();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null;
+    ro?.observe(e);
+    return () => ro?.disconnect();
+  }, []);
+  useEffect(() => {
+    medirRef.current();
+  }, [idx, fase]);
 
   const ronda = partida[idx];
   const equipo = equipoDeTurno(idx, equipos);
@@ -141,7 +237,6 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       s.sobre = null;
       s.armada = false;
       s.disparando = false;
-      s.tRonda = performance.now();
       setIdx(s.idx);
       setDescartadas([]);
       setAcertada(null);
@@ -159,36 +254,28 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     const eq = equipoDeTurno(s.idx, equipos);
     if (k === ronda.correcta) {
       s.bloqueado = true;
-      const r = s.rachas[eq] + 1;
-      s.rachas[eq] = r;
-      const ganados = puntosAcierto({ base: 100, rapidez: rapidezDe((performance.now() - (s.tRonda ?? performance.now())) / 1000, SEG_REFERENCIA), racha: r });
-      s.puntos[eq] += ganados;
       s.correctas += 1;
-      sonar(r >= 3 ? 'racha' : 'correcto');
+      s.seguidas[eq] = seguidasTras(s.seguidas[eq], true);
+      sonar('correcto');
       vibrar([90, 60, 160]);
       setAcertada(k);
-      setPuntos([...s.puntos]);
       s.aciertosEq[eq] += 1;
       setAciertosEq([...s.aciertosEq]);
       setCorrectas(s.correctas);
-      setRacha(r);
-      setMejorRacha((m) => Math.max(m, r));
-      setAviso({ tipo: 'ok', texto: `¡Correcto!${r > 1 ? ` · racha ×${r}` : ''}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
-      if (r % 3 === 0 || s.idx + 1 >= n) setConfeti((x) => x + 1);
+      avisar({ tipo: 'ok', texto: `${animoPorSeguidas(s.seguidas[eq]) || '¡Correcto!'}${ronda.explicacion ? ` ${ronda.explicacion}` : ''}` });
       pasarDePregunta();
       return;
     }
+    s.seguidas[eq] = seguidasTras(s.seguidas[eq], false);
     sonar('incorrecto');
     vibrar([100, 50, 100]);
     setErrores((e) => e + 1);
-    s.rachas[eq] = 0;
-    setRacha(0);
     if (equipos > 1) {
       // por turnos: se juega una sola vez; se muestra cuál era la correcta y pasa el turno
       s.bloqueado = true;
       setFallada(k);
       setAcertada(ronda.correcta);
-      setAviso({ tipo: 'mal', texto: `¡Esa no era! La correcta es «${ronda.opciones[ronda.correcta]}».${ronda.explicacion ? ` ${ronda.explicacion}` : ''}` });
+      avisar({ tipo: 'mal', texto: `Esa no era. La correcta es «${ronda.opciones[ronda.correcta]}».${ronda.explicacion ? ` ${ronda.explicacion}` : ''}` });
       pasarDePregunta();
       return;
     }
@@ -198,7 +285,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     s.puno = PUNO_INICIAL;
     setVidas(r.vidas);
     setDescartadas(s.descartadas);
-    setAviso({ tipo: 'mal', texto: r.termina ? '¡Esa no era y se acabaron las vidas!' : `¡Esa no era! Te ${r.vidas === 1 ? 'queda 1 vida' : `quedan ${r.vidas} vidas`}. Apunta a otro blanco.` });
+    avisar({ tipo: 'mal', texto: 'Esa no era.' });
     if (r.termina) {
       s.fin = true;
       s.bloqueado = true;
@@ -206,7 +293,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     }
   };
 
-  // Dispara: sale un proyectil desde abajo hacia la diana y, al impactar, se aplica la respuesta.
+  // Dispara: sale un proyectil desde el lanzador hacia la diana y, al impactar, se aplica la respuesta.
   const disparar = (k) => {
     const s = st.current;
     if (s.bloqueado || s.fin || s.disparando || !ronda || s.descartadas.includes(k)) return;
@@ -214,11 +301,15 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     const id = performance.now();
     const e = escenaRef.current?.getBoundingClientRect();
     const b = botones.current[k]?.getBoundingClientRect();
-    const dx = e && b ? b.left - e.left + b.width / 2 - e.width / 2 : 0;
-    const dy = e && b ? b.top - e.top + b.height / 2 - e.height * (vertical ? ORIGEN_Y.vertical : ORIGEN_Y.ancho) : -200;
+    const g = s.geo;
+    const esc = g?.escala || 1;
+    const ox = g ? g.ox * g.W : 0;
+    const oy = g ? g.oy * g.H : 0;
+    const dx = e && b ? (b.left - e.left + b.width / 2 - ox) / esc : 0;
+    const dy = e && b ? (b.top - e.top + b.height / 2 - oy) / esc : -200;
     const ang = anguloHacia(dx, dy);
     if (lanzador.current) lanzador.current.style.transform = `rotate(${ang}deg)`;
-    setBala({ id, k, dx, dy, ang });
+    setBala({ id, k, dx, dy, ang, ox: ox / esc, oy: oy / esc });
     sonar('disparo');
     vibrar(25);
     agendar(() => {
@@ -230,19 +321,16 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   };
   responderRef.current = disparar;
 
+  // Bucle a 60 fps: mueve la mira, detecta la diana bajo la mano y el gesto abrir → cerrar. Solo toca React cuando algo cambia.
   useEffect(() => {
-    st.current.tRonda = performance.now();
-  }, [idx, camara && estado === 'activo']);
-
-  // Bucle a 60 fps: mueve la mano en pantalla, detecta la baldosa bajo ella y el gesto abrir → cerrar sin re-render por cuadro.
-  useEffect(() => {
-    if (fase !== 'juego') return undefined;
+    if (fase !== 'juego' || !camara) return undefined;
     let id;
     let previo = performance.now();
     const bucle = (t) => {
       id = requestAnimationFrame(bucle);
-      const dt = t - previo;
+      const dt = Math.min(100, t - previo);
       previo = t;
+      if (document.hidden) return;
       const s = st.current;
       if (!s.camActiva || s.fin) return;
       const visible = performance.now() - s.visto < PERDIDO_MS;
@@ -256,32 +344,40 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         s.ys = suavizar(s.ys, m.y, 0.35);
       }
       const actual = partida[s.idx];
+      const g = s.geo;
       let indice = null;
-      if (m && s.xs != null && actual && !s.bloqueado) {
-        // en vertical las baldosas son filas: manda la altura de la mano (solo dentro de la zona de baldosas)
-        const eje = s.vertical ? (s.ys - FILAS.arriba) / (FILAS.abajo - FILAS.arriba) : s.xs;
-        if (eje >= -0.04 && eje <= 1.04) {
-          const k = baldosaConHisteresis(Math.min(1, Math.max(0, eje)), actual.opciones.length, s.sobre);
-          if (!s.descartadas.includes(k)) indice = k;
-        }
+      if (m && s.xs != null && actual && !s.bloqueado && g) {
+        // la zona de captura de cada diana es un poco mayor que su dibujo (imán) y la señalada se sostiene
+        const k = dianaBajo(g.rects, s.xs, s.ys, s.sobre, s.descartadas);
+        if (k != null && k < actual.opciones.length) indice = k;
       }
       s.puno = avanzarPuno(s.puno, { gesto: m ? m.gesto : null, indice }, dt);
-      if (lanzador.current && m && s.xs != null && escenaRef.current) {
-        const W = escenaRef.current.clientWidth;
-        const H = escenaRef.current.clientHeight;
-        const ang = anguloHacia(s.xs * W - W / 2, (s.ys ?? 0.5) * H - H * (s.vertical ? ORIGEN_Y.vertical : ORIGEN_Y.ancho));
-        lanzador.current.style.transform = `rotate(${ang}deg)`;
-      }
-      if (figura.current) {
-        figura.current.style.opacity = m ? '1' : '0';
-        if (s.xs != null) {
-          figura.current.style.left = `${s.xs * 100}%`;
-          figura.current.style.top = `${(s.ys ?? 0.5) * 100}%`;
+      if (lanzador.current && m && s.xs != null && g) {
+        const ang = anguloHacia(s.xs * g.W - g.ox * g.W, s.ys * g.H - g.oy * g.H);
+        if (Math.abs(ang - s.angulo) > 0.4) {
+          s.angulo = ang;
+          lanzador.current.style.transform = `rotate(${ang}deg)`;
         }
-        const g = m?.gesto === 'puno' ? '💥' : '🎯';
-        if (g !== s.gesto) {
-          s.gesto = g;
-          figura.current.textContent = g;
+      }
+      const mira = figura.current;
+      if (mira && g) {
+        mira.style.opacity = m ? '1' : '0';
+        if (s.xs != null) mira.style.transform = `translate3d(${s.xs * g.W}px, ${s.ys * g.H}px, 0)`;
+        const p = m?.gesto === 'puno' ? '1' : '0';
+        if (p !== s.gesto) {
+          s.gesto = p;
+          mira.dataset.puno = p;
+        }
+        const lista = s.puno.armado ? '1' : '0';
+        if (lista !== s.lista) {
+          s.lista = lista;
+          mira.dataset.lista = lista;
+        }
+        // anillo de espera: se cierra mientras la mano abierta se mantiene sobre una diana (ABIERTA_MIN_MS)
+        const prog = indice != null ? Math.round(Math.min(1, s.puno.abiertaMs / ABIERTA_MIN_MS) * 20) / 20 : 0;
+        if (prog !== s.progreso) {
+          s.progreso = prog;
+          mira.style.setProperty('--p', String(prog));
         }
       }
       if (indice !== s.sobre) {
@@ -292,9 +388,6 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         s.armada = s.puno.armado;
         setArmada(s.puno.armado);
       }
-      Object.entries(nodos.current).forEach(([k, el]) => {
-        if (el) el.style.setProperty('--prog', `${Math.round((Number(k) === indice ? Math.min(1, s.puno.abiertaMs / ABIERTA_MIN_MS) : 0) * 360)}deg`);
-      });
       if (s.puno.listo && s.puno.elegida != null) {
         const k = s.puno.elegida;
         s.puno = PUNO_INICIAL;
@@ -303,7 +396,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
     };
     id = requestAnimationFrame(bucle);
     return () => cancelAnimationFrame(id);
-  }, [fase, partida]);
+  }, [fase, partida, camara]);
 
   useEffect(() => {
     if (fase !== 'juego') return undefined;
@@ -319,8 +412,7 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   if (!n) return <p className="tarjeta text-center font-bold">Esta actividad no tiene preguntas completas configuradas.</p>;
 
   if (fase === 'fin') {
-    const total = puntos[0] + puntos[1];
-    const g = equipos > 1 ? ganadorEquipos(puntos) : -2;
+    const g = equipos > 1 ? ganadorEquipos(aciertosEq) : -2;
     const aciertos = equipos > 1 ? correctas : aciertosNetos(correctas, errores);
     const mensaje = equipos > 1
       ? g === -1 ? '¡Empate!' : `¡Ganó el ${EQUIPOS[g].toLowerCase()}!`
@@ -329,10 +421,9 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
       <FinJuego
         aciertos={aciertos}
         total={n}
-        puntos={total}
         mensaje={mensaje}
         onRepetir={onRepetir}
-        onContinuar={() => onComplete({ aciertos, total: n, detalle: { puntos: total, puntosEquipos: equipos > 1 ? puntos : undefined, mejorRacha, errores, correctas, vidas: equipos > 1 ? undefined : vidas, equipos, modo: camara ? 'camara' : 'toque' } })}
+        onContinuar={() => onComplete({ aciertos, total: n, detalle: { aciertosEquipos: equipos > 1 ? aciertosEq : undefined, errores, correctas, vidas: equipos > 1 ? undefined : vidas, equipos, modo: camara ? 'camara' : 'toque' } })}
       />
     );
   }
@@ -341,65 +432,19 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
   const cargando = camara && estado === 'cargando';
   const camaraViva = camara && estado === 'activo';
   const colorEquipo = COLORES_EQUIPO[equipo];
-  const ayuda = camara
-    ? 'Apunta con la mano abierta y cierra el puño para disparar.'
-    : 'Toca la diana correcta para disparar (o usa las teclas 1 a 4).';
-  const estadoTexto = camaraViva && !manoVisible ? 'Muestra tu mano abierta a la cámara.' : aviso?.texto || (equipos > 1 ? `Turno: ${EQUIPOS[equipo].toLowerCase()}. ${ayuda}` : ayuda);
-  const tipoEstado = camaraViva && !manoVisible ? 'info' : aviso?.tipo;
-
-  // La mira del estudiante: 🎯 con la mano abierta, 💥 al cerrar el puño; sigue a la mano real.
-  const manoEnPantalla = camara && (
-    <span ref={figura} className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 text-[length:clamp(2.5rem,calc(12*var(--u)),6.5rem)] leading-none drop-shadow-lg transition-opacity duration-150" style={{ opacity: 0, left: '50%', top: '50%' }} aria-hidden="true">
-      🎯
-    </span>
-  );
+  const claseAviso = aviso?.tipo === 'ok' ? 'bg-[#047857]' : aviso?.tipo === 'mal' ? 'bg-[#be123c]' : 'bg-[#1e293b]';
+  const faltaMano = camaraViva && !manoVisible;
 
   return (
-    <div className={`tarjeta ki-dis overflow-hidden ${vertical ? 'p-1.5!' : ''}`}>
-      <Confetti key={confeti} activo={confeti > 0} />
-      {vertical ? (
-        <h2 className="sr-only">{ronda.pregunta}</h2>
-      ) : (
-        <>
-          {equipos > 1 ? (
-            <div className="mb-4 flex items-center gap-2">
-              {EQUIPOS.map((nombre, e) => (
-                <span key={nombre} className={`chip tabular-nums ${e === equipo ? 'ring-2 ring-offset-1' : 'opacity-70'}`} style={{ background: `${COLORES_EQUIPO[e]}22`, color: '#1e293b', '--tw-ring-color': COLORES_EQUIPO[e] }} aria-label={`${nombre}: ${aciertosEq[e]} aciertos`}>
-                  <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: COLORES_EQUIPO[e] }} /> {nombre.replace('Equipo ', '')} {aciertosEq[e]}
-                </span>
-              ))}
-              <span className="flex-1" />
-              <span className="text-sm font-extrabold text-suave tabular-nums">{Math.min(idx + 1, n)}/{n}</span>
-            </div>
-          ) : (
-            <Marcador puntos={puntos[0]} vidas={vidas} combo={racha} progreso={`${Math.min(idx + 1, n)}/${n}`} />
-          )}
-
-          <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
-            {equipos > 1 && (
-              <span className="chip text-[#ffffff]" style={{ background: colorEquipo }} aria-live="polite">
-                <Users className="size-4" aria-hidden="true" /> Turno: {EQUIPOS[equipo].toLowerCase()}
-              </span>
-            )}
-            <span className="flex-1" />
-            <BotonCambiarModo onConfirmar={volver} />
-          </div>
-
-          <div key={`c${idx}`} className="ki-consigna dis-baja mb-3 flex items-center gap-2">
-            <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
-            <h2 className="flex-1 text-lg leading-snug font-black sm:text-xl">{ronda.pregunta}</h2>
-          </div>
-        </>
-      )}
-
+    <div className="tarjeta ki-dis overflow-hidden" style={{ '--std-color': COLOR }}>
+      <style>{ESTILOS_TEMA}</style>
       <div className="esc-camara">
         <div className="esc-area">
           <div
             ref={escenaRef}
-            className={`escenario ${vertical ? 'esc-vertical' : 'esc-ancha [--ratio:1.333] [--max:48rem] [--reservado:21rem] aspect-[4/3]'} relative mx-auto w-full touch-none overflow-hidden rounded-3xl bg-slate-900 select-none`}
-            style={vertical ? { width: 'calc(100*var(--u))', height: '100cqh', aspectRatio: 'auto' } : undefined}
+            className={`escenario ${vertical ? 'esc-llena dis-v [--ratio:.75]' : 'esc-ancha [--ratio:1.333]'} relative mx-auto w-full touch-none overflow-hidden bg-slate-900 select-none`}
           >
-            <div className="absolute inset-0 bg-gradient-to-b from-indigo-300 via-sky-200 to-slate-200" />
+            <div className="dis-fondo absolute inset-0" />
             <video ref={videoRef} playsInline muted className={`pointer-events-none absolute inset-0 size-full -scale-x-100 object-cover ${camaraViva ? '' : 'hidden'}`} />
             {camaraViva && (
               <>
@@ -408,53 +453,25 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
               </>
             )}
 
-            {/* marcador dentro de la escena (celular vertical): sin texto fuera del juego */}
-            {vertical && (
-              <div className="absolute inset-x-[3%] top-[1.5%] z-20 flex h-[7%] items-center gap-[calc(2*var(--u))] text-[#ffffff]">
-                {equipos > 1 ? (
-                  EQUIPOS.map((nombre, e) => (
-                    <span key={nombre} className={`flex items-center gap-[calc(1*var(--u))] rounded-full px-[calc(2.5*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.75rem,calc(3.6*var(--u)),1.1rem)] font-extrabold tabular-nums ${e === equipo ? 'ring-2 ring-[#ffffff]' : 'opacity-75'}`} style={{ background: COLORES_EQUIPO[e] }} aria-label={`${nombre}: ${aciertosEq[e]} aciertos${e === equipo ? ' (su turno)' : ''}`}>
-                      {nombre.replace('Equipo ', '')} {aciertosEq[e]}
-                    </span>
-                  ))
-                ) : (
-                  <>
-                    <span className="flex items-center gap-[calc(0.5*var(--u))] rounded-full bg-[#0f172a]/70 px-[calc(2*var(--u))] py-[calc(1*var(--u))]" aria-label={`${vidas} vidas`}>
-                      {Array.from({ length: VIDAS_BALDOSAS }, (_, k) => (
-                        <Heart key={k} className={`size-[clamp(.9rem,calc(4.2*var(--u)),1.3rem)] ${k < vidas ? 'fill-rose-500 text-rose-500' : 'fill-slate-500 text-slate-500'}`} aria-hidden="true" />
-                      ))}
-                    </span>
-                    {racha > 1 && <span className="rounded-full bg-[#f59e0b] px-[calc(2*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.7rem,calc(3.2*var(--u)),1rem)] font-extrabold text-[#1e293b]">×{racha}</span>}
-                  </>
-                )}
-                <span className="flex-1" />
-                <span className="ki-chip rounded-full bg-[#0f172a]/70 px-[calc(2.5*var(--u))] py-[calc(1*var(--u))] text-[length:clamp(.75rem,calc(3.6*var(--u)),1.1rem)] font-extrabold tabular-nums" aria-label={`Pregunta ${Math.min(idx + 1, n)} de ${n}`}>
-                  {Math.min(idx + 1, n)}/{n}
-                </span>
-                <BotonCambiarModo onConfirmar={volver} compacto />
-              </div>
-            )}
-
-            {/* la pregunta, grande: se lee desde el fondo del salón */}
-            <div
-              key={`p${idx}`}
-              className={`dis-preg absolute flex items-center justify-center gap-[calc(1.5*var(--u))] rounded-[calc(2.5*var(--u))] border-[calc(0.7*var(--u))] bg-[#ffffff]/92 px-[calc(2*var(--u))] text-center font-black text-[#1e293b] shadow-lg ${vertical ? 'top-[10%] left-[3%] h-[18%] w-[94%]' : 'pointer-events-none top-[3%] left-[3%] h-[19%] w-[94%]'}`}
-              style={{ borderColor: equipos > 1 ? colorEquipo : 'transparent' }}
-            >
-              {vertical && (
-                <span className="shrink-0">
-                  <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
-                </span>
-              )}
-              <span className="leading-tight" aria-hidden="true" style={{ fontSize: `clamp(1rem, calc(${vertical ? (ronda.pregunta.length > 60 ? 4.4 : ronda.pregunta.length > 30 ? 5.2 : 6) : ronda.pregunta.length > 60 ? 2.8 : ronda.pregunta.length > 30 ? 3.6 : 4.6} * var(--u)), 2.8rem)` }}>{ronda.pregunta}</span>
+            {/* una sola fila (estándar): avance en segmentos · [equipos] · «Cambiar modo» · corazones; la pregunta es la cinta de la plantilla */}
+            <div className="dis-hud">
+              <FilaEstandar hechas={Math.min(idx, n)} total={n} vidas={equipos > 1 ? undefined : vidas} maxVidas={maxVidas} sobreVideo={camaraViva}>
+                {equipos > 1 && EQUIPOS.map((nombre, e) => (
+                  <span key={nombre} className={`dis-chip ${e === equipo ? 'dis-turno' : 'dis-espera'}`} style={e === equipo ? { background: COLORES_EQUIPO[e] } : undefined} aria-label={`${nombre}: ${aciertosEq[e]} aciertos${e === equipo ? ' (su turno)' : ''}`}>
+                    <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: COLORES_EQUIPO[e] }} /> {nombre.replace('Equipo ', '')} {aciertosEq[e]}
+                  </span>
+                ))}
+                <span className="ab-modo"><BotonCambiarModo onConfirmar={volver} compacto /></span>
+              </FilaEstandar>
             </div>
 
-            {/* los blancos: una diana por respuesta (en vertical, filas apiladas) */}
-            <div
-              className={`absolute flex gap-[calc(1.2*var(--u))] ${vertical ? 'top-[30%] right-[3%] bottom-[18%] left-[3%] flex-col items-stretch' : 'top-[26%] right-[3%] bottom-[14%] left-[3%] items-stretch'}`}
-              role="group"
-              aria-label="Respuestas"
-            >
+            {/* la pregunta, grande: se lee desde el fondo del salón (con dos equipos, la cinta toma el color del equipo que juega) */}
+            <div key={`p${idx}`} className="dis-preg" style={{ '--fs': vertical ? (ronda.pregunta.length > 60 ? 4.4 : ronda.pregunta.length > 30 ? 5.2 : 6) : ronda.pregunta.length > 60 ? 2.8 : ronda.pregunta.length > 30 ? 3.6 : 4.6, '--std-color': equipos > 1 ? colorEquipo : COLOR }}>
+              <CintaPregunta texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
+            </div>
+
+            {/* los blancos: una diana por respuesta (en celular vertical, filas apiladas que llenan el alto) */}
+            <div ref={zonaRef} className={`dis-zona ${vertical ? 'dis-filas' : ''}`} role="group" aria-label="Respuestas">
               {ronda.opciones.map((o, k) => {
                 const descartada = descartadas.includes(k);
                 const ok = acertada === k;
@@ -469,57 +486,37 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
                     disabled={descartada || acertada != null}
                     ref={(el) => { if (el) botones.current[k] = el; else delete botones.current[k]; }}
                     onClick={() => disparar(k)}
-                    aria-label={`Blanco ${k + 1}: ${o}${descartada ? ' (descartada)' : ''}`}
-                    className={`dis-diana ${ok ? 'dis-bien' : ''} relative flex min-w-0 flex-1 items-center overflow-hidden rounded-[calc(2.5*var(--u))] border-b-[calc(1.6*var(--u))] p-[calc(1*var(--u))] font-black text-[#ffffff] shadow-xl transition-[transform,opacity,filter] duration-150 ${vertical ? 'flex-row justify-start gap-[calc(2.5*var(--u))] px-[calc(2.5*var(--u))] text-left' : 'flex-col justify-center text-center'} ${bala?.k === k && (descartada || mal) ? 'bal-sacude' : ''} ${lista ? 'scale-[1.04] brightness-125' : activa ? 'scale-[1.015]' : ''} ${descartada ? 'opacity-35 grayscale' : ''}`}
+                    aria-label={`Diana ${k + 1}: ${o}${descartada ? ' (descartada)' : ''}`}
+                    className={`dis-diana ${ok ? 'dis-bien' : ''} ${mal ? 'dis-mal' : ''} ${bala?.k === k && (descartada || mal) ? 'dis-sacude' : ''} ${descartada ? 'opacity-35 grayscale' : ''}`}
                     style={{
-                      background: `${ok ? '#15803d' : mal ? '#b91c1c' : BALDOSAS[k % BALDOSAS.length]}${vertical ? 'ee' : ''}`,
-                      borderBottomColor: ok ? '#14532d' : mal ? '#7f1d1d' : '#00000055',
-                      outline: lista ? 'calc(1*var(--u)) solid #fde047' : activa ? 'calc(0.6*var(--u)) dashed #fde047' : ok ? 'calc(0.8*var(--u)) solid #4ade80' : 'none',
+                      scale: lista ? 1.03 : activa ? 1.015 : 1,
+                      outline: lista ? 'calc(1*var(--u)) solid #fde047' : activa ? 'calc(0.6*var(--u)) solid #ffffff' : 'none',
                       outlineOffset: 'calc(-0.8*var(--u))',
                     }}
                   >
-                    <span
-                      className={`flex shrink-0 items-center justify-center rounded-full font-black text-[#fde047] shadow ${vertical ? 'size-[calc(10*var(--u))] text-[length:calc(4.6*var(--u))]' : 'mb-[calc(1*var(--u))] size-[clamp(2rem,calc(6.4*var(--u)),3.8rem)] text-[length:clamp(.9rem,calc(3*var(--u)),1.8rem)]'}`}
-                      style={{ background: 'radial-gradient(circle, #1e293b 0 34%, #ffffff 34% 52%, #ef4444 52% 72%, #ffffff 72% 86%, #ef4444 86%)' }}
-                      aria-hidden="true"
-                    >
-                      <span className="rounded-full bg-[#1e293b] px-[0.3em] leading-none">{k + 1}</span>
-                    </span>
-                    <span
-                      className="min-w-0 leading-tight break-words"
-                      style={{ fontSize: vertical ? `clamp(.95rem, calc(${largo > 40 ? 4.2 : largo > 22 ? 4.8 : largo > 10 ? 6 : 7.5} * var(--u)), 2.4rem)` : `clamp(1rem, calc(${(nOp > 3 ? 4.2 : nOp > 2 ? 5.4 : 6.6) * (largo > 40 ? 0.6 : largo > 24 ? 0.75 : largo > 12 ? 0.88 : 1)} * var(--u)), 3.6rem)` }}
-                    >
-                      {o}
-                    </span>
-                    {lista && <span className={`absolute rounded-full bg-[#fde047] px-[calc(2*var(--u))] py-[calc(0.6*var(--u))] text-[length:clamp(.7rem,calc(2.8*var(--u)),1.5rem)] text-[#1e293b] ${vertical ? 'top-[8%] right-[calc(3*var(--u))]' : 'bottom-[4%]'}`}>¡Dispara!</span>}
-                    {bala?.k === k && (
-                      <span className="bal-boom pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-[length:clamp(2.5rem,calc(14*var(--u)),7rem)] leading-none" style={{ animationDelay: `${DISPARO_MS}ms` }} aria-hidden="true">
-                        {ok ? '💥⭐' : '💨'}
+                    <span className="dis-int">
+                      <span className="dis-num" aria-hidden="true">{k + 1}</span>
+                      <span
+                        className="min-w-0 leading-tight break-words"
+                        style={{ fontSize: vertical ? `clamp(1.05rem, calc(${largo > 40 ? 4.2 : largo > 22 ? 4.8 : largo > 10 ? 6 : 7.5} * var(--u)), 2.4rem)` : `clamp(1rem, calc(${(nOp > 3 ? 4.2 : nOp > 2 ? 5.4 : 6.6) * (largo > 40 ? 0.6 : largo > 24 ? 0.75 : largo > 12 ? 0.88 : 1)} * var(--u)), 3.6rem)` }}
+                      >
+                        {o}
                       </span>
-                    )}
-                    {(descartada || mal) && <span className="absolute inset-0 flex items-center justify-center text-[length:clamp(2rem,calc(9*var(--u)),5rem)] text-[#fecaca]" aria-hidden="true">✖</span>}
-                    <span
-                      ref={(el) => { if (el) nodos.current[k] = el; else delete nodos.current[k]; }}
-                      className="pointer-events-none absolute inset-0"
-                      style={{ '--prog': '0deg', background: 'conic-gradient(rgba(253,224,71,.5) var(--prog), transparent 0)', opacity: activa ? 1 : 0 }}
-                      aria-hidden="true"
-                    />
+                    </span>
+                    {(descartada || mal) && <span className="dis-tacha" aria-hidden="true"><X strokeWidth={3} /></span>}
                   </button>
                 );
               })}
-              {!vertical && manoEnPantalla}
             </div>
-            {vertical && manoEnPantalla}
+
+            {/* la mira: sigue a la mano abierta (y se pone roja con el puño) */}
+            {camara && <Mira refMira={figura} />}
 
             {/* el lanzador: una flecha abajo, al centro, que gira hacia la mira y retrocede al disparar */}
-            <div
-              className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 ${vertical ? 'bottom-[6.5%] h-[10%]' : 'bottom-[1.5%] h-[12%]'}`}
-              style={{ aspectRatio: '1 / 1' }}
-              aria-hidden="true"
-            >
-              <span className="absolute inset-x-[-14%] bottom-0 h-[42%] rounded-t-full border-2 border-[#ffffff]/70 bg-[#1e293b]/85 shadow-lg" />
+            <div className="dis-lanz" ref={lanzBase} aria-hidden="true">
+              <span className="dis-lanz-base" />
               <span ref={lanzador} className="absolute inset-0 transition-transform duration-75" style={{ transformOrigin: '50% 80%' }}>
-                <span key={bala?.id ?? 0} className={`block size-full ${bala ? 'bal-retro' : ''}`}>
+                <span key={bala?.id ?? 0} className={`block size-full ${bala ? 'dis-retro' : ''}`}>
                   <FlechaSvg />
                 </span>
               </span>
@@ -529,32 +526,27 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
             {bala && (
               <span
                 key={bala.id}
-                className="bal-bala pointer-events-none absolute left-1/2 z-30 block"
-                style={{ top: `${(vertical ? ORIGEN_Y.vertical : ORIGEN_Y.ancho) * 100}%`, width: 'calc(5*var(--u))', height: 'calc(14*var(--u))', '--dx': `${bala.dx}px`, '--dy': `${bala.dy}px`, '--ang': `${bala.ang}deg` }}
+                className="dis-bala"
+                style={{ left: bala.ox, top: bala.oy, width: 'calc(5*var(--u))', minWidth: '1.2rem', height: 'calc(14*var(--u))', minHeight: '3.4rem', '--dx': `${bala.dx}px`, '--dy': `${bala.dy}px`, '--ang': `${bala.ang}deg` }}
                 aria-hidden="true"
               >
-                <FlechaSvg brillo />
+                <FlechaSvg />
               </span>
             )}
 
-            {/* estado: una línea corta dentro de la escena (en vertical) */}
-            {vertical && (
-              <p
-                role="status"
-                aria-live="assertive"
-                className={`absolute inset-x-[3%] bottom-[1%] z-20 flex h-[5.5%] items-center justify-center rounded-full px-[calc(3*var(--u))] text-center text-[length:clamp(.7rem,calc(3.3*var(--u)),1rem)] leading-tight font-extrabold text-[#ffffff] ${
-                  tipoEstado === 'ok' ? 'bg-[#047857]/90' : tipoEstado === 'mal' ? 'bg-[#be123c]/90' : 'bg-[#0f172a]/75'
-                }`}
-              >
-                <span className="line-clamp-2">{estadoTexto}</span>
-              </p>
-            )}
-
-            {!vertical && camaraViva && !manoVisible && (
-              <div className="absolute inset-x-[3%] top-[24%] z-20 rounded-2xl bg-[#0f172a]/80 p-[calc(1.5*var(--u))] text-center text-[length:clamp(.8rem,calc(2.6*var(--u)),1.4rem)] font-extrabold text-[#ffffff]" role="status">
-                Muestra tu mano abierta a la cámara.
+            {/* no se ve la mano: velo con un ícono de mano punteado, sin texto */}
+            {faltaMano && (
+              <div className="dis-velo" role="status">
+                <span className="dis-velo-ico"><Hand aria-hidden="true" strokeWidth={1.8} /></span>
+                <span className="sr-only">No veo tu mano</span>
               </div>
             )}
+
+            {/* aviso breve junto al marcador: aparece al pasar algo y se apaga solo (no ocupa lugar) */}
+            {aviso && (
+              <p key={aviso.n} role="status" aria-live="assertive" className={`dis-aviso dis-temp ${claseAviso}`}><span className="line-clamp-2">{aviso.texto}</span></p>
+            )}
+
             {cargando && (
               <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-[#0f172a]/80 text-center text-lg font-extrabold text-[#ffffff]" role="status">
                 <LoaderCircle className="size-10 animate-girar" aria-hidden="true" />
@@ -566,30 +558,12 @@ function Juego({ actividad, camara, pasarATocar, volver, onComplete, onRepetir }
         </div>
         {camara && estado === 'error' && <ErrorCamara error={error} onReintentar={() => iniciar()} onTocar={pasarATocar} />}
       </div>
-
-      <style>{ESTILOS_TEMA}</style>
-      <style>{`
-        @keyframes bal-vuelo { 0% { transform: translate(-50%, -50%) rotate(var(--ang)) scale(1.1); opacity: 1 } 90% { opacity: 1 } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--ang)) scale(.55); opacity: 0 } }
-        .bal-bala { animation: bal-vuelo ${DISPARO_MS}ms ease-in forwards }
-        @keyframes bal-retroceso { 0% { transform: translateY(0) } 25% { transform: translateY(14%) } 100% { transform: translateY(0) } }
-        .bal-retro { animation: bal-retroceso .28s ease-out }
-        @keyframes bal-explota { 0% { transform: scale(.2); opacity: 0 } 30% { opacity: 1 } 100% { transform: scale(1.5); opacity: 0 } }
-        .bal-boom { opacity: 0; animation: bal-explota .6s ease-out both }
-        @keyframes bal-golpe { 0%, 100% { translate: 0 0 } 20% { translate: calc(-2.2*var(--u)) 0 } 40% { translate: calc(2.2*var(--u)) 0 } 60% { translate: calc(-1.4*var(--u)) 0 } 80% { translate: calc(1.4*var(--u)) 0 } }
-        .bal-sacude { animation: bal-golpe .4s ease-in-out ${DISPARO_MS}ms }
-        @media (prefers-reduced-motion: reduce) { .bal-bala, .bal-boom, .bal-sacude, .bal-retro { animation-duration: 1ms } }
-      `}</style>
-
-      {!vertical && (
-        <p role="status" aria-live="assertive" className={`mt-3 min-h-7 text-center text-lg font-black ${aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave'}`}>
-          {aviso?.texto || ayuda}
-        </p>
-      )}
     </div>
   );
 }
 
 export default function BaldosasGigantes({ actividad, onComplete }) {
+  const maxVidas = vidasJuego(actividad, 3); // configurable desde la plataforma (actividad.vidas)
   const [partida, setPartida] = useState(0);
   if (!rondasDe(actividad).length) {
     return <p className="tarjeta text-center font-bold">Esta actividad no tiene preguntas completas configuradas.</p>;
@@ -602,7 +576,7 @@ export default function BaldosasGigantes({ actividad, onComplete }) {
       instruccion={actividad.instruccion || 'Apunta a la respuesta correcta con la mano abierta y cierra el puño para disparar.'}
       icono={Grid2x2}
       color={COLOR}
-      reglas={dos ? ['2 equipos por turnos', 'Mano abierta apunta · puño dispara', 'Gana quien sume más'] : ['3 vidas', 'Mano abierta apunta · puño dispara', 'Racha = combo']}
+      reglas={dos ? ['2 equipos por turnos', 'Cámara: mano abierta apunta · puño dispara', 'Sin cámara: toca la diana o teclas 1 a 4', 'Gana quien acierte más'] : [`${maxVidas} vidas`, 'Cámara: mano abierta apunta · puño dispara', 'Sin cámara: toca la diana o teclas 1 a 4']}
       sinTarjeta
     >
       {(p) => <Juego key={partida} actividad={actividad} onComplete={onComplete} onRepetir={() => setPartida((x) => x + 1)} {...p} />}

@@ -31,6 +31,7 @@ import { problemasDibujo } from './dibujoLogica.js';
 import { problemasVozLaberinto } from './vozLaberintoLogica.js';
 import { problemasFrancotirador } from './francotiradorLogica.js';
 import { problemasPortales } from './portalesLogica.js';
+import { problemasAgarra } from './agarraLogica.js';
 // @nuevos-imports
 
 export const PROBLEMAS_POR_TIPO = {
@@ -57,6 +58,7 @@ export const PROBLEMAS_POR_TIPO = {
   'salta-responde': problemasPlataformas,
   'camara-escalada': problemasEscalada,
   'camara-baldosas': problemasBaldosas,
+  'camara-agarra': problemasAgarra,
   'camara-sino': problemasSino,
   'ritmo-palmas': problemasPalmas,
   'dibuja-figura': problemasDibujo,

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GROSOR_POSTE, MAPAS, TABLERO, VEL_MAX, golEn, postesDeArcos, puntosGol, crearDetectorSacudida, esSacudida, inclinacionAEntrada, suavizarLectura, paso, zonaTocada, zonasRespuesta } from '../src/dominio/juegos/fisica.js';
+import { GROSOR_POSTE, TABLERO, VEL_MAX, golEn, postesDeArcos, crearDetectorSacudida, esSacudida, inclinacionAEntrada, suavizarLectura, paso } from '../src/dominio/juegos/fisica.js';
+import { mapasFutbol, zonasArcos } from '../src/dominio/juegos/futbolLogica.js';
 
 const quieto = (x, y) => ({ pos: { x, y }, vel: { x: 0, y: 0 } });
 
@@ -34,17 +35,6 @@ test('no atraviesa una pared interna', () => {
   let s = { pos: { x: 180, y: 260 }, vel: { x: 0, y: -500 } };
   for (let i = 0; i < 60; i++) s = paso(s, { ax: 0, ay: -1 }, 0.016, [pared]);
   assert.ok(s.pos.y >= pared.y + pared.h + TABLERO.radio - 0.01, `quedó en y=${s.pos.y}`);
-});
-
-test('detecta la zona de respuesta tocada', () => {
-  const zonas = zonasRespuesta(3);
-  assert.equal(zonas.length, 3);
-  const z = zonas[1];
-  assert.equal(zonaTocada({ x: z.x + z.w / 2, y: z.y + z.h / 2 }, zonas), 1);
-  assert.equal(zonaTocada({ x: 180, y: 400 }, zonas), -1);
-  // las zonas no se solapan y caben en el tablero
-  assert.ok(zonas[0].x + zonas[0].w < zonas[1].x);
-  assert.ok(zonas[2].x + zonas[2].w <= TABLERO.ancho);
 });
 
 test('la inclinación se convierte en entrada calibrada y limitada', () => {
@@ -99,7 +89,7 @@ test('detector de sacudidas: usa la gravedad si el equipo no da acceleration', (
 
 test('los mapas dejan libre la salida y la franja de respuestas', () => {
   const salida = { x: TABLERO.ancho / 2, y: TABLERO.alto - 34 };
-  for (const mapa of MAPAS) {
+  for (const mapa of mapasFutbol(TABLERO)) {
     for (const p of mapa) {
       assert.ok(p.y > 14 + 78, 'la pared invade las respuestas');
       const dentro = salida.x >= p.x - TABLERO.radio && salida.x <= p.x + p.w + TABLERO.radio && salida.y >= p.y - TABLERO.radio && salida.y <= p.y + p.h + TABLERO.radio;
@@ -109,7 +99,7 @@ test('los mapas dejan libre la salida y la franja de respuestas', () => {
 });
 
 test('los postes obligan a entrar al arco de frente', () => {
-  const zonas = zonasRespuesta(2);
+  const zonas = zonasArcos(2, TABLERO);
   const postes = postesDeArcos(zonas);
   assert.equal(postes.length, 4);
   // el balón no atraviesa los postes de lado (no pasa de un arco al otro)
@@ -123,14 +113,6 @@ test('los postes obligan a entrar al arco de frente', () => {
   for (let i = 0; i < 60; i++) s = paso(s, { ax: 0, ay: -1 }, 0.016, postes);
   assert.equal(golEn(s.pos, zonas), 1);
   // la boca del arco deja pasar el balón aun con 4 respuestas
-  const z4 = zonasRespuesta(4)[0];
+  const z4 = zonasArcos(4, TABLERO)[0];
   assert.ok(z4.w - 2 * GROSOR_POSTE > TABLERO.radio * 2 + 8);
-});
-
-test('los puntos premian precisión, rapidez y racha', () => {
-  const base = puntosGol({ toques: 5, segundos: 20, racha: 1 });
-  assert.equal(base, 100);
-  assert.ok(puntosGol({ toques: 0, segundos: 3, racha: 1 }) > base + 60);
-  assert.equal(puntosGol({ toques: 5, segundos: 20, racha: 3 }), 200);
-  assert.equal(puntosGol({ toques: 5, segundos: 20, racha: 10 }), 300); // tope ×3
 });

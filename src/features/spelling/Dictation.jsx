@@ -148,7 +148,7 @@ export default function Dictation({ actividad, onComplete }) {
 
   if (fase === 'inicio')
     return (
-      <InicioJuego
+      <InicioJuego requiereGesto
         icono={PenLine}
         titulo={actividad.titulo || 'Dictado'}
         instruccion={actividad.instruccion || 'Escucha con atención y escribe lo que oyes.'}

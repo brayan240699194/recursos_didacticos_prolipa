@@ -1,12 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CloudRain, Flame, Hand, House, Keyboard } from 'lucide-react';
-import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
-import Confetti from '../../ui/componentes/Confetti.jsx';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, House, Timer } from 'lucide-react';
 import { sonar } from '../../ui/sonido.js';
-import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
-import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
+import { FinJuego, InicioJuego } from './comun.jsx';
+import { AvisoEscena, CabAccion, cssAccion, useBucle, useSeguidas } from './accionCompacta.jsx';
 import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
+import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 import {
   CENTRO,
   DURACION_TORMENTA,
@@ -15,28 +14,29 @@ import {
   RADIO_INICIO,
   alcanzado,
   asignarEsquinas,
+  centroRefugio,
   dentroDelMapa,
   moverDireccion,
   moverHacia,
   normalizarRondas,
   puntoExpulsion,
-  puntosRefugio,
   radioTormenta,
   refugioEn,
+  refugioTocado,
   refugios,
   sacarDe,
   tiempoMedio,
   tiempoRestante,
 } from '../../dominio/juegos/zonaLogica.js';
 
-// Zona segura (estilo «battle royale», sin violencia)
-// Un personaje cae en paracaídas al centro de una isla. En las esquinas hay refugios con las respuestas
-// y una tormenta mágica se va cerrando desde el borde. Muévete (flechas/WASD, tocar/arrastrar o los
-// botones) y entra al refugio correcto antes de que la tormenta te empape.
+// Zona segura
+// Un círculo seguro se va cerrando desde el borde del mapa. En las esquinas hay refugios con las respuestas: llega al
+// refugio correcto antes de que el círculo se cierre. Se camina con las flechas/WASD, con los botones, arrastrando el
+// dedo, o tocando un refugio: el personaje va solo hasta él.
 //
 // Decisiones:
-// · Refugio equivocado: −1 vida, el refugio se cierra con candado y el personaje sale despedido hacia el
-//   centro; puede seguir intentando con el tiempo que quede (la tormenta se detiene solo durante el rebote).
+// · Refugio equivocado: −1 vida, el refugio se cierra y el personaje sale despedido hacia el centro; puede seguir
+//   intentando con el tiempo que quede (la tormenta se detiene solo durante el rebote).
 // · La tormenta te alcanza (o se acaba el tiempo): −1 vida y se REPITE la misma pregunta con los
 //   refugios mezclados (así se practica la respuesta; las vidas evitan un bucle infinito).
 //
@@ -44,39 +44,16 @@ import {
 //   rondas: [{ pregunta, opciones: [2..4], correcta, explicacion? }] }   (acepta `preguntas`)
 
 const RECTS = refugios();
-// Colores de cada refugio: pared, techo y techo claro (texto oscuro sobre cartel blanco: contraste AA)
+// Color del borde de cada refugio y su relleno claro (el verde queda reservado para «correcto»)
 const ESTILO = [
-  { pared: '#c2410c', techo: '#f97316', claro: '#fdba74' },
-  { pared: '#1d4ed8', techo: '#3b82f6', claro: '#93c5fd' },
-  { pared: '#047857', techo: '#10b981', claro: '#6ee7b7' },
-  { pared: '#a21caf', techo: '#d946ef', claro: '#f0abfc' },
+  { borde: '#c2410c', relleno: '#ffedd5' },
+  { borde: '#1d4ed8', relleno: '#dbeafe' },
+  { borde: '#be185d', relleno: '#fce7f3' },
+  { borde: '#0e7490', relleno: '#cffafe' },
 ];
-const PARTICULAS = 22;
-const MS_CAIDA = 1000;
+const MS_LISTO = 900;
 const MS_REBOTE = 650;
-const ARBOLES = [
-  [180, 34, 15],
-  [150, 48, 10],
-  [34, 182, 14],
-  [326, 176, 15],
-  [310, 205, 10],
-  [180, 330, 14],
-  [212, 318, 10],
-  [128, 196, 8],
-];
-const ROCAS = [
-  [234, 136, 9],
-  [120, 238, 7],
-  [262, 260, 6],
-  [100, 128, 6],
-];
-// Árboles extra para las esquinas sin refugio
-const BOSQUE = [
-  [-24, -22, 16],
-  [18, -10, 13],
-  [-6, 22, 14],
-  [26, 24, 10],
-];
+const SIGNO = { ancho: 100, alto: 64 };
 
 function vibrar(patron) {
   try {
@@ -86,50 +63,51 @@ function vibrar(patron) {
   }
 }
 
-const esTactil = () =>
-  typeof window !== 'undefined' && (window.matchMedia?.('(any-pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0);
-const reduceMovimiento = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const GRANDE = 3000; // la tormenta y el fondo cubren también lo que rodea al mapa en pantallas anchas o altas
+
+/** Medidas del mundo según la caja disponible: el mapa (cuadrado) se acomoda a lo que sobra de la caja y el fondo llena el resto. */
+function vistaDe(w, h, rc, rb) {
+  const S = Math.max(120, Math.min(w - rc, h - rb));
+  const px = rc + (w - rc - S) / 2;
+  const py = (h - rb - S) / 2;
+  const k = LADO / S;
+  const r1 = (n) => Math.round(n * 10) / 10;
+  return { x0: r1(-px * k), y0: r1(-py * k), w: r1(w * k), h: r1(h * k) };
+}
 
 /** Camino del anillo de tormenta: todo el mapa menos un círculo de radio r (regla evenodd). */
 function caminoTormenta(r) {
   const R = Math.max(0.5, r);
   const { x, y } = CENTRO;
-  return `M-30 -30H${LADO + 30}V${LADO + 30}H-30Z M${(x + R).toFixed(1)} ${y} A${R.toFixed(1)} ${R.toFixed(1)} 0 1 0 ${(x - R).toFixed(1)} ${y} A${R.toFixed(1)} ${R.toFixed(1)} 0 1 0 ${(x + R).toFixed(1)} ${y}Z`;
+  return `M-${GRANDE} -${GRANDE}H${LADO + GRANDE}V${LADO + GRANDE}H-${GRANDE}Z M${(x + R).toFixed(1)} ${y} A${R.toFixed(1)} ${R.toFixed(1)} 0 1 0 ${(x - R).toFixed(1)} ${y} A${R.toFixed(1)} ${R.toFixed(1)} 0 1 0 ${(x + R).toFixed(1)} ${y}Z`;
 }
 
 export default function ZonaSegura({ actividad, onComplete }) {
+  const maxVidas = vidasJuego(actividad, 3); // configurable desde la plataforma (actividad.vidas)
   const rondas = useMemo(() => normalizarRondas(actividad), [actividad]);
   const duracion = Math.min(40, Math.max(8, Number(actividad.segundos) || DURACION_TORMENTA));
-  const uid = useId().replace(/:/g, '');
-  const tactil = useMemo(esTactil, []);
-  const reducir = useMemo(reduceMovimiento, []);
+  const seguidas = useSeguidas();
 
   const [fase, setFase] = useState('inicio'); // inicio | juego | fin
-  const [estado, setEstado] = useState('cayendo'); // cayendo | mover | rebote | pausa
+  const [estado, setEstado] = useState('listo'); // listo | mover | rebote | pausa
   const [i, setI] = useState(0);
-  const [vidas, setVidas] = useState(3);
-  const [puntos, setPuntos] = useState(0);
+  const [vidas, setVidas] = useState(maxVidas);
   const [aciertos, setAciertos] = useState(0);
-  const [racha, setRacha] = useState(0);
-  const [mejorRacha, setMejorRacha] = useState(0);
   const [fallos, setFallos] = useState(0);
   const [tormentas, setTormentas] = useState(0);
-  const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal', texto }
-  const [cartel, setCartel] = useState(null); // { tipo, texto } gran letrero sobre el mapa
-  const [confeti, setConfeti] = useState(0);
+  const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal', texto, extra? }
+  const [vista, setVista] = useState({ x0: 0, y0: 0, w: LADO, h: LADO });
+  const [cruceta, setCruceta] = useState(false); // botones en pantalla (celulares); con teclado o arrastrando no hacen falta
   const [asignacion, setAsignacion] = useState([null, null, null, null]);
   const [cerrados, setCerrados] = useState([]);
   const [salvo, setSalvo] = useState(null); // esquina donde quedó a salvo
-  const [sacudir, setSacudir] = useState(null); // { esquina, n }
-  const [mojado, setMojado] = useState(false); // la tormenta lo alcanzó (gotas)
-  const [intento, setIntento] = useState(0); // reinicia la animación del paracaídas
   const [partida, setPartida] = useState(0);
 
   const ronda = rondas[i];
 
   // Simulación en refs (60 fps sin re-renderizar React)
   const pos = useRef({ ...CENTRO });
-  const objetivo = useRef(null); // destino del dedo/ratón
+  const objetivo = useRef(null); // destino del dedo/ratón o del refugio tocado
   const teclas = useRef(new Set());
   const botones = useRef(new Set());
   const tTormenta = useRef(0);
@@ -139,20 +117,16 @@ export default function ZonaSegura({ actividad, onComplete }) {
   asigRef.current = asignacion;
   const cerradosRef = useRef(cerrados);
   cerradosRef.current = cerrados;
+  const salvoRef = useRef(false);
   const rebote = useRef(null); // { desde, hasta, t0 }
-  const paso = useRef(null); // { t0, r0 } la tormenta pasa tras ponerse a salvo
   const tiempos = useRef([]);
   const svg = useRef(null);
   const jugador = useRef(null);
-  const cuerpo = useRef(null);
   const tormenta = useRef(null);
-  const lluvia = useRef(null);
   const borde = useRef(null);
   const halo = useRef(null);
   const capaTormenta = useRef(null);
-  const chispas = useRef([]);
-  const reloj = useRef(null);
-  const barra = useRef(null);
+  const escena = useRef(null);
   const relojTexto = useRef(null);
   const timers = useRef(new Set());
 
@@ -170,28 +144,23 @@ export default function ZonaSegura({ actividad, onComplete }) {
     setEstado(e);
   };
 
-  /** Prepara una ronda (nueva o repetida): refugios mezclados, tormenta abierta y caída en paracaídas. */
+  /** Prepara una ronda (nueva o repetida): refugios mezclados y tormenta abierta. */
   const prepararRonda = (indice) => {
     const r = rondas[indice];
     if (!r) return;
     const a = asignarEsquinas(r.opciones.length);
     asigRef.current = a;
     cerradosRef.current = [];
+    salvoRef.current = false;
     setAsignacion(a);
     setCerrados([]);
     setSalvo(null);
-    setSacudir(null);
-    setCartel(null);
-    setMojado(false);
     pos.current = { ...CENTRO };
     objetivo.current = null;
     tTormenta.current = 0;
     rebote.current = null;
-    paso.current = null;
-    setIntento((n) => n + 1);
-    cambiarEstado('cayendo');
-    if (!reducir) esperar(() => sonar('silbato'), MS_CAIDA - 150);
-    esperar(() => cambiarEstado('mover'), reducir ? 250 : MS_CAIDA);
+    cambiarEstado('listo');
+    esperar(() => cambiarEstado('mover'), MS_LISTO);
   };
 
   /** Entró a un refugio. */
@@ -202,23 +171,14 @@ export default function ZonaSegura({ actividad, onComplete }) {
     objetivo.current = null;
     if (opcion === ronda.correcta) {
       cambiarEstado('pausa');
-      const restante = tiempoRestante(tTormenta.current, duracion);
-      const nuevaRacha = racha + 1;
-      const ganados = puntosRefugio({ fraccionRestante: restante / duracion, racha: nuevaRacha });
+      salvoRef.current = true;
       tiempos.current.push(tTormenta.current);
-      paso.current = { t0: performance.now(), r0: radioTormenta(tTormenta.current, duracion) };
+      const animo = seguidas.acierto();
       setSalvo(esquina);
-      setRacha(nuevaRacha);
-      setMejorRacha((m) => Math.max(m, nuevaRacha));
-      setPuntos((p) => p + ganados);
       setAciertos((a) => a + 1);
-      setConfeti((c) => c + 1);
-      setCartel({ tipo: 'ok', texto: '¡A salvo!' });
       sonar('correcto');
-      esperar(() => sonar('victoria'), 250);
       vibrar([40, 30, 80]);
-      const extra = [restante > duracion * 0.6 && '¡rapidísimo!', nuevaRacha > 1 && `${nuevaRacha} seguidos`].filter(Boolean);
-      setAviso({ tipo: 'ok', texto: `¡A salvo!${extra.length ? ` · ${extra.join(' · ')}` : ''}${ronda.explicacion ? ` · ${ronda.explicacion}` : ''}` });
+      setAviso({ tipo: 'ok', texto: animo || '¡A salvo!', extra: ronda.explicacion });
       esperar(() => {
         setAviso(null);
         if (i + 1 >= rondas.length) setFase('fin');
@@ -226,29 +186,27 @@ export default function ZonaSegura({ actividad, onComplete }) {
           setI(i + 1);
           prepararRonda(i + 1);
         }
-      }, ronda.explicacion ? 3000 : 2200);
+      }, ronda.explicacion ? 2800 : 1500);
     } else {
-      // Refugio equivocado: se cierra con candado y el personaje sale rebotado hacia el centro
+      // Refugio equivocado: se cierra y el personaje sale rebotado hacia el centro
+      seguidas.fallo();
       const v = vidas - 1;
       setVidas(v);
-      setRacha(0);
       setFallos((f) => f + 1);
       const nuevos = [...cerradosRef.current, esquina];
       cerradosRef.current = nuevos;
       setCerrados(nuevos);
-      setSacudir({ esquina, n: Date.now() });
-      setCartel({ tipo: 'mal', texto: '¡Refugio equivocado!' });
       sonar('incorrecto');
       vibrar([100, 50, 100]);
-      setAviso({ tipo: 'mal', texto: v <= 0 ? '¡Se acabaron las vidas!' : '¡Refugio equivocado! Ese no era. Busca otro antes de que llegue la tormenta.' });
+      setAviso({ tipo: 'mal', texto: v <= 0 ? '¡Se acabaron las vidas!' : 'Ese no era. Prueba otro' });
       if (v <= 0) {
         cambiarEstado('pausa');
-        esperar(() => setFase('fin'), 1600);
+        esperar(() => setFase('fin'), 1500);
         return;
       }
+      esperar(() => setAviso(null), 1500);
       rebote.current = { desde: { ...pos.current }, hasta: puntoExpulsion(RECTS[esquina]), t0: performance.now() };
       cambiarEstado('rebote');
-      esperar(() => setCartel(null), 1200);
     }
   };
 
@@ -258,133 +216,111 @@ export default function ZonaSegura({ actividad, onComplete }) {
     if (estadoRef.current !== 'mover') return;
     cambiarEstado('pausa');
     objetivo.current = null;
+    seguidas.fallo();
     const v = vidas - 1;
     setVidas(v);
-    setRacha(0);
     setTormentas((n) => n + 1);
-    setMojado(true);
-    setCartel({ tipo: 'mal', texto: '¡La tormenta te alcanzó!' });
     sonar('choque');
     vibrar([60, 40, 60, 40, 60]);
-    setAviso({ tipo: 'mal', texto: v <= 0 ? '¡Se acabaron las vidas!' : '¡Quedaste empapado! Vamos otra vez con la misma pregunta.' });
+    setAviso({ tipo: 'mal', texto: v <= 0 ? '¡Se acabaron las vidas!' : 'Te alcanzó la tormenta. Otra vez' });
     esperar(() => {
       if (v <= 0) return setFase('fin');
       setAviso(null);
       prepararRonda(i);
-    }, 1900);
+    }, 1600);
   };
 
   // ---------- Bucle de animación ----------
+  const seg = useRef(-1);
+  const ultimoPaso = useRef(0);
+  useBucle(fase === 'juego', (t, dt) => {
+    const st = estadoRef.current;
+
+    if (st === 'mover') {
+      tTormenta.current += dt;
+      const k = teclas.current;
+      const b = botones.current;
+      const dir = {
+        x: (k.has('r') || b.has('r') ? 1 : 0) - (k.has('l') || b.has('l') ? 1 : 0),
+        y: (k.has('d') || b.has('d') ? 1 : 0) - (k.has('u') || b.has('u') ? 1 : 0),
+      };
+      const antes = pos.current;
+      let p = antes;
+      if (dir.x || dir.y) {
+        objetivo.current = null;
+        p = moverDireccion(p, dir, dt);
+      } else if (objetivo.current) {
+        p = moverHacia(p, objetivo.current, dt);
+        if (p.x === objetivo.current.x && p.y === objetivo.current.y) objetivo.current = null;
+      }
+      p = dentroDelMapa(p);
+      for (const c of cerradosRef.current) p = sacarDe(p, RECTS[c]);
+      pos.current = p;
+      if (Math.hypot(p.x - antes.x, p.y - antes.y) > 0.01 && t - ultimoPaso.current > 260) {
+        ultimoPaso.current = t;
+        sonar('paso');
+      }
+      const k2 = refugioEn(p, asigRef.current, cerradosRef.current, RECTS);
+      if (k2 >= 0) resolver.current(k2);
+      else if (tiempoRestante(tTormenta.current, duracion) <= 0 || alcanzado(p, radioTormenta(tTormenta.current, duracion))) atrapado.current();
+    } else if (st === 'rebote' && rebote.current) {
+      const { desde, hasta, t0 } = rebote.current;
+      const f = Math.min(1, (t - t0) / MS_REBOTE);
+      const e = 1 - (1 - f) ** 3;
+      pos.current = { x: desde.x + (hasta.x - desde.x) * e, y: desde.y + (hasta.y - desde.y) * e - Math.sin(f * Math.PI) * 26 };
+      if (f >= 1) {
+        pos.current = { ...hasta };
+        rebote.current = null;
+        cambiarEstado('mover');
+      }
+    }
+
+    // Tormenta: radio del círculo seguro y su anillo
+    const r = st === 'listo' ? RADIO_INICIO : radioTormenta(tTormenta.current, duracion);
+    const d = caminoTormenta(r);
+    tormenta.current?.setAttribute('d', d);
+    const rr = Math.max(0.5, r).toFixed(1);
+    borde.current?.setAttribute('r', rr);
+    halo.current?.setAttribute('r', rr);
+    if (capaTormenta.current) capaTormenta.current.style.opacity = salvoRef.current ? '0' : '1';
+
+    // Reloj
+    const restante = st === 'listo' ? duracion : tiempoRestante(tTormenta.current, duracion);
+    const s = Math.ceil(restante);
+    if (s !== seg.current) {
+      seg.current = s;
+      if (relojTexto.current) {
+        relojTexto.current.textContent = `${s} s`;
+        relojTexto.current.parentElement.dataset.urgente = s <= 5 ? '1' : '0';
+      }
+      if (s <= 3 && s > 0 && st === 'mover') sonar('click');
+    }
+
+    jugador.current?.setAttribute('transform', `translate(${pos.current.x.toFixed(1)} ${pos.current.y.toFixed(1)})`);
+  });
+
+  // El mapa se acomoda a la caja (y a la cabecera flotante o los botones, si los hay); el fondo llena el resto.
   useEffect(() => {
     if (fase !== 'juego') return undefined;
-    let raf;
-    let anterior = performance.now();
-    let ultimoSeg = -1;
-    let ultimoPaso = 0;
-    const cuadro = (t) => {
-      const dt = Math.min(0.033, (t - anterior) / 1000);
-      anterior = t;
-      const st = estadoRef.current;
-      let movido = false;
-      let dirX = 0;
-
-      if (st === 'mover') {
-        tTormenta.current += dt;
-        const k = teclas.current;
-        const b = botones.current;
-        const dir = {
-          x: (k.has('r') || b.has('r') ? 1 : 0) - (k.has('l') || b.has('l') ? 1 : 0),
-          y: (k.has('d') || b.has('d') ? 1 : 0) - (k.has('u') || b.has('u') ? 1 : 0),
-        };
-        const antes = pos.current;
-        let p = antes;
-        if (dir.x || dir.y) {
-          objetivo.current = null;
-          p = moverDireccion(p, dir, dt);
-        } else if (objetivo.current) {
-          p = moverHacia(p, objetivo.current, dt);
-          if (p.x === objetivo.current.x && p.y === objetivo.current.y) objetivo.current = null;
-        }
-        p = dentroDelMapa(p);
-        for (const c of cerradosRef.current) p = sacarDe(p, RECTS[c]);
-        pos.current = p;
-        dirX = p.x - antes.x;
-        movido = Math.hypot(p.x - antes.x, p.y - antes.y) > 0.01;
-        if (movido && t - ultimoPaso > 260) {
-          ultimoPaso = t;
-          sonar('paso');
-        }
-        const k2 = refugioEn(p, asigRef.current, cerradosRef.current, RECTS);
-        if (k2 >= 0) resolver.current(k2);
-        else if (tiempoRestante(tTormenta.current, duracion) <= 0 || alcanzado(p, radioTormenta(tTormenta.current, duracion))) atrapado.current();
-      } else if (st === 'rebote' && rebote.current) {
-        const { desde, hasta, t0 } = rebote.current;
-        const f = Math.min(1, (t - t0) / MS_REBOTE);
-        const e = 1 - (1 - f) ** 3;
-        pos.current = { x: desde.x + (hasta.x - desde.x) * e, y: desde.y + (hasta.y - desde.y) * e - Math.sin(f * Math.PI) * 26 };
-        movido = true;
-        if (f >= 1) {
-          pos.current = { ...hasta };
-          rebote.current = null;
-          cambiarEstado('mover');
-        }
-      }
-
-      // Tormenta: radio, borde brillante y chispas
-      let r = st === 'cayendo' ? RADIO_INICIO : radioTormenta(tTormenta.current, duracion);
-      let opacidad = 1;
-      if (paso.current) {
-        const s = (t - paso.current.t0) / 1000;
-        if (reducir) opacidad = 0;
-        else {
-          r = paso.current.r0 * Math.max(0, 1 - s / 0.7);
-          opacidad = s < 0.7 ? 1 : Math.max(0, 1 - (s - 0.7) / 0.8);
-        }
-      }
-      const d = caminoTormenta(r);
-      tormenta.current?.setAttribute('d', d);
-      lluvia.current?.setAttribute('d', d);
-      borde.current?.setAttribute('r', Math.max(0.5, r).toFixed(1));
-      halo.current?.setAttribute('r', Math.max(0.5, r).toFixed(1));
-      if (capaTormenta.current) capaTormenta.current.style.opacity = String(opacidad);
-      chispas.current.forEach((nodo, n) => {
-        if (!nodo) return;
-        const vel = reducir ? 0 : (n % 2 ? 0.00035 : -0.00025) * (1 + (n % 3) * 0.3);
-        const ang = (n / PARTICULAS) * Math.PI * 2 + t * vel;
-        const rr = Math.max(0, r) + 8 + ((n * 37) % 80);
-        nodo.setAttribute('transform', `translate(${(CENTRO.x + Math.cos(ang) * rr).toFixed(1)} ${(CENTRO.y + Math.sin(ang) * rr).toFixed(1)})`);
-      });
-
-      // Reloj
-      const restante = st === 'cayendo' ? duracion : tiempoRestante(tTormenta.current, duracion);
-      const seg = Math.ceil(restante);
-      if (seg !== ultimoSeg) {
-        ultimoSeg = seg;
-        if (reloj.current) {
-          reloj.current.textContent = `${seg} s`;
-          reloj.current.setAttribute('fill', seg <= 5 ? '#fde047' : '#ffffff');
-        }
-        if (relojTexto.current) relojTexto.current.textContent = `${seg} s`;
-        if (seg <= 3 && seg > 0 && st === 'mover') sonar('click');
-      }
-      barra.current?.setAttribute('width', ((restante / duracion) * 84).toFixed(1));
-
-      // Personaje: posición, balanceo al caminar y se esconde dentro del refugio
-      const p = pos.current;
-      if (jugador.current) {
-        jugador.current.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
-        jugador.current.style.opacity = paso.current ? '0' : '1';
-      }
-      if (cuerpo.current) {
-        const bob = movido && !reducir ? Math.abs(Math.sin(t / 75)) * 2.2 : 0;
-        const incl = movido && !reducir ? Math.max(-8, Math.min(8, dirX * 6)) : 0;
-        cuerpo.current.setAttribute('transform', `translate(0 ${(-bob).toFixed(1)}) rotate(${incl.toFixed(1)} 0 10)`);
-      }
-      raf = requestAnimationFrame(cuadro);
+    const el = escena.current;
+    if (!el) return undefined;
+    const medir = () => {
+      if (el.clientWidth < 20 || el.clientHeight < 20) return;
+      const conBotones = !!window.matchMedia?.('(pointer: coarse), (max-width: 640px)').matches;
+      setCruceta(conBotones);
+      const cab = el.closest('.ac-raiz')?.querySelector('.ac-cab');
+      const flota = cab && getComputedStyle(cab).position === 'absolute';
+      const vertical = !flota;
+      const rc = flota ? cab.offsetWidth + 14 : 0;
+      const rb = conBotones && vertical ? 140 : 0;
+      const n = vistaDe(el.clientWidth, el.clientHeight, rc, rb);
+      setVista((a) => (a.x0 === n.x0 && a.y0 === n.y0 && a.w === n.w && a.h === n.h ? a : n));
     };
-    raf = requestAnimationFrame(cuadro);
-    return () => cancelAnimationFrame(raf);
-  }, [fase, duracion, reducir]);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fase]);
 
   // ---------- Teclado ----------
   useEffect(() => {
@@ -417,8 +353,8 @@ export default function ZonaSegura({ actividad, onComplete }) {
     };
   }, [fase]);
 
-  // ---------- Tocar / arrastrar: el personaje sigue al dedo (velocidad limitada) ----------
-  const puntoSvg = (e) => {
+  // ---------- Tocar / arrastrar: el personaje sigue al dedo; tocar un refugio lo lleva hasta su centro ----------
+  const destinoDe = (e) => {
     const s = svg.current;
     const m = s?.getScreenCTM();
     if (!m) return null;
@@ -426,20 +362,22 @@ export default function ZonaSegura({ actividad, onComplete }) {
     pt.x = e.clientX;
     pt.y = e.clientY;
     const q = pt.matrixTransform(m.inverse());
-    return dentroDelMapa({ x: q.x, y: q.y });
+    const k = refugioTocado(q, asigRef.current, cerradosRef.current, RECTS);
+    return k >= 0 ? centroRefugio(RECTS[k]) : dentroDelMapa({ x: q.x, y: q.y });
   };
   // useDrag con umbral 0: el handler se llama ya en pointerdown, así que tocar y arrastrar hacen lo
   // mismo («ir allí»). No usamos filterTaps porque un toque no debe esperar a levantar el dedo.
   // Al soltar (last), el personaje sigue hasta el último punto tocado.
   const bindMapa = useDrag(
     ({ event, last }) => {
-      if (!last) objetivo.current = puntoSvg(event);
+      if (!last) objetivo.current = destinoDe(event);
     },
     { pointer: { capture: true, keys: false } },
   );
 
   const empezar = () => {
     tiempos.current = [];
+    seguidas.fallo();
     setFase('juego');
     prepararRonda(0);
   };
@@ -448,11 +386,8 @@ export default function ZonaSegura({ actividad, onComplete }) {
     timers.current.forEach(clearTimeout);
     timers.current.clear();
     setI(0);
-    setVidas(3);
-    setPuntos(0);
+    setVidas(maxVidas);
     setAciertos(0);
-    setRacha(0);
-    setMejorRacha(0);
     setFallos(0);
     setTormentas(0);
     setAviso(null);
@@ -467,9 +402,9 @@ export default function ZonaSegura({ actividad, onComplete }) {
       <InicioJuego
         icono={House}
         titulo={actividad.titulo || 'Zona segura'}
-        instruccion={actividad.instruccion || 'Llega al refugio con la respuesta correcta antes de que la tormenta te empape. ¡Muévete con el dedo o con las flechas!'}
+        instruccion={actividad.instruccion || 'Llega al refugio con la respuesta correcta antes de que se cierre el círculo seguro.'}
         color="#7c3aed"
-        reglas={['3 vidas', `${duracion} s por pregunta`, 'Rápido = más puntos']}
+        reglas={['Toca un refugio, arrastra el dedo, usa los botones o las flechas y WASD', `${maxVidas} vidas`, `${duracion} s por pregunta`]}
         onJugar={empezar}
       />
     );
@@ -479,11 +414,10 @@ export default function ZonaSegura({ actividad, onComplete }) {
       <FinJuego
         aciertos={aciertos}
         total={rondas.length}
-        puntos={puntos}
-        mensaje={vidas <= 0 ? '¡Se acabaron las vidas!' : `¡Sobreviviste a todas las tormentas!${mejorRacha > 1 ? ` Mejor racha: ${mejorRacha} seguidas.` : ''}`}
+        mensaje={vidas <= 0 ? '¡Se acabaron las vidas!' : '¡Llegaste a salvo a todos los refugios!'}
         onRepetir={reiniciar}
         onContinuar={() =>
-          onComplete({ aciertos, total: rondas.length, detalle: { puntos, mejorRacha, fallos, tormentas, tiempoMedio: tiempoMedio(tiempos.current) } })
+          onComplete({ aciertos, total: rondas.length, detalle: { fallos, tormentas, tiempoMedio: tiempoMedio(tiempos.current) } })
         }
       />
     );
@@ -492,309 +426,144 @@ export default function ZonaSegura({ actividad, onComplete }) {
     .map((o, k) => (o == null ? null : `${NOMBRE_ESQUINA[k]}: ${ronda.opciones[o]}${cerrados.includes(k) ? ' (cerrado)' : ''}`))
     .filter(Boolean)
     .join('; ');
-  const botonDir = 'ki-tecla-llena flex size-14 items-center justify-center rounded-2xl select-none touch-none [&_*]:pointer-events-none';
+  const botonDir = 'ac-tecla zns-dir select-none touch-none [&_*]:pointer-events-none';
+  const hudReloj = (
+    <span className="ac-pastilla zns-reloj" data-urgente="0">
+      <Timer className="size-4" aria-hidden="true" />
+      <span ref={relojTexto}>{`${duracion} s`}</span>
+    </span>
+  );
 
   return (
-    <div className="tarjeta overflow-hidden ki-zona" key={partida}>
-      <style>{cssMarcoInfantil('ki-zona', PALETAS.rosa)}</style>
-      <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} />
+    <div className="tarjeta ac ac-zona" key={partida}>
+      <style>{cssAccion('ac-zona', { acento: '#6d28d9', fondo: 'linear-gradient(160deg,#f5f3ff,#faf5ff 60%,#f5f3ff)', fondoOscuro: 'linear-gradient(160deg,#1b1533,#22142e 60%,#1b1533)' })}</style>
+      <style>{ESTILOS}</style>
+      <div className="ac-raiz">
+        <CabAccion progreso={{ actual: i + 1, total: rondas.length }} vidas={vidas} maxVidas={maxVidas} pregunta={ronda.pregunta} extra={hudReloj} claveRonda={i} />
 
-      <div className="ki-consigna mb-3 flex items-start gap-2">
-        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" />
-        <h2 className="flex-1 text-xl leading-snug font-black sm:text-2xl">{ronda.pregunta}</h2>
-      </div>
-
-      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
-        <span className="chip bg-violet-100 text-violet-800 tabular-nums">
-          <CloudRain className="size-4" aria-hidden="true" /> Tormenta en <span ref={relojTexto}>{`${duracion} s`}</span>
-        </span>
-        {racha > 1 && (
-          <span key={racha} className="chip animate-pop bg-orange-100 text-orange-800">
-            <Flame className="size-4" aria-hidden="true" /> ¡{racha} seguidas!
-          </span>
-        )}
-        <span className="chip bg-sky-100 text-sky-800">
-          {tactil ? <Hand className="size-4" aria-hidden="true" /> : <Keyboard className="size-4" aria-hidden="true" />}
-          {tactil ? 'Toca o arrastra para moverte' : 'Flechas o WASD · o haz clic y arrastra'}
-        </span>
-      </div>
-
-      <div className="escenario relative [--ratio:1] [--reservado:18rem] pointer-coarse:[--reservado:27rem]">
-        <svg
-          ref={svg}
-          viewBox={`0 0 ${LADO} ${LADO}`}
-          className="block size-full touch-none rounded-3xl shadow-inner ring-4 ring-violet-900/20 select-none [&_*]:pointer-events-none"
-          role="img"
-          aria-label={`Isla vista desde arriba con refugios: ${descripcion}. La tormenta se cierra desde el borde.`}
-          {...bindMapa()}
-        >
-          <defs>
-            <clipPath id={`${uid}-isla`}>
-              <rect width={LADO} height={LADO} rx="22" />
-            </clipPath>
-            <radialGradient id={`${uid}-tormenta`} gradientUnits="userSpaceOnUse" cx={CENTRO.x} cy={CENTRO.y} r={RADIO_INICIO + 20}>
-              <stop offset="0" stopColor="#818cf8" />
-              <stop offset=".5" stopColor="#6d28d9" />
-              <stop offset="1" stopColor="#3b0764" />
-            </radialGradient>
-            <pattern id={`${uid}-lluvia`} width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
-              <path d="M3 0 V7" stroke="#e0e7ff" strokeOpacity=".35" strokeWidth="1.6" strokeLinecap="round" />
-            </pattern>
-            <radialGradient id={`${uid}-cesped`} cx=".5" cy=".5" r=".7">
-              <stop offset="0" stopColor="#86efac" />
-              <stop offset="1" stopColor="#22c55e" />
-            </radialGradient>
-          </defs>
-
-          <g clipPath={`url(#${uid}-isla)`}>
-            {/* Agua, arena y césped */}
-            <rect width={LADO} height={LADO} fill="#38bdf8" />
-            <g stroke="#e0f2fe" strokeOpacity=".7" strokeWidth="2" fill="none" strokeLinecap="round" aria-hidden="true">
-              <path d="M30 8 q6 -4 12 0 M300 352 q6 -4 12 0 M4 300 q6 -4 12 0 M346 60 q6 -4 12 0" />
-            </g>
-            <rect x="6" y="6" width={LADO - 12} height={LADO - 12} rx="40" fill="#fde68a" />
-            <rect x="14" y="14" width={LADO - 28} height={LADO - 28} rx="34" fill={`url(#${uid}-cesped)`} />
-            {/* Caminos del centro a cada esquina */}
-            <g stroke="#fcd34d" strokeOpacity=".85" strokeWidth="20" strokeLinecap="round" fill="none" aria-hidden="true">
-              {RECTS.map((r, k) => (
-                <line key={k} x1={CENTRO.x} y1={CENTRO.y} x2={r.interior.x + (r.izquierda ? -10 : 10)} y2={r.interior.y + (r.arriba ? -10 : 10)} />
-              ))}
-            </g>
-            {/* Zona de aterrizaje */}
-            <circle cx={CENTRO.x} cy={CENTRO.y} r="26" fill="#fef3c7" stroke="#f59e0b" strokeWidth="3" strokeDasharray="7 6" />
-            <circle cx={CENTRO.x} cy={CENTRO.y} r="6" fill="#f59e0b" />
-            {/* Árboles y rocas */}
-            {ROCAS.map(([x, y, r], n) => (
-              <g key={`r${n}`} aria-hidden="true">
-                <ellipse cx={x + 2} cy={y + 3} rx={r} ry={r * 0.7} fill="#000" opacity=".15" />
-                <ellipse cx={x} cy={y} rx={r} ry={r * 0.75} fill="#94a3b8" />
-                <ellipse cx={x - r * 0.3} cy={y - r * 0.25} rx={r * 0.4} ry={r * 0.25} fill="#cbd5e1" />
-              </g>
-            ))}
-            {ARBOLES.map(([x, y, r], n) => (
-              <Arbol key={`a${n}`} x={x} y={y} r={r} />
-            ))}
-            {/* Esquinas sin refugio: un bosquecito */}
-            {RECTS.map((q, k) =>
-              asignacion[k] == null ? (
-                <g key={`b${k}`} aria-hidden="true">
-                  {BOSQUE.map(([dx, dy, r], n) => (
-                    <Arbol key={n} x={q.x + q.w / 2 + dx} y={q.y + q.h / 2 + dy} r={r} />
-                  ))}
-                </g>
-              ) : null,
-            )}
-
-            {/* Refugios (estructura: debajo de la tormenta) */}
-            {RECTS.map((q, k) => {
-              if (asignacion[k] == null) return null;
-              const est = ESTILO[k];
-              const cerrado = cerrados.includes(k);
-              const puerta = { x: q.izquierda ? q.x + q.w - 42 : q.x + 12, y: q.arriba ? q.y + q.h - 8 : q.y - 4, w: 30, h: 12 };
-              const cx = q.x + q.w / 2;
-              const cy = q.y + q.h / 2;
-              return (
-                <g key={`h${k}-${intento}`} className={sacudir?.esquina === k ? 'zns-sacude' : undefined} style={{ transformOrigin: `${cx}px ${cy}px` }}>
-                  <rect x={q.x + 4} y={q.y + 6} width={q.w} height={q.h} rx="10" fill="#000" opacity=".2" />
-                  <rect x={q.x} y={q.y} width={q.w} height={q.h} rx="10" fill={cerrado ? '#64748b' : est.pared} />
-                  {/* Techo a cuatro aguas visto desde arriba */}
-                  <polygon points={`${q.x + 6},${q.y + 6} ${q.x + q.w - 6},${q.y + 6} ${cx},${cy}`} fill={cerrado ? '#94a3b8' : est.claro} />
-                  <polygon points={`${q.x + q.w - 6},${q.y + 6} ${q.x + q.w - 6},${q.y + q.h - 6} ${cx},${cy}`} fill={cerrado ? '#64748b' : est.techo} />
-                  <polygon points={`${q.x + 6},${q.y + q.h - 6} ${q.x + q.w - 6},${q.y + q.h - 6} ${cx},${cy}`} fill={cerrado ? '#475569' : est.pared} opacity=".85" />
-                  <polygon points={`${q.x + 6},${q.y + 6} ${q.x + 6},${q.y + q.h - 6} ${cx},${cy}`} fill={cerrado ? '#94a3b8' : est.techo} opacity=".9" />
-                  {/* Puerta (abierta = hueco oscuro) */}
-                  <rect x={puerta.x - 3} y={puerta.y - 2} width={puerta.w + 6} height={puerta.h + 4} rx="4" fill="#fef3c7" />
-                  <rect x={puerta.x} y={puerta.y} width={puerta.w} height={puerta.h} rx="3" fill="#3b2a1a" />
-                  {(salvo === k || cerrado) && (
-                    <rect
-                      x={puerta.x}
-                      y={puerta.y}
-                      width={puerta.w}
-                      height={puerta.h}
-                      rx="3"
-                      fill={salvo === k ? '#16a34a' : '#475569'}
-                      stroke="#ffffff"
-                      strokeWidth="1.5"
-                      className="zns-puerta"
-                      style={{ transformOrigin: `${puerta.x}px ${puerta.y}px` }}
-                    />
-                  )}
-                </g>
-              );
-            })}
-
-            {/* Tormenta: anillo que se cierra (todo lo de fuera del círculo) */}
-            <g ref={capaTormenta} aria-hidden="true" style={{ pointerEvents: 'none' }}>
-              <path ref={tormenta} d={caminoTormenta(RADIO_INICIO)} fill={`url(#${uid}-tormenta)`} fillRule="evenodd" opacity=".8" />
-              <path ref={lluvia} d={caminoTormenta(RADIO_INICIO)} fill={`url(#${uid}-lluvia)`} fillRule="evenodd" />
-              <circle ref={halo} cx={CENTRO.x} cy={CENTRO.y} r={RADIO_INICIO} fill="none" stroke="#e879f9" strokeWidth="12" className="zns-brillo" />
-              <circle ref={borde} cx={CENTRO.x} cy={CENTRO.y} r={RADIO_INICIO} fill="none" stroke="#ede9fe" strokeWidth="3" />
-              {Array.from({ length: PARTICULAS }, (_, n) => (
-                <g key={n} ref={(nodo) => (chispas.current[n] = nodo)}>
-                  {n % 3 === 0 ? (
-                    <path d="M0 -4 L1.2 -1.2 L4 0 L1.2 1.2 L0 4 L-1.2 1.2 L-4 0 L-1.2 -1.2 Z" fill="#f5d0fe" />
-                  ) : (
-                    <circle r={n % 2 ? 2 : 1.4} fill="#c7d2fe" opacity=".85" />
-                  )}
-                </g>
-              ))}
-            </g>
-
-            {/* Carteles (encima de la tormenta: siempre legibles) */}
-            {RECTS.map((q, k) => {
-              const o = asignacion[k];
-              if (o == null) return null;
-              const est = ESTILO[k];
-              const cerrado = cerrados.includes(k);
-              const ancho = 92;
-              const alto = 56;
-              const cx = q.x + q.w / 2;
-              const cy = q.y + q.h / 2 + (q.arriba ? -8 : 8);
-              const aj = ajustarEtiqueta(ronda.opciones[o], ancho - 10, { altoMax: alto - 10, max: 20, min: 9 });
-              const inter = aj.tam * 1.12;
-              return (
-                <g key={`c${k}`} style={{ pointerEvents: 'none' }} opacity={cerrado ? 0.75 : 1}>
-                  <rect x={cx - ancho / 2} y={cy - alto / 2 + 3} width={ancho} height={alto} rx="11" fill="#000" opacity=".22" />
-                  <rect
-                    x={cx - ancho / 2}
-                    y={cy - alto / 2}
-                    width={ancho}
-                    height={alto}
-                    rx="11"
-                    fill={cerrado ? '#e2e8f0' : '#ffffff'}
-                    stroke={salvo === k ? '#16a34a' : cerrado ? '#64748b' : est.pared}
-                    strokeWidth={salvo === k ? 5 : 3.5}
-                  />
-                  <text x={cx} y={cy - ((aj.lineas.length - 1) * inter) / 2} textAnchor="middle" dominantBaseline="central" fill="#0f172a" fontWeight="900" fontSize={aj.tam}>
-                    {aj.lineas.map((l, n) => (
-                      <tspan key={n} x={cx} dy={n ? inter : 0}>
-                        {l}
-                      </tspan>
-                    ))}
-                  </text>
-                  {cerrado && (
-                    <g transform={`translate(${cx + ancho / 2 - 6} ${cy - alto / 2 + 4})`}>
-                      <circle r="12" fill="#e11d48" stroke="#ffffff" strokeWidth="2.5" />
-                      <text textAnchor="middle" dominantBaseline="central" fontSize="13">
-                        🔒
-                      </text>
-                    </g>
-                  )}
-                  {salvo === k && (
-                    <g transform={`translate(${cx + ancho / 2 - 6} ${cy - alto / 2 + 4})`} className="zns-pop">
-                      <circle r="12" fill="#16a34a" stroke="#ffffff" strokeWidth="2.5" />
-                      <path d="M-5 0 L-1.5 4 L5.5 -4" stroke="#ffffff" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                    </g>
-                  )}
-                </g>
-              );
-            })}
-
-            {/* Personaje */}
-            <g ref={jugador} transform={`translate(${CENTRO.x} ${CENTRO.y})`}>
-              <g key={`p-${intento}`} className={estado === 'cayendo' && !reducir ? 'zns-caida' : undefined}>
-                <ellipse cx="0" cy="15" rx="12" ry="4.5" fill="#000" opacity=".25" />
-                {estado === 'cayendo' && !reducir && <Paracaidas />}
-                <g transform="scale(1.15)">
-                  <g ref={cuerpo}>
-                    <Personaje />
-                  </g>
-                </g>
-                {mojado && (
-                  <g aria-hidden="true">
-                    <ellipse cx="0" cy="-4" rx="17" ry="22" fill="#60a5fa" opacity=".35" />
-                    {[-12, -4, 6, 13].map((x, n) => (
-                      <path key={n} d={`M${x} ${-34 + (n % 2) * 6} q-3 5 0 7 q3 -2 0 -7 Z`} fill="#bfdbfe" stroke="#2563eb" strokeWidth=".8" className="zns-gota" style={{ animationDelay: `${n * 0.12}s` }} />
-                    ))}
-                  </g>
-                )}
-              </g>
-            </g>
-
-            {/* Reloj de la tormenta */}
-            <g transform={`translate(${CENTRO.x - 52} 6)`} style={{ pointerEvents: 'none' }}>
-              <rect width="104" height="34" rx="17" fill="#1e1b4b" opacity=".82" />
-              <text x="20" y="13" textAnchor="middle" dominantBaseline="central" fontSize="13">
-                🌀
-              </text>
-              <text ref={reloj} x="62" y="13" textAnchor="middle" dominantBaseline="central" fill="#ffffff" fontSize="15" fontWeight="900">
-                {`${duracion} s`}
-              </text>
-              <rect x="10" y="24" width="84" height="5" rx="2.5" fill="#ffffff" opacity=".25" />
-              <rect ref={barra} x="10" y="24" width="84" height="5" rx="2.5" fill="#e879f9" />
-            </g>
-            {estado === 'cayendo' && (
-              <text x={CENTRO.x} y={CENTRO.y + 70} textAnchor="middle" fontSize="24" fontWeight="900" fill="#ffffff" stroke="#4c1d95" strokeWidth="5" paintOrder="stroke" className="zns-pop">
-                ¡Prepárate!
-              </text>
-            )}
-          </g>
-        </svg>
-
-        {cartel && (
-          <div className="pointer-events-none absolute inset-x-0 top-[40%] flex justify-center px-4" aria-hidden="true">
-            <span
-              key={cartel.texto + intento + cerrados.length}
-              className={`zns-sello rounded-2xl px-4 py-2 text-center text-2xl font-black text-white shadow-lg sm:text-3xl ${cartel.tipo === 'ok' ? 'bg-emerald-600' : 'bg-rose-600'}`}
+        <div className="ac-area">
+          <div ref={escena} className="ac-escena">
+            <svg
+              ref={svg}
+              viewBox={`${vista.x0} ${vista.y0} ${vista.w} ${vista.h}`}
+              preserveAspectRatio="xMidYMid slice"
+              className="touch-none select-none [&_*]:pointer-events-none"
+              role="img"
+              aria-label={`Mapa visto desde arriba con refugios: ${descripcion}. El círculo seguro se cierra desde el borde.`}
+              {...bindMapa()}
             >
-              {cartel.texto}
-            </span>
+              {/* Fondo liso que llena todo el espacio y el mapa encima */}
+              <rect x={-GRANDE} y={-GRANDE} width={LADO + 2 * GRANDE} height={LADO + 2 * GRANDE} className="zns-fondo" />
+              <rect x="1.5" y="1.5" width={LADO - 3} height={LADO - 3} rx="26" className="zns-mapa" strokeWidth="3" />
+
+              {/* Refugios (debajo de la tormenta) */}
+              {RECTS.map((q, k) => {
+                if (asignacion[k] == null) return null;
+                const est = ESTILO[k];
+                const cerrado = cerrados.includes(k);
+                const ok = salvo === k;
+                return (
+                  <rect
+                    key={`h${k}`}
+                    x={q.x}
+                    y={q.y}
+                    width={q.w}
+                    height={q.h}
+                    rx="16"
+                    fill={ok ? '#bbf7d0' : cerrado ? '#e2e8f0' : est.relleno}
+                    stroke={ok ? '#15803d' : cerrado ? '#94a3b8' : est.borde}
+                    strokeWidth={ok ? 8 : 5}
+                    strokeDasharray={cerrado ? '10 8' : undefined}
+                  />
+                );
+              })}
+
+              {/* Tormenta: todo lo que queda fuera del círculo seguro, con un anillo claro en su borde */}
+              <g ref={capaTormenta} aria-hidden="true">
+                <path ref={tormenta} d={caminoTormenta(RADIO_INICIO)} className="zns-tormenta" fillRule="evenodd" />
+                <circle ref={halo} cx={CENTRO.x} cy={CENTRO.y} r={RADIO_INICIO} fill="none" stroke="#c4b5fd" strokeOpacity=".55" strokeWidth="14" />
+                <circle ref={borde} cx={CENTRO.x} cy={CENTRO.y} r={RADIO_INICIO} fill="none" stroke="#ffffff" strokeWidth="5" />
+              </g>
+
+              {/* Carteles (encima de la tormenta: siempre legibles) */}
+              {RECTS.map((q, k) => {
+                const o = asignacion[k];
+                if (o == null) return null;
+                const est = ESTILO[k];
+                const cerrado = cerrados.includes(k);
+                const ok = salvo === k;
+                const cx = q.x + q.w / 2;
+                const cy = q.y + q.h / 2;
+                const aj = ajustarEtiqueta(ronda.opciones[o], SIGNO.ancho - 12, { altoMax: SIGNO.alto - 12, max: 26, min: 13 });
+                const inter = aj.tam * 1.12;
+                return (
+                  <g key={`c${k}`} opacity={cerrado ? 0.7 : 1}>
+                    <rect x={cx - SIGNO.ancho / 2} y={cy - SIGNO.alto / 2} width={SIGNO.ancho} height={SIGNO.alto} rx="12" fill={cerrado ? '#e2e8f0' : '#ffffff'} stroke={ok ? '#15803d' : cerrado ? '#94a3b8' : est.borde} strokeWidth={ok ? 6 : 4} />
+                    <text x={cx} y={cy - ((aj.lineas.length - 1) * inter) / 2} textAnchor="middle" dominantBaseline="central" fill="#0f172a" fontWeight="900" fontSize={aj.tam}>
+                      {aj.lineas.map((l, n) => (
+                        <tspan key={n} x={cx} dy={n ? inter : 0}>
+                          {l}
+                        </tspan>
+                      ))}
+                    </text>
+                    {cerrado && (
+                      <g transform={`translate(${cx + SIGNO.ancho / 2 - 4} ${cy - SIGNO.alto / 2 + 4})`}>
+                        <circle r="13" fill="#64748b" stroke="#ffffff" strokeWidth="2.5" />
+                        <rect x="-5.5" y="-1" width="11" height="8" rx="2" fill="#ffffff" />
+                        <path d="M-3.5 -1 V-3.5 a3.5 3.5 0 0 1 7 0 V-1" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+                      </g>
+                    )}
+                    {ok && (
+                      <g transform={`translate(${cx + SIGNO.ancho / 2 - 4} ${cy - SIGNO.alto / 2 + 4})`}>
+                        <circle r="13" fill="#15803d" stroke="#ffffff" strokeWidth="2.5" />
+                        <path d="M-5.5 0 L-1.5 4.5 L6 -4.5" stroke="#ffffff" strokeWidth="3.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
+
+              {/* Personaje: una ficha */}
+              <g ref={jugador} transform={`translate(${CENTRO.x} ${CENTRO.y})`}>
+                <ellipse cx="0" cy="14" rx="12" ry="4.5" fill="#000" opacity=".25" />
+                <circle r="14" fill="#6d28d9" stroke="#ffffff" strokeWidth="3.5" />
+                <circle r="4.5" fill="#ffffff" />
+              </g>
+            </svg>
+
+            <AvisoEscena aviso={aviso} />
+
+            {/* Cruceta (celulares): mantener pulsado para caminar; el arrastre, el toque en un refugio y el teclado hacen lo mismo */}
+            {cruceta && (
+              <div className="zns-cruceta" role="group" aria-label="Mover al personaje">
+                <span />
+                <BotonCruceta d="u" etiqueta="Arriba" Icono={ArrowUp} botones={botones} className={botonDir} />
+                <span />
+                <BotonCruceta d="l" etiqueta="Izquierda" Icono={ArrowLeft} botones={botones} className={botonDir} />
+                <BotonCruceta d="d" etiqueta="Abajo" Icono={ArrowDown} botones={botones} className={botonDir} />
+                <BotonCruceta d="r" etiqueta="Derecha" Icono={ArrowRight} botones={botones} className={botonDir} />
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
-
-      {/* Cruceta: mantener pulsado para caminar (alternativa al arrastre y al teclado) */}
-      <div className="mx-auto mt-3 grid w-fit grid-cols-3 gap-1.5 pointer-fine:hidden" role="group" aria-label="Mover al personaje">
-        <span />
-        <BotonCruceta d="u" etiqueta="Arriba" Icono={ArrowUp} botones={botones} className={botonDir} />
-        <span />
-        <BotonCruceta d="l" etiqueta="Izquierda" Icono={ArrowLeft} botones={botones} className={botonDir} />
-        <span className="ki-panel flex size-14 items-center justify-center rounded-2xl text-[#db2777]" aria-hidden="true">
-          <House className="size-6" />
-        </span>
-        <BotonCruceta d="r" etiqueta="Derecha" Icono={ArrowRight} botones={botones} className={botonDir} />
-        <span />
-        <BotonCruceta d="d" etiqueta="Abajo" Icono={ArrowDown} botones={botones} className={botonDir} />
-        <span />
-      </div>
-
-      <p
-        role="status"
-        aria-live="assertive"
-        className={`mt-3 min-h-7 text-center text-lg font-black ${aviso?.tipo === 'ok' ? 'text-emerald-600' : aviso?.tipo === 'mal' ? 'text-rose-600' : 'text-suave'}`}
-      >
-        {aviso?.texto || (estado === 'cayendo' ? '¡Aterrizando! Lee la pregunta.' : 'Entra al refugio con la respuesta correcta.')}
-      </p>
       <p className="sr-only">Refugios: {descripcion}.</p>
-
-      <style>{`
-        @keyframes zns-caida { 0% { transform: translateY(-70px) scale(2.6) } 75% { transform: translateY(0) scale(1.08) } 100% { transform: translateY(0) scale(1) } }
-        .zns-caida { transform-box: fill-box; transform-origin: center bottom; animation: zns-caida 1s cubic-bezier(.2,.7,.3,1) both }
-        @keyframes zns-plegar { 0%,60% { transform: scale(1,1); opacity: 1 } 100% { transform: scale(.25,0); opacity: 0 } }
-        .zns-plegar { transform-box: fill-box; transform-origin: center bottom; animation: zns-plegar 1s ease-in forwards }
-        @keyframes zns-puerta { from { transform: scaleX(0) } to { transform: scaleX(1) } }
-        .zns-puerta { animation: zns-puerta .35s ease-out both }
-        @keyframes zns-sacude { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-6px) rotate(-2deg) } 45% { transform: translateX(5px) rotate(2deg) } 70% { transform: translateX(-3px) } }
-        .zns-sacude { animation: zns-sacude .5s ease-in-out }
-        @keyframes zns-brillo { 0%,100% { stroke-opacity: .25 } 50% { stroke-opacity: .6 } }
-        .zns-brillo { animation: zns-brillo 1.4s ease-in-out infinite; stroke-opacity: .4 }
-        @keyframes zns-gota { 0% { transform: translateY(-6px); opacity: 0 } 30% { opacity: 1 } 100% { transform: translateY(26px); opacity: 0 } }
-        .zns-gota { animation: zns-gota .8s ease-in infinite }
-        @keyframes zns-sello { 0% { transform: scale(1.8) rotate(-6deg); opacity: 0 } 60% { transform: scale(.95) rotate(-3deg); opacity: 1 } 100% { transform: scale(1) rotate(-3deg); opacity: 1 } }
-        .zns-sello { display: inline-block; animation: zns-sello .4s ease-out both }
-        @keyframes zns-pop { 0% { transform: scale(.4); opacity: 0 } 70% { transform: scale(1.1) } 100% { transform: scale(1); opacity: 1 } }
-        .zns-pop { transform-box: fill-box; transform-origin: center; animation: zns-pop .35s ease-out both }
-        @media (prefers-reduced-motion: reduce) {
-          .zns-caida, .zns-plegar, .zns-puerta, .zns-sacude, .zns-brillo, .zns-gota, .zns-sello, .zns-pop { animation: none }
-          .zns-gota { opacity: 0 }
-        }
-      `}</style>
     </div>
   );
 }
 
-/** Árbol visto desde arriba: copa redonda con brillo. */
+const ESTILOS = `
+.ac-zona .zns-reloj[data-urgente="1"] { background: #be123c; color: #fff; box-shadow: none; }
+.ac-zona .zns-cruceta { position: absolute; z-index: 4; left: 50%; bottom: .7rem; transform: translateX(-50%); display: grid; grid-template-columns: repeat(3, 3.6rem); grid-template-rows: repeat(2, 3.6rem); gap: .3rem; }
+.ac-zona .zns-dir { width: 3.6rem; height: 3.6rem; }
+.ac-zona .zns-fondo { fill: #86efac; }
+.ac-zona .zns-mapa { fill: #f0fdf4; stroke: #22c55e; }
+.ac-zona .zns-tormenta { fill: #4c1d95; fill-opacity: .55; }
+:root.oscuro .ac-zona .zns-fondo { fill: #1e1b3a; }
+:root.oscuro .ac-zona .zns-mapa { fill: #2a2450; stroke: #5b4b9a; }
+@media (min-width: 640px) and (orientation: landscape) { .ac-zona .zns-cruceta { left: .7rem; transform: none; } }
+`;
+
 /**
  * Botón de la cruceta: mantener pulsado = caminar. Cada botón tiene su propio controlador useDrag
  * para que se puedan pulsar dos a la vez (diagonal) con dos dedos.
@@ -812,68 +581,5 @@ function BotonCruceta({ d, etiqueta, Icono, botones, className }) {
     <button type="button" className={className} aria-label={etiqueta} {...bind()} onContextMenu={(e) => e.preventDefault()}>
       <Icono className="size-7" aria-hidden="true" />
     </button>
-  );
-}
-
-function Arbol({ x, y, r }) {
-  return (
-    <g aria-hidden="true">
-      <circle cx={x + 3} cy={y + 4} r={r} fill="#000" opacity=".15" />
-      <circle cx={x} cy={y} r={r} fill="#15803d" />
-      <circle cx={x - r * 0.25} cy={y - r * 0.25} r={r * 0.6} fill="#22c55e" />
-      <circle cx={x - r * 0.4} cy={y - r * 0.4} r={r * 0.22} fill="#86efac" />
-    </g>
-  );
-}
-
-/** Paracaídas de colores que se pliega al aterrizar. */
-function Paracaidas() {
-  const colores = ['#f43f5e', '#facc15', '#22c55e', '#3b82f6'];
-  return (
-    <g className="zns-plegar" aria-hidden="true">
-      {[-24, -8, 8, 24].map((x, n) => (
-        <line key={`l${n}`} x1={x * 1.2} y1="-50" x2={x < 0 ? -9 : 9} y2="-6" stroke="#475569" strokeWidth="1" />
-      ))}
-      {colores.map((c, n) => {
-        const x0 = -32 + n * 16;
-        return <path key={n} d={`M${x0} -50 Q${x0 + 8} ${n === 0 || n === 3 ? -74 : -82} ${x0 + 16} -50 Q${x0 + 8} -45 ${x0} -50 Z`} fill={c} stroke="#ffffff" strokeWidth="1" />;
-      })}
-    </g>
-  );
-}
-
-/** Personaje original: sudadera turquesa con capucha, gorra naranja y zapatillas. */
-function Personaje() {
-  return (
-    <g>
-      {/* Piernas y zapatillas */}
-      <rect x="-7" y="3" width="5.5" height="9" rx="2.5" fill="#1e3a8a" />
-      <rect x="1.5" y="3" width="5.5" height="9" rx="2.5" fill="#1e3a8a" />
-      <ellipse cx="-4.5" cy="12.5" rx="4.2" ry="2.3" fill="#f43f5e" />
-      <ellipse cx="4.5" cy="12.5" rx="4.2" ry="2.3" fill="#f43f5e" />
-      {/* Brazos */}
-      <rect x="-14" y="-7" width="5.5" height="12" rx="2.75" fill="#0d9488" />
-      <rect x="8.5" y="-7" width="5.5" height="12" rx="2.75" fill="#0d9488" />
-      <circle cx="-11.2" cy="5.5" r="2.7" fill="#c68642" />
-      <circle cx="11.2" cy="5.5" r="2.7" fill="#c68642" />
-      {/* Sudadera con bolsillo y cordones */}
-      <rect x="-10" y="-9" width="20" height="15" rx="6" fill="#14b8a6" />
-      <rect x="-6" y="0" width="12" height="4.5" rx="2" fill="#0f766e" />
-      <path d="M-2.5 -8 v5 M2.5 -8 v5" stroke="#f8fafc" strokeWidth="1.2" strokeLinecap="round" />
-      <path d="M-8 -9 Q0 -4 8 -9" fill="none" stroke="#0f766e" strokeWidth="2" />
-      {/* Cabeza, pelo, cara y gorra */}
-      <circle cx="0" cy="-16" r="9" fill="#c68642" />
-      <path d="M-9 -17 Q-9 -24 0 -25 Q9 -24 9 -17 Q4 -20 0 -20 Q-4 -20 -9 -17 Z" fill="#3f2a1d" />
-      <path d="M-9.5 -18 A9.5 9.5 0 0 1 9.5 -18 Z" fill="#f97316" />
-      <ellipse cx="2" cy="-18" rx="11" ry="2.6" fill="#ea580c" />
-      <circle cx="0" cy="-24" r="1.6" fill="#fdba74" />
-      <circle cx="-3.3" cy="-14" r="1.5" fill="#0f172a" />
-      <circle cx="3.3" cy="-14" r="1.5" fill="#0f172a" />
-      <circle cx="-2.8" cy="-14.5" r=".5" fill="#ffffff" />
-      <circle cx="3.8" cy="-14.5" r=".5" fill="#ffffff" />
-      <path d="M-3 -10.5 Q0 -8 3 -10.5" fill="none" stroke="#7c2d12" strokeWidth="1.3" strokeLinecap="round" />
-      <circle cx="-6" cy="-11.5" r="1.5" fill="#fb7185" opacity=".5" />
-      <circle cx="6" cy="-11.5" r="1.5" fill="#fb7185" opacity=".5" />
-    </g>
   );
 }

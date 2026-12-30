@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CAJA_MISTERIOSA, formatoReloj, media, planStock, puntosOferta, rondasDe, separarEmoji, stockEn, teclaAOpcion } from '../src/dominio/juegos/ofertaLogica.js';
+import { media, planStock, rondasDe, separarEmoji, stockEn, teclaAOpcion } from '../src/dominio/juegos/ofertaLogica.js';
 
 test('rondasDe acepta el alias preguntas y descarta rondas mal formadas', () => {
   const ok = { pregunta: '¿2+2?', opciones: ['3', '4'], correcta: 1 };
@@ -15,7 +15,7 @@ test('separarEmoji usa el emoji inicial como imagen o una caja misteriosa', () =
   assert.deepEqual(separarEmoji('❤️ Corazón'), { emoji: '❤️', nombre: 'Corazón', misterio: false });
   assert.equal(separarEmoji('👩‍🚀 Astronauta').emoji, '👩‍🚀');
   assert.equal(separarEmoji('👍🏽 Bien').nombre, 'Bien');
-  assert.deepEqual(separarEmoji('Gato'), { emoji: CAJA_MISTERIOSA, nombre: 'Gato', misterio: true });
+  assert.deepEqual(separarEmoji('Gato'), { emoji: null, nombre: 'Gato', misterio: true });
   assert.equal(separarEmoji('12 manzanas').misterio, true, 'un número no es emoji');
   assert.equal(separarEmoji('🍎').nombre, '🍎', 'si solo hay emoji, se usa como nombre');
 });
@@ -48,19 +48,11 @@ test('el stock baja sin subir nunca y cada producto empieza con varias unidades'
   }
 });
 
-test('puntos: base, rapidez y racha', () => {
-  assert.deepEqual(puntosOferta({ fraccion: 1, racha: 1 }), { base: 100, rapidez: 50, racha: 0, total: 150 });
-  assert.equal(puntosOferta({ fraccion: 0, racha: 3 }).total, 140);
-  assert.equal(puntosOferta({ fraccion: 0.5, racha: 99, primerIntento: false }).total, 50 + 25 + 100);
-});
-
-test('teclas, reloj y media', () => {
+test('teclas y media', () => {
   assert.equal(teclaAOpcion('1', 3), 0);
   assert.equal(teclaAOpcion('C', 3), 2);
   assert.equal(teclaAOpcion('d', 3), -1);
   assert.equal(teclaAOpcion('Enter'), -1);
-  assert.equal(formatoReloj(12), '0:12');
-  assert.equal(formatoReloj(3.2), '0:04');
   assert.equal(media([2, 3]), 2.5);
   assert.equal(media([]), 0);
 });

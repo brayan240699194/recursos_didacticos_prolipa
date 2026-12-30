@@ -107,9 +107,32 @@ export function tocaNave(pieza, naveX, esCorrecta, tablero = ESPACIO) {
   return circuloRect(pieza, r, cajaNave(naveX, tablero));
 }
 
-/** Puntos por atrapar la correcta: base + bonus sin choques, multiplicado por la racha. */
-export function puntosAtrapada({ choques = 0, racha = 1 } = {}) {
-  const precision = Math.max(0, 50 - choques * 25);
-  const multi = Math.min(3, 1 + (Math.max(1, racha) - 1) * 0.5);
-  return Math.round((100 + precision) * multi);
+/**
+ * Tablero para una escena de `cw × ch` píxeles: vertical (celular) → 360 de ancho y más alto; horizontal (PC, celular girado)
+ * → más ancho que alto, con más carriles. `esc` es la escala de las piezas y de la nave; `kx` y `ky` escalan las velocidades
+ * (lateral y de caída) para que el juego se sienta igual en cualquier tamaño.
+ */
+export function tableroEspacio(cw, ch) {
+  const r = cw > 0 && ch > 0 ? cw / ch : 0.72;
+  let ancho;
+  let alto;
+  if (r < 1) {
+    ancho = 360;
+    alto = limitar(Math.round(360 / r), 440, 700);
+  } else {
+    alto = r > 1.9 ? 340 : 400;
+    ancho = limitar(Math.round(alto * r), 420, 1200);
+  }
+  const esc = limitar(alto / 500, 0.72, 1.12);
+  return {
+    ancho,
+    alto,
+    radioPieza: Math.round(ESPACIO.radioPieza * esc),
+    naveAncho: Math.round(ESPACIO.naveAncho * esc),
+    naveAlto: Math.round(ESPACIO.naveAlto * esc),
+    naveY: alto - Math.round(60 * esc),
+    esc,
+    kx: limitar(ancho / 360, 1, 2.6),
+    ky: alto / ESPACIO.alto,
+  };
 }

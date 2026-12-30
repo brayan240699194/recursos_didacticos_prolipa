@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   FICHA, FISICA, JUGADOR, MUNDO, MUNDO_VERTICAL, PLANTILLAS, PLANTILLAS_VERTICALES, SEGUNDOS_DEFECTO, SEGUNDOS_MAX, SEGUNDOS_MIN, SUBIDA_MAX,
   alcanceHorizontal, alturaSalto, cajaFicha, cajaPuerta, crearJugador, cuerpo, generarNivel, paso, plataformasAlcanzables,
-  problemasPlataformas, puntosPlataformas, rondasDe, sePuedeSaltar, segundosDe, solapa, teclaAAccion, textoFicha,
+  problemasPlataformas, rondasDe, sePuedeSaltar, segundosDe, solapa, teclaAAccion, lineasLetrero, ubicarLetrero,
 } from '../src/dominio/juegos/plataformasLogica.js';
 
 const ok = { pregunta: '¿2+2?', opciones: ['3', '4'], correcta: 1 };
@@ -134,18 +134,12 @@ test('un salto completo desde el suelo llega a la plataforma más alta alcanzabl
   }
 });
 
-test('teclas, puntos y texto de ficha', () => {
+test('teclas', () => {
   assert.equal(teclaAAccion('ArrowLeft'), 'izq');
   assert.equal(teclaAAccion('D'), 'der');
   assert.equal(teclaAAccion(' '), 'salto');
   assert.equal(teclaAAccion('w'), 'salto');
   assert.equal(teclaAAccion('x'), null);
-  const a = puntosPlataformas({ fraccion: 1, racha: 3, primerIntento: true });
-  assert.deepEqual(a, { base: 100, bonus: 50, racha: 30, total: 180 });
-  assert.equal(puntosPlataformas({ fraccion: 0, racha: 9, primerIntento: true }).racha, 50);
-  assert.equal(puntosPlataformas({ fraccion: 0.5, racha: 4, primerIntento: false }).total, 75);
-  assert.equal(textoFicha('12', 0), '12');
-  assert.equal(textoFicha('Un patito amarillo', 2), 'C');
 });
 
 test('cuerpo y solapa', () => {
@@ -175,4 +169,28 @@ test('en el mundo vertical el niño cae al suelo alto y no sale por los lados', 
   for (let i = 0; i < 200; i++) paso(e, { der: true }, 1 / 60, n.plataformas, n.mundo);
   assert.ok(e.x <= MUNDO_VERTICAL.ancho - JUGADOR.ancho / 2);
   assert.ok(e.y <= MUNDO_VERTICAL.alto - 1 + 1e-9);
+});
+
+test('el letrero de la ficha se lee completo en hasta 3 líneas y solo corta lo que no cabe', () => {
+  assert.deepEqual(lineasLetrero('Quito', 12), ['Quito']);
+  assert.deepEqual(lineasLetrero('Un patito amarillo', 10), ['Un patito', 'amarillo']);
+  assert.deepEqual(lineasLetrero('  La   capital  de Ecuador ', 10), ['La capital', 'de Ecuador']);
+  assert.equal(lineasLetrero('uno dos tres cuatro cinco seis', 5).length, 3);
+  assert.ok(lineasLetrero('uno dos tres cuatro cinco seis', 5)[2].endsWith('…'));
+  assert.equal(lineasLetrero('Electroencefalograma', 8)[0], 'Electro…');
+  assert.deepEqual(lineasLetrero('', 8), []);
+});
+
+test('el letrero se ubica dentro del mundo, sobre la ficha y esquivando plataformas', () => {
+  const ancho = 16;
+  const suelo = { x: 0, y: 11, w: 16 };
+  const c = { x: 0.1, y: 8, w: 1.3, h: 1.3 };
+  const a = ubicarLetrero(c, 3, 1, [suelo], ancho);
+  assert.ok(a.x >= 0 && a.x + 3 <= ancho);
+  assert.ok(a.y + 1 <= c.y);
+  const derecha = ubicarLetrero({ x: 14.6, y: 8, w: 1.3, h: 1.3 }, 3, 1, [suelo], ancho);
+  assert.ok(derecha.x + 3 <= ancho);
+  const estorbo = { x: 8, y: 6.5, w: 4 };
+  const libre = ubicarLetrero({ x: 6.2, y: 7.6, w: 1.3, h: 1.3 }, 3, 1, [suelo, estorbo], ancho);
+  assert.ok(Math.abs(libre.x - 4.5) < 1e-9, 'se corre a un lado para no tapar la plataforma');
 });

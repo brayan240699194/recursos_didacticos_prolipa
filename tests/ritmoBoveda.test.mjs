@@ -14,7 +14,6 @@ import {
   notaPerdida,
   patronPista,
   posicionFila,
-  puntosGolpe,
   siguienteCompas,
 } from '../src/dominio/juegos/ritmoLogica.js';
 import {
@@ -79,14 +78,6 @@ test('evaluarToque: ventanas de precisión y castigos', () => {
   assert.equal(evaluarToque({ carril: 1, correcto: 1, dt: VENTANA_BIEN + 0.01 }), 'ignorar');
   assert.equal(notaPerdida(10 + VENTANA_BIEN + 0.01, 10), true);
   assert.equal(notaPerdida(10.1, 10), false);
-});
-
-test('puntos: precisión y combo (máximo ×2)', () => {
-  assert.equal(puntosGolpe('perfecto', 1), 100);
-  assert.equal(puntosGolpe('bien', 1), 60);
-  assert.equal(puntosGolpe('perfecto', 3), 120);
-  assert.equal(puntosGolpe('perfecto', 50), 200);
-  assert.equal(puntosGolpe('error', 4), 0);
 });
 
 test('carriles: permutación de las opciones', () => {

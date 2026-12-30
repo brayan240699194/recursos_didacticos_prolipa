@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LLAVES_MAX, NIVELES_VOZ, alcanzablesSinPuerta, PERSONAJES, ORDENES_MAX, colocarLlaves, destinoDePista, recorridoOptimo, aplicarOrden, armarPartida, configVoz, direccionInicial, ordenesDe, personajeDe, preguntasNecesarias, problemasVozLaberinto, puntosLaberinto, respuestaDeVoz, siguienteOrden, vecino,
+  LLAVES_MAX, NIVELES_VOZ, alcanzablesSinPuerta, PERSONAJES, ORDENES_MAX, colocarLlaves, destinoDePista, aplicarOrden, armarPartida, configVoz, direccionInicial, ordenesDe, personajeDe, preguntasNecesarias, problemasVozLaberinto, respuestaDeVoz, siguienteOrden, vecino,
 } from '../src/dominio/juegos/vozLaberintoLogica.js';
 import { camino, generarLaberinto } from '../src/dominio/juegos/robotLaberintoLogica.js';
 
@@ -100,10 +100,9 @@ test('configVoz y armarPartida: valores seguros y laberintos del tamaño pedido'
   assert.deepEqual(configVoz({ nivel: 'dificil', laberintos: '1', personaje: 'gato', llaves: 0, respuestas: 'letras' }), { nivel: 'dificil', personaje: 'gato', personajeImagen: '', laberintos: 1, llaves: 0, respuestas: 'letras' });
   const p = armarPartida({ nivel: 'medio', laberintos: 3, llaves: 0 }, semilla(5));
   assert.equal(p.length, 3);
-  for (const { lab, optimo, dir } of p) {
+  for (const { lab, dir } of p) {
     assert.equal(lab.cols, 7);
     assert.equal(lab.filas, 5);
-    assert.ok(optimo >= 1);
     assert.ok(vecino(lab, lab.inicio, dir) >= 0);
   }
 });
@@ -124,17 +123,13 @@ test('la dificultad sube el tamaño del laberinto y el camino a recorrer', () =>
   const casillas = orden.map((n) => NIVELES_VOZ[n].cols * NIVELES_VOZ[n].filas);
   assert.deepEqual([...casillas].sort((a, b) => a - b), casillas);
   const optimo = (n) => {
-    const partidas = Array.from({ length: 15 }, (_, k) => armarPartida({ nivel: n, laberintos: 1 }, semilla(k + 1))[0].optimo);
+    const partidas = Array.from({ length: 15 }, (_, k) => {
+      const { lab } = armarPartida({ nivel: n, laberintos: 1 }, semilla(k + 1))[0];
+      return camino(lab, lab.inicio, lab.meta).length - 1;
+    });
     return partidas.reduce((a, b) => a + b, 0) / partidas.length;
   };
   assert.ok(optimo('experto') > optimo('dificil') && optimo('dificil') > optimo('medio') && optimo('medio') > optimo('facil'));
-});
-
-test('puntosLaberinto premia ir directo y resta choques, con un mínimo', () => {
-  assert.equal(puntosLaberinto({ ordenes: 8, optimo: 8, choques: 0 }), 200);
-  assert.equal(puntosLaberinto({ ordenes: 16, optimo: 8, choques: 0 }), 150);
-  assert.equal(puntosLaberinto({ ordenes: 8, optimo: 8, choques: 3 }), 170);
-  assert.equal(puntosLaberinto({ ordenes: 100, optimo: 8, choques: 9 }), 50);
 });
 
 test('problemasVozLaberinto avisa de datos mal puestos y acepta los vacíos', () => {
@@ -187,16 +182,6 @@ test('la puerta cerrada no deja entrar y la abierta sí', () => {
   assert.equal(aplicarOrden(lab, estado, orden).resultado, 'meta'); // sin llaves la puerta ya está abierta
 });
 
-test('recorridoOptimo: sin llaves es el camino a la puerta y con llaves nunca es menor', () => {
-  for (let k = 1; k <= 15; k++) {
-    const lab = generarLaberinto(7, 5, semilla(k));
-    const directo = camino(lab, lab.inicio, lab.meta).length - 1;
-    assert.equal(recorridoOptimo(lab, []), directo);
-    const llaves = colocarLlaves(lab, 3, semilla(k));
-    assert.ok(recorridoOptimo(lab, llaves) >= directo);
-  }
-});
-
 test('la pista va a la llave más cercana y, con todas recogidas, a la puerta', () => {
   const lab = generarLaberinto(9, 7, semilla(4));
   const llaves = colocarLlaves(lab, 3, semilla(5));
@@ -210,7 +195,7 @@ test('la pista va a la llave más cercana y, con todas recogidas, a la puerta', 
 
 test('se puede jugar un laberinto entero con la pista: llaves primero y puerta al final', () => {
   for (let k = 1; k <= 12; k++) {
-    const [{ lab, llaves, dir, optimo }] = armarPartida({ nivel: 'medio', laberintos: 1, llaves: 3, preguntas: [pregunta(1), pregunta(2), pregunta(3)] }, semilla(k));
+    const [{ lab, llaves, dir }] = armarPartida({ nivel: 'medio', laberintos: 1, llaves: 3, preguntas: [pregunta(1), pregunta(2), pregunta(3)] }, semilla(k));
     let estado = { i: lab.inicio, dir };
     const pendientes = new Set(llaves);
     let ordenes = 0;
@@ -225,7 +210,6 @@ test('se puede jugar un laberinto entero con la pista: llaves primero y puerta a
     }
     assert.equal(resultado, 'meta');
     assert.equal(pendientes.size, 0);
-    assert.ok(ordenes >= optimo);
   }
 });
 
@@ -238,7 +222,6 @@ test('armarPartida: una pregunta distinta por llave en toda la partida', () => {
   for (const q of p.flatMap((l) => l.preguntas)) assert.equal(q.opciones[q.correcta], 'dos');
   const [c] = armarPartida({ llaves: 0, laberintos: 1 }, semilla(3));
   assert.deepEqual([c.llaves, c.preguntas], [[], []]);
-  assert.equal(c.optimo, camino(c.lab, c.lab.inicio, c.lab.meta).length - 1);
 });
 
 test('armarPartida: si faltan preguntas se repiten, y sin ninguna no hay llaves', () => {

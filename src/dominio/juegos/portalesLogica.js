@@ -25,8 +25,6 @@ export const LLAVES_POR_DEFECTO = 2;
 export const PORTALES_MIN = 0; // parejas de portales por laberinto
 export const PORTALES_MAX = 3;
 export const PORTALES_POR_DEFECTO = 1;
-export const PUNTOS_LLAVE = 50;
-export const PUNTOS_LABERINTO = 100;
 export const PASO_MS = 230; // un paso cada tanto mientras el dedo siga lejos del personaje
 export const PORTAL_ESPERA_MS = 700; // al salir de un portal no se camina antes de esto (y hasta abrir la mano)
 export const COLORES_PORTAL = ['#7c3aed', '#0891b2', '#ea580c'];
@@ -140,22 +138,20 @@ export function ordenHacia(lab, i, px, py, zonaMuerta = 0.4) {
 
 /**
  * Los laberintos de la partida: [{ lab, dir, llaves (casillas), preguntas (una por llave), portales ([[a, b], …]) }].
- * `vertical` (celular en vertical) los hace más altos que anchos.
+ * `vertical` (celular en vertical) los hace más altos que anchos (y una fila más, para llenar la pantalla).
  */
 export function armarPartidaPortales(actividad = {}, r = Math.random, vertical = false) {
   const { nivel, laberintos, llaves: cuantas, portales: pares } = configPortales(actividad);
   const { cols, filas } = NIVELES_PORTALES[nivel];
   const reparto = repartirPreguntas(preguntasPropias(actividad), laberintos * cuantas, r);
   return Array.from({ length: laberintos }, (_, n) => {
-    const lab = vertical ? generarLaberinto(filas, cols, r) : generarLaberinto(cols, filas, r);
+    // en vertical no hay controles debajo: una fila más para que el laberinto llene el alto
+    const lab = vertical ? generarLaberinto(filas, cols + 1, r) : generarLaberinto(cols, filas, r);
     const preguntas = reparto.slice(n * cuantas, (n + 1) * cuantas);
     const llaves = colocarLlaves(lab, preguntas.length, r);
     return { lab, dir: direccionInicial(lab), llaves, preguntas, portales: colocarPortales(lab, pares, llaves, r) };
   });
 }
-
-/** Puntos por salir por la puerta: 100 menos 10 por cada respuesta equivocada (nunca menos de 50). */
-export const puntosLaberintoPortales = (fallos) => Math.max(50, PUNTOS_LABERINTO - 10 * fallos);
 
 /** Problemas de una actividad «camara-portales» (lista vacía = datos buenos). */
 export function problemasPortales(actividad = {}) {

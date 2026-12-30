@@ -34,7 +34,7 @@ test('armarPartida: mezcla las respuestas sin perder cuál es la correcta y resp
 test('subir y resbalar', () => {
   assert.equal(subir(0, 5), 1);
   assert.equal(subir(5, 5), 5);
-  assert.deepEqual(resbalar({ vidas: 3 }), { vidas: 2, racha: 0, termina: false });
-  assert.deepEqual(resbalar({ vidas: 1 }), { vidas: 0, racha: 0, termina: true });
+  assert.deepEqual(resbalar({ vidas: 3 }), { vidas: 2, termina: false });
+  assert.deepEqual(resbalar({ vidas: 1 }), { vidas: 0, termina: true });
   assert.equal(resbalar({ vidas: 0 }).vidas, 0);
 });

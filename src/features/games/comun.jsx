@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Heart, Play, RotateCcw, Timer } from 'lucide-react';
+import { ArrowRight, Check, Heart, Play, RotateCcw, Star, Target, Timer, Trophy } from 'lucide-react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar, Estrellas } from '../../ui/componentes/Comunes.jsx';
 import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
 import { PUNTAJE_MAXIMO, puntajeObtenido } from '../../dominio/progreso/puntaje.js';
+import { enModoEvaluacion, opcionesEvaluacion, publicarAyuda, quitarRacha, reglasSinRacha } from '../../dominio/comun/modoEvaluacion.js';
 
 /**
  * Puntaje máximo de la actividad en juego (1–10, `puntajeMaxDe`). Lo da `ActivityRenderer`.
@@ -22,8 +23,8 @@ export function Marcador({ puntos, vidas, maxVidas = 3, combo = 0, tiempo, progr
     <div className="mb-3 space-y-2">
       <div className="flex items-center gap-2">
         {children && <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-bold whitespace-nowrap">{children}</div>}
-        {combo > 1 && (
-          <span key={combo} className="chip animate-[rebote_.3s_ease-out] bg-amber-100 text-amber-700">
+        {combo > 1 && !enModoEvaluacion() && (
+          <span key={combo} className="chip chip-combo animate-[rebote_.3s_ease-out] bg-amber-100 text-amber-700">
             ×{combo} combo
           </span>
         )}
@@ -111,38 +112,66 @@ export function Chispas({ x, y, color = '#f59e0b', texto }) {
   );
 }
 
-/** Pantalla previa: explica el juego en una frase y un botón grande. */
-export function InicioJuego({ icono: Icono, titulo, instruccion, color = 'var(--color-marca-600)', onJugar, reglas = [], extra = null }) {
+/** iPhone y iPad (incluido el iPad que se presenta como Mac): ahí el permiso de sensores y el audio piden un toque dentro de la página. */
+function esDispositivoApple() {
+  if (typeof navigator === 'undefined') return false;
+  return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+/** Pantalla previa: portada minimalista tipo videojuego (estilos `.ij-*` en index.css). */
+export function InicioJuego({ icono: Icono, titulo, instruccion, color = 'var(--color-marca-600)', onJugar, reglas: reglasBase = [], extra = null, requiereGesto = false }) {
+  const evaluacion = enModoEvaluacion();
+  const reglas = evaluacion ? reglasSinRacha(reglasBase) : reglasBase;
+  // En una evaluación la plataforma ya mostró su pantalla «Iniciar evaluación»: esta portada sobra y la partida arranca sola.
+  // Se conserva si el juego necesita un toque propio (micrófono, sensores) o ofrece otra opción en la portada (`extra`).
+  // 'ios': el sensor o el audio solo exigen un toque en iPhone y iPad; en el resto el sistema lo permite y la portada se omite. true: siempre.
+  const exigeToque = requiereGesto === true || (requiereGesto === 'ios' && esDispositivoApple());
+  const omitir = evaluacion && !exigeToque && !extra;
+  const alJugar = useRef(onJugar);
+  alJugar.current = onJugar;
+  // La instrucción de este juego se muestra arriba, en la franja «Cómo se responde» de la plataforma.
+  const claveReglas = JSON.stringify(reglasBase);
+  useEffect(() => {
+    if (evaluacion) publicarAyuda({ titulo, instruccion, reglas: JSON.parse(claveReglas) });
+  }, [evaluacion, titulo, instruccion, claveReglas]);
+  // Se arranca en el siguiente turno: así los temporizadores que programa `onJugar` no se pierden con la limpieza de los efectos del padre.
+  useEffect(() => {
+    if (!omitir) return undefined;
+    const id = setTimeout(() => alJugar.current(), 0);
+    return () => clearTimeout(id);
+  }, [omitir]);
+  if (omitir) return null;
   return (
-    <div className="tarjeta inicio-juego text-center">
-      <span className="inicio-icono mx-auto flex size-20 animate-[rebote_.5s_ease-out] items-center justify-center rounded-3xl text-white shadow-lg" style={{ background: color }}>
-        <Icono className="size-10" aria-hidden="true" />
+    <div className="tarjeta inicio-juego ij" style={{ '--ij': color }}>
+      <span className="ij-fondo" aria-hidden="true" />
+      <span className="inicio-icono ij-icono" aria-hidden="true">
+        <Icono className="size-10" />
       </span>
-      <h2 className="mt-5 text-3xl font-black">{titulo}</h2>
-      <div className="mx-auto mt-3 flex max-w-md items-center justify-center gap-2">
+      <span className="ij-etq">Listo para jugar</span>
+      <h2 className="ij-titulo">{titulo}</h2>
+      <div className="ij-instr">
         <BotonEscuchar texto={instruccion} etiqueta="Escuchar instrucciones" />
-        <p className="text-lg font-bold text-suave">{instruccion}</p>
+        <p>{instruccion}</p>
       </div>
       {reglas.length > 0 && (
-        <ul className="mx-auto mt-4 flex max-w-md flex-wrap justify-center gap-2">
+        <ul className="ij-reglas">
           {reglas.map((r) => (
-            <li key={r} className="chip bg-slate-100 text-suave">
-              {r}
-            </li>
+            <li key={r}>{r}</li>
           ))}
         </ul>
       )}
-      <Boton
-        tamano="lg"
-        className="mt-7 w-full max-w-xs"
+      <button
+        type="button"
+        className="ij-jugar"
         onClick={() => {
           sonar('correcto');
           onJugar();
         }}
         autoFocus
       >
-        <Play className="size-5 fill-current" aria-hidden="true" /> ¡Jugar!
-      </Boton>
+        <Play className="size-5 fill-current" aria-hidden="true" /> Jugar
+      </button>
+      <span className="ij-tecla" aria-hidden="true">o pulsa <kbd>Enter</kbd></span>
       {extra}
     </div>
   );
@@ -154,13 +183,18 @@ export const msAvance = (explicacion = '', base = 2600, porLetra = 40) => Math.m
 /** Ritmo general de la barra de avance de TODOS los juegos: 0,6 = dura el 60 % de lo que pide cada juego (más baja = más rápida). */
 const RITMO_AVANCE = 0.6;
 const MIN_AVANCE_MS = 1200;
+// En una evaluación el estudiante no espera: la pausa tras responder es más corta (y se salta con un toque o Enter).
+const RITMO_AVANCE_EVALUACION = 0.4;
+const MIN_AVANCE_EVALUACION_MS = 700;
 
 /**
  * Reemplaza al botón «Siguiente»: una barra que se llena y pasa sola a la siguiente ronda (o a los resultados si es la última).
  * Un toque sobre la barra, o Enter, adelanta. `ref` permite darle el foco para que Enter funcione sin buscar nada.
  */
 export function AvanceAuto({ onAvanzar, ms: msBase = 2600, ultima = false, ref, className = '' }) {
-  const ms = Math.max(MIN_AVANCE_MS, Math.round(msBase * RITMO_AVANCE));
+  const ms = enModoEvaluacion()
+    ? Math.max(MIN_AVANCE_EVALUACION_MS, Math.round(msBase * RITMO_AVANCE_EVALUACION))
+    : Math.max(MIN_AVANCE_MS, Math.round(msBase * RITMO_AVANCE));
   const ultimo = useRef(onAvanzar);
   ultimo.current = onAvanzar;
   useEffect(() => {
@@ -176,40 +210,171 @@ export function AvanceAuto({ onAvanzar, ms: msBase = 2600, ultima = false, ref, 
 
 /** Pantalla final del minijuego con estrellas y puntos. */
 // eslint-disable-next-line no-unused-vars -- `puntos` (puntaje propio del juego) se ignora: se muestra la escala de 10.
-export function FinJuego({ aciertos, total, puntos, mensaje, onContinuar, onRepetir }) {
+// Niveles de la pantalla final: según las estrellas ganadas (color del brillo y del texto, título y medalla).
+const NIVELES_FIN = [
+  { color: '#8b5cf6', texto: '#6d28d9' },
+  { color: '#14b8a6', texto: '#0f766e' },
+  { color: '#3b82f6', texto: '#1d4ed8' },
+  { color: '#f59e0b', texto: '#b45309' },
+];
+
+/** Los puntos suben de 0 al valor final (sin animación si el usuario prefiere menos movimiento). */
+function useContarHasta(valor, retardo = 550, duracion = 900) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !valor) {
+      setV(valor);
+      return undefined;
+    }
+    let raf = 0;
+    const t0 = performance.now() + retardo;
+    const paso = (ahora) => {
+      const t = Math.min(1, Math.max(0, (ahora - t0) / duracion));
+      setV(t >= 1 ? valor : Math.round(valor * (1 - (1 - t) ** 3) * 10) / 10);
+      if (t < 1) raf = requestAnimationFrame(paso);
+    };
+    raf = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(raf);
+  }, [valor, retardo, duracion]);
+  return v;
+}
+
+/**
+ * Final dentro de una evaluación de la plataforma: sin estrellas ni «jugar de nuevo». Se parece al final de una evaluación
+ * normal: resumen corto y un solo botón «Finalizar evaluación» que guarda el resultado (el intento es único).
+ */
+function FinEvaluacion({ aciertos, total, max, onContinuar, onRepetir }) {
+  const { mostrarNota, vistaPrevia } = opcionesEvaluacion();
+  const [enviando, setEnviando] = useState(false);
+  const nota = puntajeObtenido({ aciertos, total }, max);
+  useEffect(() => {
+    sonar('correcto');
+  }, []);
+  // Si la plataforma no pudo guardar (sin conexión), el botón vuelve a estar disponible para reintentar.
+  useEffect(() => {
+    if (!enviando || vistaPrevia) return undefined;
+    const t = setTimeout(() => setEnviando(false), 12000);
+    return () => clearTimeout(t);
+  }, [enviando, vistaPrevia]);
+  const finalizar = () => {
+    if (enviando) return;
+    setEnviando(true);
+    onContinuar();
+  };
+  return (
+    <div className="tarjeta fe mx-auto max-w-md text-center">
+      <span className="fe-icono" aria-hidden="true">
+        <Check className="size-9" strokeWidth={3} />
+      </span>
+      <h2 className="fe-titulo">{vistaPrevia ? 'Fin de la vista previa' : 'Terminaste la evaluación'}</h2>
+      <p className="fe-sub">{vistaPrevia ? 'Así termina la evaluación para tus estudiantes.' : 'Revisa que estés listo y finaliza para enviar tus respuestas.'}</p>
+      {mostrarNota ? (
+        <dl className="fe-datos">
+          <div>
+            <dt>Aciertos</dt>
+            <dd>
+              {aciertos}
+              <span>/{total}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Nota</dt>
+            <dd>
+              {conComa(nota)}
+              <span>/{conComa(max)}</span>
+            </dd>
+          </div>
+        </dl>
+      ) : (
+        <p className="fe-oculta">Tu docente publicará la nota más tarde.</p>
+      )}
+      <Boton tamano="lg" className="fe-boton" onClick={finalizar} disabled={enviando} autoFocus>
+        {enviando && !vistaPrevia ? 'Guardando tu evaluación…' : vistaPrevia ? 'Cerrar vista previa' : 'Finalizar evaluación'}
+        {!enviando && <ArrowRight className="size-5" aria-hidden="true" />}
+      </Boton>
+      {vistaPrevia && onRepetir ? (
+        <Boton variante="fantasma" onClick={onRepetir}>
+          <RotateCcw className="size-4" aria-hidden="true" /> Probar de nuevo
+        </Boton>
+      ) : (
+        !vistaPrevia && <p className="fe-nota">Al finalizar se guarda tu resultado y no podrás repetir la evaluación.</p>
+      )}
+      <style>{`
+        .fe { padding: 2rem 1.5rem; display: flex; flex-direction: column; align-items: center; gap: .75rem; }
+        .fe-icono { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 9999px; background: #dcfce7; color: #15803d; }
+        .fe-titulo { font-size: 1.6rem; font-weight: 900; line-height: 1.2; }
+        .fe-sub { color: var(--color-suave, #64748b); font-weight: 600; max-width: 22rem; }
+        .fe-datos { display: flex; gap: .75rem; width: 100%; justify-content: center; margin: .5rem 0; }
+        .fe-datos > div { flex: 1; max-width: 10rem; border: 1px solid #e2e8f0; border-radius: .9rem; padding: .7rem .5rem; background: #f8fafc; }
+        .fe-datos dt { font-size: .75rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #64748b; }
+        .fe-datos dd { font-size: 1.9rem; font-weight: 900; color: #0f172a; font-variant-numeric: tabular-nums; }
+        .fe-datos dd span { font-size: 1rem; font-weight: 700; color: #64748b; }
+        .fe-oculta { font-weight: 700; color: #475569; background: #f1f5f9; border-radius: .75rem; padding: .7rem 1rem; }
+        .fe-boton { width: 100%; max-width: 20rem; margin-top: .25rem; }
+        .fe-nota { font-size: .8rem; color: #64748b; font-weight: 600; }
+        :root.oscuro .fe-icono { background: #14532d; color: #86efac; }
+        :root.oscuro .fe-datos > div { background: #1e293b; border-color: #334155; }
+        :root.oscuro .fe-datos dd { color: #f1f5f9; }
+        :root.oscuro .fe-oculta { background: #1e293b; color: #cbd5e1; }
+      `}</style>
+    </div>
+  );
+}
+
+export function FinJuego(props) {
+  const max = useContext(PuntajeJuego);
+  if (enModoEvaluacion()) return <FinEvaluacion aciertos={props.aciertos} total={props.total} max={max} onContinuar={props.onContinuar} onRepetir={props.onRepetir} />;
+  return <FinJuegoNormal {...props} />;
+}
+
+function FinJuegoNormal({ aciertos, total, puntos, mensaje, onContinuar, onRepetir }) {
   const max = useContext(PuntajeJuego);
   const obtenido = puntajeObtenido({ aciertos, total }, max);
   const ratio = total ? aciertos / total : 0;
   const estrellas = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : ratio > 0 ? 1 : 0;
+  const nivel = NIVELES_FIN[estrellas];
+  const perfecto = total > 0 && aciertos === total;
+  const Medalla = Trophy;
+  const mostrado = useContarHasta(obtenido);
+  const precision = Math.round(ratio * 100);
   useEffect(() => {
     sonar(estrellas >= 2 ? 'victoria' : 'correcto');
+    if (estrellas >= 3) { const t = setTimeout(() => sonar('aplauso'), 700); return () => clearTimeout(t); }
   }, [estrellas]);
   return (
-    <div className="tarjeta animate-pop text-center">
+    <div className="tarjeta fj text-center" style={{ '--fj': nivel.color, '--fj-t': nivel.texto }}>
       {estrellas >= 2 && <Confetti activo />}
-      <p className="etiqueta">Fin del juego</p>
-      <h2 className="mt-1 text-3xl font-black">{mensaje || (estrellas === 3 ? '¡Increíble!' : estrellas === 2 ? '¡Muy bien!' : '¡Buen intento!')}</h2>
-      <div className="mt-4">
-        <Estrellas cantidad={estrellas} tamano="size-10" />
+      <span className="fj-fondo" aria-hidden="true" />
+      {perfecto && (
+        <p className="fj-nivel">
+          <Medalla className="size-4" aria-hidden="true" /> ¡Perfecto!
+        </p>
+      )}
+      <h2 className="fj-titulo">{(enModoEvaluacion() ? quitarRacha(mensaje) : mensaje) || (estrellas === 3 ? '¡Increíble!' : estrellas === 2 ? '¡Muy bien!' : '¡Buen intento!')}</h2>
+      <div className="fj-estrellas" role="img" aria-label={`${estrellas} de 3 estrellas`}>
+        {[0, 1, 2].map((i) => (
+          <Star key={i} className={`fj-estrella${i < estrellas ? ' fj-on' : ''}`} style={{ '--d': `${0.2 + i * 0.22}s` }} aria-hidden="true" />
+        ))}
       </div>
-      <div className="mx-auto mt-5 grid max-w-xs grid-cols-2 divide-x divide-borde rounded-2xl border border-borde">
-        <div className="p-3">
-          <p className="text-2xl font-black tabular-nums">
-            {aciertos}/{total}
-          </p>
-          <p className="text-xs font-bold text-suave">Aciertos</p>
-        </div>
-        <div className="p-3">
-          <p className="text-2xl font-black text-marca-600 tabular-nums">
-            {conComa(obtenido)}
-            <span className="text-base text-suave">/{conComa(max)}</span>
-          </p>
-          <p className="text-xs font-bold text-suave">Puntos</p>
-        </div>
+      <p className="fj-puntos" aria-label={`${conComa(obtenido)} de ${conComa(max)} puntos`}>
+        <span className="fj-num">{conComa(mostrado)}</span>
+        <span className="fj-max">/{conComa(max)}</span>
+        <span className="fj-etq">puntos</span>
+      </p>
+      <div className="fj-barra" aria-hidden="true">
+        <span style={{ width: `${precision}%` }} />
       </div>
-      <div className="mt-6 flex flex-col items-center gap-2">
-        <Boton tamano="lg" className="w-full max-w-xs" onClick={onContinuar} autoFocus>
-          Continuar
+      <p className="fj-chips">
+        <span className="fj-chip">
+          <Check className="size-4" aria-hidden="true" /> {aciertos}/{total} aciertos
+        </span>
+        <span className="fj-chip">
+          <Target className="size-4" aria-hidden="true" /> {precision}% de precisión
+        </span>
+      </p>
+      <div className="fj-acciones">
+        <Boton tamano="lg" className="fj-continuar" onClick={onContinuar} autoFocus>
+          Continuar <ArrowRight className="size-5" aria-hidden="true" />
         </Boton>
         {onRepetir && (
           <Boton variante="fantasma" onClick={onRepetir}>

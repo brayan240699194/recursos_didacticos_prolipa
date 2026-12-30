@@ -1,29 +1,31 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Hand, Keyboard, MessagesSquare } from 'lucide-react';
+import { MessagesSquare, Minus, Pause, Pin, Volume2, X } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
-import Confetti from '../../ui/componentes/Confetti.jsx';
 import { sonar } from '../../ui/sonido.js';
-import { FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from './comun.jsx';
-import { SEGUNDOS_RONDA, evaluarFijado, fluctuarEspectadores, generarBloque, normalizarRondas, puntosFijado, tiempoMedio, velocidadChat } from '../../dominio/juegos/streamLogica.js';
+import { useSpeechSynthesis } from '../../ui/hooks/useSpeechSynthesis.js';
+import { FinJuego, InicioJuego, useCuentaRegresiva } from './comun.jsx';
+import { CSS_ESTANDAR, FilaEstandar } from './Estandar.jsx';
+import { SEGUNDOS_RONDA, evaluarFijado, generarBloque, normalizarRondas, velocidadChat } from '../../dominio/juegos/streamLogica.js';
+import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
+import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 
 // Moderador del directo (stream-chat)
-// Un streamer inventado hace una pregunta a su chat. Los mensajes suben sin parar: algunos traen la
-// respuesta correcta, otros datos falsos y la mayoría es ruido («jajaja», «saludos desde Quito»…).
+// Un streamer hace una pregunta a su chat. Los mensajes suben despacio: algunos traen la respuesta correcta,
+// otros datos falsos y unos pocos son ruido («jajaja», «saludos desde Quito»…).
 // Toca (o Tab/↑↓ + Enter) el mensaje correcto para fijarlo antes de que desaparezca.
-// - Correcto: se fija arriba, el streamer agradece, lluvia de emotes y puntos por rapidez + racha.
-// - Dato falso: −1 vida. Distractor: aviso suave (solo pierdes tiempo). Sin fijar en ~20 s: −1 vida.
+// - Correcto: se fija arriba. Dato falso: borde rojo y −1 vida. Distractor: aviso suave. Sin fijar en ~20 s: −1 vida.
+// - Cada mensaje tiene un botón para escucharlo: mientras suena, el chat y el reloj se detienen.
 //
 // Pausa al pasar el ratón: con el puntero encima de un mensaje el chat se detiene (facilita el clic
 // preciso), pero el reloj de la ronda NO se detiene y tampoco llegan mensajes nuevos, así que quedarse
 // quieto no da ventaja. Con el teclado (foco visible) el chat va al 30 %: se sigue viendo llegar
 // mensajes nuevos. En táctil no hay "hover": un solo toque fija directamente (lo más rápido en móvil).
 //
-// { tipo: "stream-chat", titulo?, instruccion?, streamer?: string | { nombre }, plataforma?, segundos?,
+// { tipo: "stream-chat", titulo?, instruccion?, streamer?: string | { nombre }, segundos?,
 //   distractores?: string[], rondas: [{ pregunta, opciones: [2..4], correcta, explicacion? }] }
 
-const GAP = 6; // px entre mensajes
+const GAP = 8; // px entre mensajes
 const FACTOR_FOCO = 0.3; // velocidad con foco de teclado dentro del chat
-const EMOTES = ['🔥', '💯', '🙌', '⭐', '😎', '👏', '🎉', '💙', '🧠', '⚡'];
 
 function vibrar(patron) {
   try {
@@ -36,50 +38,43 @@ function vibrar(patron) {
 const esTactil = () =>
   typeof window !== 'undefined' && (window.matchMedia?.('(any-pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0);
 const prefiereReducido = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const formatear = (n) => n.toLocaleString('es-EC');
 
 export default function StreamChat({ actividad, onComplete }) {
+  const maxVidas = vidasJuego(actividad, 3); // configurable desde la plataforma (actividad.vidas)
   const rondas = useMemo(() => normalizarRondas(actividad), [actividad]);
   const segundos = Number(actividad.segundos) > 0 ? Number(actividad.segundos) : SEGUNDOS_RONDA;
   const streamer = (typeof actividad.streamer === 'string' ? actividad.streamer : actividad.streamer?.nombre) || 'NovaKai';
-  const plataforma = actividad.plataforma || 'OndaLive';
   const extraDistractores = Array.isArray(actividad.distractores) ? actividad.distractores : [];
   const tactil = useMemo(esTactil, []);
   const reducido = useMemo(prefiereReducido, []);
+  const voz = useSpeechSynthesis();
 
   const [fase, setFase] = useState('inicio'); // inicio | juego | fin
   const [estado, setEstado] = useState('jugar'); // jugar | pausa
   const [i, setI] = useState(0);
   const [intento, setIntento] = useState(0);
-  const [vidas, setVidas] = useState(3);
-  const [puntos, setPuntos] = useState(0);
+  const [vidas, setVidas] = useState(maxVidas);
   const [aciertos, setAciertos] = useState(0);
-  const [racha, setRacha] = useState(0);
-  const [mejorRacha, setMejorRacha] = useState(0);
   const [stats, setStats] = useState({ ok: 0, falsos: 0, distractores: 0, agotados: 0 });
-  const [tiempos, setTiempos] = useState([]);
   const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal' | 'info', texto }
-  const [confeti, setConfeti] = useState(0);
-  const [lluvia, setLluvia] = useState(0);
-  const [sacudir, setSacudir] = useState(0);
   const [mensajes, setMensajes] = useState([]);
   const [marcas, setMarcas] = useState({}); // id → 'falso' | 'nada'
   const [fijado, setFijado] = useState(null);
-  const [linea, setLinea] = useState({ texto: '', expresion: 'normal', id: 0 });
-  const [hablando, setHablando] = useState(false);
-  const [espectadores, setEspectadores] = useState(() => 1180 + Math.floor(Math.random() * 600));
   const [partida, setPartida] = useState(0);
   const [pausaHover, setPausaHover] = useState(false);
 
   const ronda = rondas[i];
+  const escuchando = voz.hablando;
 
   // Simulación del chat en refs (60 fps sin re-renderizar React)
   const estadoRef = useRef(estado);
   estadoRef.current = estado;
+  const escuchandoRef = useRef(false);
+  escuchandoRef.current = escuchando;
   const velRef = useRef(velocidadChat(0, reducido));
   const mensajesRef = useRef([]);
   const pos = useRef(new Map()); // id → { y, h }  (y = px que subió el borde inferior)
-  const nodos = useRef(new Map()); // id → <button>
+  const nodos = useRef(new Map()); // id → <div> de la fila del mensaje
   const cola = useRef([]);
   const bloque = useRef(0);
   const sigId = useRef(0);
@@ -90,6 +85,8 @@ export default function StreamChat({ actividad, onComplete }) {
   const focoTeclado = useRef(false);
   const refocar = useRef(false);
   const timers = useRef(new Set());
+  const seguidas = useRef(0); // aciertos seguidos a la primera (interno: no se muestra)
+  const falloRonda = useRef(false);
 
   const esperar = (fn, ms) => {
     const id = setTimeout(() => {
@@ -100,23 +97,6 @@ export default function StreamChat({ actividad, onComplete }) {
   };
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  const decir = (texto, expresion = 'normal') => setLinea((l) => ({ texto, expresion, id: l.id + 1 }));
-
-  // El streamer "habla" (boca animada) un rato cada vez que dice algo
-  useEffect(() => {
-    if (fase !== 'juego') return undefined;
-    setHablando(true);
-    const t = setTimeout(() => setHablando(false), 1900);
-    return () => clearTimeout(t);
-  }, [linea.id, fase]);
-
-  // Espectadores que fluctúan
-  useEffect(() => {
-    if (fase !== 'juego') return undefined;
-    const id = setInterval(() => setEspectadores((v) => fluctuarEspectadores(v)), 1500);
-    return () => clearInterval(id);
-  }, [fase]);
-
   /** Nuevo intento de una ronda: chat limpio, reloj a cero y velocidad según la ronda. */
   const prepararIntento = (indice) => {
     mensajesRef.current = [];
@@ -125,6 +105,7 @@ export default function StreamChat({ actividad, onComplete }) {
     cola.current = [];
     bloque.current = 0;
     hoverId.current = null;
+    voz.cancelar();
     setPausaHover(false);
     rondaRef.current = rondas[indice];
     setMensajes([]);
@@ -134,11 +115,11 @@ export default function StreamChat({ actividad, onComplete }) {
     setIntento((n) => n + 1);
     setEstado('jugar');
     estadoRef.current = 'jugar';
-    decir('');
   };
 
   const siguiente = () => {
     setAviso(null);
+    falloRonda.current = false;
     if (i + 1 >= rondas.length) setFase('fin');
     else {
       setI(i + 1);
@@ -146,25 +127,24 @@ export default function StreamChat({ actividad, onComplete }) {
     }
   };
 
-  const perderVida = (texto, frase) => {
+  const perderVida = (texto) => {
     const v = vidas - 1;
     setVidas(v);
-    setRacha(0);
     vibrar([100, 50, 100]);
-    setSacudir((s) => s + 1);
-    setAviso({ tipo: 'mal', texto: v <= 0 ? '¡Se acabaron las vidas!' : texto });
-    decir(frase, 'sorpresa');
+    falloRonda.current = true;
+    seguidas.current = seguidasTras(seguidas.current, false);
+    setAviso({ tipo: 'mal', texto: v <= 0 ? 'Se acabaron las vidas.' : texto });
     return v;
   };
 
-  const fraccion = useCuentaRegresiva(segundos, fase === 'juego' && estado === 'jugar', () => {
+  const fraccion = useCuentaRegresiva(segundos, fase === 'juego' && estado === 'jugar' && !escuchando, () => {
     if (estadoRef.current !== 'jugar') return;
     setEstado('pausa');
     estadoRef.current = 'pausa';
     setStats((s) => ({ ...s, agotados: s.agotados + 1 }));
     sonar('choque');
     const correcta = ronda.opciones[ronda.correcta];
-    const v = perderVida(`¡Se acabó el tiempo! −1 vida. Era «${correcta}».`, '¡Nadie fijó la respuesta a tiempo! Otra vez, chat.');
+    const v = perderVida(`Se acabó el tiempo. Era «${correcta}».`);
     esperar(() => {
       if (v <= 0) return setFase('fin');
       setAviso(null);
@@ -175,37 +155,26 @@ export default function StreamChat({ actividad, onComplete }) {
   /** El estudiante fija un mensaje. */
   const fijar = (m) => {
     if (fase !== 'juego' || estadoRef.current !== 'jugar' || marcas[m.id]) return;
+    voz.cancelar();
     const r = evaluarFijado(m);
     if (r === 'correcto') {
       setEstado('pausa');
       estadoRef.current = 'pausa';
-      const tiempo = Math.round(segundos * (1 - (fraccion ?? 1)) * 10) / 10;
-      const nuevaRacha = racha + 1;
-      const ganados = puntosFijado({ restante: fraccion ?? 0, racha: nuevaRacha });
-      setTiempos((t) => [...t, tiempo]);
       setStats((s) => ({ ...s, ok: s.ok + 1 }));
-      setRacha(nuevaRacha);
-      setMejorRacha((x) => Math.max(x, nuevaRacha));
-      setPuntos((p) => p + ganados);
       setAciertos((a) => a + 1);
       setFijado(m);
-      setConfeti((c) => c + 1);
-      setLluvia((c) => c + 1);
-      setEspectadores((v) => fluctuarEspectadores(v, Math.random, 120));
-      decir(`¡Exacto, gracias @${m.usuario}! 🙌`, 'feliz');
-      sonar('moneda');
+      seguidas.current = falloRonda.current ? 0 : seguidasTras(seguidas.current, true);
+      const animo = animoPorSeguidas(seguidas.current);
+      sonar('notif'); sonar('moneda');
       esperar(() => sonar('correcto'), 140);
       vibrar([40, 30, 80]);
-      setAviso({
-        tipo: 'ok',
-        texto: `📌 ¡Fijado! · ${tiempo.toFixed(1)} s${nuevaRacha > 1 ? ` · racha ×${nuevaRacha}` : ''}${ronda.explicacion ? ` — ${ronda.explicacion}` : ''}`,
-      });
+      setAviso({ tipo: 'ok', texto: `${animo || '¡Fijado!'}${ronda.explicacion ? ` ${ronda.explicacion}` : ''}` });
       esperar(siguiente, 2600 + Math.min(3000, (ronda.explicacion || '').length * 35));
     } else if (r === 'falso') {
       setMarcas((x) => ({ ...x, [m.id]: 'falso' }));
       setStats((s) => ({ ...s, falsos: s.falsos + 1 }));
       sonar('incorrecto');
-      const v = perderVida('¡Ese dato es falso! −1 vida. Sigue moderando.', `¡Ese dato es falso, @${m.usuario}! 🚫`);
+      const v = perderVida('Ese dato es falso. Sigue buscando.');
       setEstado('pausa');
       estadoRef.current = 'pausa';
       esperar(() => {
@@ -217,8 +186,7 @@ export default function StreamChat({ actividad, onComplete }) {
       setMarcas((x) => ({ ...x, [m.id]: 'nada' }));
       setStats((s) => ({ ...s, distractores: s.distractores + 1 }));
       sonar('paso');
-      setAviso({ tipo: 'info', texto: 'Ese comentario no responde la pregunta. ¡Busca la respuesta!' });
-      decir('Jaja, eso no responde nada 😅', 'normal');
+      setAviso({ tipo: 'info', texto: 'Ese comentario no responde la pregunta.' });
     }
   };
 
@@ -228,11 +196,13 @@ export default function StreamChat({ actividad, onComplete }) {
     let raf;
     let anterior = performance.now();
     const cuadro = (t) => {
+      raf = requestAnimationFrame(cuadro);
       const dt = Math.min(0.05, (t - anterior) / 1000);
       anterior = t;
+      if (document.hidden) return;
       const cont = contenedor.current;
       const pausa = estadoRef.current === 'pausa';
-      const factor = pausa || hoverId.current != null ? 0 : focoTeclado.current ? FACTOR_FOCO : 1;
+      const factor = pausa || escuchandoRef.current || hoverId.current != null ? 0 : focoTeclado.current ? FACTOR_FOCO : 1;
       const avance = velRef.current * factor * dt;
       const H = cont?.clientHeight || 300;
       const quitar = [];
@@ -250,12 +220,16 @@ export default function StreamChat({ actividad, onComplete }) {
         // Solo los mensajes visibles entran en el orden de tabulación
         const visible = p.y > -p.h * 0.4 && p.y < H - p.h * 0.4;
         const tab = visible ? 0 : -1;
-        if (nodo.tabIndex !== tab) nodo.tabIndex = tab;
+        const boton = nodo.firstElementChild;
+        if (boton && boton.tabIndex !== tab) {
+          boton.tabIndex = tab;
+          if (nodo.lastElementChild !== boton) nodo.lastElementChild.tabIndex = tab;
+        }
         if (p.y >= H) quitar.push(m.id);
       }
       if (quitar.length) {
         for (const id of quitar) {
-          if (nodos.current.get(id) === document.activeElement) refocar.current = true;
+          if (nodos.current.get(id)?.contains(document.activeElement)) refocar.current = true;
           pos.current.delete(id);
           nodos.current.delete(id);
         }
@@ -274,7 +248,6 @@ export default function StreamChat({ actividad, onComplete }) {
         mensajesRef.current = [...mensajesRef.current, cola.current.shift()];
         setMensajes(mensajesRef.current);
       }
-      raf = requestAnimationFrame(cuadro);
     };
     raf = requestAnimationFrame(cuadro);
     return () => cancelAnimationFrame(raf);
@@ -307,6 +280,8 @@ export default function StreamChat({ actividad, onComplete }) {
 
   const empezar = () => {
     sigId.current = 0;
+    seguidas.current = 0;
+    falloRonda.current = false;
     setFase('juego');
     prepararIntento(0);
   };
@@ -315,22 +290,14 @@ export default function StreamChat({ actividad, onComplete }) {
     timers.current.forEach(clearTimeout);
     timers.current.clear();
     setI(0);
-    setVidas(3);
-    setPuntos(0);
+    setVidas(maxVidas);
     setAciertos(0);
-    setRacha(0);
-    setMejorRacha(0);
     setStats({ ok: 0, falsos: 0, distractores: 0, agotados: 0 });
-    setTiempos([]);
     setAviso(null);
+    voz.cancelar();
     setPartida((n) => n + 1);
     empezar();
   };
-
-  const emotes = useMemo(
-    () => Array.from({ length: 16 }, (_, k) => ({ e: EMOTES[(k * 7 + lluvia) % EMOTES.length], x: 4 + ((k * 37 + lluvia * 13) % 92), d: (k % 6) * 0.11, s: 18 + ((k * 5) % 14) })),
-    [lluvia],
-  );
 
   if (!rondas.length) return <p className="tarjeta text-center font-bold">Esta actividad no tiene rondas configuradas.</p>;
 
@@ -339,9 +306,9 @@ export default function StreamChat({ actividad, onComplete }) {
       <InicioJuego
         icono={MessagesSquare}
         titulo={actividad.titulo || 'Moderador del directo'}
-        instruccion={actividad.instruccion || `${streamer} pregunta al chat. Fija el mensaje con la respuesta correcta antes de que se pierda entre el spam.`}
-        color="#0891b2"
-        reglas={['3 vidas', `${segundos} s por pregunta`, 'Dato falso = −1 vida', 'Rapidez + racha = más puntos']}
+        instruccion={actividad.instruccion || `${streamer} pregunta al chat. Fija el mensaje con la respuesta correcta antes de que desaparezca.`}
+        color="#6d28d9"
+        reglas={[`${maxVidas} vidas`, `${segundos} s por pregunta`, 'Dato falso = −1 vida', tactil ? 'Toca el mensaje que responde' : 'Clic en el mensaje · o Tab/↑↓ y Enter']}
         onJugar={empezar}
       />
     );
@@ -351,21 +318,17 @@ export default function StreamChat({ actividad, onComplete }) {
       <FinJuego
         aciertos={aciertos}
         total={rondas.length}
-        puntos={puntos}
-        mensaje={vidas <= 0 ? '¡Se acabaron las vidas! El directo se cortó.' : `¡Directo terminado!${mejorRacha > 1 ? ` Mejor racha: ${mejorRacha} fijados seguidos.` : ''}`}
+        mensaje={vidas <= 0 ? 'Se acabaron las vidas.' : '¡Directo terminado!'}
         onRepetir={reiniciar}
         onContinuar={() =>
           onComplete({
             aciertos,
             total: rondas.length,
             detalle: {
-              puntos,
               fijadosCorrectos: stats.ok,
               fijadosIncorrectos: stats.falsos,
               distractoresFijados: stats.distractores,
               tiemposAgotados: stats.agotados,
-              tiempoMedio: tiempoMedio(tiempos),
-              mejorRacha,
             },
           })
         }
@@ -373,332 +336,185 @@ export default function StreamChat({ actividad, onComplete }) {
     );
 
   return (
-    <div className="tarjeta stc-tema overflow-hidden" key={partida}>
+    <div className="tarjeta stc-tema" key={partida}>
+      <style>{CSS_ESTANDAR}</style>
       <style>{ESTILOS}</style>
-      <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={vidas} progreso={`${i + 1}/${rondas.length}`} combo={racha} tiempo={fraccion} />
+      <h2 className="sr-only">{actividad.titulo || 'Moderador del directo'}</h2>
 
-      <div className="stc-app rounded-3xl bg-[#0b0e15] p-2 text-[#e6e9f2] ring-1 ring-[#22d3ee]/20 sm:p-3 md:grid md:grid-cols-[1.15fr_1fr] md:gap-3">
-        {/* ---------- Reproductor ---------- */}
-        <div>
-          <div key={`s-${sacudir}`} className={`relative overflow-hidden rounded-2xl md:mx-auto md:max-w-[max(20rem,calc((100dvh-24rem)*1.78))] ${sacudir ? 'stc-sacudir' : ''}`}>
-            <Escena hablando={hablando} expresion={linea.expresion} />
-            <div className="absolute top-2 left-2 flex items-center gap-1.5">
-              <span className="flex items-center gap-1.5 rounded-md bg-[#dc2626] px-2 py-0.5 text-xs font-black tracking-wide text-[#ffffff]">
-                <span className="stc-punto inline-block size-2 rounded-full bg-[#ffffff]" aria-hidden="true" /> EN VIVO
-              </span>
-              <span className="rounded-md bg-[#000000]/65 px-2 py-0.5 text-xs font-bold text-[#ffffff] tabular-nums" aria-label={`${formatear(espectadores)} espectadores`}>
-                👁 {formatear(espectadores)}
-              </span>
-            </div>
-            <span className="absolute top-2 right-2 rounded-md bg-[#000000]/55 px-2 py-0.5 text-xs font-black text-[#ffffff]" aria-hidden="true">
-              <span className="text-[#67e8f9]">◖</span> {plataforma}
+      <div className="stc-app">
+        {/* ---------- Encabezado de la transmisión y pregunta ---------- */}
+        <div className="stc-izq">
+          <FilaEstandar hechas={i} total={rondas.length} vidas={vidas} maxVidas={maxVidas} etiqueta={`Pregunta ${i + 1} de ${rondas.length}`}>
+            <span className="stc-envivo">
+              <span className="stc-punto" aria-hidden="true" /> EN VIVO
             </span>
-            <span className="absolute bottom-2 left-2 rounded-md bg-[#000000]/65 px-2 py-0.5 text-xs font-bold text-[#ffffff]">
-              {streamer} · Trivia con el chat
-            </span>
-            {lluvia > 0 && (
-              <div key={`ll-${lluvia}`} className="stc-lluvia-capa pointer-events-none absolute inset-0" aria-hidden="true">
-                {emotes.map((m, k) => (
-                  <span key={k} className="stc-emote absolute bottom-0" style={{ left: `${m.x}%`, fontSize: m.s, animationDelay: `${m.d}s` }}>
-                    {m.e}
-                  </span>
-                ))}
-              </div>
-            )}
+            <span className="stc-streamer">{streamer}</span>
+          </FilaEstandar>
+          <div className="stc-tiempo" aria-hidden="true">
+            <i className={(fraccion ?? 1) < 0.25 ? 'stc-tiempo-poco' : ''} style={{ width: `${Math.max(0, fraccion ?? 1) * 100}%` }} />
           </div>
 
           {/* Pregunta del streamer */}
-          <div className="stc-pregunta mt-2 rounded-2xl bg-[#151a26] p-3 ring-1 ring-[#ffffff]/10">
-            {/* Reacción del streamer (al acertar o fallar); al empezar la ronda solo se ve la pregunta */}
-            {linea.texto && (
-              <p key={linea.id} className="stc-linea mb-1.5 flex items-center gap-2 text-sm font-bold text-[#a5f3fc]">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#0e7490] text-[11px] font-black text-[#ffffff]" aria-hidden="true">
-                  {streamer.slice(0, 1).toUpperCase()}
-                </span>
-                <span className="min-w-0">
-                  <span className="text-[#e6e9f2]">{streamer}:</span> {linea.texto}
-                </span>
-              </p>
-            )}
-            <div className="flex items-start gap-2">
-              <h2 className="flex-1 text-lg leading-snug font-black text-[#ffffff] sm:text-xl">{ronda.pregunta}</h2>
-              <BotonEscuchar texto={`Chat, ${ronda.pregunta}`} etiqueta="Escuchar pregunta" />
-            </div>
+          <div className="std-pregunta stc-pregunta">
+            <BotonEscuchar texto={`Chat, ${ronda.pregunta}`} etiqueta="Escuchar pregunta" className="std-oir" />
+            <h2>{ronda.pregunta}</h2>
           </div>
         </div>
 
-        {/* ---------- Chat en vivo ---------- */}
-        <div className="mt-2 flex flex-col md:mt-0">
-          <div className="flex items-center justify-between gap-2 px-1 pb-1.5">
-            <p className="flex items-center gap-2 text-sm font-black tracking-wide text-[#e6e9f2] uppercase">
-              Chat en vivo
-              {pausaHover && estado === 'jugar' && (
-                <span className="rounded bg-[#fbbf24] px-1.5 py-0.5 text-[10px] font-black tracking-normal text-[#0b0e15] normal-case">⏸ pausa · el reloj sigue</span>
-              )}
-            </p>
-            <p className="flex items-center gap-1 text-xs font-bold text-[#aab3c5]">
-              {tactil ? <Hand className="size-3.5" aria-hidden="true" /> : <Keyboard className="size-3.5" aria-hidden="true" />}
-              {tactil ? 'Toca un mensaje para fijarlo' : 'Clic · o Tab/↑↓ y Enter'}
-            </p>
-          </div>
-          <div
-            ref={contenedor}
-            tabIndex={-1}
-            role="group"
-            aria-label="Chat en vivo. Recorre los mensajes con Tab o las flechas y pulsa Enter para fijar el que responde la pregunta."
-            className="stc-chat relative h-[260px] overflow-hidden rounded-2xl bg-[#10141d] outline-none ring-1 ring-[#ffffff]/10 sm:h-[300px] md:h-auto md:min-h-[340px] md:flex-1"
-            onKeyDown={teclaChat}
-            onScroll={(e) => {
-              e.currentTarget.scrollTop = 0;
-            }}
-            onFocus={(e) => {
-              let visible = false;
-              try {
-                visible = e.target.matches(':focus-visible');
-              } catch {
-                visible = false;
-              }
-              focoTeclado.current = visible && e.target.dataset?.msg != null;
-            }}
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget)) focoTeclado.current = false;
-            }}
-          >
-            {mensajes.map((m) => {
-              const marca = marcas[m.id];
-              return (
+        {/* ---------- Chat en vivo: ocupa todo el alto que sobra ---------- */}
+        <div
+          ref={contenedor}
+          tabIndex={-1}
+          role="group"
+          aria-label="Chat en vivo. Recorre los mensajes con Tab o las flechas y pulsa Enter para fijar el que responde la pregunta."
+          className="stc-chat"
+          onKeyDown={teclaChat}
+          onScroll={(e) => {
+            e.currentTarget.scrollTop = 0;
+          }}
+          onFocus={(e) => {
+            let visible = false;
+            try {
+              visible = e.target.matches(':focus-visible');
+            } catch {
+              visible = false;
+            }
+            focoTeclado.current = visible && e.target.dataset?.msg != null;
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) focoTeclado.current = false;
+          }}
+        >
+          {mensajes.map((m) => {
+            const marca = marcas[m.id];
+            return (
+              <div
+                key={m.id}
+                ref={(n) => {
+                  if (n) nodos.current.set(m.id, n);
+                }}
+                className="stc-fila"
+                style={{ transform: 'translate3d(0, 100%, 0)' }}
+                onPointerEnter={(e) => {
+                  if (e.pointerType !== 'mouse') return;
+                  hoverId.current = m.id;
+                  setPausaHover(true);
+                }}
+                onPointerLeave={() => {
+                  if (hoverId.current !== m.id) return;
+                  hoverId.current = null;
+                  setPausaHover(false);
+                }}
+              >
                 <button
-                  key={m.id}
                   type="button"
                   data-msg={m.id}
-                  ref={(n) => {
-                    if (n) nodos.current.set(m.id, n);
-                  }}
                   aria-disabled={marca ? 'true' : undefined}
                   onClick={() => fijar(m)}
-                  onPointerEnter={(e) => {
-                    if (e.pointerType !== 'mouse') return;
-                    hoverId.current = m.id;
-                    setPausaHover(true);
-                  }}
-                  onPointerLeave={() => {
-                    if (hoverId.current !== m.id) return;
-                    hoverId.current = null;
-                    setPausaHover(false);
-                  }}
                   aria-label={`${m.usuario}: ${m.texto}${marca === 'falso' ? '. Dato falso' : marca === 'nada' ? '. No responde' : '. Pulsa para fijar'}`}
-                  className={`group absolute inset-x-0 bottom-0 block min-h-11 w-full px-1.5 text-left outline-none focus-visible:z-10 ${marca ? 'cursor-default' : 'cursor-pointer'}`}
-                  style={{ transform: 'translate3d(0, 100%, 0)' }}
+                  className={`stc-msg ${marca === 'falso' ? 'stc-falso' : marca === 'nada' ? 'stc-nada' : ''}`}
                 >
-                  <span
-                    className={`stc-entra flex min-h-11 items-center gap-2 rounded-xl px-2.5 py-1.5 text-[15px] leading-snug transition-colors ${
-                      marca === 'falso'
-                        ? 'stc-falso bg-[#7f1d1d]/60 ring-2 ring-[#f87171]'
-                        : marca === 'nada'
-                          ? 'opacity-55'
-                          : 'group-hover:bg-[#ffffff]/8 group-focus-visible:bg-[#ffffff]/10 group-focus-visible:ring-2 group-focus-visible:ring-[#67e8f9]'
-                    }`}
-                  >
-                    <span className="min-w-0 flex-1 break-words">
-                      {m.insignia && (
-                        <span className="mr-1" aria-hidden="true">
-                          {m.insignia}
-                        </span>
-                      )}
-                      <span className="font-black" style={{ color: m.color }}>
-                        {m.usuario}
-                      </span>
-                      <span className="text-[#aab3c5]">: </span>
-                      <span className="text-[#eef1f7]">{m.texto}</span>
+                  <span className="min-w-0 flex-1 break-words">
+                    <span className="font-black" style={{ color: m.color }}>
+                      {m.usuario}
                     </span>
-                    {marca === 'falso' ? (
-                      <span className="shrink-0 rounded-md bg-[#dc2626] px-1.5 py-0.5 text-[11px] font-black text-[#ffffff]">✖ FALSO</span>
-                    ) : marca === 'nada' ? (
-                      <span className="shrink-0 text-[11px] font-bold text-[#aab3c5]">🙃 no responde</span>
-                    ) : (
-                      <span className="shrink-0 rounded-md bg-[#22d3ee] px-1.5 py-0.5 text-[11px] font-black text-[#0b0e15] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
-                        📌 Fijar
-                      </span>
-                    )}
+                    <span className="text-[#b6bdd3]">: </span>
+                    <span className="text-[#f1f3fa]">{m.texto}</span>
                   </span>
+                  {marca === 'falso' ? <X className="stc-marca-icono" aria-hidden="true" strokeWidth={3} /> : marca === 'nada' ? <Minus className="stc-marca-icono" aria-hidden="true" strokeWidth={3} /> : null}
                 </button>
-              );
-            })}
-
-            {/* Mensaje fijado */}
-            {fijado && (
-              <div className="stc-fijar absolute inset-x-1.5 top-1.5 z-20 rounded-xl bg-[#0e2a33] p-2.5 shadow-lg ring-2 ring-[#22d3ee]">
-                <p className="text-[11px] font-black tracking-wide text-[#67e8f9] uppercase">📌 Fijado por ti · moderación</p>
-                <p className="mt-0.5 text-[15px] leading-snug">
-                  <span className="mr-1 rounded bg-[#facc15] px-1 text-[11px] font-black text-[#0b0e15]">⭐ VIP</span>
-                  <span className="font-black" style={{ color: fijado.color }}>
-                    {fijado.usuario}
-                  </span>
-                  <span className="text-[#aab3c5]">: </span>
-                  <span className="font-bold text-[#ffffff]">{fijado.texto}</span>
-                </p>
+                {voz.soportado && (
+                  <button type="button" className="stc-oir" onClick={() => voz.hablar(m.texto)} aria-label={`Escuchar el mensaje de ${m.usuario}`} title="Escuchar este mensaje">
+                    <Volume2 className="size-5" aria-hidden="true" />
+                  </button>
+                )}
               </div>
-            )}
-          </div>
+            );
+          })}
+
+          {(pausaHover || escuchando) && estado === 'jugar' && (
+            <span className="stc-pausa">
+              <Pause className="size-3.5 fill-current" aria-hidden="true" /> Pausa
+            </span>
+          )}
+
+          {/* Mensaje fijado */}
+          {fijado && (
+            <div className="stc-fijar">
+              <p className="stc-fijar-t">
+                <Pin className="size-4" aria-hidden="true" /> Fijado
+              </p>
+              <p className="mt-0.5 text-base leading-snug">
+                <span className="font-black" style={{ color: fijado.color }}>
+                  {fijado.usuario}
+                </span>
+                <span className="text-[#b6bdd3]">: </span>
+                <span className="font-bold text-[#ffffff]">{fijado.texto}</span>
+              </p>
+            </div>
+          )}
+
+          {/* Aviso del resultado: flota sobre el chat, no ocupa espacio */}
+          {aviso && (
+            <p className={`stc-aviso ${aviso.tipo === 'ok' ? 'stc-aviso-ok' : aviso.tipo === 'mal' ? 'stc-aviso-mal' : 'stc-aviso-info'}`}>{aviso.texto}</p>
+          )}
         </div>
       </div>
 
-      <p
-        role="status"
-        aria-live="assertive"
-        className={`mt-3 min-h-7 text-center text-base font-black sm:text-lg ${
-          aviso?.tipo === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : aviso?.tipo === 'mal' ? 'text-rose-600 dark:text-rose-400' : aviso?.tipo === 'info' ? 'text-amber-700 dark:text-amber-300' : 'text-suave'
-        }`}
-      >
-        {aviso?.texto || 'Encuentra el mensaje con la respuesta correcta y fíjalo 📌'}
+      <p role="status" aria-live="assertive" className="sr-only">
+        {aviso?.texto || ''}
       </p>
-
-      <style>{`
-        .stc-chat { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 100%); }
-        @keyframes stc-entra { from { opacity: 0; transform: translateY(10px) scale(.97) } to { opacity: 1; transform: none } }
-        .stc-entra { animation: stc-entra .25s ease-out }
-        @keyframes stc-fijar { 0% { opacity: 0; transform: translateY(-24px) scale(.9) } 60% { opacity: 1; transform: translateY(3px) scale(1.03) } 100% { transform: none } }
-        @keyframes stc-brillo { 0%,100% { box-shadow: 0 0 0 0 rgba(34,211,238,.0) } 50% { box-shadow: 0 0 22px 2px rgba(34,211,238,.55) } }
-        .stc-fijar { animation: stc-fijar .45s cubic-bezier(.2,.9,.3,1.2), stc-brillo 1.2s ease-in-out .45s 2 }
-        @keyframes stc-falso { 0%,100% { transform: none } 25% { transform: translateX(-6px) } 50% { transform: translateX(5px) } 75% { transform: translateX(-3px) } }
-        .stc-falso { animation: stc-falso .35s ease-in-out }
-        @keyframes stc-sacudir { 0%,100% { transform: none } 30% { transform: translateX(-4px) } 60% { transform: translateX(3px) } }
-        .stc-sacudir { animation: stc-sacudir .3s ease-in-out }
-        @keyframes stc-emote { 0% { opacity: 0; transform: translateY(10px) scale(.6) } 15% { opacity: 1 } 100% { opacity: 0; transform: translateY(-190px) scale(1.2) rotate(12deg) } }
-        .stc-emote { opacity: 0; animation: stc-emote 1.7s ease-out forwards }
-        @keyframes stc-linea { from { opacity: 0; transform: translateX(-6px) } to { opacity: 1; transform: none } }
-        .stc-linea { animation: stc-linea .3s ease-out }
-        @keyframes stc-punto { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
-        .stc-punto { animation: stc-punto 1.2s ease-in-out infinite }
-        @keyframes stc-led { 0%,100% { opacity: .35 } 50% { opacity: 1 } }
-        .stc-led { animation: stc-led 2.4s ease-in-out infinite }
-        @keyframes stc-boca { 0%,100% { transform: scaleY(.35) } 50% { transform: scaleY(1.15) } }
-        .stc-boca { transform-box: fill-box; transform-origin: center; animation: stc-boca .22s ease-in-out infinite }
-        @keyframes stc-parpadeo { 0%,92%,100% { transform: scaleY(1) } 95% { transform: scaleY(.1) } }
-        .stc-ojos { transform-box: fill-box; transform-origin: center; animation: stc-parpadeo 3.8s infinite }
-        @keyframes stc-respira { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-1.5px) } }
-        .stc-respira { animation: stc-respira 3s ease-in-out infinite }
-        @media (prefers-reduced-motion: reduce) {
-          .stc-entra, .stc-fijar, .stc-falso, .stc-sacudir, .stc-linea, .stc-punto, .stc-led, .stc-ojos, .stc-respira { animation: none }
-          .stc-boca { animation: none; transform: scaleY(.8) }
-          .stc-lluvia-capa { display: none }
-        }
-      `}</style>
     </div>
   );
 }
 
-/** Escena SVG original: streamer con auriculares en un setup con luces LED. */
-function Escena({ hablando, expresion }) {
-  const feliz = expresion === 'feliz';
-  const sorpresa = expresion === 'sorpresa';
-  return (
-    <svg viewBox="0 0 320 180" className="block w-full" role="img" aria-label={`Streamer en directo${feliz ? ', celebrando' : sorpresa ? ', sorprendido' : hablando ? ', hablando' : ''}`}>
-      <defs>
-        <linearGradient id="stc-pared" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1a2033" />
-          <stop offset="1" stopColor="#0c0f18" />
-        </linearGradient>
-        <radialGradient id="stc-halo" cx="0.5" cy="0.45" r="0.55">
-          <stop offset="0" stopColor="#22d3ee" stopOpacity=".28" />
-          <stop offset="1" stopColor="#22d3ee" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="stc-rgb" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#22d3ee" />
-          <stop offset=".5" stopColor="#fb7185" />
-          <stop offset="1" stopColor="#fbbf24" />
-        </linearGradient>
-      </defs>
-      <rect width="320" height="180" fill="url(#stc-pared)" />
-      {/* Paneles acústicos hexagonales */}
-      {[[26, 34], [48, 46], [26, 58], [274, 30], [296, 42], [274, 54]].map(([x, y], k) => (
-        <path key={k} d={`M${x - 10} ${y} l5 -9 h10 l5 9 l-5 9 h-10 z`} fill="#202842" stroke="#2c3657" strokeWidth="1.5" />
-      ))}
-      {/* Tiras LED */}
-      <rect x="70" y="14" width="180" height="4" rx="2" fill="url(#stc-rgb)" className="stc-led" />
-      <rect x="8" y="80" width="4" height="60" rx="2" fill="#22d3ee" className="stc-led" style={{ animationDelay: '.6s' }} />
-      <rect x="308" y="80" width="4" height="60" rx="2" fill="#fb7185" className="stc-led" style={{ animationDelay: '1.2s' }} />
-      {/* Letrero de neón original: onda */}
-      <path d="M232 70 q8 -12 16 0 t16 0 t16 0" fill="none" stroke="#fbbf24" strokeWidth="3" strokeLinecap="round" className="stc-led" style={{ animationDelay: '.3s' }} />
-      {/* Repisa con figuras */}
-      <rect x="30" y="92" width="58" height="4" rx="2" fill="#3b4566" />
-      <rect x="36" y="78" width="10" height="14" rx="2" fill="#fb7185" />
-      <circle cx="58" cy="85" r="7" fill="#fbbf24" />
-      <path d="M72 92 l6 -16 l6 16 z" fill="#22d3ee" />
-      {/* Halo detrás del streamer */}
-      <ellipse cx="160" cy="98" rx="110" ry="80" fill="url(#stc-halo)" />
-      {/* Silla gamer */}
-      <path d="M118 66 q42 -22 84 0 v84 h-84 z" fill="#1e293b" stroke="#0891b2" strokeWidth="3" />
-      <path d="M140 60 h40 v10 h-40 z" fill="#0891b2" opacity=".7" />
-      {/* Streamer */}
-      <g className="stc-respira">
-        {/* Torso: sudadera */}
-        <path d="M120 180 q2 -44 40 -48 q38 4 40 48 z" fill="#f97316" />
-        <path d="M148 134 q12 10 24 0 l-2 10 q-10 6 -20 0 z" fill="#c2410c" />
-        <path d="M152 150 v22 M168 150 v22" stroke="#fed7aa" strokeWidth="2.5" strokeLinecap="round" />
-        {/* Cuello y cabeza */}
-        <rect x="153" y="118" width="14" height="16" rx="5" fill="#9a6440" />
-        <ellipse cx="160" cy="100" rx="25" ry="27" fill="#b07a52" />
-        {/* Pelo con mechón cian */}
-        <path d="M134 98 q-2 -34 28 -32 q28 0 25 30 q-6 -14 -20 -16 q-6 8 -20 6 q-8 4 -13 12 z" fill="#1f1611" />
-        <path d="M160 70 q10 2 14 12 q-8 -4 -16 -4 z" fill="#22d3ee" />
-        {/* Cejas */}
-        <path d={sorpresa ? 'M144 86 l9 -4 M167 82 l9 4' : feliz ? 'M144 88 q5 -4 10 0 M166 88 q5 -4 10 0' : 'M144 88 h10 M166 88 h10'} stroke="#1f1611" strokeWidth="2.6" strokeLinecap="round" fill="none" />
-        {/* Ojos */}
-        {feliz ? (
-          <path d="M145 97 q4 -5 8 0 M167 97 q4 -5 8 0" stroke="#1f1611" strokeWidth="2.8" strokeLinecap="round" fill="none" />
-        ) : (
-          <g className="stc-ojos">
-            <ellipse cx="149" cy="97" rx="3.4" ry={sorpresa ? 4.6 : 3.8} fill="#1f1611" />
-            <ellipse cx="171" cy="97" rx="3.4" ry={sorpresa ? 4.6 : 3.8} fill="#1f1611" />
-            <circle cx="150.2" cy="95.6" r="1.1" fill="#ffffff" />
-            <circle cx="172.2" cy="95.6" r="1.1" fill="#ffffff" />
-          </g>
-        )}
-        {/* Mejillas */}
-        <circle cx="141" cy="107" r="4" fill="#fb7185" opacity=".35" />
-        <circle cx="179" cy="107" r="4" fill="#fb7185" opacity=".35" />
-        {/* Boca */}
-        {feliz && !hablando ? (
-          <path d="M150 111 q10 10 20 0 z" fill="#5b1f1f" stroke="#5b1f1f" strokeWidth="1.5" strokeLinejoin="round" />
-        ) : (
-          <ellipse cx="160" cy="113" rx={sorpresa ? 4.5 : 6} ry={hablando || sorpresa ? 4 : 1.8} fill="#5b1f1f" className={hablando ? 'stc-boca' : undefined} />
-        )}
-        {/* Auriculares */}
-        <path d="M132 100 q0 -40 28 -40 q28 0 28 40" fill="none" stroke="#0f172a" strokeWidth="5" strokeLinecap="round" />
-        <rect x="126" y="92" width="11" height="20" rx="5" fill="#0f172a" />
-        <rect x="183" y="92" width="11" height="20" rx="5" fill="#0f172a" />
-        <rect x="128" y="96" width="3" height="12" rx="1.5" fill="#22d3ee" className="stc-led" />
-        <rect x="189" y="96" width="3" height="12" rx="1.5" fill="#22d3ee" className="stc-led" />
-      </g>
-      {/* Brazo del micrófono y micro */}
-      <path d="M262 180 L246 130 L204 116" fill="none" stroke="#334155" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="186" y="106" width="22" height="16" rx="8" fill="#1f2937" stroke="#475569" strokeWidth="2" />
-      <path d="M190 110 h14 M190 114 h14 M190 118 h14" stroke="#64748b" strokeWidth="1.2" />
-      {/* Escritorio y teclado RGB */}
-      <rect x="0" y="162" width="320" height="18" fill="#111827" />
-      <rect x="0" y="160" width="320" height="3" fill="url(#stc-rgb)" opacity=".8" />
-      <rect x="40" y="166" width="70" height="9" rx="2" fill="#1f2937" stroke="url(#stc-rgb)" strokeWidth="1.2" />
-      <rect x="236" y="166" width="22" height="9" rx="4" fill="#1f2937" stroke="#fb7185" strokeWidth="1.2" />
-    </svg>
-  );
-}
-
-// Tema infantil (índigo): tarjeta con degradado suave, la transmisión con borde de 4 px y sombra sólida,
-// la pregunta en cinta fuerte y los mensajes como globitos que se hunden al tocarlos.
+// Pantalla completa: la tarjeta llena el alto libre; encabezado y pregunta (izquierda) y chat (derecha) en pantallas anchas.
 const ESTILOS = `
-.tarjeta.stc-tema { background: linear-gradient(160deg, #e0e7ff 0%, #f0f9ff 55%, #fef9c3 100%); border: 2px solid #c7d2fe; }
-:root.oscuro .tarjeta.stc-tema { background: linear-gradient(160deg, #181a33 0%, #18202a 60%, #2a2418 100%); border-color: #3730a3; }
-.vista-completa .ajuste-caja > .modo-juego > .tarjeta.stc-tema { background: linear-gradient(160deg, #e0e7ff 0%, #f0f9ff 55%, #fef9c3 100%) !important; border: 2px solid #c7d2fe !important; }
-:root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.stc-tema { background: linear-gradient(160deg, #181a33 0%, #18202a 60%, #2a2418 100%) !important; border-color: #3730a3 !important; }
-.stc-tema .stc-app { background: #1e1b4b; border: 2px solid #6366f1; box-shadow: 0 11px 24px -9px #4338ca; }
-:root.oscuro .stc-tema .stc-app { border-color: #4338ca; box-shadow: 0 11px 24px -9px #312e81; }
-.stc-tema .stc-pregunta { background: #4f46e5; box-shadow: 0 8px 18px -6px #3730a3; --tw-ring-shadow: 0 0 #0000; }
-.stc-tema .stc-pregunta button { background: #fff; color: #4f46e5; }
-.stc-tema .stc-chat { background: #262262; border: 2px solid #818cf8; }
-.stc-tema .stc-chat > button > .stc-entra:not(.stc-falso) { margin-block: 2px; background: #ffffff12; border: 2px solid #ffffff1f; }
-.stc-tema .stc-chat > button:not([aria-disabled]):hover > .stc-entra { border-color: #fde047; background: #ffffff1f; }
-.stc-tema .stc-chat > button:not([aria-disabled]):active > .stc-entra { transform: translateY(2px); }
-@media (max-width: 640px) { .tarjeta.stc-tema { padding: .5rem; border-width: 2px; } .stc-tema .stc-app { border-width: 2px; } }
+.tarjeta.stc-tema, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.stc-tema { background: #eceef7 !important; border: 2px solid #cfd3ea !important; border-radius: 1.75rem; padding: .6rem; display: flex !important; flex-direction: column; justify-content: stretch !important; min-height: 0; max-width: none; overflow: hidden; }
+:root.oscuro .tarjeta.stc-tema, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.stc-tema { background: #1b1e30 !important; border-color: #343a62 !important; }
+.tarjeta.stc-tema { height: calc(100dvh - 8rem); }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta.stc-tema, .ajuste-caja > .modo-juego > .tarjeta.stc-tema { height: 100%; }
+.stc-app { --std-color: #6d28d9; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .5rem; padding: .5rem; border-radius: 1.4rem; background: #252a45; color: #e6e9f2; }
+.stc-izq { display: flex; flex-direction: column; gap: .5rem; min-height: 0; flex: 0 0 auto; }
+.stc-envivo { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: .35rem; background: #b91c1c; color: #fff; border-radius: .4rem; padding: .15rem .5rem; font-size: .875rem; font-weight: 900; letter-spacing: .04em; }
+.stc-punto { display: inline-block; width: .5rem; height: .5rem; border-radius: 9999px; background: #fff; }
+.stc-streamer { flex: 0 1 auto; font-weight: 800; font-size: .95rem; color: #e6e9f2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.stc-app .std-prog .std-hecha { background: #c4b5fd; }
+.stc-app .std-prog .std-actual { background: #252a45; border-color: #c4b5fd; }
+.stc-app .std-prog i:not(.std-hecha):not(.std-actual) { background: #ffffff3d; }
+.stc-tiempo { height: .5rem; border-radius: 9999px; background: #ffffff24; overflow: hidden; flex: none; }
+.stc-tiempo > i { display: block; height: 100%; border-radius: 9999px; background: #a78bfa; transition: width .15s linear; }
+.stc-tiempo > i.stc-tiempo-poco { background: #f59e0b; }
+.stc-pregunta h2 { font-size: clamp(1rem, 3.2vmin, 1.4rem); text-wrap: auto; }
+.stc-chat { position: relative; flex: 1; min-height: 8rem; overflow: hidden; border-radius: 1rem; background: #2d3355; outline: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 100%); }
+.stc-fila { position: absolute; inset-inline: 0; bottom: 0; display: flex; gap: .4rem; padding: 0 .4rem; will-change: transform; }
+.stc-msg { flex: 1; min-width: 0; min-height: 3.5rem; display: flex; align-items: center; gap: .5rem; margin-block: 2px; padding: .4rem .7rem; border-radius: .9rem; text-align: left; font-size: 1rem; line-height: 1.3; background: #ffffff14; border: 2px solid #ffffff22; cursor: pointer; outline: none; transition: border-color .12s, background .12s; }
+.stc-msg:hover, .stc-msg:focus-visible { border-color: #c7d2fe; background: #ffffff1f; }
+.stc-msg:active { transform: scale(.99); }
+.stc-msg.stc-falso { background: #7f1d1d; border-color: #f87171; cursor: default; }
+.stc-msg.stc-nada { opacity: .55; border-style: dashed; cursor: default; }
+.stc-marca-icono { flex: none; width: 1.5rem; height: 1.5rem; }
+.stc-falso .stc-marca-icono { color: #fecaca; }
+.stc-oir { flex: none; display: grid; place-items: center; width: 3.5rem; min-height: 3.5rem; margin-block: 2px; border-radius: .9rem; background: #ffffff1a; color: #e0e7ff; border: 2px solid #ffffff22; outline: none; }
+.stc-oir:hover, .stc-oir:focus-visible { background: #ffffff2e; border-color: #c7d2fe; }
+.stc-pausa { position: absolute; top: .4rem; right: .5rem; z-index: 25; display: inline-flex; align-items: center; gap: .25rem; background: #e0e7ff; color: #1e1b4b; border-radius: .4rem; padding: .1rem .5rem; font-size: .875rem; font-weight: 900; }
+.stc-fijar { position: absolute; inset-inline: .4rem; top: .4rem; z-index: 20; border-radius: .9rem; background: #1f3a2f; border: 2px solid #4ade80; padding: .6rem .75rem; }
+.stc-fijar-t { display: flex; align-items: center; gap: .3rem; font-size: .875rem; font-weight: 900; letter-spacing: .05em; text-transform: uppercase; color: #86efac; }
+.stc-aviso { position: absolute; left: .5rem; right: .5rem; bottom: .5rem; z-index: 30; margin: 0; padding: .5rem .75rem; border-radius: .9rem; text-align: center; font-size: .95rem; font-weight: 800; line-height: 1.25; }
+.stc-aviso-ok { background: #047857; color: #fff; } .stc-aviso-mal { background: #be123c; color: #fff; } .stc-aviso-info { background: #e0e7ff; color: #1e1b4b; }
+/* Pantalla ancha o celular girado: encabezado y pregunta a la izquierda, chat a la derecha con todo el alto */
+@media (orientation: landscape) and (min-width: 40rem) {
+  .stc-app { flex-direction: row; }
+  .stc-izq { flex: 1 1 0; min-width: 0; }
+  .stc-pregunta { flex: 1; }
+  .stc-chat { flex: 1.1 1 0; min-width: 0; min-height: 0; }
+}
+@media (max-width: 30rem) { .stc-streamer { display: none; } }
+@media (max-height: 520px) {
+  .tarjeta.stc-tema, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.stc-tema { padding: .35rem; }
+  .stc-app { padding: .35rem; gap: .35rem; }
+  .stc-pregunta { padding: .35rem .55rem; }
+}
+@media (max-width: 640px) { .tarjeta.stc-tema, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.stc-tema { padding: .4rem; } }
+@media (prefers-reduced-motion: reduce) { .stc-tiempo > i { transition: none } }
 `;

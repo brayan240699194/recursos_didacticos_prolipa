@@ -1,25 +1,27 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Brain, Check, Keyboard, MousePointerClick } from 'lucide-react';
-import Confetti from '../../../ui/componentes/Confetti.jsx';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Brain, Check } from 'lucide-react';
 import { useSpeechSynthesis } from '../../../ui/hooks/useSpeechSynthesis.js';
+import { BotonEscuchar } from '../../../ui/componentes/Comunes.jsx';
 import { sonar } from '../../../ui/sonido.js';
-import { Chispas, FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from '../../games/comun.jsx';
+import { FinJuego, InicioJuego } from '../../games/comun.jsx';
+import { CSS_ESTANDAR, FilaEstandar } from '../../games/Estandar.jsx';
 import { mezclar } from '../../../dominio/comun/utilidades.js';
+import { mejorRejilla, tamanoLetra } from '../../../dominio/juegos/memoriaLogica.js';
+import { animoPorSeguidas, seguidasTras } from '../../../dominio/comun/animo.js';
+
+const CONSIGNA = 'Encuentra las parejas';
+const PAUSA_ACIERTO_MS = 350; // pausa breve al acertar una pareja (≤ 400 ms)
+const CIERRE_FALLO_MS = 1000; // tiempo que se ven dos cartas distintas antes de taparse solas
 
 /**
  * Juego de memoria (parejas). Sirve para vocabulario de inglés, señas, conceptos…
- * { tipo: "memoria", titulo, instruccion, idioma?, segundos?, pares: [["cat", "🐱"], ["dog", "🐶"]] }
+ * { tipo: "memoria", titulo, instruccion, idioma?, pares: [["cat", "🐱"], ["dog", "🐶"]] }
  * Si hay "idioma", al voltear la primera carta de cada par se pronuncia.
  *
- * Flujo de minijuego: inicio → tablero → fin. Aquí NO hay vidas que terminen la partida (equivocarse es
- * parte de memorizar y el niño siempre debe poder completar el tablero). En su lugar:
- *  - Reloj de bonus («segundos», por defecto 8 s por pareja, mínimo 30): no corta el juego; los segundos
- *    que sobren al terminar valen 5 puntos cada uno.
- *  - Combo: parejas seguidas sin fallar suman bonus (+25 por nivel, máx. +125).
- *  - La nota (aciertos) sigue saliendo de los intentos, con la misma fórmula de siempre.
+ * Flujo: inicio → tablero → fin. No hay vidas (equivocarse es parte de memorizar y el niño siempre debe poder completar el
+ * tablero) ni reloj: la nota (aciertos) sale solo de los intentos, menos intentos = mejor nota.
+ * Si hay dos cartas distintas destapadas y el niño toca otra, esas dos se tapan al instante y se abre la nueva.
  */
-const PUNTOS_PAR = 100;
-
 function vibrar(patron) {
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(patron);
@@ -31,7 +33,6 @@ const esTactil = () => typeof window !== 'undefined' && (window.matchMedia?.('(a
 
 export default function Memory({ actividad, onComplete }) {
   const n = actividad.pares.length;
-  const segundos = Math.max(10, Number(actividad.segundos) || Math.max(30, n * 8));
   const tactil = useMemo(esTactil, []);
   const [partida, setPartida] = useState(0);
   const cartas = useMemo(
@@ -42,18 +43,14 @@ export default function Memory({ actividad, onComplete }) {
   const [abiertas, setAbiertas] = useState([]);
   const [encontradas, setEncontradas] = useState([]);
   const [movimientos, setMovimientos] = useState(0);
-  const [racha, setRacha] = useState(0);
-  const [mejorRacha, setMejorRacha] = useState(0);
-  const [puntos, setPuntos] = useState(0);
-  const [bonusTiempo, setBonusTiempo] = useState(0);
   const [fallo, setFallo] = useState([]); // ids que tiemblan tras un fallo
-  const [chispa, setChispa] = useState(null); // { id, par, texto }
   const [aviso, setAviso] = useState('');
-  const [confeti, setConfeti] = useState(0);
   const { hablar } = useSpeechSynthesis();
   const botones = useRef([]);
+  const tablero = useRef(null);
   const timers = useRef(new Set());
-  const terminado = encontradas.length === n;
+  const cierre = useRef(0); // temporizador que tapa las dos cartas distintas
+  const seguidas = useRef(0); // intentos acertados seguidos (interno: no se muestra)
 
   const esperar = (fn, ms) => {
     const id = setTimeout(() => {
@@ -64,69 +61,70 @@ export default function Memory({ actividad, onComplete }) {
   };
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  const fraccion = useCuentaRegresiva(
-    segundos,
-    fase === 'juego' && !terminado,
-    () => setAviso('Se acabó el bonus de tiempo. ¡Sigue buscando, aún puedes ganar puntos con combos!'),
-    partida,
-  );
-  const fr = fraccion ?? 0;
-  const frRef = useRef(fr);
-  frRef.current = fr;
+  const parejaAbierta = abiertas.length === 2 && cartas.find((c) => c.id === abiertas[0])?.par === cartas.find((c) => c.id === abiertas[1])?.par;
 
   useEffect(() => {
     if (abiertas.length !== 2) return undefined;
     const [a, b] = abiertas.map((id) => cartas.find((c) => c.id === id));
-    const iguales = a.par === b.par;
-    const t = setTimeout(
-      () => {
-        if (iguales) {
-          const r = racha + 1;
-          const bono = Math.min(r - 1, 5) * 25;
-          const nuevas = encontradas.length + 1;
-          let suma = PUNTOS_PAR + bono;
-          setEncontradas((e) => [...e, a.par]);
-          setRacha(r);
-          setMejorRacha((m) => Math.max(m, r));
-          setChispa({ id: Date.now(), par: a.par, texto: '¡Bien!' });
-          sonar('correcto');
-          vibrar(30);
-          if (nuevas === n) {
-            const extra = Math.round(frRef.current * segundos) * 5;
-            suma += extra;
-            setBonusTiempo(extra);
-            setConfeti((c) => c + 1);
-            esperar(() => sonar('victoria'), 250);
-            setAviso(`¡Tablero completo!`);
-            esperar(() => setFase('fin'), 1600);
-          } else setAviso(`¡Pareja!${r > 1 ? ` · combo ×${r}` : ''}. Llevas ${nuevas} de ${n}.`);
-          setPuntos((p) => p + suma);
-        } else {
-          setRacha(0);
-          setFallo([a.id, b.id]);
-          sonar('incorrecto');
-          vibrar(60);
-          setAviso(`${a.texto} y ${b.texto} no son pareja.`);
-          esperar(() => setFallo([]), 450);
-        }
+    if (a.par === b.par) {
+      const t = setTimeout(() => {
+        seguidas.current = seguidasTras(seguidas.current, true);
+        const nuevas = encontradas.length + 1;
+        setEncontradas((e) => [...e, a.par]);
+        sonar('correcto');
+        vibrar(30);
+        if (nuevas === n) {
+          esperar(() => sonar('victoria'), 250);
+          setAviso('¡Tablero completo!');
+          esperar(() => setFase('fin'), 1200);
+        } else setAviso(animoPorSeguidas(seguidas.current) || '¡Pareja!');
         setAbiertas([]);
-      },
-      iguales ? 450 : 1000,
-    );
-    return () => clearTimeout(t);
+      }, PAUSA_ACIERTO_MS);
+      return () => clearTimeout(t);
+    }
+    seguidas.current = 0;
+    setFallo([a.id, b.id]);
+    setAviso('');
+    sonar('incorrecto');
+    vibrar(60);
+    clearTimeout(cierre.current);
+    cierre.current = setTimeout(() => {
+      setFallo([]);
+      setAbiertas([]);
+    }, CIERRE_FALLO_MS);
+    return undefined;
   }, [abiertas, cartas]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => clearTimeout(cierre.current), []);
 
   const voltear = (c) => {
-    if (fase !== 'juego' || abiertas.length === 2 || abiertas.includes(c.id) || encontradas.includes(c.par)) return;
+    if (fase !== 'juego' || parejaAbierta || abiertas.includes(c.id) || encontradas.includes(c.par)) return;
     sonar('click');
+    setAviso('');
     if (actividad.idioma && c.lado === 0) hablar(c.texto, { lang: actividad.idioma });
-    if (abiertas.length === 1) setMovimientos((m) => m + 1);
-    setAbiertas((x) => [...x, c.id]);
+    // Dos cartas distintas destapadas: se tapan al instante y se abre la nueva (no hay que esperar a que se cierren solas).
+    const base = abiertas.length === 2 ? [] : abiertas;
+    if (abiertas.length === 2) {
+      clearTimeout(cierre.current);
+      setFallo([]);
+    }
+    if (base.length === 1) setMovimientos((m) => m + 1);
+    setAbiertas([...base, c.id]);
   };
 
   const total = cartas.length;
-  const columnas = total <= 4 ? 2 : total <= 6 ? 3 : 4;
-  const filas = Math.ceil(total / columnas);
+  // El tablero ocupa todo el espacio libre: se mide y se elige la rejilla que deja las cartas más grandes.
+  const [medida, setMedida] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = tablero.current;
+    if (fase !== 'juego' || !el) return undefined;
+    const medir = () => setMedida((m) => (m.w === el.clientWidth && m.h === el.clientHeight ? m : { w: el.clientWidth, h: el.clientHeight }));
+    medir();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [fase, partida]);
+  const hueco = medida.w < 480 ? 8 : 12;
+  const { columnas, w: anchoCarta, h: altoCarta } = mejorRejilla(total, medida.w, medida.h, hueco);
 
   // Flechas para moverse entre cartas (Enter o espacio la voltea, por ser un botón)
   const mover = (e, k) => {
@@ -143,15 +141,12 @@ export default function Memory({ actividad, onComplete }) {
   const reiniciar = () => {
     timers.current.forEach(clearTimeout);
     timers.current.clear();
+    clearTimeout(cierre.current);
+    seguidas.current = 0;
     setAbiertas([]);
     setEncontradas([]);
     setMovimientos(0);
-    setRacha(0);
-    setMejorRacha(0);
-    setPuntos(0);
-    setBonusTiempo(0);
     setFallo([]);
-    setChispa(null);
     setAviso('');
     setPartida((p) => p + 1);
     setFase('juego');
@@ -164,7 +159,7 @@ export default function Memory({ actividad, onComplete }) {
         titulo={actividad.titulo || 'Memoria'}
         instruccion={actividad.instruccion || 'Voltea dos cartas a la vez y encuentra todas las parejas.'}
         color="#7c3aed"
-        reglas={[`${n} parejas`, 'Combo = más puntos', `Bonus de tiempo: ${segundos} s`]}
+        reglas={[`${n} parejas`, tactil ? 'Toca dos cartas para voltearlas' : 'Flechas para moverte · Enter o espacio voltea', 'Con menos intentos sacas mejor nota']}
         onJugar={() => setFase('juego')}
       />
     );
@@ -174,28 +169,39 @@ export default function Memory({ actividad, onComplete }) {
       <FinJuego
         aciertos={aciertos}
         total={n}
-        puntos={puntos}
         mensaje={movimientos <= n ? '¡Memoria perfecta!' : `¡Lo lograste en ${movimientos} intentos!`}
         onRepetir={reiniciar}
-        onContinuar={() => onComplete({ aciertos, total: n, detalle: { movimientos, puntos, mejorRacha, bonusTiempo } })}
+        onContinuar={() => onComplete({ aciertos, total: n, detalle: { movimientos } })}
       />
     );
 
   return (
     <div className="tarjeta mem">
-      <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} combo={racha} tiempo={fraccion} progreso={`${encontradas.length}/${n} parejas`} />
-      <p className="-mt-2 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold text-suave">
-        <span className="tabular-nums">Intentos: {movimientos}</span>
-        <span>{fr > 0 ? `Bonus de tiempo: ${Math.ceil(fr * segundos)} s` : 'Sin bonus de tiempo'}</span>
-      </p>
+      <style>{CSS_ESTANDAR}</style>
+      <style>{ESTILOS}</style>
+      <div className="mem-cab">
+        <FilaEstandar hechas={encontradas.length} total={n} etiqueta={`${encontradas.length} de ${n} parejas`}>
+          <span role="status" aria-live="polite" className="mem-estado">
+            {aviso}
+          </span>
+          <span className="mem-intentos">Intentos {movimientos}</span>
+          <div className="std-pregunta mem-consigna">
+            <BotonEscuchar texto={CONSIGNA} etiqueta="Escuchar la consigna" className="std-oir" />
+            <h2>{CONSIGNA}</h2>
+          </div>
+        </FilaEstandar>
+      </div>
 
-      <div className="escenario [--max:40rem] [--reservado:15rem]" style={{ '--ratio': ((columnas * 4) / (filas * 3)).toFixed(3) }}>
-        <div className="grid gap-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${columnas}, minmax(0, 1fr))` }} role="group" aria-label="Tablero de cartas">
+      <div ref={tablero} className="mem-tablero">
+        <div
+          className="mem-rejilla"
+          style={{ gridTemplateColumns: `repeat(${columnas}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${Math.ceil(total / columnas)}, minmax(0, 1fr))`, gap: hueco }}
+          role="group"
+          aria-label="Tablero de cartas"
+        >
           {cartas.map((c, k) => {
             const hecha = encontradas.includes(c.par);
             const visible = abiertas.includes(c.id) || hecha;
-            const corto = [...c.texto].length <= 3;
             return (
               <button
                 key={`${partida}-${c.id}`}
@@ -205,76 +211,71 @@ export default function Memory({ actividad, onComplete }) {
                 onKeyDown={(e) => mover(e, k)}
                 aria-label={visible ? `${c.texto}${hecha ? ' (pareja encontrada)' : ''}` : `Carta ${k + 1} boca abajo`}
                 aria-disabled={hecha || undefined}
-                className="mem-carta relative aspect-[4/3] min-h-12 w-full rounded-2xl"
-                style={{ animationDelay: `${k * 35}ms` }}
+                className="mem-carta"
               >
                 <span className={`mem-envoltura ${fallo.includes(c.id) ? 'mem-tiembla' : ''}`}>
                   <span className={`mem-interior ${visible ? 'mem-volteada' : ''}`}>
-                    <span className="mem-cara mem-dorso" aria-hidden="true">
-                      <span className="text-3xl font-black text-[#ffffff]/90 sm:text-4xl">?</span>
-                    </span>
-                    <span
-                      className={`mem-cara mem-frente border-2 border-b-4 p-1 text-center font-extrabold break-words ${hecha ? 'mem-hecha border-emerald-500 bg-emerald-50 text-emerald-900' : 'border-violet-300 bg-white'} ${
-                        corto ? 'text-3xl sm:text-5xl' : 'text-sm leading-tight sm:text-lg'
-                      }`}
-                      aria-hidden="true"
-                    >
-                      {c.texto}
+                    <span className="mem-cara mem-dorso" aria-hidden="true" />
+                    <span className={`mem-cara mem-frente ${hecha ? 'mem-hecha' : ''}`} style={{ fontSize: tamanoLetra(c.texto, anchoCarta, altoCarta) }} aria-hidden="true">
+                      <span className="mem-texto">{c.texto}</span>
                       {hecha && (
-                        <span className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-[#047857] text-[#ffffff]">
-                          <Check className="size-3.5" strokeWidth={3} />
+                        <span className="mem-ok">
+                          <Check className="size-3.5" strokeWidth={3.5} />
                         </span>
                       )}
                     </span>
                   </span>
                 </span>
-                {chispa && chispa.par === c.par && c.lado === 1 && <Chispas key={chispa.id} x="50%" y="30%" color="#8b5cf6" texto={chispa.texto} />}
               </button>
             );
           })}
         </div>
       </div>
-
-      <p role="status" aria-live="polite" className="mt-3 min-h-6 text-center font-extrabold text-suave">
-        {aviso}
-      </p>
-      <p className="mt-1 flex items-center justify-center gap-1.5 text-xs font-bold text-suave">
-        {tactil ? (
-          <>
-            <MousePointerClick className="size-4" aria-hidden="true" /> Toca dos cartas para voltearlas
-          </>
-        ) : (
-          <>
-            <Keyboard className="size-4" aria-hidden="true" /> Flechas para moverte · Enter o espacio para voltear
-          </>
-        )}
-      </p>
-
-      <style>{ESTILOS}</style>
     </div>
   );
 }
 
+// Memoria: tablero a pantalla completa. Dorso liso con el azul de la plataforma, frente blanco y parejas halladas en verde. Sin etiquetas de
+// teclas ni textos de ayuda: las instrucciones viven en la portada o en la franja «Cómo se responde» de la plataforma.
 const ESTILOS = `
-.mem-carta { animation: mem-reparte .4s cubic-bezier(.34, 1.56, .64, 1) backwards }
-.mem-carta:focus-visible { outline: 3px solid #7c3aed; outline-offset: 3px }
-.mem-envoltura { position: absolute; inset: 0; perspective: 900px }
-.mem-interior { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .42s cubic-bezier(.4, .2, .2, 1) }
-.mem-volteada { transform: rotateY(180deg) }
-.mem-cara { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 1rem; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden }
-.mem-frente { transform: rotateY(180deg) }
-.mem-dorso {
-  background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / .22) 0 12%, transparent 13%), linear-gradient(135deg, #6d28d9, #4338ca);
-  box-shadow: inset 0 -5px 0 rgb(0 0 0 / .25);
-}
-.mem-carta:not([aria-disabled]):hover .mem-interior:not(.mem-volteada) { transform: translateY(-3px) rotate(-1deg) }
-.mem-hecha { animation: mem-pareja .5s ease-out }
-@keyframes mem-pareja { 0% { transform: rotateY(180deg) scale(1) } 45% { transform: rotateY(180deg) scale(1.1) } 100% { transform: rotateY(180deg) scale(1) } }
-@keyframes mem-tiembla { 0%, 100% { transform: translateX(0) } 25%, 75% { transform: translateX(-6px) } 50% { transform: translateX(6px) } }
-.mem-tiembla { animation: mem-tiembla .4s ease-in-out }
-@keyframes mem-reparte { from { opacity: 0; transform: translateY(-20px) scale(.8) rotate(-6deg) } to { opacity: 1; transform: none } }
+.tarjeta.mem, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.mem { display: flex; flex-direction: column; gap: .5rem; padding: clamp(.4rem, 1.6vmin, .75rem); --std-color: #0e7490; background: #ecfeff !important; border: 0 !important; box-shadow: none; overflow: hidden; max-width: none; }
+:root.oscuro .tarjeta.mem, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.mem { background: #12202a !important; }
+.modo-juego > .tarjeta.mem { --alto-juego: calc(100dvh - 7.5rem); height: var(--alto-juego); min-height: 0; }
+.ajuste-caja > .modo-juego > .tarjeta.mem { --alto-juego: 100%; }
+.mem-cab { flex: none; }
+.mem-cab .std-fila { flex-wrap: wrap; row-gap: .4rem; }
+.mem-consigna { order: 5; flex: 1 1 100%; }
+.mem-consigna h2 { font-size: clamp(1rem, 3.2vmin, 1.35rem); text-wrap: auto; }
+.mem-intentos { flex: none; font-weight: 800; font-size: .9rem; color: var(--color-suave); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mem-estado { flex: 1; min-width: 0; text-align: center; font-weight: 800; font-size: 1rem; color: #0e7490; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root.oscuro .mem-estado { color: #67e8f9; }
+.mem-tablero { flex: 1 1 0; min-height: 10rem; min-width: 0; }
+.mem-rejilla { display: grid; width: 100%; height: 100%; }
+.mem-carta { position: relative; display: block; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; border-radius: 1rem; cursor: pointer; container-type: size; -webkit-tap-highlight-color: transparent; }
+.mem-carta:focus-visible { outline: 3px solid #0e7490; outline-offset: 3px; }
+.mem-envoltura { position: absolute; inset: 0; perspective: 900px; }
+.mem-interior { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .3s ease; }
+.mem-volteada { transform: rotateY(180deg); }
+.mem-cara { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 1rem; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.mem-frente { transform: rotateY(180deg); background: #fff; border: 3px solid #a5f3fc; color: #1e293b; text-align: center; font-weight: 800; line-height: 1.15; padding: 4%; }
+:root.oscuro .mem-frente { background: #23262b; border-color: #34405c; color: #f1f5f9; }
+.mem-texto { overflow-wrap: anywhere; }
+.mem-frente.mem-hecha { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+:root.oscuro .mem-frente.mem-hecha { background: #0b2a20; border-color: #059669; color: #a7f3d0; }
+.mem-ok { position: absolute; top: 6%; right: 6%; display: grid; place-items: center; width: clamp(1.1rem, 16cqmin, 1.7rem); aspect-ratio: 1; border-radius: 999px; background: #047857; color: #fff; }
+.mem-dorso { background: #0e7490; box-shadow: inset 0 0 0 3px rgb(255 255 255 / .28); }
+.mem-dorso::after { content: '?'; color: #fff; font-weight: 900; font-size: clamp(1.25rem, 38cqmin, 3.5rem); line-height: 1; opacity: .92; }
+.mem-carta:nth-child(5n+2) .mem-dorso { background: #be185d; }
+.mem-carta:nth-child(5n+3) .mem-dorso { background: #b45309; }
+.mem-carta:nth-child(5n+4) .mem-dorso { background: #6d28d9; }
+.mem-carta:nth-child(5n+5) .mem-dorso { background: #15803d; }
+.mem-carta:not([aria-disabled]):active .mem-interior:not(.mem-volteada) { transform: scale(.97); }
+@keyframes mem-tiembla { 0%, 100% { transform: translateX(0); } 25%, 75% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
+.mem-tiembla { animation: mem-tiembla .35s ease-in-out; }
+.mem-tiembla .mem-frente { border-color: #e11d48; background: #fff1f2; color: #881337; }
+@media (orientation: landscape) and (max-height: 520px) { .mem-consigna { order: 1; flex: 1 1 0; } .tarjeta.mem { padding: .4rem .6rem; gap: .3rem; } .mem-carta, .mem-cara { border-radius: .8rem; } .mem-tablero { min-height: 6rem; } }
 @media (prefers-reduced-motion: reduce) {
-  .mem-carta, .mem-hecha, .mem-tiembla { animation: none }
-  .mem-interior { transition: none }
+  .mem-tiembla { animation: none; }
+  .mem-interior { transition: none; }
 }
 `;

@@ -75,4 +75,3 @@ export function probarLetra(palabra, usadas, letra) {
 }
 
 export const explicacionRonda = (ronda) => `La palabra era «${ronda.palabra}» (${ronda.pista.toLowerCase()}).`;
-export const pistaRonda = () => '';

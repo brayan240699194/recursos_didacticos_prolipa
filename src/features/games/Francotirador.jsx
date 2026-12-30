@@ -1,25 +1,28 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Crosshair, Flame, Keyboard } from 'lucide-react';
+import { Crosshair } from 'lucide-react';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
-import Confetti from '../../ui/componentes/Confetti.jsx';
+import { CSS_ESTANDAR, ProgresoSeg, VidasCorazones } from './Estandar.jsx';
 import { sonar, vibrar } from '../../ui/sonido.js';
-import { Chispas, FinJuego, InicioJuego, Marcador, useCuentaRegresiva } from './comun.jsx';
+import { FinJuego, InicioJuego } from './comun.jsx';
 import { PALETAS, cssMarcoInfantil } from './marcoInfantil.js';
-import { puntosAcierto } from '../../dominio/camara/puntuacion.js';
+import useAreaJuego, { iniciarBucle } from './useAreaJuego.js';
+import { ajustarEtiqueta } from '../../dominio/juegos/etiquetas.js';
+import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
+import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 import {
   ALTO_DIANA,
   ANCHO_DIANA,
-  MUNDO,
-  MUNDO_VERTICAL,
   RADIO_MIRA,
   SEGUNDOS_FRANCO,
-  VIDAS_FRANCO,
   ZOOM_MIRA,
   dianaBajo,
+  fuerzaVaiven,
   impacto,
   moverMira,
+  mundoFranco,
   planDianas,
   posicionDiana,
+  resaltarCorrecta,
   rondasFrancotirador,
   vaivenMira,
 } from '../../dominio/juegos/francotiradorLogica.js';
@@ -28,17 +31,22 @@ import {
 // Un campo de tiro de práctica con carteles de madera que llevan las respuestas: se deslizan por rieles o
 // asoman detrás de cajas. Una mira con lente de aumento (la escena se ve 1,8× dentro del círculo) se mueve con
 // el dedo, el mouse o el teclado y tiene un leve vaivén («respiración»). El lanzador dispara bolas de pintura.
-// Correcta: el cartel se rompe, puntos (rapidez y racha) y sigue la ronda. Incorrecta: una vida menos y el cartel
-// cae. Al aire: nada, solo «fallaste». 3 vidas, 20 s por ronda.
-// Controles: dedo (la mira queda un poco arriba del dedo; dispara al soltar), mouse (apunta y clic),
-// teclado (flechas o WASD apuntan; Espacio o Enter disparan).
+// Correcta: el cartel se rompe y sigue la ronda. Incorrecta: una vida menos y el cartel cae. Al aire: nada, solo
+// una marca que se desvanece. 3 vidas, 20 s por ronda: el tiempo es un anillo alrededor de la lente.
+// Ayudas suaves: al pasar la mira sobre un cartel se resalta con un anillo y el vaivén baja; tras dos fallos en la pregunta
+// el vaivén baja más y la respuesta correcta se resalta con un pulso de luz (sin texto).
+// Diseño «full page»: franja delgada arriba (avance con marcas, pregunta, vidas) y el campo ocupa todo el resto. El campo se adapta a
+// la proporción del área libre (`mundoFranco`) y el decorado se dibuja más allá de él, sin bandas vacías. La instrucción y los
+// controles viven en la franja de ayuda de la plataforma (`InicioJuego` los publica con sus reglas).
 //
 // { tipo: "francotirador", titulo, instruccion?, rondas: [{ pregunta, opciones: [2..4], correcta, explicacion? }] }
 
 const COLOR = '#65a30d';
-const PAUSA_MS = 1400;
+const PAUSA_MS = 1200;
 const ARRIBA_DEL_DEDO = 58; // unidades del mundo: la mira queda sobre el dedo, no debajo
 const VEL_TECLADO = 240; // unidades del mundo por segundo
+const EXTRA = 1400; // lo que se extiende el decorado más allá del campo
+const R_TIEMPO = RADIO_MIRA + 9; // radio del anillo del tiempo, alrededor de la lente
 const PINTURAS = ['#ef4444', '#3b82f6', '#a855f7', '#f97316', '#ec4899', '#14b8a6'];
 
 const ESTILOS = `
@@ -46,45 +54,46 @@ const ESTILOS = `
 .ft-rota { animation: ft-rota .5s ease-in forwards; transform-box: fill-box; transform-origin: center }
 @keyframes ft-mancha { 0% { transform: scale(.2); opacity: .95 } 25% { transform: scale(1.1) } 70% { opacity: .9 } 100% { transform: scale(1); opacity: 0 } }
 .ft-mancha { animation: ft-mancha 1.6s ease-out forwards; transform-box: fill-box; transform-origin: center }
-@keyframes ft-fallo { 0% { opacity: 0; transform: translateY(4px) } 20% { opacity: 1; transform: none } 80% { opacity: 1 } 100% { opacity: 0 } }
-.ft-fallo { animation: ft-fallo .9s ease-out forwards }
+@keyframes ft-fallo { 0% { opacity: 0; transform: scale(.6) } 20% { opacity: 1; transform: none } 80% { opacity: 1 } 100% { opacity: 0 } }
+.ft-fallo { animation: ft-fallo .9s ease-out forwards; transform-box: fill-box; transform-origin: center }
 @keyframes ft-retro { 0% { transform: translateY(0) } 30% { transform: translateY(10px) } 100% { transform: translateY(0) } }
 .ft-retro { animation: ft-retro .22s ease-out }
-@media (prefers-reduced-motion: reduce) { .ft-rota, .ft-mancha, .ft-fallo, .ft-retro { animation-duration: .01s } }
-`;
-
-/** Parte el texto en 1 o 2 líneas que quepan en el cartel. */
-function lineasDe(texto) {
-  const t = String(texto).trim();
-  if (t.length <= 13) return [t];
-  const palabras = t.split(/\s+/);
-  let a = '';
-  let k = 0;
-  while (k < palabras.length && (a + ' ' + palabras[k]).trim().length <= Math.max(13, Math.ceil(t.length / 2))) a = (a + ' ' + palabras[k++]).trim();
-  if (!a) a = palabras[k++] || '';
-  let b = palabras.slice(k).join(' ');
-  if (b.length > 17) b = `${b.slice(0, 16)}…`;
-  return b ? [a.length > 17 ? `${a.slice(0, 16)}…` : a, b] : [a];
+@keyframes ft-pulso { from { opacity: .3; transform: scale(1) } to { opacity: 1; transform: scale(1.09) } }
+.ft-pulso { animation: ft-pulso .7s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center }
+@keyframes ft-aviso { from { opacity: 0; transform: translateY(-6px) scale(.96) } }
+.ft-aviso { animation: ft-aviso .25s ease-out }
+/* Tarjeta a pantalla completa: columna (franja delgada + campo), poco relleno, en cualquier tamaño. */
+.modo-juego > .tarjeta.ki-franco:has(> .esc-camara) { display: flex !important; flex-direction: column; padding: .4rem !important; gap: .4rem }
+.modo-juego > .tarjeta.ki-franco > .esc-camara { grid-column: auto; grid-row: auto }
+.ft-barra { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem }
+.ft-barra .ft-consigna { order: 3; flex: 1 1 100%; min-width: 0; margin: 0 }
+.modo-juego .tarjeta.ki-franco .ft-barra .ft-consigna h2 { font-size: clamp(.95rem, 4.2vw, 1.3rem) !important; line-height: 1.15 }
+.ft-prog { order: 1; display: flex }
+.ft-vidas { order: 2; margin-left: auto; display: flex }
+@media (min-width: 640px) {
+  .ft-barra .ft-consigna { order: 2; flex: 1 1 0 }
+  .ft-vidas { order: 3; margin-left: 0 }
+  .modo-juego .tarjeta.ki-franco .ft-barra .ft-consigna h2 { font-size: clamp(1rem, 2.6vh + .3rem, 1.5rem) !important }
 }
+.ft-campo { background: #bae6fd }
+.ft-aviso-caja { position: absolute; z-index: 10; left: 0; right: 0; top: .6rem; display: flex; justify-content: center; pointer-events: none; padding-inline: .6rem }
+.ft-aviso-caja > span { max-width: 36rem; border-radius: 999px; padding: .35rem .9rem; font-weight: 900; font-size: clamp(.95rem, 3.6vw, 1.15rem); line-height: 1.2; text-align: center; color: #fff; background: #047857; box-shadow: 0 8px 20px -10px #0f172a }
+@media (prefers-reduced-motion: reduce) { .ft-rota, .ft-mancha, .ft-fallo, .ft-retro, .ft-aviso { animation-duration: .01s } .ft-pulso { animation: none } }
+`;
 
 /** Cartel de madera con la respuesta, centrado en (0, 0). */
 function Cartel({ texto, uid }) {
-  const lineas = lineasDe(texto);
-  const largo = Math.max(...lineas.map((l) => l.length));
-  const tam = lineas.length > 1 ? 13 : largo > 10 ? 15 : 18;
+  const aj = useMemo(() => ajustarEtiqueta(texto, ANCHO_DIANA - 18, { altoMax: ALTO_DIANA - 12, max: 21, min: 9 }), [texto]);
+  const inter = aj.tam * 1.12;
   const x0 = -ANCHO_DIANA / 2;
   const y0 = -ALTO_DIANA / 2;
   return (
     <>
-      <rect x={x0} y={y0} width={ANCHO_DIANA} height={ALTO_DIANA} rx="8" fill={`url(#${uid}-madera)`} stroke="#78350f" strokeWidth="2.5" />
-      <rect x={x0 + 5} y={y0 + 5} width={ANCHO_DIANA - 10} height={ALTO_DIANA - 10} rx="5" fill="#fef3c7" />
-      {/* Diana pequeña a la izquierda */}
-      <circle cx={x0 + 19} cy="0" r="11" fill="#dc2626" />
-      <circle cx={x0 + 19} cy="0" r="7" fill="#ffffff" />
-      <circle cx={x0 + 19} cy="0" r="3.4" fill="#dc2626" />
-      <text x={x0 + 19 + (ANCHO_DIANA - 19) / 2 + 4} y={lineas.length > 1 ? -2 : 1} textAnchor="middle" dominantBaseline="central" fontSize={tam} fontWeight="900" fill="#451a03">
-        {lineas.map((l, k) => (
-          <tspan key={k} x={x0 + 19 + (ANCHO_DIANA - 19) / 2 + 4} dy={k === 0 ? (lineas.length > 1 ? -tam * 0.45 : 0) : tam * 1.05}>
+      <rect x={x0} y={y0} width={ANCHO_DIANA} height={ALTO_DIANA} rx="9" fill={`url(#${uid}-madera)`} stroke="#78350f" strokeWidth="2.5" />
+      <rect x={x0 + 5} y={y0 + 5} width={ANCHO_DIANA - 10} height={ALTO_DIANA - 10} rx="6" fill="#fef3c7" />
+      <text x="0" y={-((aj.lineas.length - 1) * inter) / 2} textAnchor="middle" dominantBaseline="central" fontSize={aj.tam} fontWeight="900" fill="#451a03">
+        {aj.lineas.map((l, k) => (
+          <tspan key={k} x="0" dy={k ? inter : 0}>
             {l}
           </tspan>
         ))}
@@ -94,9 +103,11 @@ function Cartel({ texto, uid }) {
 }
 
 export default function Francotirador({ actividad, onComplete }) {
+  const maxVidas = vidasJuego(actividad, 3); // configurable desde la plataforma (actividad.vidas)
   const [partida, setPartida] = useState(0);
   const [fase, setFase] = useState('inicio');
   const rondas = useMemo(() => rondasFrancotirador(actividad), [actividad, partida]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tactil = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
   if (!rondas.length) return <p className="tarjeta text-center font-bold">Esta actividad no tiene preguntas con respuestas para apuntar.</p>;
 
@@ -107,13 +118,18 @@ export default function Francotirador({ actividad, onComplete }) {
         titulo={actividad.titulo || 'Francotirador de respuestas'}
         instruccion={actividad.instruccion || 'Apunta al cartel con la respuesta correcta y dispara.'}
         color={COLOR}
-        reglas={[`${VIDAS_FRANCO} vidas`, 'Apunta y dispara', 'Rapidez = más puntos']}
+        reglas={[
+          `${maxVidas} vidas`,
+          `${SEGUNDOS_FRANCO} segundos por pregunta (el anillo de la mira)`,
+          tactil ? 'Apoya el dedo para apuntar y suéltalo para disparar' : 'Apunta con el ratón y haz clic · o flechas/WASD y Espacio',
+        ]}
         onJugar={() => setFase('juego')}
       />
     );
 
   return (
     <Partida
+      maxVidas={maxVidas}
       key={partida}
       rondas={rondas}
       onComplete={onComplete}
@@ -125,71 +141,80 @@ export default function Francotirador({ actividad, onComplete }) {
   );
 }
 
-function Partida({ rondas, onComplete, onRepetir }) {
+function Partida({ rondas, maxVidas, onComplete, onRepetir }) {
   const uid = useId().replace(/[^a-zA-Z0-9-]/g, '');
   const total = rondas.length;
-  // Celular en vertical: campo de tiro alto (más rieles a lo alto) para llenar la pantalla.
-  const [mundo] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px) and (orientation: portrait)').matches ? MUNDO_VERTICAL : MUNDO));
+  const { ref: areaRef, inicial } = useAreaJuego(true);
+  // El campo de tiro se elige una vez, según la proporción del área libre (la física no cambia a mitad de partida).
+  const mundo = useMemo(() => mundoFranco(inicial ? inicial.w / inicial.h : undefined), [inicial]);
   const W = mundo.ancho;
   const H = mundo.alto;
   const [i, setI] = useState(0);
   const [fin, setFin] = useState(false);
-  const [vidas, setVidas] = useState(VIDAS_FRANCO);
-  const [puntos, setPuntos] = useState(0);
+  const [vidas, setVidas] = useState(maxVidas);
   const [aciertos, setAciertos] = useState(0);
-  const [racha, setRacha] = useState(0);
-  const [mejorRacha, setMejorRacha] = useState(0);
-  const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal' | 'info', texto }
+  const [aviso, setAviso] = useState(null); // { tipo: 'ok' | 'mal', texto }: solo el de acierto se ve; el otro es para el lector de pantalla
   const [resuelta, setResuelta] = useState(false);
   const [rota, setRota] = useState(-1);
+  const [pista, setPista] = useState(-1); // cartel correcto resaltado con un pulso de luz (tras dos fallos o al acabar la ronda)
   const [caidas, setCaidas] = useState([]); // índices tumbados (para el lector de pantalla y el estilo)
   const [manchas, setManchas] = useState([]);
   const [fallo, setFallo] = useState(null);
-  const [chispa, setChispa] = useState(null);
-  const [confeti, setConfeti] = useState(0);
   const [disparos, setDisparos] = useState(0);
   const ronda = rondas[i];
   const plan = useMemo(() => planDianas(ronda.opciones.length, { mundo, nivel: i }), [ronda, mundo, i]);
 
   // Estado del bucle (refs: cambia en cada cuadro sin re-render).
   const est = useRef(null);
-  if (!est.current) est.current = { t0: performance.now(), mira: { x: W / 2, y: H * 0.45 }, objetivo: { x: W / 2, y: H * 0.45 }, efectiva: { x: W / 2, y: H * 0.45 }, teclas: new Set(), fuera: new Set(), caidas: {}, bloqueado: false, plan, ronda };
+  if (!est.current) est.current = { t0: performance.now(), mira: { x: W / 2, y: H * 0.45 }, objetivo: { x: W / 2, y: H * 0.45 }, efectiva: { x: W / 2, y: H * 0.45 }, teclas: new Set(), fuera: new Set(), caidas: {}, bloqueado: false, fallos: 0, fuerza: 1, sobre: -1, seguidas: 0, plan, ronda };
   est.current.plan = plan;
   est.current.ronda = ronda;
   const svg = useRef(null);
   const dianas = useRef([]);
+  const anillos = useRef([]);
   const mira = useRef(null);
   const lente = useRef(null);
   const zoom = useRef(null);
   const lanzador = useRef(null);
-  const fraccion = useRef(1);
+  const anilloTiempo = useRef(null);
+  const temporizadores = useRef([]);
   const quieto = useMemo(() => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
+  useEffect(() => () => temporizadores.current.forEach(clearTimeout), []);
 
-  // Nueva ronda: reloj de las dianas a cero y nada tumbado.
+  // Campo conocido: la mira parte del centro de ese campo.
+  useEffect(() => {
+    const e = est.current;
+    const c = { x: W / 2, y: H * 0.45 };
+    e.mira = { ...c };
+    e.objetivo = { ...c };
+  }, [W, H]);
+
+  // Nueva ronda: reloj de las dianas a cero, nada tumbado y sin fallos.
   useEffect(() => {
     const e = est.current;
     e.t0 = performance.now();
     e.fuera = new Set();
     e.caidas = {};
     e.bloqueado = false;
+    e.fallos = 0;
+    e.sobre = -1;
   }, [i]);
 
-  const tiempo = useCuentaRegresiva(SEGUNDOS_FRANCO, !fin && !resuelta, () => agotar(), i);
-  fraccion.current = tiempo ?? 1;
-
   const siguiente = (vidasRestantes, espera = PAUSA_MS) => {
-    setTimeout(() => {
-      setResuelta(false);
-      setAviso(null);
-      setRota(-1);
-      setCaidas([]);
-      setChispa(null);
-      if (vidasRestantes <= 0 || i + 1 >= total) setFin(true);
-      else setI((n) => n + 1);
-    }, espera);
+    temporizadores.current.push(
+      setTimeout(() => {
+        setResuelta(false);
+        setAviso(null);
+        setRota(-1);
+        setPista(-1);
+        setCaidas([]);
+        if (vidasRestantes <= 0 || i + 1 >= total) setFin(true);
+        else setI((n) => n + 1);
+      }, espera),
+    );
   };
 
-  const correctaDe = (r) => r.opciones.find((o) => o.correcta)?.texto ?? '';
+  const indiceCorrecta = (r) => r.opciones.findIndex((o) => o.correcta);
 
   // ---------- Disparo ----------
   const disparar = (indiceForzado = null) => {
@@ -198,115 +223,143 @@ function Partida({ rondas, onComplete, onRepetir }) {
     const ahora = performance.now();
     const t = (ahora - e.t0) / 1000;
     // Punto de impacto: la mira actual más la respiración (no el del último cuadro: con el mouse la mira acaba de saltar).
-    const vv = vaivenMira(ahora / 1000, quieto ? 0.3 : 1);
+    const vv = vaivenMira(ahora / 1000, e.fuerza);
     const p = { x: Math.max(0, Math.min(W, e.mira.x + vv.dx)), y: Math.max(0, Math.min(H, e.mira.y + vv.dy)) };
     e.efectiva = p;
     const idx = indiceForzado ?? dianaBajo(p.x, p.y, e.plan, t, e.fuera);
     const res = impacto(e.ronda, idx);
     setDisparos((n) => n + 1);
-    setManchas((m) => [...m.slice(-5), { id: Date.now() + Math.random(), x: p.x, y: p.y, color: PINTURAS[Math.floor(Math.random() * PINTURAS.length)] }]);
+    setManchas((m) => [...m.slice(-3), { id: Date.now() + Math.random(), x: p.x, y: p.y, color: PINTURAS[Math.floor(Math.random() * PINTURAS.length)] }]);
+    sonar('disparo');
     if (res === 'aire') {
       sonar('click');
+      e.fallos += 1;
+      if (resaltarCorrecta(e.fallos)) setPista(indiceCorrecta(e.ronda));
       setFallo({ id: Date.now(), x: p.x, y: p.y });
       return;
     }
-    const pos = posicionDiana(e.plan[idx], t);
     if (res === 'acierto') {
       e.bloqueado = true;
       e.fuera.add(idx);
-      const nuevaRacha = racha + 1;
-      const ganados = puntosAcierto({ base: 100, rapidez: fraccion.current, racha: nuevaRacha });
-      sonar(nuevaRacha >= 3 ? 'racha' : 'correcto');
+      e.seguidas = seguidasTras(e.seguidas, true);
+      sonar('correcto');
       vibrar([60, 40, 120]);
       setRota(idx);
+      setPista(-1);
       setResuelta(true);
       setAciertos((a) => a + 1);
-      setRacha(nuevaRacha);
-      setMejorRacha((m) => Math.max(m, nuevaRacha));
-      setPuntos((s) => s + ganados);
-      setChispa({ id: Date.now(), x: `${(pos.x / W) * 100}%`, y: `${(pos.y / H) * 100}%`, texto: '¡Bien!' });
-      const extra = e.ronda.explicacion ? ` ${e.ronda.explicacion}` : '';
-      setAviso({ tipo: 'ok', texto: `¡En el blanco!${extra}` });
-      if (nuevaRacha % 3 === 0 || i + 1 >= total) setConfeti((c) => c + 1);
+      const extra = e.ronda.explicacion ? ` · ${e.ronda.explicacion}` : '';
+      setAviso({ tipo: 'ok', texto: `${animoPorSeguidas(e.seguidas) || '¡Correcto!'}${extra}` });
       siguiente(vidas, extra ? PAUSA_MS + 1200 : PAUSA_MS);
       return;
     }
     // Incorrecta: el cartel cae y se pierde una vida.
     e.fuera.add(idx);
     e.caidas[idx] = t;
+    e.fallos += 1;
+    e.seguidas = 0;
     setCaidas((c) => [...c, idx]);
     const v = vidas - 1;
     sonar('incorrecto');
     vibrar([100, 50, 100]);
     setVidas(v);
-    setRacha(0);
     if (v <= 0) {
       e.bloqueado = true;
       setResuelta(true);
-      setAviso({ tipo: 'mal', texto: `«${e.ronda.opciones[idx].texto}» no era. La correcta es «${correctaDe(e.ronda)}».` });
+      setPista(indiceCorrecta(e.ronda));
+      setAviso({ tipo: 'mal', texto: 'Se acabaron las vidas.' });
       siguiente(0, PAUSA_MS + 900);
-    } else setAviso({ tipo: 'mal', texto: `«${e.ronda.opciones[idx].texto}» no es la respuesta. ¡Sigue apuntando!` });
+    } else {
+      if (resaltarCorrecta(e.fallos)) setPista(indiceCorrecta(e.ronda));
+      setAviso({ tipo: 'mal', texto: 'Esa no era la respuesta.' });
+    }
   };
   const dispararRef = useRef(disparar);
   dispararRef.current = disparar;
 
-  function agotar() {
+  const agotar = () => {
     const e = est.current;
     if (e.bloqueado || fin) return;
     e.bloqueado = true;
+    e.seguidas = 0;
     const v = vidas - 1;
     sonar('incorrecto');
     setVidas(v);
-    setRacha(0);
     setResuelta(true);
-    setAviso({ tipo: 'mal', texto: `¡Se acabó el tiempo! La correcta es «${correctaDe(e.ronda)}».` });
+    setPista(indiceCorrecta(e.ronda)); // se acabó el tiempo: la correcta se ve con un pulso de luz
+    setAviso({ tipo: 'mal', texto: 'Se acabó el tiempo.' });
     siguiente(v, PAUSA_MS + 900);
-  }
+  };
+  const agotarRef = useRef(agotar);
+  agotarRef.current = agotar;
 
-  // ---------- Bucle: dianas, mira, lente y lanzador ----------
+  // ---------- Bucle: dianas, mira, lente, lanzador y anillo de tiempo ----------
   useEffect(() => {
     if (fin) return undefined;
-    let raf;
     let antes = performance.now();
-    const cuadro = (ahora) => {
-      raf = requestAnimationFrame(cuadro);
-      const e = est.current;
-      const dt = Math.min(0.05, (ahora - antes) / 1000);
-      antes = ahora;
-      const t = (ahora - e.t0) / 1000;
-      // Teclado: mueve el objetivo.
-      const k = e.teclas;
-      const dx = (k.has('der') ? 1 : 0) - (k.has('izq') ? 1 : 0);
-      const dy = (k.has('aba') ? 1 : 0) - (k.has('arr') ? 1 : 0);
-      if (dx || dy) {
-        e.objetivo = { x: Math.max(0, Math.min(W, e.objetivo.x + dx * VEL_TECLADO * dt)), y: Math.max(0, Math.min(H, e.objetivo.y + dy * VEL_TECLADO * dt)) };
-      }
-      e.mira = moverMira(e.mira, e.objetivo, dt, mundo);
-      const v = vaivenMira(ahora / 1000, quieto ? 0.3 : 1);
-      const ex = Math.max(0, Math.min(W, e.mira.x + v.dx));
-      const ey = Math.max(0, Math.min(H, e.mira.y + v.dy));
-      e.efectiva = { x: ex, y: ey };
-      // Dianas
-      e.plan.forEach((d, n) => {
-        const el = dianas.current[n];
-        if (!el) return;
-        const p = posicionDiana(d, t, e.caidas[n] ?? null);
-        el.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.giro.toFixed(1)})`);
-      });
-      // Mira, lente (escena ampliada dentro del círculo) y lanzador apuntando a la mira
-      mira.current?.setAttribute('transform', `translate(${ex.toFixed(1)} ${ey.toFixed(1)})`);
-      if (lente.current) {
-        lente.current.setAttribute('cx', ex.toFixed(1));
-        lente.current.setAttribute('cy', ey.toFixed(1));
-      }
-      zoom.current?.setAttribute('transform', `translate(${ex.toFixed(1)} ${ey.toFixed(1)}) scale(${ZOOM_MIRA}) translate(${(-ex).toFixed(1)} ${(-ey).toFixed(1)})`);
-      if (lanzador.current) {
-        const ang = (Math.atan2(ey - (H + 6), ex - W / 2) * 180) / Math.PI + 90;
-        lanzador.current.setAttribute('transform', `translate(${W / 2} ${H + 6}) rotate(${Math.max(-70, Math.min(70, ang)).toFixed(1)})`);
-      }
-    };
-    raf = requestAnimationFrame(cuadro);
-    return () => cancelAnimationFrame(raf);
+    return iniciarBucle(
+      (ahora) => {
+        const e = est.current;
+        const dt = Math.min(0.05, (ahora - antes) / 1000);
+        antes = ahora;
+        const t = (ahora - e.t0) / 1000;
+        // Tiempo de la ronda (sin re-render: el anillo se mueve directo y se avisa al agotarse).
+        if (!e.bloqueado) {
+          const resto = Math.max(0, 1 - t / SEGUNDOS_FRANCO);
+          const anillo = anilloTiempo.current;
+          if (anillo) {
+            anillo.setAttribute('stroke-dashoffset', ((1 - resto) * 100).toFixed(1));
+            anillo.setAttribute('stroke', resto < 0.25 ? '#ef4444' : '#a3e635');
+          }
+          if (resto <= 0) agotarRef.current();
+        }
+        // Teclado: mueve el objetivo.
+        const k = e.teclas;
+        const dx = (k.has('der') ? 1 : 0) - (k.has('izq') ? 1 : 0);
+        const dy = (k.has('aba') ? 1 : 0) - (k.has('arr') ? 1 : 0);
+        if (dx || dy) {
+          e.objetivo = { x: Math.max(0, Math.min(W, e.objetivo.x + dx * VEL_TECLADO * dt)), y: Math.max(0, Math.min(H, e.objetivo.y + dy * VEL_TECLADO * dt)) };
+        }
+        e.mira = moverMira(e.mira, e.objetivo, dt, mundo);
+        // Asistencia: sobre un cartel la mira se calma y el cartel se resalta con un anillo.
+        const sobre = e.bloqueado ? -1 : dianaBajo(e.mira.x, e.mira.y, e.plan, t, e.fuera);
+        if (sobre !== e.sobre) {
+          if (e.sobre >= 0) anillos.current[e.sobre]?.setAttribute('opacity', '0');
+          if (sobre >= 0) anillos.current[sobre]?.setAttribute('opacity', '1');
+          e.sobre = sobre;
+        }
+        const objetivoVaiven = fuerzaVaiven({ sobreCartel: sobre >= 0, fallos: e.fallos, quieto });
+        e.fuerza += (objetivoVaiven - e.fuerza) * (1 - Math.exp(-dt * 8));
+        const v = vaivenMira(ahora / 1000, e.fuerza);
+        const ex = Math.max(0, Math.min(W, e.mira.x + v.dx));
+        const ey = Math.max(0, Math.min(H, e.mira.y + v.dy));
+        e.efectiva = { x: ex, y: ey };
+        // Dianas
+        e.plan.forEach((d, n) => {
+          const el = dianas.current[n];
+          if (!el) return;
+          const p = posicionDiana(d, t, e.caidas[n] ?? null);
+          el.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.giro.toFixed(1)})`);
+        });
+        // Mira, lente (escena ampliada dentro del círculo) y lanzador apuntando a la mira
+        mira.current?.setAttribute('transform', `translate(${ex.toFixed(1)} ${ey.toFixed(1)})`);
+        if (lente.current) {
+          lente.current.setAttribute('cx', ex.toFixed(1));
+          lente.current.setAttribute('cy', ey.toFixed(1));
+        }
+        zoom.current?.setAttribute('transform', `translate(${ex.toFixed(1)} ${ey.toFixed(1)}) scale(${ZOOM_MIRA}) translate(${(-ex).toFixed(1)} ${(-ey).toFixed(1)})`);
+        if (lanzador.current) {
+          const ang = (Math.atan2(ey - (H + 6), ex - W / 2) * 180) / Math.PI + 90;
+          lanzador.current.setAttribute('transform', `translate(${W / 2} ${H + 6}) rotate(${Math.max(-70, Math.min(70, ang)).toFixed(1)})`);
+        }
+        return true;
+      },
+      (msOculto) => {
+        // La pestaña estuvo oculta: el reloj de la ronda no corre mientras tanto.
+        antes = performance.now();
+        est.current.t0 += msOculto;
+      },
+    );
   }, [fin, W, H, mundo, quieto]);
 
   // ---------- Teclado ----------
@@ -353,163 +406,207 @@ function Partida({ rondas, onComplete, onRepetir }) {
   };
   const presionado = useRef(false);
 
+  // Decorado fijo (cielo, colinas, suelo): no cambia durante la partida → se memoriza para no rehacerlo con cada aviso.
+  const decorado = useMemo(
+    () => (
+      <>
+        <rect x={-EXTRA} y={-EXTRA} width={W + EXTRA * 2} height={H + EXTRA} fill={`url(#${uid}-cielo)`} />
+        <path d={`M${-EXTRA} ${H * 0.46} Q ${-EXTRA / 2} ${H * 0.3} 0 ${H * 0.4} Q ${W * 0.25} ${H * 0.28} ${W * 0.5} ${H * 0.4} T ${W} ${H * 0.36} Q ${W + EXTRA / 2} ${H * 0.28} ${W + EXTRA} ${H * 0.4} V ${H} H ${-EXTRA} Z`} fill="#bef264" opacity=".75" />
+        <path d={`M${-EXTRA} ${H * 0.62} Q ${W * 0.2} ${H * 0.5} ${W * 0.55} ${H * 0.6} T ${W + EXTRA} ${H * 0.56} V ${H} H ${-EXTRA} Z`} fill="#84cc16" opacity=".6" />
+        <rect x={-EXTRA} y={H - 34} width={W + EXTRA * 2} height="40" fill="#4d7c0f" />
+        <rect x={-EXTRA} y={H - 34} width={W + EXTRA * 2} height="5" fill="#65a30d" />
+        {/* Rieles finos de madera (uno por cartel que se desliza), con un poste en cada extremo */}
+        {plan.map((d, n) =>
+          d.tipo === 'riel' ? (
+            <g key={`r${n}`} fill="#78350f" opacity=".6">
+              <rect x="0" y={d.y + ALTO_DIANA / 2 + 2} width={W} height="4" rx="2" />
+              <rect x="2" y={d.y + ALTO_DIANA / 2 + 2} width="5" height={H - d.y - ALTO_DIANA / 2 - 2} opacity=".6" />
+              <rect x={W - 7} y={d.y + ALTO_DIANA / 2 + 2} width="5" height={H - d.y - ALTO_DIANA / 2 - 2} opacity=".6" />
+            </g>
+          ) : null,
+        )}
+      </>
+    ),
+    [uid, W, H, plan],
+  );
+
   if (fin)
     return (
       <FinJuego
         aciertos={aciertos}
         total={total}
-        puntos={puntos}
-        mensaje={vidas <= 0 ? '¡Se acabaron las vidas!' : `¡Buena puntería!${mejorRacha > 1 ? ` Mejor racha: ${mejorRacha} seguidas.` : ''}`}
+        mensaje={vidas <= 0 ? 'Se acabaron las vidas.' : 'Buena puntería.'}
         onRepetir={onRepetir}
-        onContinuar={() => onComplete({ aciertos, total, detalle: { puntos, mejorRacha, vidas, disparos } })}
+        onContinuar={() => onComplete({ aciertos, total, detalle: { vidas, disparos } })}
       />
     );
 
-  const mensaje = aviso?.texto || 'Apunta al cartel con la respuesta correcta y dispara.';
   const fondoId = `${uid}-escena`;
 
   return (
     <div className="tarjeta overflow-hidden ki-franco">
+      <style>{CSS_ESTANDAR}</style>
       <style>{cssMarcoInfantil('ki-franco', PALETAS.indigo)}</style>
       <style>{ESTILOS}</style>
-      <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={vidas} combo={racha} tiempo={tiempo} progreso={`${i + 1}/${total}`} />
 
-      <div className="ki-consigna mb-2 flex items-center gap-2">
-        <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" />
-        <h2 className="flex-1 text-center text-xl leading-snug font-black text-lime-950 sm:text-2xl">{ronda.pregunta}</h2>
-        {racha > 1 && (
-          <span key={racha} className="chip animate-pop shrink-0 bg-orange-100 text-orange-800">
-            <Flame className="size-4" aria-hidden="true" /> {racha}
-          </span>
-        )}
+      <div className="ft-barra" style={{ '--std-color': '#4f46e5' }}>
+        <span className="ft-prog">
+          <ProgresoSeg hechas={i} total={total} etiqueta={`Pregunta ${i + 1} de ${total}`} />
+        </span>
+        <div className="std-pregunta ft-consigna">
+          <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar la pregunta" className="std-oir" />
+          <h2>{ronda.pregunta}</h2>
+        </div>
+        <span className="ft-vidas">
+          <VidasCorazones vidas={vidas} maxVidas={maxVidas} />
+        </span>
       </div>
 
-      <div className="escenario relative [--reservado:13rem]" style={{ '--ratio': (W / H).toFixed(3) }}>
-        <svg
-          ref={svg}
-          viewBox={`0 0 ${W} ${H}`}
-          className="block size-full cursor-none touch-none rounded-3xl shadow-inner ring-4 ring-[#365314]/30 select-none"
-          role="img"
-          aria-label={`Campo de tiro. Carteles: ${ronda.opciones.map((o) => o.texto).join(', ')}.`}
-          onPointerDown={(ev) => {
-            presionado.current = true;
-            ev.currentTarget.setPointerCapture?.(ev.pointerId);
-            apuntar(ev, ev.pointerType !== 'mouse');
-          }}
-          onPointerMove={(ev) => {
-            if (ev.pointerType === 'mouse' || presionado.current) apuntar(ev);
-          }}
-          onPointerUp={(ev) => {
-            if (!presionado.current) return;
-            presionado.current = false;
-            if (ev.pointerType === 'mouse') {
-              // Con el mouse se dispara justo donde está la flecha (más la respiración).
-              const q = aMundo(ev);
-              if (q) est.current.mira = { x: q.x, y: q.y };
-            }
-            dispararRef.current();
-          }}
-          onPointerCancel={() => {
-            presionado.current = false;
-          }}
-          onContextMenu={(ev) => ev.preventDefault()}
-        >
-          <defs>
-            <linearGradient id={`${uid}-cielo`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#7dd3fc" />
-              <stop offset="1" stopColor="#e0f2fe" />
-            </linearGradient>
-            <linearGradient id={`${uid}-madera`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#d97706" />
-              <stop offset="1" stopColor="#92400e" />
-            </linearGradient>
-            <clipPath id={`${uid}-lente`}>
-              <circle ref={lente} cx={W / 2} cy={H * 0.45} r={RADIO_MIRA} />
-            </clipPath>
-          </defs>
+      <div className="esc-camara">
+        <div className="esc-area" ref={areaRef}>
+          <div className="escenario ft-campo relative touch-none overflow-hidden rounded-3xl select-none" style={{ width: '100cqw', height: '100cqh', aspectRatio: 'auto' }}>
+            <svg
+              ref={svg}
+              viewBox={`0 0 ${W} ${H}`}
+              preserveAspectRatio="xMidYMax meet"
+              className="block size-full cursor-none touch-none select-none"
+              role="img"
+              aria-label={`Campo de tiro. Carteles: ${ronda.opciones.map((o) => o.texto).join(', ')}.`}
+              onPointerDown={(ev) => {
+                presionado.current = true;
+                ev.currentTarget.setPointerCapture?.(ev.pointerId);
+                apuntar(ev, ev.pointerType !== 'mouse');
+              }}
+              onPointerMove={(ev) => {
+                if (ev.pointerType === 'mouse' || presionado.current) apuntar(ev);
+              }}
+              onPointerUp={(ev) => {
+                if (!presionado.current) return;
+                presionado.current = false;
+                if (ev.pointerType === 'mouse') {
+                  // Con el mouse se dispara justo donde está la flecha (más la respiración).
+                  const q = aMundo(ev);
+                  if (q) est.current.mira = { x: Math.max(0, Math.min(W, q.x)), y: Math.max(0, Math.min(H, q.y)) };
+                }
+                dispararRef.current();
+              }}
+              onPointerCancel={() => {
+                presionado.current = false;
+              }}
+              onContextMenu={(ev) => ev.preventDefault()}
+            >
+              <defs>
+                <linearGradient id={`${uid}-cielo`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={H}>
+                  <stop offset="0" stopColor="#7dd3fc" />
+                  <stop offset="1" stopColor="#e0f2fe" />
+                </linearGradient>
+                <linearGradient id={`${uid}-madera`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#d97706" />
+                  <stop offset="1" stopColor="#92400e" />
+                </linearGradient>
+                <clipPath id={`${uid}-lente`}>
+                  <circle ref={lente} cx={W / 2} cy={H * 0.45} r={RADIO_MIRA} />
+                </clipPath>
+              </defs>
 
-          {/* Escena (se dibuja una vez y la lente la reutiliza ampliada con <use>) */}
-          <g id={fondoId}>
-            <rect width={W} height={H} fill={`url(#${uid}-cielo)`} />
-            <circle cx={W - 48} cy="40" r="20" fill="#fde047" />
-            <path d={`M0 ${H * 0.42} Q ${W * 0.25} ${H * 0.3} ${W * 0.5} ${H * 0.4} T ${W} ${H * 0.36} V ${H} H 0 Z`} fill="#a3e635" opacity=".55" />
-            <rect y={H - 34} width={W} height="34" fill="#4d7c0f" />
-            <rect y={H - 34} width={W} height="5" fill="#65a30d" />
-            {/* Rieles de madera (uno por cartel que se desliza) */}
-            {plan.map((d, n) =>
-              d.tipo === 'riel' ? (
-                <g key={`r${n}`}>
-                  <rect x="4" y={d.y + ALTO_DIANA / 2 + 2} width={W - 8} height="6" rx="3" fill="#78350f" opacity=".75" />
-                  <rect x="6" y={d.y + ALTO_DIANA / 2 + 2} width="6" height={H - d.y - ALTO_DIANA / 2 - 2} fill="#78350f" opacity=".35" />
-                  <rect x={W - 12} y={d.y + ALTO_DIANA / 2 + 2} width="6" height={H - d.y - ALTO_DIANA / 2 - 2} fill="#78350f" opacity=".35" />
-                </g>
-              ) : null,
-            )}
-            {/* Manchas de pintura de los disparos */}
-            {manchas.map((m) => (
-              <g key={m.id} className="ft-mancha" aria-hidden="true">
-                <circle cx={m.x} cy={m.y} r="7" fill={m.color} />
-                <circle cx={m.x + 7} cy={m.y - 4} r="2.6" fill={m.color} />
-                <circle cx={m.x - 6} cy={m.y + 5} r="2.2" fill={m.color} />
+              {/* Escena (se dibuja una vez y la lente la reutiliza ampliada con <use>) */}
+              <g id={fondoId}>
+                {decorado}
+                {/* Manchas de pintura de los disparos */}
+                {manchas.map((m) => (
+                  <g key={m.id} className="ft-mancha" aria-hidden="true">
+                    <circle cx={m.x} cy={m.y} r="7" fill={m.color} />
+                    <circle cx={m.x + 7} cy={m.y - 4} r="2.6" fill={m.color} />
+                    <circle cx={m.x - 6} cy={m.y + 5} r="2.2" fill={m.color} />
+                  </g>
+                ))}
+                {/* Carteles con las respuestas */}
+                {ronda.opciones.map((o, n) => (
+                  <g
+                    key={`${i}-${n}`}
+                    ref={(el) => {
+                      dianas.current[n] = el;
+                    }}
+                    transform={`translate(${plan[n].x} ${plan[n].y})`}
+                  >
+                    <g className={rota === n ? 'ft-rota' : undefined} opacity={caidas.includes(n) ? 0.75 : 1}>
+                      <Cartel texto={o.texto} uid={uid} />
+                    </g>
+                    {/* Anillo de puntería: aparece cuando la mira está sobre este cartel */}
+                    <g
+                      ref={(el) => {
+                        anillos.current[n] = el;
+                      }}
+                      opacity="0"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <rect x={-ANCHO_DIANA / 2 - 6} y={-ALTO_DIANA / 2 - 6} width={ANCHO_DIANA + 12} height={ALTO_DIANA + 12} rx="14" stroke="#0f172a" strokeWidth="7" opacity=".5" />
+                      <rect x={-ANCHO_DIANA / 2 - 6} y={-ALTO_DIANA / 2 - 6} width={ANCHO_DIANA + 12} height={ALTO_DIANA + 12} rx="14" stroke="#ffffff" strokeWidth="3.5" />
+                    </g>
+                    {/* Pulso de luz sobre la respuesta correcta (tras el segundo fallo o al acabar la ronda) */}
+                    {pista === n && (
+                      <rect className="ft-pulso" x={-ANCHO_DIANA / 2 - 7} y={-ALTO_DIANA / 2 - 7} width={ANCHO_DIANA + 14} height={ALTO_DIANA + 14} rx="15" fill="#fde047" fillOpacity=".3" stroke="#facc15" strokeWidth="5" aria-hidden="true" />
+                    )}
+                  </g>
+                ))}
+                {/* Cajas delante de los carteles que asoman */}
+                {plan.map((d, n) =>
+                  d.tipo === 'asoma' ? (
+                    <g key={`c${n}`}>
+                      <rect x={d.x - ANCHO_DIANA / 2 - 8} y={d.y + ALTO_DIANA / 2} width={ANCHO_DIANA + 16} height={H - d.y - ALTO_DIANA / 2 + 4} rx="4" fill="#b45309" stroke="#78350f" strokeWidth="3" />
+                      <path d={`M${d.x - ANCHO_DIANA / 2 - 8} ${d.y + ALTO_DIANA / 2} L${d.x + ANCHO_DIANA / 2 + 8} ${H} M${d.x + ANCHO_DIANA / 2 + 8} ${d.y + ALTO_DIANA / 2} L${d.x - ANCHO_DIANA / 2 - 8} ${H}`} stroke="#78350f" strokeWidth="3" opacity=".6" />
+                    </g>
+                  ) : null,
+                )}
               </g>
-            ))}
-            {/* Carteles con las respuestas */}
-            {ronda.opciones.map((o, n) => (
-              <g
-                key={`${i}-${n}`}
-                ref={(el) => {
-                  dianas.current[n] = el;
-                }}
-                transform={`translate(${plan[n].x} ${plan[n].y})`}
-              >
-                <g className={rota === n ? 'ft-rota' : undefined} opacity={caidas.includes(n) ? 0.75 : 1}>
-                  <Cartel texto={o.texto} uid={uid} />
+
+              {/* Lente: la misma escena ampliada dentro del círculo de la mira */}
+              <g clipPath={`url(#${uid}-lente)`} aria-hidden="true">
+                <g ref={zoom}>
+                  <use href={`#${fondoId}`} />
                 </g>
               </g>
-            ))}
-            {/* Cajas delante de los carteles que asoman */}
-            {plan.map((d, n) =>
-              d.tipo === 'asoma' ? (
-                <g key={`c${n}`}>
-                  <rect x={d.x - ANCHO_DIANA / 2 - 8} y={d.y + ALTO_DIANA / 2} width={ANCHO_DIANA + 16} height={H - d.y - ALTO_DIANA / 2 + 4} rx="4" fill="#b45309" stroke="#78350f" strokeWidth="3" />
-                  <path d={`M${d.x - ANCHO_DIANA / 2 - 8} ${d.y + ALTO_DIANA / 2} L${d.x + ANCHO_DIANA / 2 + 8} ${H} M${d.x + ANCHO_DIANA / 2 + 8} ${d.y + ALTO_DIANA / 2} L${d.x - ANCHO_DIANA / 2 - 8} ${H}`} stroke="#78350f" strokeWidth="3" opacity=".6" />
+
+              {/* Lanzador de pintura (abajo, apunta a la mira) */}
+              <g ref={lanzador} transform={`translate(${W / 2} ${H + 6})`} aria-hidden="true">
+                <g key={disparos} className={disparos ? 'ft-retro' : undefined}>
+                  <rect x="-11" y="-58" width="22" height="50" rx="9" fill="#0f766e" stroke="#134e4a" strokeWidth="3" />
+                  <rect x="-8" y="-64" width="16" height="10" rx="3" fill="#facc15" stroke="#134e4a" strokeWidth="2" />
+                  <circle cx="0" cy="-2" r="20" fill="#14b8a6" stroke="#134e4a" strokeWidth="3" />
                 </g>
-              ) : null,
-            )}
-          </g>
+              </g>
 
-          {/* Lente: la misma escena ampliada dentro del círculo de la mira */}
-          <g clipPath={`url(#${uid}-lente)`} aria-hidden="true">
-            <g ref={zoom}>
-              <use href={`#${fondoId}`} />
-            </g>
-          </g>
+              {/* Mira con el anillo del tiempo (se vacía en sentido horario) */}
+              <g ref={mira} transform={`translate(${W / 2} ${H * 0.45})`} pointerEvents="none" aria-hidden="true">
+                <circle r={R_TIEMPO} fill="none" stroke="#0f172a" strokeWidth="6" opacity=".3" />
+                <circle ref={anilloTiempo} r={R_TIEMPO} fill="none" stroke="#a3e635" strokeWidth="5" strokeLinecap="round" pathLength="100" strokeDasharray="100" strokeDashoffset="0" transform="rotate(-90)" />
+                <circle r={RADIO_MIRA} fill="none" stroke="#0f172a" strokeWidth="7" opacity=".55" />
+                <circle r={RADIO_MIRA} fill="none" stroke="#ffffff" strokeWidth="3" />
+                <path d={`M${-RADIO_MIRA} 0 H-9 M9 0 H${RADIO_MIRA} M0 ${-RADIO_MIRA} V-9 M0 9 V${RADIO_MIRA}`} stroke="#0f172a" strokeWidth="2" />
+                <circle r="3" fill="#ef4444" stroke="#ffffff" strokeWidth="1.2" />
+              </g>
 
-          {/* Lanzador de pintura (abajo, apunta a la mira) */}
-          <g ref={lanzador} transform={`translate(${W / 2} ${H + 6})`} aria-hidden="true">
-            <g key={disparos} className={disparos ? 'ft-retro' : undefined}>
-              <rect x="-11" y="-58" width="22" height="50" rx="9" fill="#0f766e" stroke="#134e4a" strokeWidth="3" />
-              <rect x="-8" y="-64" width="16" height="10" rx="3" fill="#facc15" stroke="#134e4a" strokeWidth="2" />
-              <circle cx="0" cy="-2" r="20" fill="#14b8a6" stroke="#134e4a" strokeWidth="3" />
-            </g>
-          </g>
+              {/* Disparo al aire: una cruz que se desvanece en el punto donde cayó */}
+              {fallo && (
+                <g key={fallo.id} transform={`translate(${fallo.x} ${fallo.y})`} aria-hidden="true">
+                  <g className="ft-fallo">
+                    <path d="M-10 -10 L10 10 M10 -10 L-10 10" stroke="#0f172a" strokeWidth="8" strokeLinecap="round" />
+                    <path d="M-10 -10 L10 10 M10 -10 L-10 10" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" />
+                  </g>
+                </g>
+              )}
+            </svg>
 
-          {/* Mira */}
-          <g ref={mira} transform={`translate(${W / 2} ${H * 0.45})`} pointerEvents="none" aria-hidden="true">
-            <circle r={RADIO_MIRA} fill="none" stroke="#0f172a" strokeWidth="7" opacity=".55" />
-            <circle r={RADIO_MIRA} fill="none" stroke="#ffffff" strokeWidth="3" />
-            <path d={`M${-RADIO_MIRA} 0 H-9 M9 0 H${RADIO_MIRA} M0 ${-RADIO_MIRA} V-9 M0 9 V${RADIO_MIRA}`} stroke="#0f172a" strokeWidth="2" />
-            <circle r="3" fill="#ef4444" stroke="#ffffff" strokeWidth="1.2" />
-          </g>
-
-          {fallo && (
-            <text key={fallo.id} x={fallo.x} y={Math.max(18, fallo.y - RADIO_MIRA - 8)} textAnchor="middle" fontSize="16" fontWeight="900" fill="#ffffff" stroke="#0f172a" strokeWidth="4" paintOrder="stroke" className="ft-fallo" aria-hidden="true">
-              Fallaste
-            </text>
-          )}
-        </svg>
-        {chispa && <Chispas key={chispa.id} x={chispa.x} y={chispa.y} color={COLOR} texto={chispa.texto} />}
+            <div className="ft-aviso-caja" role="status" aria-live="polite">
+              {aviso && (
+                <span key={aviso.texto} className={aviso.tipo === 'ok' ? 'ft-aviso' : 'sr-only'}>
+                  {aviso.texto}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Para lectores de pantalla: disparar directamente a un cartel */}
@@ -520,13 +617,6 @@ function Partida({ rondas, onComplete, onRepetir }) {
           </button>
         ))}
       </div>
-
-      <p role="status" aria-live="assertive" className={`mt-2 min-h-7 text-center text-base font-black ${aviso?.tipo === 'ok' ? 'text-emerald-700' : aviso?.tipo === 'mal' ? 'text-rose-700' : 'text-suave'}`}>
-        {mensaje}
-      </p>
-      <p className="flex items-center justify-center gap-1.5 text-xs font-bold text-suave pointer-coarse:hidden">
-        <Keyboard className="size-4" aria-hidden="true" /> Flechas o WASD para apuntar · Espacio para disparar
-      </p>
     </div>
   );
 }

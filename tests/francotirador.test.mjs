@@ -3,15 +3,18 @@ import assert from 'node:assert/strict';
 import {
   ALTO_DIANA,
   ANCHO_DIANA,
+  FALLOS_PARA_AYUDA,
   MUNDO,
-  MUNDO_VERTICAL,
   alturasRieles,
+  mundoFranco,
   dianaBajo,
+  fuerzaVaiven,
   impacto,
   moverMira,
   planDianas,
   posicionDiana,
   problemasFrancotirador,
+  resaltarCorrecta,
   rondasFrancotirador,
   vaivenMira,
 } from '../src/dominio/juegos/francotiradorLogica.js';
@@ -33,7 +36,7 @@ test('francotirador: rondas con una sola correcta y opciones mezcladas', () => {
 });
 
 test('francotirador: los rieles no dejan que los carteles se toquen', () => {
-  for (const mundo of [MUNDO, MUNDO_VERTICAL]) {
+  for (const mundo of [MUNDO, mundoFranco(0.5), mundoFranco(0.9), mundoFranco(1.25), mundoFranco(2.4)]) {
     for (const n of [2, 3, 4]) {
       const ys = alturasRieles(n, mundo);
       assert.equal(ys.length, n);
@@ -96,4 +99,40 @@ test('francotirador: impacto, vaivén y mira suave', () => {
   assert.ok(m.x > 0 && m.x < 100 && m.y > 0 && m.y < 50, 'se acerca sin saltar');
   const lejos = moverMira({ x: 0, y: 0 }, { x: 900, y: -40 }, 1);
   assert.deepEqual(lejos, { x: MUNDO.ancho, y: 0 }, 'no sale del mundo');
+});
+
+test('francotirador: mundoFranco se adapta a la proporción del área libre', () => {
+  assert.deepEqual(mundoFranco(NaN), MUNDO);
+  const alto = mundoFranco(0.5);
+  assert.equal(alto.ancho, 400);
+  assert.ok(alto.alto > MUNDO.alto && alto.alto <= 600);
+  const ancho = mundoFranco(2.4);
+  assert.equal(ancho.alto, MUNDO.alto);
+  assert.ok(ancho.ancho > MUNDO.ancho && ancho.ancho <= 700);
+  // en un mundo ancho las dianas recorren todo el ancho sin salirse
+  const plan = planDianas(4, { mundo: ancho, aleatorio: semilla(3) });
+  for (const d of plan) {
+    for (let t = 0; t < 20; t += 0.5) {
+      const p = posicionDiana(d, t);
+      assert.ok(p.x - ANCHO_DIANA / 2 >= 0 && p.x + ANCHO_DIANA / 2 <= ancho.ancho);
+    }
+  }
+});
+
+test('fuerzaVaiven: baja sobre un cartel y baja más tras dos fallos', () => {
+  assert.equal(fuerzaVaiven(), 1);
+  const sobre = fuerzaVaiven({ sobreCartel: true });
+  assert.ok(sobre > 0 && sobre < 0.5, 'sobre un cartel el vaivén baja mucho');
+  const dosFallos = fuerzaVaiven({ fallos: FALLOS_PARA_AYUDA });
+  assert.ok(dosFallos < 1 && dosFallos > sobre, 'tras 2 fallos baja, aunque no esté sobre un cartel');
+  assert.ok(fuerzaVaiven({ fallos: FALLOS_PARA_AYUDA, sobreCartel: true }) < sobre, 'sobre un cartel y con fallos es lo más bajo');
+  assert.equal(fuerzaVaiven({ fallos: 1 }), 1, 'un solo fallo no cambia nada');
+  assert.ok(fuerzaVaiven({ quieto: true }) <= 0.3, 'con reducir movimiento nunca pasa de 0,3');
+});
+
+test('resaltarCorrecta: solo desde el segundo fallo', () => {
+  assert.equal(resaltarCorrecta(0), false);
+  assert.equal(resaltarCorrecta(1), false);
+  assert.equal(resaltarCorrecta(2), true);
+  assert.equal(resaltarCorrecta(3), true);
 });

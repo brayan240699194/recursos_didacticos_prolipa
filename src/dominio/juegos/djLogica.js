@@ -1,19 +1,5 @@
 // Lógica pura del juego «DJ de mezclas» (sin React ni Web Audio): se prueba con node:test.
 
-export const SEGUNDOS_BONUS = 20; // tiempo suave por ronda: solo da bonus, nunca quita vidas
-export const PUNTOS_BASE = 100;
-export const PUNTOS_BASE_REINTENTO = 50;
-export const BONUS_RAPIDEZ_MAX = 50;
-export const BONUS_RACHA_PASO = 10;
-export const BONUS_RACHA_MAX = 50;
-
-/** Tiempo de bonus válido (8-60 s); cualquier otro valor usa el de por defecto. */
-export function segundosValidos(v) {
-  const n = Number(v);
-  if (!Number.isFinite(n) || n <= 0) return SEGUNDOS_BONUS;
-  return Math.min(60, Math.max(8, Math.round(n)));
-}
-
 /** Normaliza las rondas: acepta `preguntas` como alias, recorta a 4 opciones y descarta rondas inválidas. */
 export function normalizarRondas(actividad = {}) {
   const lista = Array.isArray(actividad.rondas) ? actividad.rondas : Array.isArray(actividad.preguntas) ? actividad.preguntas : [];
@@ -39,12 +25,6 @@ export function separarEmoji(opcion = '') {
   return { emoji: m[1], texto: texto || s.trim() };
 }
 
-/** Inicial visible para la carátula cuando la opción no trae emoji. */
-export function inicial(texto = '') {
-  const c = [...String(texto).trim()][0];
-  return c ? c.toLocaleUpperCase('es') : '?';
-}
-
 /** Teclas 1-4 o A-D → índice de carátula (o -1). */
 export function teclaAOpcion(tecla, n = 4) {
   if (typeof tecla !== 'string' || tecla.length !== 1) return -1;
@@ -56,42 +36,10 @@ export function teclaAOpcion(tecla, n = 4) {
 }
 
 /**
- * Puntos de un acierto.
- *  · base: 100 a la primera, 50 si hubo fallos en la ronda.
- *  · rapidez: hasta +50, lineal con el tiempo que quedaba del bonus (0 si se acabó).
- *  · racha: +10 por cada ronda seguida acertada a la primera después de la primera (máx. +50).
- */
-export function puntosAcierto({ segundos = 0, limite = SEGUNDOS_BONUS, racha = 0, conFallos = false } = {}) {
-  const base = conFallos ? PUNTOS_BASE_REINTENTO : PUNTOS_BASE;
-  const s = Math.max(0, Number(segundos) || 0);
-  const rapidez = s < limite ? Math.round(BONUS_RAPIDEZ_MAX * (1 - s / limite)) : 0;
-  const bonusRacha = Math.min(BONUS_RACHA_MAX, Math.max(0, racha - 1) * BONUS_RACHA_PASO);
-  return { base, rapidez, racha: bonusRacha, total: base + rapidez + bonusRacha };
-}
-
-/** Racha tras resolver una ronda: solo cuenta si fue a la primera. */
-export function siguienteRacha(racha, conFallos) {
-  return conFallos ? 0 : racha + 1;
-}
-
-/** Promedio en segundos con un decimal (0 si no hay datos). */
-export function tiempoMedio(tiempos = []) {
-  const v = tiempos.filter((t) => Number.isFinite(t) && t >= 0);
-  if (!v.length) return 0;
-  return Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10;
-}
-
-/** «0:07» */
-export function formatoTiempo(seg = 0) {
-  const s = Math.max(0, Math.floor(seg));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-
-/**
  * Zona de soltar: 'dentro' si el punto cae en el rectángulo ampliado `margen` px,
  * 'cerca' si está a menos de `radio` px de él, si no 'lejos'.
  */
-export function zonaSoltar(x, y, rect, margen = 24, radio = 90) {
+export function zonaSoltar(x, y, rect, margen = 48, radio = 150) {
   if (!rect) return 'lejos';
   const dx = Math.max(rect.left - x, 0, x - rect.right);
   const dy = Math.max(rect.top - y, 0, y - rect.bottom);
@@ -99,6 +47,20 @@ export function zonaSoltar(x, y, rect, margen = 24, radio = 90) {
   if (d <= margen) return 'dentro';
   if (d <= radio) return 'cerca';
   return 'lejos';
+}
+
+/**
+ * Imán de la zona de soltar: cuánto hay que desplazar la carátula (px) para acercarla al centro del vinilo
+ * mientras el dedo está a menos de `radio` px de la zona. Cuanto más cerca, más fuerte (hasta `fuerza`).
+ */
+export function imanSoltar(x, y, rect, radio = 150, fuerza = 0.7) {
+  if (!rect) return { dx: 0, dy: 0 };
+  const fx = Math.max(rect.left - x, 0, x - rect.right);
+  const fy = Math.max(rect.top - y, 0, y - rect.bottom);
+  const d = Math.hypot(fx, fy);
+  if (d >= radio) return { dx: 0, dy: 0 };
+  const k = fuerza * (1 - d / radio);
+  return { dx: ((rect.left + rect.right) / 2 - x) * k, dy: ((rect.top + rect.bottom) / 2 - y) * k };
 }
 
 // ---------- Música ----------
@@ -148,26 +110,7 @@ export function pasoPista(paso, pista) {
 }
 
 // ---------- Estética ----------
-const TITULOS = [
-  'Ritmo de nubes',
-  'Patio en órbita',
-  'Lluvia de colores',
-  'Faro nocturno',
-  'Bicicleta lunar',
-  'Mar de chicle',
-  'Tren de luciérnagas',
-  'Volcán dormido',
-  'Brújula feliz',
-  'Cometa de papel',
-];
-const ARTISTAS = ['Las Ondas', 'Colectivo Eco', 'DJ Marea', 'Pulso Norte', 'Rayo Suave'];
-
-export function pistaVisible(indice = 0) {
-  const i = Math.abs(Math.trunc(indice));
-  return { titulo: TITULOS[i % TITULOS.length], artista: ARTISTAS[i % ARTISTAS.length] };
-}
-
-// Degradados oscuros (texto blanco encima ≥ 4.5:1) y motivos SVG originales.
+// Degradados sobrios de las carátulas y sus motivos geométricos (la opción sin emoji del docente se distingue por color y forma).
 export const PALETAS = [
   ['#6d28d9', '#be185d'],
   ['#0e7490', '#3730a3'],

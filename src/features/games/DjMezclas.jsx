@@ -1,42 +1,37 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDrag } from '@use-gesture/react';
-import { Check, Disc3, Hand, Keyboard, Pause, Play, Volume2, VolumeX, X, Zap } from 'lucide-react';
+import { Check, Disc3, Music2, Pause, Play, VolumeX, X } from 'lucide-react';
 import Boton from '../../ui/componentes/Boton.jsx';
 import { BotonEscuchar } from '../../ui/componentes/Comunes.jsx';
-import Confetti from '../../ui/componentes/Confetti.jsx';
+import { CSS_ESTANDAR, FilaEstandar } from './Estandar.jsx';
 import { sonar } from '../../ui/sonido.js';
-import { FinJuego, InicioJuego, Marcador } from './comun.jsx';
+import { FinJuego, InicioJuego } from './comun.jsx';
 import {
   caratula,
-  formatoTiempo,
-  inicial,
+  imanSoltar,
   midiAFrecuencia,
   normalizarRondas,
   pasoPista,
   pistaRonda,
-  pistaVisible,
-  puntosAcierto,
-  segundosValidos,
   separarEmoji,
-  siguienteRacha,
   teclaAOpcion,
-  tiempoMedio,
   zonaSoltar,
 } from '../../dominio/juegos/djLogica.js';
+import { animoPorSeguidas, seguidasTras } from '../../dominio/comun/animo.js';
 import { mezclar } from '../../dominio/comun/utilidades.js';
+import { vidasJuego } from '../../dominio/lecciones/arcadeLogica.js';
 
 // DJ de mezclas
-// Una app de música inventada («Ondita») reproduce una pista sintetizada que suena DISTORSIONADA
+// Un reproductor de música sencillo toca una pista sintetizada que suena DISTORSIONADA
 // (filtro paso bajo muy cerrado + vaivén de afinación + siseo). Abajo hay 2-4 carátulas con las
-// opciones: el estudiante ARRASTRA la correcta al reproductor (dedo o ratón) y la música se limpia.
+// opciones: el estudiante ARRASTRA la correcta al vinilo (dedo o ratón) y la música se limpia.
+//  · La zona de soltar es amplia y tiene imán: la carátula se atrae al vinilo cuando está cerca.
 //  · Alternativas: tocar una carátula y luego el reproductor (o tocarla dos veces), teclas 1-4 / A-D + Enter.
 //  · Carátula incorrecta: scratch, rebota y se tacha, una vida menos; se puede reintentar con las demás.
-//  · Tiempo suave por ronda (constante, 20 s por defecto): es la barra de progreso de la «canción».
-//    Decisión: SOLO da bonus por rapidez (nunca quita vidas) para no agobiar a quien lee despacio; la
-//    música sigue en bucle hasta resolver.
-//  · Puntos: 100 a la primera (50 tras fallar) + hasta 50 por rapidez + racha (+10 por ronda seguida).
+//  · La carátula muestra el emoji solo si el docente lo escribió en la opción; si no, color y forma.
+//  · Sin tiempo ni puntos propios: la música sigue en bucle hasta resolver y la nota es aciertos/total.
 //
-// { tipo: "dj-mezclas", titulo?, instruccion?, segundos? (8-60, por defecto 20), nombreApp? ("Ondita"),
+// { tipo: "dj-mezclas", titulo?, instruccion?,
 //   rondas: [{ pregunta, opciones: [2..4] (pueden empezar con emoji: «🔋 Batería»), correcta, explicacion? }] }
 
 const VOLUMEN = 0.18;
@@ -281,24 +276,6 @@ function cerrarMotor(m) {
 }
 
 // ---------- Piezas visuales ----------
-function LogoApp({ nombre }) {
-  return (
-    <span className="flex items-center gap-2">
-      <svg viewBox="0 0 32 32" className="size-8" aria-hidden="true">
-        <defs>
-          <linearGradient id="djm-logo" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#a78bfa" />
-            <stop offset="1" stopColor="#fb923c" />
-          </linearGradient>
-        </defs>
-        <rect width="32" height="32" rx="10" fill="url(#djm-logo)" />
-        <path d="M6 18c2.5 0 2.5-6 5-6s2.5 9 5 9 2.5-12 5-12 2.5 9 5 9" fill="none" stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span className="text-lg font-black tracking-tight text-[#ffffff]">{nombre}</span>
-    </span>
-  );
-}
-
 function Motivo({ tipo }) {
   const c = '#ffffff';
   switch (tipo) {
@@ -360,8 +337,8 @@ function Motivo({ tipo }) {
   }
 }
 
-/** Carátula cuadrada generada: degradado + motivo + emoji (o inicial). */
-function Arte({ id, colores, motivo, emoji, texto, className = '', fuente }) {
+/** Carátula cuadrada generada: degradado + motivo geométrico + el emoji que escribió el docente (si lo hay). */
+function Arte({ id, colores, motivo, emoji, className = '', fuente }) {
   return (
     <span className={`relative block aspect-square overflow-hidden ${className}`}>
       <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -374,33 +351,26 @@ function Arte({ id, colores, motivo, emoji, texto, className = '', fuente }) {
         <rect width="100" height="100" fill={`url(#${id})`} />
         <Motivo tipo={motivo} />
       </svg>
-      <span
-        className="absolute inset-0 flex items-center justify-center font-black text-[#ffffff]"
-        style={{ fontSize: fuente || (emoji ? 'clamp(1.8rem, 9vw, 3.2rem)' : 'clamp(1.6rem, 8vw, 2.8rem)'), textShadow: '0 2px 10px #00000066' }}
-        aria-hidden="true"
-      >
-        {emoji || inicial(texto)}
-      </span>
+      {emoji && (
+        <span className="absolute inset-0 flex items-center justify-center font-black text-[#ffffff]" style={{ fontSize: fuente || 'clamp(1.8rem, 9vw, 3.2rem)' }} aria-hidden="true">
+          {emoji}
+        </span>
+      )}
     </span>
   );
 }
 
 export default function DjMezclas({ actividad, onComplete }) {
+  const maxVidas = vidasJuego(actividad, 3); // configurable desde la plataforma (actividad.vidas)
   const rondas = useMemo(() => normalizarRondas(actividad), [actividad]);
-  const limite = segundosValidos(actividad.segundos);
-  const nombreApp = (typeof actividad.nombreApp === 'string' && actividad.nombreApp.trim()) || 'Ondita';
 
   const [fase, setFase] = useState('inicio'); // inicio | juego | fin
   const [pausado, setPausado] = useState(false);
   const [i, setI] = useState(0);
   const [orden, setOrden] = useState([]); // orden[k] = índice de la opción en la posición k
-  const [vidas, setVidas] = useState(3);
-  const [puntos, setPuntos] = useState(0);
+  const [vidas, setVidas] = useState(maxVidas);
   const [aciertos, setAciertos] = useState(0);
-  const [racha, setRacha] = useState(0);
-  const [mejorRacha, setMejorRacha] = useState(0);
   const [fallos, setFallos] = useState(0);
-  const [tiempos, setTiempos] = useState([]);
   const [descartadas, setDescartadas] = useState([]); // posiciones falladas en la ronda
   const [seleccion, setSeleccion] = useState(null); // posición elegida (toque/teclado)
   const [estado, setEstado] = useState('sonando'); // sonando | ok | sinVidas
@@ -409,10 +379,7 @@ export default function DjMezclas({ actividad, onComplete }) {
   const [arrastrando, setArrastrando] = useState(null);
   const [cerca, setCerca] = useState('lejos');
   const [aviso, setAviso] = useState(null); // { tipo, texto }
-  const [ganado, setGanado] = useState(null); // { id, texto }
-  const [confeti, setConfeti] = useState(0);
   const [musica, setMusica] = useState(true);
-  const [segundos, setSegundos] = useState(0);
   const [partida, setPartida] = useState(0);
   const [tactil] = useState(esTactil);
   const [sinMov] = useState(reducirMovimiento);
@@ -427,7 +394,7 @@ export default function DjMezclas({ actividad, onComplete }) {
   const pausadoRef = useRef(false);
   const resueltaRef = useRef(false);
   const falloRonda = useRef(false);
-  const reloj = useRef({ inicio: 0, pausa: 0, desde: null, final: null });
+  const seguidas = useRef(0); // aciertos seguidos a la primera (interno: no se muestra)
   const pendiente = useRef(null); // acción diferida que espera a que se quite la pausa
   const timers = useRef(new Set());
   const idEfecto = useRef(0);
@@ -454,27 +421,12 @@ export default function DjMezclas({ actividad, onComplete }) {
     [],
   );
 
-  // ---------- Reloj de la ronda (se congela en pausa y al resolver) ----------
-  const transcurrido = () => {
-    const r = reloj.current;
-    if (r.final != null) return r.final;
-    const ahora = r.desde ?? performance.now();
-    return Math.max(0, (ahora - r.inicio - r.pausa) / 1000);
-  };
-
-  useEffect(() => {
-    if (fase !== 'juego' || pausado || estado !== 'sonando') return undefined;
-    const id = setInterval(() => setSegundos(transcurrido()), 250);
-    return () => clearInterval(id);
-  }, [fase, pausado, estado, i, partida]);
-
   // ---------- Rondas ----------
   const prepararRonda = (indice) => {
     const r = rondas[indice];
     if (!r) return;
     resueltaRef.current = false;
     falloRonda.current = false;
-    reloj.current = { inicio: performance.now(), pausa: 0, desde: null, final: null };
     setI(indice);
     setOrden(mezclar(r.opciones.map((_, k) => k)));
     setDescartadas([]);
@@ -482,9 +434,7 @@ export default function DjMezclas({ actividad, onComplete }) {
     setColocada(null);
     setRebote(null);
     setEstado('sonando');
-    setSegundos(0);
     setAviso(null);
-    setGanado(null);
     cambiarPista(motor.current, indice);
     fijarDistorsion(motor.current, true);
   };
@@ -510,31 +460,21 @@ export default function DjMezclas({ actividad, onComplete }) {
     const id = ++idEfecto.current;
     if (correcta) {
       resueltaRef.current = true;
-      const seg = transcurrido();
-      reloj.current.final = seg;
-      setSegundos(seg);
-      const conFallos = falloRonda.current;
-      const nuevaRacha = siguienteRacha(racha, conFallos);
-      const p = puntosAcierto({ segundos: seg, limite, racha: nuevaRacha, conFallos });
-      setRacha(nuevaRacha);
-      setMejorRacha((m) => Math.max(m, nuevaRacha));
-      setPuntos((x) => x + p.total);
       setAciertos((a) => a + 1);
-      setTiempos((t) => [...t, seg]);
       setColocada(k);
       setEstado('ok');
-      setConfeti((c) => c + 1);
       fijarDistorsion(motor.current, false);
       sonar('correcto');
       vibrar([25, 20, 45]);
-      setGanado({ id, texto: '¡Bien!' });
-      setAviso({ tipo: 'ok', texto: ronda.explicacion || '¡Respuesta correcta!' });
+      seguidas.current = falloRonda.current ? 0 : seguidasTras(seguidas.current, true);
+      const animo = animoPorSeguidas(seguidas.current);
+      setAviso({ tipo: 'ok', texto: animo ? (ronda.explicacion ? `${animo} ${ronda.explicacion}` : animo) : ronda.explicacion || '¡Respuesta correcta!' });
       esperar(() => siguiente.current(vidas), ronda.explicacion ? ESPERA_EXPLICACION : ESPERA_ACIERTO);
     } else {
       falloRonda.current = true;
+      seguidas.current = seguidasTras(seguidas.current, false);
       const v = vidas - 1;
       setVidas(v);
-      setRacha(0);
       setFallos((f) => f + 1);
       setDescartadas((d) => [...d, k]);
       setRebote({ k, id });
@@ -543,7 +483,6 @@ export default function DjMezclas({ actividad, onComplete }) {
       const { texto } = separarEmoji(ronda.opciones[orden[k]]);
       if (v <= 0) {
         resueltaRef.current = true;
-        reloj.current.final = transcurrido();
         setEstado('sinVidas');
         setAviso({ tipo: 'mal', texto: `¡Sin vidas! Era «${separarEmoji(ronda.opciones[ronda.correcta]).texto}».` });
         esperar(terminar, ESPERA_FIN);
@@ -561,7 +500,6 @@ export default function DjMezclas({ actividad, onComplete }) {
     }
     sonar('click');
     setSeleccion(k);
-    setAviso({ tipo: 'info', texto: tactil ? 'Ahora toca el reproductor (o arrástrala).' : 'Pulsa Enter o haz clic en el reproductor.' });
   };
 
   // ---------- Arrastre (useDrag de @use-gesture) ----------
@@ -617,7 +555,9 @@ export default function DjMezclas({ actividad, onComplete }) {
         setArrastrando(k);
         setSeleccion(null);
       }
-      a.el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.06) rotate(${sinMov ? 0 : Math.max(-8, Math.min(8, dx * 0.04))}deg)`;
+      // Imán: cerca del vinilo, la carátula se atrae hacia su centro (el soltar se decide por la posición del dedo)
+      const im = imanSoltar(x, y, zonaRef.current?.getBoundingClientRect());
+      a.el.style.transform = `translate3d(${dx + im.dx}px, ${dy + im.dy}px, 0) scale(1.06)`;
       const z = zonaEn(x, y);
       if (z !== cercaRef.current) {
         cercaRef.current = z;
@@ -647,9 +587,7 @@ export default function DjMezclas({ actividad, onComplete }) {
     pausadoRef.current = valor;
     setPausado(valor);
     const m = motor.current;
-    const r = reloj.current;
     if (valor) {
-      r.desde = performance.now();
       detenerSecuenciador(m);
       try {
         m?.ctx?.suspend?.();
@@ -657,8 +595,6 @@ export default function DjMezclas({ actividad, onComplete }) {
         /* sin audio */
       }
     } else {
-      if (r.desde != null) r.pausa += performance.now() - r.desde;
-      r.desde = null;
       if (m?.ctx) Promise.resolve(m.ctx.resume?.()).then(() => arrancarSecuenciador(m)).catch(() => {});
       const fn = pendiente.current;
       pendiente.current = null;
@@ -714,20 +650,16 @@ export default function DjMezclas({ actividad, onComplete }) {
     motor.current = crearMotor(musica);
     arrancarSecuenciador(motor.current);
     pausadoRef.current = false;
+    seguidas.current = 0;
     setPausado(false);
     setFase('juego');
     prepararRonda(0);
   };
 
   const reiniciar = () => {
-    setVidas(3);
-    setPuntos(0);
+    setVidas(maxVidas);
     setAciertos(0);
-    setRacha(0);
-    setMejorRacha(0);
     setFallos(0);
-    setTiempos([]);
-    setConfeti(0);
     setPartida((p) => p + 1);
     empezar();
   };
@@ -736,12 +668,12 @@ export default function DjMezclas({ actividad, onComplete }) {
 
   if (fase === 'inicio')
     return (
-      <InicioJuego
+      <InicioJuego requiereGesto="ios"
         icono={Disc3}
         titulo={actividad.titulo || 'DJ de mezclas'}
         instruccion={actividad.instruccion || 'La música suena rara. Arrastra al reproductor la carátula con la respuesta correcta y arregla la mezcla.'}
-        color="linear-gradient(135deg,#7c3aed,#f97316)"
-        reglas={['3 vidas', tactil ? 'Arrastra o toca dos veces' : 'Arrastra o usa 1-4 + Enter', `Bonus en ${limite} s`, 'Sube la racha']}
+        color="#4338ca"
+        reglas={[`${maxVidas} vidas`, tactil ? 'Arrastra el disco al reproductor, o tócalo dos veces' : 'Arrastra el disco al reproductor, o teclas 1–4 + Enter · Esc pausa']}
         onJugar={empezar}
       />
     );
@@ -751,164 +683,100 @@ export default function DjMezclas({ actividad, onComplete }) {
       <FinJuego
         aciertos={aciertos}
         total={rondas.length}
-        puntos={puntos}
-        mensaje={vidas <= 0 ? '¡Se rayó el disco!' : `¡Fiesta completa!${mejorRacha > 1 ? ` Mejor racha: ${mejorRacha}.` : ''}`}
+        mensaje={vidas <= 0 ? '¡Se rayó el disco!' : '¡Fiesta completa!'}
         onRepetir={reiniciar}
         onContinuar={() =>
           onComplete({
             aciertos,
             total: rondas.length,
-            detalle: { puntos, mejorRacha, fallos, tiempoMedio: tiempoMedio(tiempos), sinVidas: vidas <= 0, segundosBonus: limite },
+            detalle: { fallos, sinVidas: vidas <= 0 },
           })
         }
       />
     );
 
-  const pista = pistaVisible(i);
   const limpia = estado === 'ok';
-  const progreso = Math.min(1, segundos / limite);
-  const conBonus = segundos < limite;
   const datosCarta = (k) => {
     const op = ronda.opciones[orden[k]] ?? '';
     return { ...separarEmoji(op), ...caratula(i, k) };
   };
   const cartaColocada = colocada != null ? datosCarta(colocada) : null;
   const zonaActiva = arrastrando != null || seleccion != null;
-  const columnas = n === 4 ? 'grid-cols-2 sm:grid-cols-4 djm-cuatro' : n === 3 ? 'grid-cols-3' : 'grid-cols-2';
   const girando = !sinMov; // en pausa se congela con animation-play-state
 
   return (
-    <div className="tarjeta djm-tema overflow-hidden" key={partida}>
+    <div className="tarjeta djm-tema" key={partida}>
+      <style>{CSS_ESTANDAR}</style>
       <style>{ESTILOS}</style>
-      <Confetti key={confeti} activo={confeti > 0} />
-      <Marcador puntos={puntos} vidas={vidas} combo={racha} progreso={`${i + 1}/${rondas.length}`} />
+      <h2 className="sr-only">{actividad.titulo || 'DJ de mezclas'}</h2>
 
-      {/* La «app» de música: oscura en ambos temas */}
-      <div className={`djm-app relative rounded-3xl p-3 text-[#f8fafc] select-none sm:p-4 ${pausado ? 'djm-pausa' : ''}`}>
-        {/* Cabecera */}
-        <div className="mb-3 flex items-center gap-2">
-          <LogoApp nombre={nombreApp} />
-          <span className="hidden rounded-full bg-[#ffffff1a] px-2.5 py-1 text-xs font-extrabold text-[#e9d5ff] sm:inline">Mezcla en vivo</span>
-          <span className="flex-1" />
-          <button
-            type="button"
-            onClick={() => setMusica((v) => !v)}
-            className="flex size-12 items-center justify-center rounded-2xl bg-[#ffffff1a] text-[#ffffff] transition hover:bg-[#ffffff2e]"
-            aria-label={musica ? 'Silenciar música' : 'Activar música'}
-            aria-pressed={!musica}
-          >
-            {musica ? <Volume2 className="size-6" aria-hidden="true" /> : <VolumeX className="size-6" aria-hidden="true" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => pausar(!pausado)}
-            className="flex size-12 items-center justify-center rounded-2xl bg-[#ffffff1a] text-[#ffffff] transition hover:bg-[#ffffff2e]"
-            aria-label={pausado ? 'Reanudar' : 'Pausar'}
-          >
-            {pausado ? <Play className="size-6 fill-current" aria-hidden="true" /> : <Pause className="size-6 fill-current" aria-hidden="true" />}
-          </button>
-        </div>
-
-        <div className="djm-principal">
-        {/* Pregunta */}
-        <div className="mb-3 flex items-start gap-2">
-          <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" className="size-12!" />
-          <h2 className="flex-1 pt-1 text-lg leading-snug font-black text-[#ffffff] sm:text-2xl">{ronda.pregunta}</h2>
-        </div>
-
-        {/* Reproductor = zona de soltar */}
-        <button
-          ref={zonaRef}
-          type="button"
-          onClick={() => seleccion != null && intentar(seleccion)}
-          aria-label={
-            limpia
-              ? `Reproductor: mezcla perfecta con «${cartaColocada?.texto}»`
-              : seleccion != null
-                ? `Reproductor: mezclar «${datosCarta(seleccion).texto}»`
-                : 'Reproductor: arrastra aquí la carátula correcta'
-          }
-          className={`djm-reproductor relative flex w-full items-center gap-3 overflow-hidden rounded-3xl border-2 p-3 text-left transition sm:gap-5 sm:p-4 ${
-            limpia ? 'border-[#fbbf24] djm-limpia' : cerca === 'dentro' ? 'border-[#f0abfc] djm-encima' : zonaActiva ? 'border-dashed border-[#c4b5fd] djm-espera' : 'border-[#ffffff1f]'
-          }`}
-        >
-          {limpia && !sinMov && <span className="djm-luces pointer-events-none absolute inset-0" aria-hidden="true" />}
-
-          {/* Tocadiscos */}
-          <span className="relative block size-28 shrink-0 sm:size-40">
-            <span className={`djm-vinilo absolute inset-0 rounded-full ${girando ? (limpia ? 'djm-girar' : 'djm-girar djm-tambalear') : ''}`}>
-              <span className="absolute inset-[30%] overflow-hidden rounded-full ring-2 ring-[#00000066]">
-                {cartaColocada ? (
-                  <Arte id={`djm-v-${i}`} colores={cartaColocada.colores} motivo={cartaColocada.motivo} emoji={cartaColocada.emoji} texto={cartaColocada.texto} className="size-full" fuente="clamp(1.1rem, 5vw, 1.7rem)" />
-                ) : (
-                  <span className="flex size-full items-center justify-center bg-[linear-gradient(135deg,#7c3aed,#f97316)] text-xl font-black text-[#ffffff]">?</span>
-                )}
+      {/* Reproductor sobrio en azul violeta profundo; llena toda la pantalla */}
+      <div className={`djm-app select-none ${pausado ? 'djm-pausa' : ''}`}>
+        <div className="djm-izq">
+          {/* Fila estándar: avance, música y pausa, vidas */}
+          <div className="djm-hud">
+            <FilaEstandar hechas={i} total={rondas.length} vidas={vidas} maxVidas={maxVidas} etiqueta={`Pregunta ${i + 1} de ${rondas.length}`}>
+              <span className="djm-herr">
+                <button type="button" onClick={() => setMusica((v) => !v)} className="djm-btn" aria-label={musica ? 'Silenciar música' : 'Activar música'} aria-pressed={!musica}>
+                  {musica ? <Music2 className="size-5" aria-hidden="true" /> : <VolumeX className="size-5" aria-hidden="true" />}
+                </button>
+                <button type="button" onClick={() => pausar(!pausado)} className="djm-btn" aria-label={pausado ? 'Reanudar' : 'Pausar'}>
+                  {pausado ? <Play className="size-5 fill-current" aria-hidden="true" /> : <Pause className="size-5 fill-current" aria-hidden="true" />}
+                </button>
               </span>
-              <span className="absolute top-1/2 left-1/2 size-2 -translate-1/2 rounded-full bg-[#0b0a1a]" />
-            </span>
-            {/* Brazo */}
-            <svg viewBox="0 0 40 80" className={`djm-brazo absolute -top-1 -right-2 h-[70%] ${limpia ? 'djm-brazo-on' : ''}`} aria-hidden="true">
-              <circle cx="30" cy="8" r="6" fill="#cbd5e1" />
-              <path d="M30 8 L30 56 L18 72" stroke="#e2e8f0" strokeWidth="4" fill="none" strokeLinecap="round" />
-              <rect x="12" y="68" width="10" height="8" rx="2" fill="#f472b6" />
-            </svg>
-          </span>
+            </FilaEstandar>
+          </div>
 
-          {/* Información de la pista */}
-          <span className="relative flex min-w-0 flex-1 flex-col gap-1.5">
-            <span className="text-[11px] font-extrabold tracking-wider text-[#d8b4fe] uppercase">{limpia ? 'Sonando limpio' : 'Señal con ruido'}</span>
-            <span className="truncate text-base leading-tight font-black text-[#ffffff] sm:text-xl">{pista.titulo}</span>
-            <span className="truncate text-xs font-bold text-[#cbd5e1] sm:text-sm">{pista.artista}</span>
-            {/* Ecualizador */}
-            <span className={`flex h-7 items-end gap-[3px] ${limpia ? 'djm-eq-ok' : 'djm-eq-mal'}`} aria-hidden="true">
-              {Array.from({ length: 12 }, (_, b) => (
-                <span key={b} className="djm-barra w-full rounded-t-sm" style={{ animationDelay: `${-((b * 137) % 600) / 1000}s`, height: `${30 + ((b * 53) % 60)}%` }} />
-              ))}
-            </span>
-            {/* Barra de progreso = tiempo de bonus */}
-            <span className="block h-1.5 overflow-hidden rounded-full bg-[#ffffff26]">
-              <span className="block h-full rounded-full bg-[linear-gradient(90deg,#a78bfa,#f472b6,#fbbf24)] transition-[width] duration-200 ease-linear" style={{ width: `${progreso * 100}%` }} />
-            </span>
-            <span className="flex items-center justify-between text-[11px] font-bold text-[#cbd5e1] tabular-nums">
-              <span>{formatoTiempo(Math.min(segundos, limite))}</span>
-              {estado === 'sonando' && (
-                <span className={`flex items-center gap-0.5 ${conBonus ? 'text-[#fde68a]' : 'text-[#cbd5e1]'}`}>
-                  <Zap className="size-3" aria-hidden="true" /> {conBonus ? 'bonus' : 'sin bonus'}
+          {/* Pregunta */}
+          <div className="std-pregunta djm-pregunta">
+            <BotonEscuchar texto={ronda.pregunta} etiqueta="Escuchar pregunta" className="std-oir" />
+            <h2>{ronda.pregunta}</h2>
+          </div>
+
+          {/* Reproductor = zona de soltar */}
+          <button
+            ref={zonaRef}
+            type="button"
+            onClick={() => seleccion != null && intentar(seleccion)}
+            aria-label={
+              limpia
+                ? `Reproductor: mezcla perfecta con «${cartaColocada?.texto}»`
+                : seleccion != null
+                  ? `Reproductor: mezclar «${datosCarta(seleccion).texto}»`
+                  : 'Reproductor: arrastra aquí la carátula correcta'
+            }
+            className={`djm-reproductor ${limpia ? 'djm-limpia' : cerca === 'dentro' ? 'djm-encima' : cerca === 'cerca' ? 'djm-cerca' : zonaActiva ? 'djm-espera' : ''}`}
+          >
+            {/* Vinilo */}
+            <span className="djm-tocadiscos">
+              <span className={`djm-vinilo absolute inset-0 rounded-full ${girando ? 'djm-girar' : ''}`}>
+                <span className="absolute inset-[30%] overflow-hidden rounded-full ring-2 ring-[#00000055]">
+                  {cartaColocada ? (
+                    <Arte id={`djm-v-${i}`} colores={cartaColocada.colores} motivo={cartaColocada.motivo} emoji={cartaColocada.emoji} className="size-full" fuente="clamp(1.1rem, 5vw, 1.7rem)" />
+                  ) : (
+                    <span className="flex size-full items-center justify-center bg-[#4338ca] text-xl font-black text-[#ffffff]">?</span>
+                  )}
                 </span>
-              )}
-              <span>{formatoTiempo(limite)}</span>
-            </span>
-          </span>
-
-          {/* Indicaciones sobre el reproductor */}
-          {zonaActiva && !limpia && (
-            <span className="pointer-events-none absolute inset-x-0 bottom-1.5 text-center text-xs font-black text-[#f5d0fe]" aria-hidden="true">
-              {cerca === 'dentro' ? '¡Suelta!' : arrastrando != null ? 'Suelta aquí' : 'Toca aquí para mezclar'}
-            </span>
-          )}
-          {limpia && ganado && (
-            <span key={ganado.id} className="djm-ganado pointer-events-none absolute top-2 right-3 text-right" aria-hidden="true">
-              <span className="block text-2xl font-black text-[#fde047]" style={{ textShadow: '0 2px 10px #000000aa' }}>
-                {ganado.texto}
+                <span className="absolute top-1/2 left-1/2 size-2 -translate-1/2 rounded-full bg-[#1e1b4b]" />
               </span>
-              {ganado.extras && <span className="block text-[11px] font-extrabold text-[#fef3c7]">{ganado.extras}</span>}
             </span>
-          )}
-        </button>
 
-        {/* Mensaje grande al acertar */}
-        {limpia && (
-          <p className="djm-titular mt-3 text-center text-2xl font-black text-[#fde047]" style={{ textShadow: '0 0 18px #f472b688' }}>
-            ¡Mezcla perfecta!
-          </p>
-        )}
+            {/* Ecualizador: suena entrecortado y se limpia al acertar */}
+            <span className="djm-info">
+              <span className={`djm-eq ${limpia ? 'djm-eq-ok' : 'djm-eq-mal'}`} aria-hidden="true">
+                {Array.from({ length: 10 }, (_, b) => (
+                  <span key={b} className="djm-barra" style={{ animationDelay: `${-((b * 137) % 600) / 1000}s`, height: `${30 + ((b * 53) % 60)}%` }} />
+                ))}
+              </span>
+            </span>
 
+            {/* Resultado: flota sobre el reproductor y no ocupa espacio */}
+            {aviso && <span className={`djm-aviso ${aviso.tipo === 'ok' ? 'djm-aviso-ok' : 'djm-aviso-mal'}`}>{aviso.texto}</span>}
+          </button>
         </div>
 
-        <div className="djm-discos">
         {/* Carátulas */}
-        <p className="mt-4 mb-2 text-xs font-extrabold tracking-wider text-[#d8b4fe] uppercase">Elige el disco</p>
-        <ul className={`grid gap-2.5 sm:gap-3 ${columnas}`} aria-label="Carátulas con las opciones">
+        <ul className={`djm-discos djm-n${n}`} aria-label="Carátulas con las opciones">
           {Array.from({ length: n }, (_, k) => {
             const c = datosCarta(k);
             const fuera = descartadas.includes(k);
@@ -917,7 +785,7 @@ export default function DjMezclas({ actividad, onComplete }) {
             const elegida = seleccion === k;
             const bloqueada = fuera || estado !== 'sonando';
             return (
-              <li key={`${i}-${k}`} className="flex justify-center">
+              <li key={`${i}-${k}`}>
                 <button
                   type="button"
                   {...manejadoresArrastre(k)}
@@ -932,28 +800,25 @@ export default function DjMezclas({ actividad, onComplete }) {
                   disabled={bloqueada && !revelar}
                   aria-pressed={elegida}
                   aria-label={`${LETRAS[k]}: ${c.texto}${fuera ? ' (descartada)' : ''}`}
-                  className={`djm-carta relative w-full max-w-[150px] rounded-2xl p-1.5 text-center outline-offset-2 ${bloqueada ? '' : 'cursor-grab touch-none active:cursor-grabbing'} [&_*]:pointer-events-none ${
-                    elegida ? 'bg-[#ffffff2e] ring-3 ring-[#f0abfc]' : 'bg-[#ffffff12]'
-                  } ${revelar ? 'djm-revelar ring-3 ring-[#fde047]' : ''} ${arrastrando === k ? 'shadow-2xl' : ''}`}
+                  className={`djm-carta ${bloqueada ? '' : 'cursor-grab touch-none active:cursor-grabbing'} [&_*]:pointer-events-none ${revelar ? 'djm-revelar' : ''} ${arrastrando === k ? 'shadow-2xl' : ''}`}
                 >
-                  <span key={rebote?.k === k ? rebote.id : 0} className={`block ${rebote?.k === k ? 'djm-rebote' : ''}`}>
-                    <span className={`relative block overflow-hidden rounded-xl shadow-lg transition ${fuera ? 'opacity-35 grayscale' : ''} ${enVinilo ? 'opacity-40' : ''}`}>
-                      <Arte id={`djm-c-${i}-${k}`} colores={c.colores} motivo={c.motivo} emoji={c.emoji} texto={c.texto} />
-                      <span className="absolute top-1 left-1 flex size-6 items-center justify-center rounded-lg bg-[#0b0a1acc] text-xs font-black text-[#ffffff]" aria-hidden="true">
-                        {tactil ? LETRAS[k] : k + 1}
+                  <span key={rebote?.k === k ? rebote.id : 0} className={`djm-carta-in ${rebote?.k === k ? 'djm-rebote' : ''}`}>
+                    <span className="djm-arte-caja">
+                      <span className={`djm-arte ${fuera ? 'opacity-35 grayscale' : ''} ${enVinilo ? 'opacity-40' : ''}`}>
+                        <Arte id={`djm-c-${i}-${k}`} colores={c.colores} motivo={c.motivo} emoji={c.emoji} className="size-full" fuente="clamp(1.8rem, 46cqmin, 4.5rem)" />
+                        {fuera && (
+                          <span className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+                            <X className="size-12 text-[#fecdd3]" strokeWidth={3} />
+                          </span>
+                        )}
+                        {enVinilo && (
+                          <span className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+                            <Check className="size-12 text-[#ffffff]" strokeWidth={3} />
+                          </span>
+                        )}
                       </span>
-                      {fuera && (
-                        <span className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
-                          <X className="size-12 text-[#fecdd3]" strokeWidth={3} />
-                        </span>
-                      )}
-                      {enVinilo && (
-                        <span className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
-                          <Check className="size-12 text-[#fef08a]" strokeWidth={3} />
-                        </span>
-                      )}
                     </span>
-                    <span className="mt-1.5 line-clamp-2 block min-h-[2.5em] text-sm leading-tight font-extrabold break-words text-[#f8fafc] sm:text-base">{c.texto}</span>
+                    <span className="djm-nombre">{c.texto}</span>
                   </span>
                 </button>
               </li>
@@ -961,15 +826,9 @@ export default function DjMezclas({ actividad, onComplete }) {
           })}
         </ul>
 
-        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs font-bold text-[#cbd5e1]">
-          {tactil ? <Hand className="size-4" aria-hidden="true" /> : <Keyboard className="size-4" aria-hidden="true" />}
-          {tactil ? 'Arrastra el disco al reproductor o tócalo dos veces' : `Arrastra el disco · o teclas 1-${n} / A-${LETRAS[n - 1]} + Enter · Esc para pausar`}
-        </p>
-        </div>
-
         {/* Pausa */}
         {pausado && (
-          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 rounded-3xl bg-[#0b0a1ae6] text-center">
+          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 rounded-3xl bg-[#1e1b4bf2] text-center">
             <p className="text-3xl font-black text-[#ffffff]">En pausa</p>
             <Boton tamano="lg" onClick={() => pausar(false)} autoFocus>
               <Play className="size-5 fill-current" aria-hidden="true" /> Seguir
@@ -978,83 +837,86 @@ export default function DjMezclas({ actividad, onComplete }) {
         )}
       </div>
 
-      <p
-        role="status"
-        aria-live="polite"
-        className={`mt-3 min-h-7 text-center text-base font-black sm:text-lg ${aviso?.tipo === 'ok' ? 'text-emerald-700' : aviso?.tipo === 'mal' ? 'text-rose-700' : 'text-suave'}`}
-      >
-        {aviso?.texto || (pausado ? 'Juego en pausa.' : 'La música suena rara… ¿qué disco la arregla?')}
+      <p role="status" aria-live="polite" className="sr-only">
+        {aviso?.texto || ''}
       </p>
-
-      <style>{`
-        .djm-app { background: radial-gradient(120% 80% at 0% 0%, #3b1d6e 0%, transparent 60%), radial-gradient(90% 70% at 100% 100%, #5b1a3f 0%, transparent 60%), #120d26; }
-        .djm-reproductor { background: linear-gradient(135deg, #ffffff14, #ffffff06); }
-        .djm-espera { box-shadow: 0 0 0 4px #c4b5fd22; }
-        .djm-encima { box-shadow: 0 0 0 6px #f0abfc55, 0 0 30px #f0abfc66; transform: scale(1.02); }
-        .djm-limpia { box-shadow: 0 0 0 4px #fbbf2433, 0 0 36px #f472b655; }
-        .djm-vinilo {
-          background: radial-gradient(circle, transparent 29%, #000 30%, #000 31%, transparent 31%),
-            repeating-radial-gradient(circle, #16131f 0 2px, #26222f 2px 3px);
-          box-shadow: 0 8px 24px #00000080, inset 0 0 0 3px #ffffff10;
-        }
-        .djm-vinilo::after { content: ''; position: absolute; inset: 0; border-radius: 9999px; background: conic-gradient(from 30deg, transparent 0 12%, #ffffff1c 16%, transparent 22% 62%, #ffffff14 66%, transparent 72%); }
-        @keyframes djm-girar { to { transform: rotate(360deg) } }
-        .djm-girar { animation: djm-girar 2.2s linear infinite; }
-        @keyframes djm-tambalear { 0%,100% { transform: rotate(0deg) } 25% { transform: rotate(80deg) } 50% { transform: rotate(150deg) } 75% { transform: rotate(290deg) } }
-        .djm-tambalear { animation: djm-tambalear 2.8s cubic-bezier(.6,0,.4,1) infinite; }
-        .djm-brazo { transform-origin: 75% 10%; transform: rotate(-22deg); transition: transform .5s ease; }
-        .djm-brazo-on { transform: rotate(0deg); }
-        .djm-barra { background: linear-gradient(0deg, #a78bfa, #f472b6); }
-        .djm-eq-ok .djm-barra { background: linear-gradient(0deg, #f472b6, #fbbf24); animation: djm-eq .55s ease-in-out infinite alternate; }
-        .djm-eq-mal .djm-barra { background: linear-gradient(0deg, #6b5b95, #a78bfa); opacity: .8; animation: djm-eq-mal 1.3s steps(4) infinite; }
-        @keyframes djm-eq { from { transform: scaleY(.25) } to { transform: scaleY(1) } }
-        @keyframes djm-eq-mal { 0% { transform: scaleY(.15) } 30% { transform: scaleY(.6) } 55% { transform: scaleY(.1) } 80% { transform: scaleY(.35) } 100% { transform: scaleY(.15) } }
-        .djm-barra { transform-origin: bottom; }
-        .djm-pausa .djm-girar, .djm-pausa .djm-barra, .djm-pausa .djm-luces { animation-play-state: paused; }
-        @keyframes djm-luces { 0% { opacity: .2; background-position: 0% 50% } 50% { opacity: .55 } 100% { opacity: .2; background-position: 100% 50% } }
-        .djm-luces { background: linear-gradient(110deg, #f472b633, transparent 30%, #fbbf2433 50%, transparent 70%, #a78bfa33); background-size: 220% 100%; animation: djm-luces 1.1s ease-in-out infinite alternate; }
-        @keyframes djm-rebote { 0% { transform: translateX(0) } 20% { transform: translateX(-10px) rotate(-4deg) } 40% { transform: translateX(9px) rotate(3deg) } 60% { transform: translateX(-6px) } 80% { transform: translateX(3px) } 100% { transform: none } }
-        .djm-rebote { animation: djm-rebote .45s ease-out; }
-        @keyframes djm-titular { from { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.12); opacity: 1 } to { transform: scale(1) } }
-        .djm-titular { animation: djm-titular .45s ease-out; }
-        @keyframes djm-ganado { from { transform: translateY(10px); opacity: 0 } 25% { transform: translateY(0); opacity: 1 } to { opacity: 1 } }
-        .djm-ganado { animation: djm-ganado 1s ease-out forwards; }
-        .djm-carta { transition: background-color .15s ease, box-shadow .15s ease; -webkit-touch-callout: none; }
-        .djm-carta:focus-visible { outline: 3px solid #f0abfc; }
-        .djm-reproductor:focus-visible { outline: 3px solid #f0abfc; outline-offset: 3px; }
-        /* Pantallas horizontales: reproductor a la izquierda y discos a la derecha (sin scroll). */
-        @media (orientation: landscape) and (min-width: 56rem) {
-          .djm-app { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 1.5rem; align-items: center; }
-          .djm-app > :first-child { grid-column: 1 / -1; }
-          .djm-discos > p:first-child { margin-top: 0; }
-          .djm-discos .djm-cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-          .djm-discos .djm-carta { max-width: 130px; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .djm-girar, .djm-tambalear, .djm-luces, .djm-rebote, .djm-titular, .djm-ganado, .djm-eq-ok .djm-barra, .djm-eq-mal .djm-barra { animation: none !important; }
-          .djm-encima { transform: none; }
-          .djm-brazo { transition: none; }
-        }
-      `}</style>
     </div>
   );
 }
 
-// Tema infantil (naranja): tarjeta con degradado cálido, la «app» de música en colores vivos con borde y sombra sólida,
-// y discos con borde de color que se hunden al tocarlos.
+// Pantalla completa: la tarjeta llena el alto libre y el reproductor reparte todo el espacio:
+// vertical = pregunta + reproductor arriba y discos abajo; horizontal = reproductor a la izquierda y discos a la derecha.
 const ESTILOS = `
-.tarjeta.djm-tema { background: linear-gradient(160deg, #ffedd5 0%, #fdf4ff 55%, #fef9c3 100%); border: 2px solid #fed7aa; }
-:root.oscuro .tarjeta.djm-tema { background: linear-gradient(160deg, #2a1d14 0%, #221a2e 60%, #2a2418 100%); border-color: #9a3412; }
-.vista-completa .ajuste-caja > .modo-juego > .tarjeta.djm-tema { background: linear-gradient(160deg, #ffedd5 0%, #fdf4ff 55%, #fef9c3 100%) !important; border: 2px solid #fed7aa !important; }
-:root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.djm-tema { background: linear-gradient(160deg, #2a1d14 0%, #221a2e 60%, #2a2418 100%) !important; border-color: #9a3412 !important; }
-.djm-tema .djm-app { background: radial-gradient(120% 90% at 0% 0%, #7c3aed 0%, transparent 60%), radial-gradient(90% 80% at 100% 100%, #db2777 0%, transparent 65%), #4c1d95; border: 2px solid #fb923c; box-shadow: 0 11px 24px -9px #c2410c; }
-:root.oscuro .djm-tema .djm-app { border-color: #c2410c; box-shadow: 0 11px 24px -9px #7c2d12; }
-.djm-tema .djm-reproductor { background: #ffffff1f; border-width: 2px; box-shadow: 0 9px 20px -7px #2e1065; }
-.djm-tema .djm-carta { --k: #f97316; background: color-mix(in srgb, var(--k) 30%, #2e1065); border: 2px solid var(--k); box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--k) 60%, #000); transition: transform .08s, box-shadow .08s; }
-.djm-tema li:nth-child(4n+2) .djm-carta { --k: #22c55e; } .djm-tema li:nth-child(4n+3) .djm-carta { --k: #38bdf8; } .djm-tema li:nth-child(4n+4) .djm-carta { --k: #facc15; }
-.djm-tema .djm-carta:active { transform: translateY(4px); box-shadow: none; }
-.djm-tema .djm-carta[aria-pressed="true"] { background: color-mix(in srgb, var(--k) 55%, #2e1065); box-shadow: 0 0 0 4px #fde047, 0 8px 18px -6px color-mix(in srgb, var(--k) 60%, #000); }
-.djm-tema .djm-carta.djm-revelar { background: #22c55e; border-color: #15803d; box-shadow: 0 0 0 4px #fde047, 0 8px 18px -6px #15803d; }
-.djm-tema .djm-titular { color: #fde047; }
-@media (max-width: 640px) { .tarjeta.djm-tema { padding: .5rem; border-width: 2px; } .djm-tema .djm-app { border-width: 2px; } }
+.tarjeta.djm-tema, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.djm-tema { background: #eef0fb !important; border: 2px solid #c7cdf0 !important; border-radius: 1.75rem; padding: .6rem; display: flex !important; flex-direction: column; justify-content: stretch !important; min-height: 0; max-width: none; overflow: hidden; }
+:root.oscuro .tarjeta.djm-tema, :root.oscuro .vista-completa .ajuste-caja > .modo-juego > .tarjeta.djm-tema { background: #1d1f33 !important; border-color: #353a63 !important; }
+.tarjeta.djm-tema { height: calc(100dvh - 8rem); }
+.vista-completa .ajuste-caja > .modo-juego > .tarjeta.djm-tema, .ajuste-caja > .modo-juego > .tarjeta.djm-tema { height: 100%; }
+.djm-app { --std-color: #a21caf; position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .5rem; padding: .55rem; border-radius: 1.5rem; color: #f8fafc; background: linear-gradient(165deg, #3b3a8f 0%, #2a2a73 100%); }
+.djm-izq { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: .5rem; }
+.djm-hud { flex: none; }
+.djm-hud .std-fila { flex-wrap: wrap; row-gap: .25rem; }
+.djm-hud .std-vidas { margin-left: 0; }
+.djm-herr { margin-left: auto; display: inline-flex; gap: .4rem; }
+.djm-app .std-prog .std-hecha { background: #f0abfc; }
+.djm-app .std-prog .std-actual { background: #2a2a73; border-color: #f0abfc; }
+.djm-app .std-prog i:not(.std-hecha):not(.std-actual) { background: #ffffff3d; }
+.djm-btn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .9rem; background: #ffffff1f; color: #fff; flex: none; transition: background .15s, transform .12s; }
+.djm-btn:hover { background: #ffffff33; } .djm-btn:active { transform: scale(.94); }
+.djm-pregunta { flex: none; }
+.djm-pregunta h2 { font-size: clamp(1rem, 3.2vmin, 1.5rem); text-wrap: auto; }
+.djm-reproductor { position: relative; flex: 1; min-height: 7rem; container-type: size; display: flex; align-items: center; gap: clamp(.6rem, 3cqw, 1.5rem); padding: .4rem .8rem; overflow: hidden; border-radius: 1.4rem; border: 2px solid #ffffff33; background: #ffffff12; text-align: left; transition: transform .15s, box-shadow .15s, border-color .15s, background .15s; }
+.djm-tocadiscos { position: relative; flex: none; height: min(100cqh - .8rem, 46cqw); aspect-ratio: 1; }
+.djm-info { position: relative; flex: 1; min-width: 0; height: 100%; padding-left: .5rem; display: flex; flex-direction: column; justify-content: center; }
+.djm-eq { display: flex; align-items: flex-end; gap: 4px; height: min(55cqh, 6rem); }
+.djm-barra { width: 100%; border-radius: 3px 3px 0 0; transform-origin: bottom; background: #a5b4fc; }
+.djm-eq-ok .djm-barra { background: #86efac; animation: djm-eq .55s ease-in-out infinite alternate; }
+.djm-eq-mal .djm-barra { background: #818cf8; opacity: .75; animation: djm-eq-mal 1.3s steps(4) infinite; }
+.djm-espera { border: 2px dashed #c7d2fe; background: #ffffff1c; }
+.djm-cerca { border-color: #c7d2fe; background: #ffffff1f; box-shadow: 0 0 0 4px #c7d2fe33; }
+.djm-encima { border-color: #fff; background: #ffffff2e; box-shadow: 0 0 0 6px #ffffff55; transform: scale(1.02); }
+.djm-limpia { border-color: #4ade80; background: #4ade8022; box-shadow: 0 0 0 4px #4ade8033; }
+.djm-aviso { position: absolute; left: .5rem; right: .5rem; bottom: .5rem; z-index: 5; padding: .35rem .6rem; border-radius: .8rem; text-align: center; font-size: clamp(.875rem, 2.6vmin, 1rem); font-weight: 800; line-height: 1.25; color: #fff; }
+.djm-aviso-ok { background: #047857; } .djm-aviso-mal { background: #be123c; }
+.djm-vinilo { background: radial-gradient(circle, transparent 29%, #1e1b4b 30%, #1e1b4b 31%, transparent 31%), repeating-radial-gradient(circle, #232356 0 2px, #2e2e6b 2px 3px); box-shadow: 0 6px 18px #0000004d, inset 0 0 0 3px #ffffff14; }
+.djm-vinilo::after { content: ''; position: absolute; inset: 0; border-radius: 9999px; background: conic-gradient(from 30deg, transparent 0 12%, #ffffff1c 16%, transparent 22% 62%, #ffffff14 66%, transparent 72%); }
+@keyframes djm-girar { to { transform: rotate(360deg) } }
+.djm-girar { animation: djm-girar 2.6s linear infinite; }
+@keyframes djm-eq { from { transform: scaleY(.25) } to { transform: scaleY(1) } }
+@keyframes djm-eq-mal { 0% { transform: scaleY(.15) } 30% { transform: scaleY(.6) } 55% { transform: scaleY(.1) } 80% { transform: scaleY(.35) } 100% { transform: scaleY(.15) } }
+.djm-pausa .djm-girar, .djm-pausa .djm-barra { animation-play-state: paused; }
+@keyframes djm-rebote { 0% { transform: translateX(0) } 20% { transform: translateX(-10px) } 40% { transform: translateX(9px) } 60% { transform: translateX(-6px) } 80% { transform: translateX(3px) } 100% { transform: none } }
+.djm-rebote { animation: djm-rebote .45s ease-out; }
+.djm-reproductor:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.djm-discos { flex: 1.35 1 0; min-height: 0; display: grid; gap: .5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); list-style: none; margin: 0; padding: 0; }
+.djm-discos.djm-n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.djm-discos > li { min-height: 0; min-width: 0; --k: #f59e0b; }
+.djm-discos > li:nth-child(4n+2) { --k: #22c55e; } .djm-discos > li:nth-child(4n+3) { --k: #38bdf8; } .djm-discos > li:nth-child(4n+4) { --k: #f472b6; }
+.djm-carta { width: 100%; height: 100%; min-height: 3.5rem; padding: .35rem; border-radius: 1.1rem; text-align: center; outline-offset: 2px; background: color-mix(in srgb, var(--k) 16%, #2c2b7a); border: 2px solid color-mix(in srgb, var(--k) 65%, transparent); transition: transform .12s, background-color .15s; -webkit-touch-callout: none; }
+.djm-carta:not(:disabled):hover { transform: translateY(-2px); }
+.djm-carta:not(:disabled):active { transform: scale(.98); }
+.djm-carta:focus-visible { outline: 3px solid #fff; }
+.djm-carta[aria-pressed="true"] { background: color-mix(in srgb, var(--k) 40%, #2c2b7a); border-color: #fff; box-shadow: 0 0 0 3px #ffffff80; }
+.djm-carta.djm-revelar { background: #15803d; border-color: #86efac; box-shadow: 0 0 0 3px #86efac80; }
+.djm-carta-in { display: flex; flex-direction: column; gap: .25rem; width: 100%; height: 100%; }
+.djm-arte-caja { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+.djm-arte { position: relative; display: block; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); overflow: hidden; border-radius: .9rem; transition: opacity .2s; }
+.djm-nombre { flex: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 800; line-height: 1.15; color: #f8fafc; font-size: clamp(.875rem, 2.4vmin, 1.1rem); min-height: 1.15em; }
+@media (orientation: landscape) and (min-width: 40rem) {
+  .djm-app { flex-direction: row; }
+  .djm-izq { flex: 1.15 1 0; min-width: 0; }
+  .djm-discos { flex: 1 1 0; min-width: 0; }
+  .djm-discos.djm-n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .djm-discos.djm-n3 > li:last-child { grid-column: 1 / -1; }
+}
+@media (max-height: 520px) {
+  .tarjeta.djm-tema, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.djm-tema { padding: .35rem; }
+  .djm-app { padding: .35rem; gap: .35rem; }
+  .djm-izq { gap: .35rem; }
+  .djm-nombre { font-size: .875rem; -webkit-line-clamp: 1; }
+}
+@media (max-width: 640px) { .tarjeta.djm-tema, .vista-completa .ajuste-caja > .modo-juego > .tarjeta.djm-tema { padding: .4rem; } }
+@media (prefers-reduced-motion: reduce) {
+  .djm-girar, .djm-rebote, .djm-eq-ok .djm-barra, .djm-eq-mal .djm-barra { animation: none !important; }
+  .djm-encima { transform: none; }
+}
 `;

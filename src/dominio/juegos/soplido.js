@@ -140,7 +140,7 @@ export function crearDetectorSoplido({
 export const RIO = { inicio: 40, fin: 384, primerMuelle: 116, ultimoMuelle: 338 };
 export const BARCO = {
   aceleracion: 270, // u/s² con soplido a tope
-  friccion: 2.2, // 1/s (proporcional a la velocidad): sin soplar se frena suave
+  friccion: 1.5, // 1/s (proporcional a la velocidad): sin soplar sigue deslizándose un poco y se frena suave
   frenoMinimo: 18, // u/s² extra para que termine de detenerse
   velMax: 140,
 };
@@ -199,4 +199,49 @@ export function avanzarAtraque(progreso, atracando, dt, duracion = 1) {
 /** Velocidad del regreso automático al inicio (rápida lejos, suave al llegar). Siempre ≥ 30 u/s. */
 export function velocidadRegreso(x, inicio = RIO.inicio) {
   return Math.min(190, 30 + (x - inicio) * 1.6);
+}
+
+/**
+ * Forma del río para una escena de `cw × ch` píxeles. El río corre en horizontal (PC, celular girado) o en vertical
+ * (celular de pie, la salida abajo). Las posiciones lógicas del barco (`x`, 0–400) se pasan a la pantalla con `k`
+ * (`largo / 400`), así el río llena toda la pantalla en cualquier forma sin deformar el barco ni los carteles.
+ * Devuelve { vertical, ancho, alto, largo, cruce, k, rio: { v0, v1, ancho }, orilla } (`ancho`/`alto` = tamaño del dibujo).
+ */
+export function tableroRio(cw, ch) {
+  const r = cw > 0 && ch > 0 ? cw / ch : 1.33;
+  const vertical = r < 0.95;
+  let largo;
+  let cruce;
+  if (vertical) {
+    cruce = 300;
+    largo = cruce / r;
+    if (largo < 400) {
+      largo = 400;
+      cruce = largo * r;
+    }
+  } else {
+    cruce = 240;
+    largo = cruce * r;
+    if (largo < 400) {
+      largo = 400;
+      cruce = largo / r;
+    }
+  }
+  const anchoRio = limitar(cruce * 0.38, 54, 110);
+  const v0 = (cruce - anchoRio) / 2;
+  return {
+    vertical,
+    ancho: vertical ? cruce : largo,
+    alto: vertical ? largo : cruce,
+    largo,
+    cruce,
+    k: largo / 400,
+    rio: { v0, v1: v0 + anchoRio, ancho: anchoRio },
+    orilla: v0,
+  };
+}
+
+/** Punto del dibujo (x, y) para la posición `u` a lo largo del río (0–400) y `v` a lo ancho. */
+export function puntoRio(t, u, v) {
+  return t.vertical ? { x: v, y: t.largo - u * t.k } : { x: u * t.k, y: v };
 }

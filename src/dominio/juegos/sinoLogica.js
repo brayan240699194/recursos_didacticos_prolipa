@@ -16,6 +16,7 @@ export const VIDAS_SINO = 3;
 export const SEGUNDOS_SINO = 12; // por afirmación
 export const VENTANA_MS = 2000; // historial que se mira para reconocer un vaivén
 export const QUIETO_MS = 400; // quieto tras un gesto (o al cambiar de afirmación) antes del siguiente
+export const CALIBRAR_MS = 1000; // al empezar, mirando al frente este tiempo (con `crearLectorGesto(CALIBRAR_MS)`)
 export const AMPLITUD_SI = 0.18; // recorrido mínimo del cabeceo para asentir (un «sí» claro, no un temblor)
 export const AMPLITUD_NO = 0.28; // recorrido mínimo del giro para negar
 const BANDA_SI = 0.08; // un cambio de dirección cuenta si se devuelve al menos esto (filtra el temblor)
@@ -82,42 +83,64 @@ export function vaivenes(valores, banda) {
   return { cambios, rango: max - min };
 }
 
-/** Estado del lector de gestos (uno por partida). */
-export const crearLectorGesto = () => ({ historial: [], quieto: false });
+/**
+ * Estado del lector de gestos (uno por partida). Con `calibrarMs` > 0 empieza pidiendo quedarse quieto (mirando al
+ * frente) ese tiempo antes de leer el primer gesto; sin él, lee gestos desde el primer cuadro.
+ */
+export const crearLectorGesto = (calibrarMs = 0) => ({ historial: [], quieto: calibrarMs > 0, espera: calibrarMs > 0 ? calibrarMs : QUIETO_MS });
 
 /** Al cambiar de afirmación: olvida lo anterior y pide quedarse quieto antes del siguiente gesto. */
 export function pedirQuieto(lector) {
   lector.historial = [];
   lector.quieto = true;
+  lector.espera = QUIETO_MS;
 }
 
 const limitar01 = (x) => Math.max(0, Math.min(1, x));
 
 /**
  * Procesa una lectura (giro y cabeceo, o null si no hay cara) en el instante `t` (ms). Modifica `lector`.
- * @returns {{ estado: 'sinCara'|'quieto'|'listo', si: number, no: number, gesto: 'si'|'no'|null }}
+ * @returns {{ estado: 'sinCara'|'quieto'|'listo', si: number, no: number, gesto: 'si'|'no'|null, pasos: number, progreso: number }}
  *   si / no: 0..1, cuánto se parece el movimiento actual a asentir / negar (para los indicadores).
+ *   pasos: 0..2, cabeceos (o negaciones) ya hechos del gesto que domina (los dos puntos del contador).
+ *   progreso: 0..1 mientras estado = 'quieto', cuánto falta para poder responder (el anillo de calibración).
  */
 export function leerGesto(lector, giro, cabeceo, t) {
   if (giro == null || cabeceo == null || !Number.isFinite(giro) || !Number.isFinite(cabeceo)) {
     lector.historial = [];
-    return { estado: 'sinCara', si: 0, no: 0, gesto: null };
+    return { estado: 'sinCara', si: 0, no: 0, gesto: null, pasos: 0, progreso: 0 };
   }
   const h = lector.historial;
   h.push({ t, g: giro, c: cabeceo });
   while (h.length && t - h[0].t > VENTANA_MS) h.shift();
 
   if (lector.quieto) {
-    // Quieto = en los últimos QUIETO_MS la cabeza casi no se movió (ni en giro ni en cabeceo).
-    const recientes = h.filter((m) => t - m.t <= QUIETO_MS);
-    const cubre = recientes.length > 1 && t - recientes[0].t >= QUIETO_MS * 0.8 && h[0].t <= t - QUIETO_MS * 0.8;
-    const rg = vaivenes(recientes.map((m) => m.g), BANDA_NO).rango;
-    const rc = vaivenes(recientes.map((m) => m.c), BANDA_SI).rango;
-    if (cubre && rg < BANDA_NO * 1.5 && rc < BANDA_SI * 1.5) {
-      lector.quieto = false;
-      lector.historial = [h[h.length - 1]];
+    // Quieto = hacia atrás desde ahora, cuánto tiempo la cabeza casi no se movió (ni en giro ni en cabeceo).
+    const espera = lector.espera || QUIETO_MS;
+    let gMin = giro;
+    let gMax = giro;
+    let cMin = cabeceo;
+    let cMax = cabeceo;
+    let desde = t;
+    for (let k = h.length - 2; k >= 0; k--) {
+      const m = h[k];
+      gMin = Math.min(gMin, m.g);
+      gMax = Math.max(gMax, m.g);
+      cMin = Math.min(cMin, m.c);
+      cMax = Math.max(cMax, m.c);
+      if (gMax - gMin >= BANDA_NO * 1.5 || cMax - cMin >= BANDA_SI * 1.5) break;
+      desde = m.t;
     }
-    return { estado: 'quieto', si: 0, no: 0, gesto: null };
+    const quietoMs = t - desde;
+    const cubre = h.length > 1 && h[0].t <= t - espera * 0.8;
+    const progreso = limitar01(quietoMs / (espera * 0.8));
+    if (cubre && progreso >= 1) {
+      lector.quieto = false;
+      lector.espera = QUIETO_MS;
+      lector.historial = [h[h.length - 1]];
+      return { estado: 'quieto', si: 0, no: 0, gesto: null, pasos: 0, progreso: 1 };
+    }
+    return { estado: 'quieto', si: 0, no: 0, gesto: null, pasos: 0, progreso };
   }
 
   const v = vaivenes(h.map((m) => m.c), BANDA_SI);
@@ -134,7 +157,10 @@ export function leerGesto(lector, giro, cabeceo, t) {
   else if (dominaNo && energiaNo >= 1 && hz.cambios >= CAMBIOS) gesto = 'no';
   if (gesto) {
     pedirQuieto(lector);
-    return { estado: 'listo', si: gesto === 'si' ? 1 : 0, no: gesto === 'no' ? 1 : 0, gesto };
+    return { estado: 'listo', si: gesto === 'si' ? 1 : 0, no: gesto === 'no' ? 1 : 0, gesto, pasos: 2, progreso: 0 };
   }
-  return { estado: 'listo', si, no, gesto: null };
+  // Un movimiento ya claro cuenta pasos: 1 cambio de dirección = 1, 2 = 2, 3 (gesto completo) = 2 cabeceos.
+  const dom = dominaSi && energiaSi >= 0.4 ? v : dominaNo && energiaNo >= 0.4 ? hz : null;
+  const pasos = dom ? Math.min(2, Math.ceil((dom.cambios * 2) / CAMBIOS)) : 0;
+  return { estado: 'listo', si, no, gesto: null, pasos, progreso: 0 };
 }
